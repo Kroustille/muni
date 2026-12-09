@@ -8,6 +8,7 @@ import {
   type PlantCareProfileWire,
 } from "@/domain/plant-care-profile";
 import type { DB, PlantCareProfile as PlantCareProfileRow } from "./db-types";
+import { toJsonColumn } from "./json-row-utils";
 
 type DbOrTrx = Kysely<DB> | Transaction<DB>;
 
@@ -36,7 +37,7 @@ function toRow(
     user_id: userId,
     id: profile.id,
     title: profile.title,
-    seasonal_hints: wire.seasonal_hints,
+    seasonal_hints: toJsonColumn(wire.seasonal_hints),
     deleted_at: profile.deletedAt,
     fields_updated_at: wire.fields_updated_at,
     server_updated_at: serverUpdatedAt,

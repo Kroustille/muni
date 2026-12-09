@@ -8,6 +8,7 @@ import {
   type FitnessScheduledSessionWire,
 } from "@/domain/fitness/scheduled-session";
 import type { DB, FitnessScheduledSession as FitnessScheduledSessionRow } from "./db-types";
+import { toJsonArray, toJsonColumn } from "./json-row-utils";
 
 type DbOrTrx = Kysely<DB> | Transaction<DB>;
 
@@ -23,7 +24,9 @@ function toDomain(row: Selectable<FitnessScheduledSessionRow>): FitnessScheduled
     sort_order: row.sort_order,
     title_snapshot: row.title_snapshot,
     template_exercises_snapshot:
-      row.template_exercises_snapshot as FitnessScheduledSessionWire["template_exercises_snapshot"],
+      row.template_exercises_snapshot === null
+        ? null
+        : (toJsonArray(row.template_exercises_snapshot) as FitnessScheduledSessionWire["template_exercises_snapshot"]),
     deleted_at: row.deleted_at === null ? null : toIso(row.deleted_at),
     fields_updated_at: row.fields_updated_at as FitnessScheduledSessionWire["fields_updated_at"],
     server_updated_at: toIso(row.server_updated_at),
@@ -43,7 +46,7 @@ function toRow(
     session_template_id: row.sessionTemplateId,
     sort_order: row.sortOrder,
     title_snapshot: row.titleSnapshot,
-    template_exercises_snapshot: row.templateExercisesSnapshot,
+    template_exercises_snapshot: toJsonColumn(row.templateExercisesSnapshot),
     deleted_at: row.deletedAt,
     fields_updated_at: wire.fields_updated_at,
     server_updated_at: serverUpdatedAt,

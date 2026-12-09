@@ -3,6 +3,7 @@ import type { Insertable, Kysely, Selectable, Transaction } from "kysely";
 import type { ServerPlantsGardenPlantRepository } from "@/application/ports/plants-garden-plant-repository";
 import { plantToWire, wireToPlant, type Plant, type PlantWire } from "@/domain/plant";
 import type { DB, Plant as PlantRow } from "./db-types";
+import { toJsonColumn } from "./json-row-utils";
 
 type DbOrTrx = Kysely<DB> | Transaction<DB>;
 
@@ -37,7 +38,7 @@ function toRow(userId: string, wire: PlantWire, serverUpdatedAt: string): Insert
     location_tag: plant.locationTag,
     notes: plant.notes,
     care_profile_id: plant.careProfileId,
-    seasonal_hints: wire.seasonal_hints,
+    seasonal_hints: toJsonColumn(wire.seasonal_hints),
     deleted_at: plant.deletedAt,
     fields_updated_at: wire.fields_updated_at,
     server_updated_at: serverUpdatedAt,

@@ -8,6 +8,7 @@ import {
   type FitnessWorkoutLogWire,
 } from "@/domain/fitness/workout-log";
 import type { DB, FitnessWorkoutLog as FitnessWorkoutLogRow } from "./db-types";
+import { toJsonArray, toJsonColumn } from "./json-row-utils";
 
 type DbOrTrx = Kysely<DB> | Transaction<DB>;
 
@@ -26,7 +27,7 @@ function toDomain(row: Selectable<FitnessWorkoutLogRow>): FitnessWorkoutLog {
     started_at: toIso(row.started_at),
     completed_at: row.completed_at === null ? null : toIso(row.completed_at),
     catalog_version: row.catalog_version,
-    logged_exercises: row.logged_exercises as FitnessWorkoutLogWire["logged_exercises"],
+    logged_exercises: toJsonArray(row.logged_exercises) as FitnessWorkoutLogWire["logged_exercises"],
     recovery: row.recovery as FitnessWorkoutLogWire["recovery"],
     deleted_at: row.deleted_at === null ? null : toIso(row.deleted_at),
     fields_updated_at: row.fields_updated_at as FitnessWorkoutLogWire["fields_updated_at"],
@@ -51,7 +52,7 @@ function toRow(
     started_at: log.startedAt,
     completed_at: log.completedAt,
     catalog_version: log.catalogVersion,
-    logged_exercises: wire.logged_exercises,
+    logged_exercises: toJsonColumn(wire.logged_exercises),
     recovery: wire.recovery,
     deleted_at: log.deletedAt,
     fields_updated_at: wire.fields_updated_at,

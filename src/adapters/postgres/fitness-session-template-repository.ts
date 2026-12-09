@@ -8,7 +8,7 @@ import {
   type FitnessSessionTemplateWire,
 } from "@/domain/fitness/session-template";
 import type { DB, FitnessSessionTemplate as FitnessSessionTemplateRow } from "./db-types";
-import { toJsonArray } from "./json-row-utils";
+import { toJsonArray, toJsonColumn } from "./json-row-utils";
 
 type DbOrTrx = Kysely<DB> | Transaction<DB>;
 
@@ -39,7 +39,7 @@ function toRow(
     id: template.id,
     title: template.title,
     sort_order: template.sortOrder,
-    template_exercises: wire.template_exercises,
+    template_exercises: toJsonColumn(wire.template_exercises),
     deleted_at: template.deletedAt,
     fields_updated_at: wire.fields_updated_at,
     server_updated_at: serverUpdatedAt,
