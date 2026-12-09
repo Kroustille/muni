@@ -66,6 +66,22 @@ export function formatMonthYearFr(dateKey: string): string {
   return date ? monthYear.format(date) : dateKey;
 }
 
+const shortMonth = new Intl.DateTimeFormat("fr-FR", { month: "short", timeZone: "UTC" });
+const shortMonthYear = new Intl.DateTimeFormat("fr-FR", {
+  month: "short",
+  year: "numeric",
+  timeZone: "UTC",
+});
+
+/** "2026-11-02" → "nov." when `todayKey` is in 2026, else "nov. 2026" (list row meta). */
+export function formatMonthShortFr(dateKey: string, todayKey: string): string {
+  const match = MONTH_KEY.exec(dateKey);
+  if (!match) return dateKey;
+  const date = utcDate(Number(match[1]), Number(match[2]), 1);
+  if (!date) return dateKey;
+  return (todayKey.slice(0, 4) === match[1] ? shortMonth : shortMonthYear).format(date);
+}
+
 /** "2026-12-09" → "mercredi 9 décembre" (« 1er » on the first of the month). */
 export function formatWeekdayDateFr(dateKey: string): string {
   const match = CALENDAR_DATE.exec(dateKey);
