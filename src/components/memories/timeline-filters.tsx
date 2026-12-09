@@ -54,7 +54,7 @@ export function TimelineFilters({
     <div
       role="group"
       aria-label={t("memories.timeline.filter.label")}
-      className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]"
+      className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] md:mx-0 md:flex-wrap md:overflow-visible md:px-0"
       data-testid="timeline-filters"
     >
       <FilterChip
