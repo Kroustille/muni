@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getCultureUseCases, subscribeSyncStatus } from "@/composition/client";
 import type { VegetableCulture } from "@/domain/vegetable-culture";
+import { HubTabs } from "@/components/HubTabs";
+import { PLANTS_TABS } from "@/components/hub-tabs-config";
 import { Button } from "@/components/ui/Button";
 import { t } from "@/i18n";
 
@@ -56,10 +58,8 @@ export function VegetableCultureList() {
 
   return (
     <div className="space-y-4" data-testid="vegetable-culture-list">
-      <Link href="/plants" className="text-sm text-plume">
-        ← {t("plants.title")}
-      </Link>
       <h1>{t("plants.potager.title")}</h1>
+      <HubTabs tabs={PLANTS_TABS} labelKey="plants.nav" testId="plants-tabs" />
 
       {cultures.length === 0 ? (
         <p className="py-8 text-center text-muted" data-testid="potager-list-empty">

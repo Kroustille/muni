@@ -79,8 +79,9 @@ test("does not match notes, only title or name", async ({ page, context }) => {
   await page.getByLabel(t("field.notes")).fill("motsecretintrouvable");
   await saveItem(page);
 
-  await context.setOffline(true);
+  // Never change routes while offline (016 e2e rules): open search first, then cut the network.
   await openSearch(page);
+  await context.setOffline(true);
   await searchFor(page, "motsecretintrouvable");
 
   await expect(searchLocators.emptyState(page)).toBeVisible();

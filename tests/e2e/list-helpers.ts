@@ -57,7 +57,8 @@ export const selectors = {
 };
 
 export const locators = {
-  quickAddButton: (page: Page) => page.locator("[data-testid=nav-quick-add]:visible"),
+  quickAddButton: (page: Page) =>
+    page.locator("[data-testid=nav-quick-add]:visible, [data-testid=sidebar-quick-add]:visible"),
   statusFilter: (page: Page, label: string) => page.getByRole("button", { name: label }),
   shoppingCheck: (page: Page, itemName: string) => page.getByRole("checkbox", { name: itemName }),
   itemLink: (page: Page, title: string) => page.getByRole("link", { name: title }),

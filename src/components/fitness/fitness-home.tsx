@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Settings } from "lucide-react";
 import { useEffect, useState } from "react";
 import {
   ensureFitnessCatalogSeeded,
@@ -19,7 +20,7 @@ import {
 } from "@/application/fitness/today";
 import { WeekAdherenceStrip } from "@/components/fitness/week-strip";
 import { displayDate } from "@/components/format-date";
-import { buttonClasses } from "@/components/ui/button-styles";
+import { buttonClasses, iconButtonClasses } from "@/components/ui/button-styles";
 import { t } from "@/i18n";
 
 function statusLabel(status: TodayScheduledSession["status"]): string {
@@ -136,6 +137,10 @@ export function FitnessHome() {
   if (activeTemplates.length === 0) {
     return (
       <div className="mx-auto max-w-lg p-4" data-testid="fitness-home-empty">
+        <header className="mb-4 flex items-center justify-between gap-2">
+          <h1>{t("fitness.home.title")}</h1>
+          <FitnessSettingsLink />
+        </header>
         <p className="mb-4 text-muted">{t("fitness.home.empty")}</p>
         <Link
           href="/fitness/sessions"
@@ -151,9 +156,12 @@ export function FitnessHome() {
     <div className="mx-auto max-w-lg space-y-4 p-4" data-testid="fitness-home">
       <header className="flex items-center justify-between">
         <h1>{t("fitness.home.title")}</h1>
-        <Link href="/fitness/sessions" className="text-sm text-plume">
-          {t("fitness.home.editSessions")}
-        </Link>
+        <div className="flex items-center gap-1">
+          <Link href="/fitness/sessions" className="text-sm text-plume">
+            {t("fitness.home.editSessions")}
+          </Link>
+          <FitnessSettingsLink />
+        </div>
       </header>
       {error !== null && <p className="text-sm text-danger">{error}</p>}
       <WeekAdherenceStrip view={weekView} />
@@ -256,5 +264,21 @@ export function FitnessHome() {
         </Link>
       </section>
     </div>
+  );
+}
+
+/** Gear in the Sport header: the only entry point to /fitness/settings (016 ui-routes). */
+function FitnessSettingsLink() {
+  const label = t("fitness.settings.open");
+  return (
+    <Link
+      href="/fitness/settings"
+      aria-label={label}
+      title={label}
+      data-testid="fitness-settings-link"
+      className={iconButtonClasses({})}
+    >
+      <Settings className="size-5" strokeWidth={1.75} aria-hidden />
+    </Link>
   );
 }

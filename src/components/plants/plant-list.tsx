@@ -11,6 +11,8 @@ import {
 import { localCalendarDate } from "@/application/fitness/today";
 import type { Plant } from "@/domain/plant";
 import type { VegetableCulture } from "@/domain/vegetable-culture";
+import { HubTabs } from "@/components/HubTabs";
+import { PLANTS_TABS } from "@/components/hub-tabs-config";
 import { Button } from "@/components/ui/Button";
 import { t } from "@/i18n";
 import {
@@ -110,12 +112,8 @@ export function PlantList() {
 
   return (
     <div className="space-y-4" data-testid="plant-list">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1>{t("plants.title")}</h1>
-        <Link href="/plants/potager" className="text-sm text-plume" data-testid="plants-potager-link">
-          {t("plants.potager.link")}
-        </Link>
-      </div>
+      <h1>{t("plants.title")}</h1>
+      <HubTabs tabs={PLANTS_TABS} labelKey="plants.nav" testId="plants-tabs" />
 
       <PlantListFilters value={filter} onChange={setFilter} />
 

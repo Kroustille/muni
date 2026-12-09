@@ -51,7 +51,8 @@ export const selectors = {
 };
 
 export const locators = {
-  quickAddButton: (page: Page) => page.locator("[data-testid=nav-quick-add]:visible"),
+  quickAddButton: (page: Page) =>
+    page.locator("[data-testid=nav-quick-add]:visible, [data-testid=sidebar-quick-add]:visible"),
   typeButton: (page: Page, kind: ItemKind) =>
     page.getByRole("dialog").getByRole("button", { name: quickAddTypeLabel(kind) }),
   titleField: (page: Page, kind: ItemKind) =>

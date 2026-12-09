@@ -4,7 +4,7 @@ import { signIn, t } from "./list-helpers";
 
 test("Souvenirs and Progression hubs are reachable with calm empty states", async ({ page }) => {
   await signIn(page);
-  const sidebar = page.getByRole("complementary", { name: "Navigation principale" });
+  const sidebar = page.getByRole("complementary", { name: t("nav.sidebar") });
 
   await sidebar.getByRole("link", { name: t("memories.nav") }).click();
   await expect(page).toHaveURL(/\/souvenirs$/);
@@ -16,7 +16,7 @@ test("Souvenirs and Progression hubs are reachable with calm empty states", asyn
   await expect(page).toHaveURL(/\/souvenirs\/liste$/);
   await expect(page.getByTestId("memories-list-empty")).toBeVisible();
 
-  await sidebar.getByRole("link", { name: t("progression.nav") }).click();
+  await page.getByTestId("progression-tab-goals").click();
   await expect(page).toHaveURL(/\/progression$/);
   await expect(page.getByTestId("progression-goals-empty")).toBeVisible();
 

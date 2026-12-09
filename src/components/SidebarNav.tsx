@@ -14,9 +14,8 @@ import {
   LIBRARY_ENTRIES,
   LIBRARY_NAV,
   MEMORIES_NAV,
+  MORE_ENTRIES,
   MORE_NAV,
-  SEARCH_NAV,
-  SIDEBAR_MORE_ENTRIES,
   TODAY_NAV,
   type NavDestination,
 } from "@/components/nav-config";
@@ -34,7 +33,7 @@ function linkClasses(active: boolean): string {
 function IconChip({ icon: Icon, domain }: { icon: LucideIcon; domain?: DomainId }) {
   return (
     <span
-      className={`flex size-7 shrink-0 items-center justify-center rounded-lg ${domain ? "" : "bg-brume text-sourdine"}`}
+      className={`flex size-7 shrink-0 items-center justify-center rounded-[8px] ${domain ? "" : "bg-brume text-sourdine"}`}
       style={domain ? { backgroundColor: domainTint(domain) } : undefined}
     >
       <Icon
@@ -86,7 +85,10 @@ function Section({
   );
 }
 
-/** Desktop navigation, grouped like the mobile tabs (Aujourd'hui, Bibliothèque, Souvenirs, Plus) plus a pinned search link. */
+/**
+ * Desktop navigation (016 ui-routes): Ajouter, Aujourd'hui, Bibliothèque with its lists, Souvenirs,
+ * then the Plus entries flattened (activities, récap and statistics, Recherche, Réglages).
+ */
 export function SidebarNav() {
   const pathname = usePathname();
   const { openQuickAdd } = useQuickAdd();
@@ -103,7 +105,8 @@ export function SidebarNav() {
         </p>
         <button
           type="button"
-          data-testid="nav-quick-add"
+          data-testid="sidebar-quick-add"
+          data-variant="primary"
           className={buttonClasses({ fullWidth: true })}
           onClick={() => openQuickAdd(presetType ?? undefined)}
         >
@@ -112,10 +115,7 @@ export function SidebarNav() {
         </button>
       </div>
       <nav className="flex flex-1 flex-col gap-5 overflow-y-auto px-3 pb-6">
-        <div className="flex flex-col gap-0.5">
-          <TopLink destination={TODAY_NAV} pathname={pathname} />
-          <TopLink destination={SEARCH_NAV} pathname={pathname} />
-        </div>
+        <TopLink destination={TODAY_NAV} pathname={pathname} />
         <Section destination={LIBRARY_NAV} pathname={pathname}>
           {LIBRARY_ENTRIES.map(({ href, labelKey, itemType, match }) => {
             const active = match(pathname);
@@ -128,7 +128,7 @@ export function SidebarNav() {
                   className={linkClasses(active)}
                 >
                   <IconChip icon={visual.icon} domain={visual.domain} />
-                  <span className="truncate">{t(labelKey)}</span>
+                  <span className="min-w-0 py-1 leading-tight">{t(labelKey)}</span>
                 </Link>
               </li>
             );
@@ -136,7 +136,7 @@ export function SidebarNav() {
         </Section>
         <TopLink destination={MEMORIES_NAV} pathname={pathname} />
         <Section destination={MORE_NAV} pathname={pathname}>
-          {SIDEBAR_MORE_ENTRIES.map(({ href, labelKey, icon, domain, match }) => {
+          {MORE_ENTRIES.map(({ href, labelKey, icon, domain, match }) => {
             const active = match(pathname);
             return (
               <li key={href}>
@@ -146,7 +146,7 @@ export function SidebarNav() {
                   className={linkClasses(active)}
                 >
                   <IconChip icon={icon} domain={domain} />
-                  <span className="truncate">{t(labelKey)}</span>
+                  <span className="min-w-0 py-1 leading-tight">{t(labelKey)}</span>
                 </Link>
               </li>
             );

@@ -17,7 +17,7 @@ export function HubPage({
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-col gap-5 p-4 md:pt-8">
       <h1>{t(titleKey)}</h1>
-      <HubTabs tabs={tabs} labelKey={titleKey} />
+      <HubTabs tabs={tabs} labelKey="memories.nav" />
       {children}
     </main>
   );

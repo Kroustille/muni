@@ -9,25 +9,27 @@ import { useQuickAdd } from "@/components/quick-add/quick-add-context";
 import { t } from "@/i18n";
 
 function NavSlot({ destination, pathname }: { destination: NavDestination; pathname: string }) {
-  const { href, labelKey, icon: Icon, match } = destination;
+  const { href, labelKey, icon: Icon, testId, match } = destination;
   const active = match(pathname);
   return (
     <li className="flex h-full min-w-0">
       <Link
         href={href}
         aria-current={active ? "page" : undefined}
+        data-testid={testId}
         className={`flex w-full min-w-0 flex-col items-center justify-center gap-0.5 text-[0.6875rem] font-semibold ${
           active ? "text-encre" : "text-sourdine"
         }`}
       >
         <span
           className={`flex h-7 w-12 items-center justify-center rounded-full transition-colors duration-150 ${
-            active ? "bg-plume-pale text-plume" : ""
+            active ? "bg-plume-pale" : ""
           }`}
         >
-          <Icon className="size-5" strokeWidth={active ? 2.2 : 1.8} aria-hidden />
+          <Icon className="size-6" strokeWidth={active ? 2.1 : 1.75} aria-hidden />
         </span>
-        <span className="max-w-full truncate px-0.5">{t(labelKey)}</span>
+        {/* Never truncated: at 320 px « Bibliothèque » may spill a few px into the gap. */}
+        <span className="whitespace-nowrap">{t(labelKey)}</span>
       </Link>
     </li>
   );
@@ -52,8 +54,9 @@ export function BottomNav() {
           <button
             type="button"
             data-testid="nav-quick-add"
+            data-variant="primary"
             aria-label={t("nav.quickAdd")}
-            className="flex size-12 items-center justify-center rounded-[0.95rem] bg-aube text-sur-aube shadow-aube transition-transform duration-150 active:scale-95"
+            className="flex size-12 items-center justify-center rounded-[15px] bg-aube text-sur-aube shadow-aube transition-transform duration-150 active:scale-95"
             onClick={() => openQuickAdd(presetType ?? undefined)}
           >
             <Plus className="size-6" strokeWidth={2.4} aria-hidden />
