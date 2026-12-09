@@ -153,7 +153,7 @@ check_vitest() { # name tz
   done
   local counts="$passed/$total passed, $nfailed failed, $skipped skipped"
   if ((${#still[@]})); then
-    record "$name" FAIL "${still[*]} [$counts]" "$log_dir/$name.log"
+    record "$name" FAIL "${still[*]}${flaky[*]:+ | FLAKY ${flaky[*]}} [$counts]" "$log_dir/$name.log"
   elif ((${#flaky[@]})); then
     record "$name" FLAKY "${flaky[*]} [$counts]" "$log_dir/$name.log"
   elif ((rc != 0)); then
@@ -236,6 +236,9 @@ if ((continue_run)); then
       fi
     fi
   done
+  if [[ -n "$(git status --porcelain --untracked-files=no)" ]]; then
+    muni_die "main has uncommitted tracked changes; commit the fix first (the checks must see what gets pushed)"
+  fi
   how="$(state_get how)"
 else
   [[ -n "$branch" ]] || { usage >&2; exit 2; }
@@ -299,7 +302,7 @@ fi
 git fetch -q origin
 if ! git push -q origin main 2>"$log_dir/push.log"; then
   echo "verdict: GREEN but PUSH REJECTED (origin/main moved?): $(head -n 3 "$log_dir/push.log" | tr '\n' ' ')"
-  echo "main is integrated locally; rebase it on origin/main, rerun the checks, then push."
+  echo "main is integrated locally: git pull --rebase origin main, then scripts/integrate-branch.sh --continue"
   exit 4
 fi
 rm -f "$state_file"
