@@ -254,49 +254,64 @@ export function ListScreen({ itemType }: ListScreenProps) {
             }
           />
           {isMobile && !selectionMode ? (
-            <p className="pt-3 text-center text-xs text-sourdine">{t("list.swipe.hint")}</p>
+            <p className="pt-3 text-center text-xs text-sourdine">
+              {t(
+                itemType === "shopping"
+                  ? "list.swipe.hint.shopping"
+                  : hasTabs
+                    ? "list.swipe.hint"
+                    : "list.swipe.hint.delete",
+              )}
+            </p>
           ) : null}
         </>
       );
     }
   }
 
+  // Desktop: one centred reading column; opening a row widens it into list + fiche.
+  const panelOpen = desktopSplit && panelId !== null;
+
   return (
-    <main className="mx-auto flex w-full max-w-4xl flex-col gap-3 px-4 pt-4 pb-6 md:max-w-6xl">
-      <ListHeader
-        itemType={itemType}
-        count={items.length}
-        selectionMode={selectionMode}
-        onStartSelection={() => {
-          setPanelId(null);
-          setSelectionMode(true);
-        }}
-        onEndSelection={exitSelection}
-        onOpenCatalog={hasListCatalog(itemType) ? () => setCatalogOpen(true) : undefined}
-      />
-      <ListTabs itemType={itemType} value={tab} onChange={selectTab} />
-      <ListTools
-        itemType={itemType}
-        query={query}
-        onQueryChange={setQuery}
-        activeFilters={filterCount}
-        onOpenFilters={() => setFiltersOpen(true)}
-      />
-      <div className={desktopSplit ? "grid gap-6 md:grid-cols-2 md:items-start" : undefined}>
-        <div className="min-w-0">
-          {body}
-          {ready && itemType === "book" ? (
-            <div className="pt-6">
-              <BookRecommendations libraryBooks={items} onSelect={openFromRecommendation} />
-            </div>
-          ) : null}
-          {ready && itemType === "movie" ? (
-            <div className="pt-6">
-              <MovieRecommendations libraryMovies={items} onSelect={openFromRecommendation} />
-            </div>
-          ) : null}
+    <main
+      className={`mx-auto w-full max-w-4xl px-4 pt-4 pb-6 ${panelOpen ? "md:max-w-6xl" : "md:max-w-3xl"}`}
+    >
+      <div className={panelOpen ? "md:grid md:grid-cols-2 md:items-start md:gap-6" : undefined}>
+        <div className="flex min-w-0 flex-col gap-3">
+          <ListHeader
+            itemType={itemType}
+            count={items.length}
+            selectionMode={selectionMode}
+            onStartSelection={() => {
+              setPanelId(null);
+              setSelectionMode(true);
+            }}
+            onEndSelection={exitSelection}
+            onOpenCatalog={hasListCatalog(itemType) ? () => setCatalogOpen(true) : undefined}
+          />
+          <ListTabs itemType={itemType} value={tab} onChange={selectTab} />
+          <ListTools
+            itemType={itemType}
+            query={query}
+            onQueryChange={setQuery}
+            activeFilters={filterCount}
+            onOpenFilters={() => setFiltersOpen(true)}
+          />
+          <div className="min-w-0">
+            {body}
+            {ready && itemType === "book" ? (
+              <div className="pt-6">
+                <BookRecommendations libraryBooks={items} onSelect={openFromRecommendation} />
+              </div>
+            ) : null}
+            {ready && itemType === "movie" ? (
+              <div className="pt-6">
+                <MovieRecommendations libraryMovies={items} onSelect={openFromRecommendation} />
+              </div>
+            ) : null}
+          </div>
         </div>
-        {desktopSplit && panelId ? (
+        {desktopSplit && panelId !== null ? (
           <aside
             className="sticky top-4 min-h-[16rem] rounded-card border border-trait bg-carte"
             aria-label={t("item.detailPanel")}
