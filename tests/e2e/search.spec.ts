@@ -32,8 +32,10 @@ test("finds matching items from every list with their type while offline", async
     await addItem(page, kind, title);
   }
 
-  await context.setOffline(true);
+  // Items are added from their lists (Aujourd'hui lists none since 016 US7): open search
+  // online, then search the local data offline.
   await openSearch(page);
+  await context.setOffline(true);
   await searchFor(page, "noir");
 
   for (const { kind, title } of items) {
@@ -49,8 +51,10 @@ test("matches accents and case insensitively while offline", async ({ page, cont
   const title = "Éléphant";
   await addItem(page, "book", title);
 
-  await context.setOffline(true);
+  // Items are added from their lists (Aujourd'hui lists none since 016 US7): open search
+  // online, then search the local data offline.
   await openSearch(page);
+  await context.setOffline(true);
   await searchFor(page, "elephant");
 
   const row = searchLocators.resultRow(page, title);
@@ -62,8 +66,10 @@ test("shows an empty state when nothing matches", async ({ page, context }) => {
   await signIn(page);
   await addItem(page, "movie", "Amélie");
 
-  await context.setOffline(true);
+  // Items are added from their lists (Aujourd'hui lists none since 016 US7): open search
+  // online, then search the local data offline.
   await openSearch(page);
+  await context.setOffline(true);
   await searchFor(page, "zzzzintrouvable");
 
   await expect(searchLocators.emptyState(page)).toBeVisible();

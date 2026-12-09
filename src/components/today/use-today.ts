@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import type { TodaySnapshot } from "@/application/today/today-use-cases";
 import { getTodayUseCases, subscribeToday } from "@/composition/client-today";
@@ -9,14 +9,15 @@ import { getTodayUseCases, subscribeToday } from "@/composition/client-today";
 const RELOAD_DELAY_MS = 150;
 
 /**
- * Aujourd'hui's blocks from local data, reloaded when items or souvenirs change and when the
- * calendar day (`dateKey`) turns. Null until the first read lands.
+ * Aujourd'hui's blocks from local data: read on mount, again when items or souvenirs change,
+ * and when the calendar day (`dateKey`, from the clock) is no longer the one read. Null until
+ * the first read lands.
  */
 export function useToday(dateKey: string | null): TodaySnapshot | null {
   const [snapshot, setSnapshot] = useState<TodaySnapshot | null>(null);
+  const reload = useRef<() => void>(() => undefined);
 
   useEffect(() => {
-    if (dateKey === null) return;
     let cancelled = false;
     let running = false;
     let pending = false;
@@ -48,6 +49,7 @@ export function useToday(dateKey: string | null): TodaySnapshot | null {
       clearTimeout(timer);
       timer = setTimeout(() => void load(), RELOAD_DELAY_MS);
     };
+    reload.current = schedule;
 
     void load();
     void subscribeToday(schedule).then((stop) => {
@@ -57,10 +59,17 @@ export function useToday(dateKey: string | null): TodaySnapshot | null {
 
     return () => {
       cancelled = true;
+      reload.current = () => undefined;
       clearTimeout(timer);
       unsubscribe?.();
     };
-  }, [dateKey]);
+  }, []);
+
+  // A new day (the app left open overnight): new week, new quote, new ideas.
+  const loadedDay = snapshot?.greeting.dateKey ?? null;
+  useEffect(() => {
+    if (dateKey !== null && loadedDay !== null && dateKey !== loadedDay) reload.current();
+  }, [dateKey, loadedDay]);
 
   return snapshot;
 }

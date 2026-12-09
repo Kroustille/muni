@@ -9,6 +9,7 @@ import {
   parisDateKey,
   seedLocal,
   todayFixtures,
+  waitForTodayReady,
   STALE_ISO,
 } from "./today-helpers";
 
@@ -154,7 +155,7 @@ test("Ta semaine stays hidden in a week without activity, and so does the welcom
   await expect(page.getByTestId("today-greeting")).toBeVisible();
   await expect(page.getByTestId("today-capture")).toBeVisible();
   // Wait for the first local read (the welcome card would be gone by then for an empty account).
-  await page.waitForFunction(() => performance.getEntriesByName("muni:today-ready").length > 0);
+  await waitForTodayReady(page);
   await expect(page.getByTestId("today-week")).toHaveCount(0);
   await expect(page.getByTestId("today-welcome")).toHaveCount(0);
   await expect(page.getByTestId("today-in-progress")).toHaveCount(0);
@@ -212,6 +213,6 @@ test("SC-010: every block in under 1 s offline with 1 000 items and 200 souvenir
   await cdp.send("Emulation.setCPUThrottlingRate", { rate: 1 });
   await context.setOffline(false);
 
-  test.info().annotations.push({ type: "today-ready-ms", description: String(Math.round(readyAt)) });
+  console.log(`SC-010 Aujourd'hui ready after ${Math.round(readyAt)} ms`);
   expect(readyAt).toBeLessThan(1000);
 });

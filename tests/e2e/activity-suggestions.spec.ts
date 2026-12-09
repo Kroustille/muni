@@ -1,12 +1,15 @@
 import { expect, test, type Page } from "@playwright/test";
 import fr from "../../src/i18n/fr.json";
 import { addItem, signIn } from "./list-helpers";
+import { waitForTodayReady } from "./today-helpers";
 
 const ideaCard = (page: Page) => page.getByTestId("today-idea");
 const ideaSubject = (page: Page) => ideaCard(page).getByTestId("today-idea-subject");
 const later = (page: Page) => ideaCard(page).getByRole("button", { name: fr["today.idea.later"] });
 
 async function seedStaleBookAndRecipe(page: Page): Promise<void> {
+  // signIn lands on Aujourd'hui: let it store today's (empty) snapshot before it is dropped below.
+  await waitForTodayReady(page);
   await page.goto("/lists/books");
   await addItem(page, "book", "Livre stale");
 

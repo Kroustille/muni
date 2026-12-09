@@ -54,6 +54,11 @@ export function buildSouvenir(title: string, occurredOn: string): Souvenir {
 
 type LocalStore = "items" | "bookQuotes" | "souvenirs" | "activity_suggestion_snapshot";
 
+/** Waits until Aujourd'hui has done its first local reads (and stored today's 014 snapshot). */
+export async function waitForTodayReady(page: Page): Promise<void> {
+  await page.waitForFunction(() => performance.getEntriesByName("muni:today-ready").length > 0);
+}
+
 /**
  * Writes rows straight into this device's IndexedDB (no outbox: they never sync) and drops
  * today's 014 suggestion snapshot so the next visit recomputes it with the new rows.
@@ -62,6 +67,8 @@ export async function seedLocal(
   page: Page,
   rows: Partial<Record<Exclude<LocalStore, "activity_suggestion_snapshot">, unknown[]>>,
 ): Promise<void> {
+  // On Aujourd'hui, let the first visit store its (empty) snapshot before it is dropped.
+  if (new URL(page.url()).pathname === "/") await waitForTodayReady(page);
   await page.evaluate(async (byStore) => {
     const db = await new Promise<IDBDatabase>((resolve, reject) => {
       const request = indexedDB.open("muni");

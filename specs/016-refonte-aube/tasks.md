@@ -150,12 +150,12 @@
 
 **Goal**: FR-041–FR-044. **Independent test**: spec US7.
 
-- [ ] T1675 [P] [US7] Unit tests `tests/unit/today/`: greeting by hour (Europe/Paris), in-progress selection (books reading with pages, series in progress, ≤ 4, most recent first), week sentence (top 3, counts, closing « Belle semaine. » when total ≥ 3, empty → null, Monday start)
-- [ ] T1676 [P] [US7] E2E `tests/e2e/today.spec.ts`: block order with fixtures; new account → welcome card, chips open quick-add on the matching chip; Ta semaine hidden when empty; Une idée « Plus tard » reveals the other; SC-010 (1 000 items, 200 souvenirs, 4× CPU, < 1 s)
-- [ ] T1677 [US7] `src/application/today/greeting.ts`, `in-progress.ts`, `week-sentence.ts` over 011 contributors (depends on T1675)
-- [ ] T1678 [US7] Rewrite `src/app/(app)/page.tsx` with `src/components/today/` (greeting, capture field, En cours cards, week card, idea card showing 014's pair one at a time, welcome card); remove counters, recent list, fitness card and récap teaser
-- [ ] T1679 [US7] Ce jour-là slot renders 015's `on-this-day-card.tsx` when 015 US4 is present, styled per contract
-- [ ] T1680 [US7] Fix home-pwa, activity-suggestions and fitness-companion specs (home card removed)
+- [x] T1675 [P] [US7] Unit tests `tests/unit/today/`: greeting by hour (Europe/Paris), in-progress selection (books reading with pages, series in progress, ≤ 4, most recent first), week sentence (top 3, counts, closing « Belle semaine. » when total ≥ 3, empty → null, Monday start)
+- [x] T1676 [P] [US7] E2E `tests/e2e/today.spec.ts`: block order with fixtures; new account → welcome card, chips open quick-add on the matching chip; Ta semaine hidden when empty; Une idée « Plus tard » reveals the other; SC-010 (1 000 items, 200 souvenirs, 4× CPU, < 1 s)
+- [x] T1677 [US7] `src/application/today/greeting.ts`, `in-progress.ts`, `week-sentence.ts` over 011 contributors (depends on T1675)
+- [x] T1678 [US7] Rewrite `src/app/(app)/page.tsx` with `src/components/today/` (greeting, capture field, En cours cards, week card, idea card showing 014's pair one at a time, welcome card); remove counters, recent list, fitness card and récap teaser
+- [ ] T1679 [US7] Ce jour-là slot renders 015's `on-this-day-card.tsx` when 015 US4 is present, styled per contract (slot in place: `src/components/today/on-this-day-slot.tsx` renders nothing until 015 US4 lands)
+- [x] T1680 [US7] Fix home-pwa, activity-suggestions and fitness-companion specs (home card removed)
 
 ---
 
@@ -164,11 +164,11 @@
 **Goal**: FR-045–FR-046. **Independent test**: spec US8.
 
 - [x] T1681 [P] [US8] Unit tests `tests/unit/celebrations/`: queue (one at a time, 4 s, session dedupe), triggers (local single-item → read, watched, series finished, goal reached; none for sync pulls or bulk), year-goal line « Ton 18e livre de l'année. »
-- [ ] T1682 [P] [US8] Unit tests `tests/unit/today/daily-quote.test.ts`: stable for a calendar day, rotates across days, no quotes → null
+- [x] T1682 [P] [US8] Unit tests `tests/unit/today/daily-quote.test.ts`: stable for a calendar day, rotates across days, no quotes → null
 - [x] T1683 [P] [US8] E2E `tests/e2e/celebrations.spec.ts`: mark read → one toast, gone after 4 s, not shown again after reload; bulk mark → none; reduced motion → no transform; daily quote shown _(daily quote checked with T1686 in the Aujourd'hui spec; the UI has no bulk status action, so « bulk → none » is unit-tested and the e2e checks a status pulled through sync instead)_
 - [x] T1684 [US8] `src/application/celebrations/celebration-queue.ts` and `triggers.ts`; emit from item status/episode use cases and 015 goal progress when present (depends on T1681) _(item use cases wrapped at the composition root; 015 goal progress behind the `GoalProgressEvents` port, unwired until 015 US3)_
 - [x] T1685 [US8] `src/components/celebration/celebration-toast.tsx` mounted in `src/components/AppShell.tsx` (shared with 015 T1564)
-- [ ] T1686 [US8] `src/application/today/daily-quote.ts` and the Une citation block (depends on T1682)
+- [x] T1686 [US8] `src/application/today/daily-quote.ts` and the Une citation block (depends on T1682)
 
 ---
 
