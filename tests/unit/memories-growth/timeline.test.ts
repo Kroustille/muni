@@ -26,9 +26,10 @@ import { buildAchievement, buildSouvenir } from "./fixtures";
 /** 2026-12-09 at noon in Paris. */
 const NOW = Date.UTC(2026, 11, 9, 11, 0, 0);
 
-class MemoryStore<T extends { id: string; deletedAt: string | null }>
-  implements Pick<SyncedLocalStore<T>, "list" | "subscribe">
-{
+class MemoryStore<T extends { id: string; deletedAt: string | null }> implements Pick<
+  SyncedLocalStore<T>,
+  "list" | "subscribe"
+> {
   readonly listeners = new Set<() => void>();
   constructor(public rows: T[] = []) {}
   async list(includeDeleted = false) {
@@ -41,7 +42,8 @@ class MemoryStore<T extends { id: string; deletedAt: string | null }>
 }
 
 let uuidCounter = 0;
-const uuid = (): string => `a0000000-0000-4000-8000-${String((uuidCounter += 1)).padStart(12, "0")}`;
+const uuid = (): string =>
+  `a0000000-0000-4000-8000-${String((uuidCounter += 1)).padStart(12, "0")}`;
 
 function souvenir(occurredOn: string, overrides: Partial<Souvenir> = {}): Souvenir {
   return buildSouvenir({ id: uuid(), occurredOn, title: `Souvenir ${occurredOn}`, ...overrides });
@@ -138,7 +140,9 @@ describe("listTimelineMonth", () => {
         souvenir("2026-11-04", { title: "Pique-nique", createdAt: "2026-11-04T10:00:00.000Z" }),
         souvenir("2026-11-04", { title: "Dîner", createdAt: "2026-11-04T20:00:00.000Z" }),
       ],
-      achievements: [buildAchievement({ id: uuid(), title: "10 livres lus", earnedOn: "2026-11-04" })],
+      achievements: [
+        buildAchievement({ id: uuid(), title: "10 livres lus", earnedOn: "2026-11-04" }),
+      ],
       items: [
         readBook("Matin", "2026-11-04T07:00:00.000Z"),
         readBook("Soir", "2026-11-04T19:00:00.000Z"),
@@ -175,19 +179,23 @@ describe("listTimelineMonth", () => {
   it("applies the filter to every source", async () => {
     const options = {
       souvenirs: [souvenir("2026-11-08", { title: "Concert" })],
-      achievements: [buildAchievement({ id: uuid(), title: "Premier livre lu", earnedOn: "2026-11-05" })],
+      achievements: [
+        buildAchievement({ id: uuid(), title: "Premier livre lu", earnedOn: "2026-11-05" }),
+      ],
       items: [
         readBook("L'Anomalie", "2026-11-04T18:00:00.000Z"),
-        updateItem(makeItem({ type: "recipe", title: "Tarte tatin" }), { cookedDates: ["2026-11-02"] }),
+        updateItem(makeItem({ type: "recipe", title: "Tarte tatin" }), {
+          cookedDates: ["2026-11-02"],
+        }),
       ],
     };
     const { timeline } = await setup(options);
     const list = (filter: TimelineFilter) =>
       timeline.listTimelineMonth({ year: 2026, month: 11, filter }).then((m) => titles(m.days));
 
-    expect(await list({ souvenirs: true, achievements: false, goals: false, domains: [] })).toEqual([
-      "Concert",
-    ]);
+    expect(await list({ souvenirs: true, achievements: false, goals: false, domains: [] })).toEqual(
+      ["Concert"],
+    );
     expect(
       await list({ souvenirs: true, achievements: false, goals: false, domains: ["book"] }),
     ).toEqual(["Concert", "L'Anomalie"]);
@@ -200,7 +208,10 @@ describe("listTimelineMonth", () => {
     const book = readBook("L'Anomalie", "2026-11-04T18:00:00.000Z");
     const kept = souvenir("2026-11-08", { title: "Gardé" });
     const removed = souvenir("2026-11-09", { title: "Supprimé" });
-    const { timeline, recapDeps, souvenirs } = await setup({ souvenirs: [kept, removed], items: [book] });
+    const { timeline, recapDeps, souvenirs } = await setup({
+      souvenirs: [kept, removed],
+      items: [book],
+    });
     const list = () =>
       timeline
         .listTimelineMonth({ year: 2026, month: 11, filter: ALL_TIMELINE_FILTER })
@@ -234,7 +245,11 @@ describe("listTimelineMonth", () => {
     const timeline = createTimelineUseCases({
       souvenirs: new MemoryStore<Souvenir>(),
       achievements: new MemoryStore([
-        buildAchievement({ id: uuid(), earnedOn: "2026-11-13", deletedAt: "2026-11-14T00:00:00.000Z" }),
+        buildAchievement({
+          id: uuid(),
+          earnedOn: "2026-11-13",
+          deletedAt: "2026-11-14T00:00:00.000Z",
+        }),
       ]),
       domainEvents: createDomainEventsQuery(recapDeps),
       now: () => NOW,
@@ -342,6 +357,31 @@ describe("listTimelineMonth", () => {
   });
 });
 
+describe("remembered filter", () => {
+  it("loads « Tout » until a filter is saved, then the saved one", async () => {
+    let stored: unknown;
+    const device = {
+      getTimelineFilter: async () => stored,
+      setTimelineFilter: async (value: unknown) => {
+        stored = value;
+      },
+    };
+    const { timeline } = await setup({ extra: { device } });
+    expect(await timeline.loadFilter()).toEqual(ALL_TIMELINE_FILTER);
+
+    const souvenirsOnly = { souvenirs: true, achievements: false, goals: false, domains: [] };
+    await timeline.saveFilter(souvenirsOnly);
+    expect(stored).toEqual(souvenirsOnly);
+    expect(await timeline.loadFilter()).toEqual(souvenirsOnly);
+  });
+
+  it("falls back to « Tout » without a device store", async () => {
+    const { timeline } = await setup();
+    await timeline.saveFilter({ souvenirs: false, achievements: false, goals: false, domains: [] });
+    expect(await timeline.loadFilter()).toEqual(ALL_TIMELINE_FILTER);
+  });
+});
+
 describe("subscribe", () => {
   it("relays changes from souvenirs, réalisations and extra sources, until unsubscribed", async () => {
     const extraListeners = new Set<() => void>();
@@ -381,11 +421,12 @@ describe("timeline helpers", () => {
       entry("2026-11-09", "c"),
       entry("2026-11-02", "a"),
     ]);
-    expect(days.map((day) => [day.date, day.entries.map((e) => e.kind === "achievement" && e.title)]))
-      .toEqual([
-        ["2026-11-09", ["c"]],
-        ["2026-11-02", ["a", "b"]],
-      ]);
+    expect(
+      days.map((day) => [day.date, day.entries.map((e) => e.kind === "achievement" && e.title)]),
+    ).toEqual([
+      ["2026-11-09", ["c"]],
+      ["2026-11-02", ["a", "b"]],
+    ]);
   });
 
   it("reads and writes month keys", () => {
@@ -400,7 +441,12 @@ describe("timeline helpers", () => {
   });
 
   it("validates a stored filter and recognises « Tout »", () => {
-    const stored = { souvenirs: true, achievements: false, goals: false, domains: ["plants", "book", "x"] };
+    const stored = {
+      souvenirs: true,
+      achievements: false,
+      goals: false,
+      domains: ["plants", "book", "x"],
+    };
     expect(parseTimelineFilter(stored)).toEqual({
       souvenirs: true,
       achievements: false,

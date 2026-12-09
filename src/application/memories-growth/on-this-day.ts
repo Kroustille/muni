@@ -61,7 +61,11 @@ export function onThisDayYearsAgo(dateKey: string, today: string): number | null
   const [month, day] = [date[2], date[3]];
   if (month === now[2] && day === now[3]) return years;
   const leapDayOnTheEve =
-    month === "02" && day === "29" && now[2] === "02" && now[3] === "28" && !isLeapYear(Number(now[1]));
+    month === "02" &&
+    day === "29" &&
+    now[2] === "02" &&
+    now[3] === "28" &&
+    !isLeapYear(Number(now[1]));
   return leapDayOnTheEve ? years : null;
 }
 

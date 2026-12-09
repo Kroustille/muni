@@ -50,7 +50,9 @@ describe("DomainEventsQuery", () => {
       },
     ]);
 
-    const events = await createDomainEventsQuery({ ...deps, fitnessWorkouts: workouts }).list(RANGE);
+    const events = await createDomainEventsQuery({ ...deps, fitnessWorkouts: workouts }).list(
+      RANGE,
+    );
 
     expect(events.map((row) => [row.domainId, row.title]).sort()).toEqual([
       ["book", "L'Anomalie"],
@@ -67,9 +69,10 @@ describe("DomainEventsQuery", () => {
     const books = fakeContributor("book", [event("book"), event("book", "2026-03-20")]);
     const movies = fakeContributor("movie", [event("movie")]);
 
-    const events = await createDomainEventsQuery(deps, [books.contributor, movies.contributor]).list(
-      RANGE,
-    );
+    const events = await createDomainEventsQuery(deps, [
+      books.contributor,
+      movies.contributor,
+    ]).list(RANGE);
 
     expect(events).toHaveLength(3);
     expect(books.collectAchievements).toHaveBeenCalledWith(deps, RANGE);
@@ -90,7 +93,11 @@ describe("DomainEventsQuery", () => {
 
     const events = await query.list(RANGE, ["music_track", "book"]);
 
-    expect(events.map((row) => row.domainId).sort()).toEqual(["book", "music_track", "music_track"]);
+    expect(events.map((row) => row.domainId).sort()).toEqual([
+      "book",
+      "music_track",
+      "music_track",
+    ]);
     expect(movies.collectAchievements).not.toHaveBeenCalled();
   });
 

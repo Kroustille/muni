@@ -1,7 +1,4 @@
-import type {
-  MemoriesDeviceStore,
-  MemoriesPrefs,
-} from "@/application/ports/memories-device-store";
+import type { MemoriesDeviceStore, MemoriesPrefs } from "@/application/ports/memories-device-store";
 import type { Unsubscribe } from "@/application/ports/memories-growth-repositories";
 import type { MuniDb } from "./db";
 

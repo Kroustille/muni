@@ -79,7 +79,11 @@ describe("listOnThisDay", () => {
       achievements: [],
       today,
     });
-    expect(titles(entries)).toEqual(["Favori ancien", "Souvenir 2025-12-09", "Souvenir 2024-12-09"]);
+    expect(titles(entries)).toEqual([
+      "Favori ancien",
+      "Souvenir 2025-12-09",
+      "Souvenir 2024-12-09",
+    ]);
   });
 
   it("puts souvenirs before réalisations of the same year, then the newest souvenir", () => {

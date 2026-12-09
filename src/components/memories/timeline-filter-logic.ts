@@ -1,0 +1,41 @@
+import {
+  ALL_TIMELINE_FILTER,
+  isAllTimelineFilter,
+  type TimelineFilter,
+} from "@/application/memories-growth/timeline";
+import { RECAP_DOMAIN_IDS, type RecapDomainId } from "@/domain/recap";
+
+/** One chip of the Fil de vie filter row (after « Tout »). */
+export type TimelineChip = "souvenirs" | RecapDomainId;
+
+export const TIMELINE_CHIPS: readonly TimelineChip[] = ["souvenirs", ...RECAP_DOMAIN_IDS];
+
+/** Whether `chip` shows as selected; under « Tout » no single chip is. */
+export function isTimelineChipSelected(filter: TimelineFilter, chip: TimelineChip): boolean {
+  if (isAllTimelineFilter(filter)) return false;
+  return chip === "souvenirs" ? filter.souvenirs : filter.domains.includes(chip);
+}
+
+/**
+ * Tapping a chip: from « Tout » it shows only that chip; otherwise it adds or removes it.
+ * Removing the last one, or selecting every chip, comes back to « Tout ». Réalisations and
+ * objectifs are part of « Tout » only until they get their own chip (015 US3 / US5).
+ */
+export function toggleTimelineChip(filter: TimelineFilter, chip: TimelineChip): TimelineFilter {
+  const base: TimelineFilter = isAllTimelineFilter(filter)
+    ? { souvenirs: false, achievements: false, goals: false, domains: [] }
+    : { ...filter, achievements: false, goals: false };
+  const selected = isAllTimelineFilter(filter) ? false : isTimelineChipSelected(filter, chip);
+  const next: TimelineFilter =
+    chip === "souvenirs"
+      ? { ...base, souvenirs: !selected }
+      : {
+          ...base,
+          domains: RECAP_DOMAIN_IDS.filter((id) =>
+            id === chip ? !selected : base.domains.includes(id),
+          ),
+        };
+  const everyChip = next.souvenirs && next.domains.length === RECAP_DOMAIN_IDS.length;
+  const noChip = !next.souvenirs && next.domains.length === 0;
+  return everyChip || noChip ? ALL_TIMELINE_FILTER : next;
+}

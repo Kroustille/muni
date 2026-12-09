@@ -15,6 +15,7 @@ import { wireClientSuggestions } from "./client-suggestions";
 import { wireClientMusicPracticeSync } from "./client-music-practice-sync";
 import { wireClientPlantsGardenSync } from "./client-plants-garden-sync";
 import { wireClientMemoriesGrowthSync } from "./client-memories-growth-sync";
+import { wireClientMemoriesResurfacing } from "./client-memories-resurfacing";
 import { souvenirLinkActionsFrom } from "../application/links/souvenir-link-actions";
 import { wireClientLinks, type ClientLinksBundle } from "./client-links";
 import { runWithoutCelebrations, wireClientCelebrations } from "./client-celebrations";
@@ -52,6 +53,8 @@ import { createSyncScheduler } from "../application/sync/scheduler";
 import type { SuggestionsUseCases } from "../application/suggestions/use-cases";
 import type { SouvenirUseCases } from "../application/memories-growth/souvenir-use-cases";
 import type { ResolvedSouvenirLink } from "../application/memories-growth/souvenir-links";
+import type { TimelineUseCases } from "../application/memories-growth/timeline";
+import type { OnThisDayUseCases } from "../application/memories-growth/on-this-day";
 import type { SouvenirLink } from "../domain/souvenir";
 import { createQuickAdd, type QuickAddUseCases } from "../application/quick-add/quick-add";
 import { createHttpQuickAddCatalog } from "../application/quick-add/quick-add-catalog";
@@ -89,6 +92,9 @@ export type ClientContext = {
   suggestionsUseCases: SuggestionsUseCases;
   souvenirUseCases: SouvenirUseCases;
   resolveSouvenirLinks(links: readonly SouvenirLink[]): Promise<ResolvedSouvenirLink[]>;
+  /** Fil de vie (015 US2) and Ce jour-là (015 US4), derived from local data. */
+  timelineUseCases: TimelineUseCases;
+  onThisDayUseCases: OnThisDayUseCases;
   quickAddUseCases: QuickAddUseCases;
   authGateway: AuthGateway;
   subscribeSyncStatus(listener: (state: SyncStatusState) => void): Unsubscribe;
@@ -344,6 +350,14 @@ function buildClientContext(): Promise<ClientContext> {
       now: nowMs,
     });
 
+    const resurfacing = wireClientMemoriesResurfacing({
+      db,
+      items: repository,
+      stores: memoriesGrowthSync.memoriesGrowthStores,
+      subscriptions: [(listener) => plantUseCases.subscribe(listener)],
+      now: nowMs,
+    });
+
     const quickAddUseCases = createQuickAdd({
       items: { ...itemUseCases, listItems: () => repository.query() },
       catalog: createHttpQuickAddCatalog({ fetch: globalThis.fetch.bind(globalThis) }),
@@ -390,6 +404,8 @@ function buildClientContext(): Promise<ClientContext> {
       suggestionsUseCases,
       souvenirUseCases: memoriesGrowthSync.souvenirUseCases,
       resolveSouvenirLinks: (links) => memoriesGrowthSync.resolveSouvenirLinks(links),
+      timelineUseCases: resurfacing.timelineUseCases,
+      onThisDayUseCases: resurfacing.onThisDayUseCases,
       quickAddUseCases,
       authGateway,
       links,
@@ -524,6 +540,16 @@ export function resolveSouvenirLinks(
   links: readonly SouvenirLink[],
 ): Promise<ResolvedSouvenirLink[]> {
   return getClientContext().then((ctx) => ctx.resolveSouvenirLinks(links));
+}
+
+/** Fil de vie (015 US2): one month at a time, refreshed on local writes and sync pulls. */
+export function getTimelineUseCases(): Promise<TimelineUseCases> {
+  return getClientContext().then((ctx) => ctx.timelineUseCases);
+}
+
+/** Ce jour-là (015 US4): today's card, its per-day dismissal and the Réglages switch. */
+export function getOnThisDayUseCases(): Promise<OnThisDayUseCases> {
+  return getClientContext().then((ctx) => ctx.onThisDayUseCases);
 }
 
 export function getQuickAddUseCases(): Promise<QuickAddUseCases> {

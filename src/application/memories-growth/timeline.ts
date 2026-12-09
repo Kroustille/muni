@@ -1,4 +1,5 @@
 import type { ItemRepository } from "@/application/ports/item-repository";
+import type { MemoriesDeviceStore } from "@/application/ports/memories-device-store";
 import type {
   AchievementStore,
   SouvenirStore,
@@ -84,6 +85,8 @@ export type TimelineDeps = {
   items?: Pick<ItemRepository, "get">;
   /** Goals completed in a range (015 US3); until goal progress exists there are none. */
   completedGoals?: (range: { startDate: string; endDate: string }) => Promise<CompletedGoal[]>;
+  /** Where the chosen filter is remembered on this device (spec US2 AS2). */
+  device?: Pick<MemoriesDeviceStore, "getTimelineFilter" | "setTimelineFilter">;
   /** Other change notifications that must refresh the visible months (items, plants…). */
   subscriptions?: readonly ((listener: () => void) => Unsubscribe)[];
   now: () => number;
@@ -100,6 +103,9 @@ export type TimelineUseCases = {
   /** Today's calendar day (`YYYY-MM-DD`); months after it are empty. */
   today(): string;
   listTimelineMonth(input: ListTimelineMonthInput): Promise<TimelineMonth>;
+  /** The filter remembered on this device, « Tout » by default. */
+  loadFilter(): Promise<TimelineFilter>;
+  saveFilter(filter: TimelineFilter): Promise<void>;
   /** Fires when any source changes (local write or sync pull). */
   subscribe(listener: () => void): Unsubscribe;
 };
@@ -138,7 +144,12 @@ export function parseTimelineFilter(value: unknown): TimelineFilter {
   const flag = (key: string): boolean | null =>
     typeof raw[key] === "boolean" ? (raw[key] as boolean) : null;
   const [souvenirs, achievements, goals] = [flag("souvenirs"), flag("achievements"), flag("goals")];
-  if (souvenirs === null || achievements === null || goals === null || !Array.isArray(raw.domains)) {
+  if (
+    souvenirs === null ||
+    achievements === null ||
+    goals === null ||
+    !Array.isArray(raw.domains)
+  ) {
     return ALL_TIMELINE_FILTER;
   }
   const stored = raw.domains as unknown[];
@@ -226,7 +237,10 @@ export function createTimelineUseCases(deps: TimelineDeps): TimelineUseCases {
           ? deps.completedGoals({ startDate: BEGINNING, endDate: monthEnd })
           : Promise.resolve([]),
         filter.domains.length > 0
-          ? deps.domainEvents.list({ startDate: BEGINNING, endDate: monthEnd, timeZone }, filter.domains)
+          ? deps.domainEvents.list(
+              { startDate: BEGINNING, endDate: monthEnd, timeZone },
+              filter.domains,
+            )
           : Promise.resolve([]),
       ]);
 
@@ -301,6 +315,14 @@ export function createTimelineUseCases(deps: TimelineDeps): TimelineUseCases {
         earlierMonth: parseMonthKey(bounds.latestBefore),
         earliestDate: bounds.earliest,
       };
+    },
+
+    async loadFilter() {
+      return parseTimelineFilter(await deps.device?.getTimelineFilter());
+    },
+
+    async saveFilter(filter) {
+      await deps.device?.setTimelineFilter(parseTimelineFilter(filter));
     },
 
     subscribe(listener) {
