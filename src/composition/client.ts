@@ -1,6 +1,7 @@
 import { createPlatformBrowserBarcodeScanner } from "../adapters/browser/barcode-scanner";
 import { createCameraBarcodeFrameSource } from "../adapters/browser/camera-barcode-frame-source";
 import { createBrowserConnectivity } from "../adapters/browser/connectivity";
+import { deleteCoverCache } from "../adapters/browser/cover-cache";
 import type { BarcodeScanner } from "../application/ports/barcode-scanner";
 import { createHttpAuthGateway } from "../adapters/http/auth-gateway";
 import { createHttpRemoteStore } from "../adapters/http/remote-store";
@@ -325,6 +326,8 @@ function buildClientContext(): Promise<ClientContext> {
       signOut: async () => {
         stopClientSync();
         await sessionUseCases.signOut();
+        // Covers seen by this account must not outlive the session (016 FR-039).
+        await deleteCoverCache();
       },
     };
 

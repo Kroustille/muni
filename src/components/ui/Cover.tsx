@@ -1,3 +1,7 @@
+"use client";
+
+import { useState } from "react";
+
 import type { DomainId } from "@/components/list-type-visual";
 import { coverPlaceholderStyle } from "@/components/ui/cover-style";
 
@@ -22,7 +26,11 @@ const SIZE: Record<CoverSize, { box: string; pad: string; text: string; spine: s
 export type CoverProps = {
   title: string;
   domain: DomainId;
-  /** Cover or poster URL; without it a placeholder shows the title on the domain colour. */
+  /**
+   * Cover or poster URL, normally `coverPathFor(item)` (same origin, X2). The placeholder
+   * (title on the domain colour) shows first and stays when there is no URL, while the image
+   * loads, and when it fails (404, offline and never seen); the image fades in over it.
+   */
   src?: string | null;
   size?: CoverSize;
   /** Hide from assistive tech when the title is already written next to the cover. */
@@ -30,7 +38,34 @@ export type CoverProps = {
   className?: string;
 };
 
-/** Book cover / film poster, or a generated placeholder in the domain colour. */
+/** The fetched cover over the placeholder: invisible until loaded, removed on error. */
+function CoverImage({ src }: { src: string }) {
+  const [state, setState] = useState<"loading" | "loaded" | "failed">("loading");
+  if (state === "failed") return null;
+  return (
+    // eslint-disable-next-line @next/next/no-img-element -- same-origin /api/covers bytes, sized by the box
+    <img
+      ref={(img) => {
+        // Already decoded (service-worker cache) before React attached onLoad.
+        if (img?.complete && img.naturalWidth > 0) setState("loaded");
+      }}
+      src={src}
+      alt=""
+      loading="lazy"
+      decoding="async"
+      onLoad={() => setState("loaded")}
+      onError={() => setState("failed")}
+      className={`absolute inset-0 size-full object-cover motion-safe:transition-opacity motion-safe:duration-300 ${
+        state === "loaded" ? "opacity-100" : "opacity-0"
+      }`}
+    />
+  );
+}
+
+/**
+ * Book cover / film poster over a generated placeholder in the domain colour. The box is a
+ * fixed 2:3 size, so loading never moves the layout (FR-040).
+ */
 export function Cover({
   title,
   domain,
@@ -44,25 +79,14 @@ export function Cover({
     ? ({ "aria-hidden": true } as const)
     : ({ role: "img", "aria-label": title } as const);
 
-  if (src) {
-    return (
-      <span
-        {...a11y}
-        className={`relative block shrink-0 overflow-hidden bg-trait ${s.box} ${className}`}
-      >
-        {/* eslint-disable-next-line @next/next/no-img-element -- covers come from arbitrary catalog hosts */}
-        <img src={src} alt="" loading="lazy" className="size-full object-cover" />
-      </span>
-    );
-  }
-
   return (
     <span
       {...a11y}
-      className={`flex shrink-0 items-end overflow-hidden font-display leading-[1.1] font-bold ${s.box} ${s.pad} ${s.spine} ${className}`}
+      className={`relative flex shrink-0 items-end overflow-hidden font-display leading-[1.1] font-bold ${s.box} ${s.pad} ${s.spine} ${className}`}
       style={coverPlaceholderStyle(domain)}
     >
       <span className={`break-words ${s.text}`}>{title}</span>
+      {src ? <CoverImage key={src} src={src} /> : null}
     </span>
   );
 }
