@@ -105,13 +105,13 @@
 
 **Goal**: FR-019–FR-023. **Independent test**: quickstart § US5.
 
-- [ ] T1560 [P] [US5] Unit tests rules + evaluator: thresholds crossed → exactly one row each; `earnedOn` = N-th event day; rerun idempotent; soft-deleted auto row not recreated; un-marking items never revokes; backfill flags (no celebration if > 7 days) in `tests/unit/memories-growth/evaluate-achievements.test.ts`
-- [ ] T1561 [US5] Implement `src/application/memories-growth/achievement-rules.ts` (v1 table, research R7) and `evaluate-achievements.ts` (depends on T1505, T1531, T1560)
-- [ ] T1562 [US5] Trigger evaluator on app start, debounced after local writes, and after sync pull in `src/composition/client.ts`
-- [ ] T1563 [US5] Réalisations tab + detail `src/components/progression/achievement-list.tsx`, `src/app/(app)/progression/realisations/[id]/page.tsx`; manual achievement form (title, date, text, links)
-- [ ] T1564 [US5] Celebration toast `src/components/progression/celebration-toast.tsx` (queue, one at a time, sets `celebratedAt`) _(toast and queue delivered by 016 T1684/T1685 in `src/components/celebration/`; left: push réalisations to the queue and set `celebratedAt` on dismiss/open)_
-- [ ] T1565 [US5] Add `achievement` and `goal_completed` entries to Fil de vie (extend T1533 sources)
-- [ ] T1566 [US5] E2E `tests/e2e/progression-achievements.spec.ts`: first book read → « Premier livre lu » appears once with celebration; reload → no second celebration; manual réalisation appears in Fil de vie
+- [x] T1560 [P] [US5] Unit tests rules + evaluator: thresholds crossed → exactly one row each; `earnedOn` = N-th event day; rerun idempotent; soft-deleted auto row not recreated; un-marking items never revokes; backfill flags (no celebration if > 7 days) in `tests/unit/memories-growth/evaluate-achievements.test.ts`
+- [x] T1561 [US5] Implement `src/application/memories-growth/achievement-rules.ts` (v1 table, research R7) and `evaluate-achievements.ts` (depends on T1505, T1531, T1560)
+- [x] T1562 [US5] Trigger evaluator on app start, debounced after local writes, and after sync pull in `src/composition/client.ts`
+- [x] T1563 [US5] Réalisations tab + detail `src/components/progression/achievement-list.tsx`, `src/app/(app)/progression/realisations/[id]/page.tsx`; manual achievement form (title, date, text, links)
+- [x] T1564 [US5] Celebration toast `src/components/progression/celebration-toast.tsx` (queue, one at a time, sets `celebratedAt`) _(toast and queue delivered by 016 T1684/T1685 in `src/components/celebration/`; left: push réalisations to the queue and set `celebratedAt` on dismiss/open)_
+- [x] T1565 [US5] Add `achievement` and `goal_completed` entries to Fil de vie (extend T1533 sources) _(réalisations: « Réalisations » chip and detail link; `goal_completed` entries render once `completedGoals` is wired to US3 in `client-memories-resurfacing.ts`)_
+- [x] T1566 [US5] E2E `tests/e2e/progression-achievements.spec.ts`: first book read → « Premier livre lu » appears once with celebration; reload → no second celebration; manual réalisation appears in Fil de vie
 
 ---
 
