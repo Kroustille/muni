@@ -329,12 +329,8 @@ function buildClientContext(): Promise<ClientContext> {
     const quickAddUseCases = createQuickAdd({
       items: { ...itemUseCases, listItems: () => repository.query() },
       catalog: createHttpQuickAddCatalog({ fetch: globalThis.fetch.bind(globalThis) }),
-      // 015 T1521: pass the souvenir use cases to show the Souvenir chip, row and matches, e.g.
-      // souvenirs: {
-      //   createSouvenir: (input) => souvenirUseCases.createSouvenir(input),
-      //   listSouvenirs: () => memoriesGrowthSync.memoriesGrowthStores.souvenirs.list(),
-      //   subscribe: (listener) => memoriesGrowthSync.memoriesGrowthStores.souvenirs.subscribe(listener),
-      // },
+      // Souvenir chip, title-only row and local matches (015 US1); writes sync in the background.
+      souvenirs: memoriesGrowthSync.souvenirUseCases,
       now: nowMs,
     });
 
