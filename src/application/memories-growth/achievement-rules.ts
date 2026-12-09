@@ -133,8 +133,7 @@ export const ACHIEVEMENT_RULES: readonly AchievementRule[] = [
     metric: "books",
     thresholds: [1, 10, 25, 50, 100, 250],
     titleKey: "progression.achievement.rule.books_read",
-    countEvents: (inputs) =>
-      firstPerSource(inputs, (event) => event.domainId === "book", itemLink),
+    countEvents: (inputs) => firstPerSource(inputs, (event) => event.domainId === "book", itemLink),
   },
   {
     ruleId: "movies_watched",

@@ -17,9 +17,7 @@ export type CelebrationLine =
   | { kind: "year_goal_reached"; domain: "book" | "movie"; target: number; year: number };
 
 export type CelebrationTarget =
-  | { kind: "item"; id: string }
-  | { kind: "goal"; id: string }
-  | { kind: "achievement"; id: string };
+  { kind: "item"; id: string } | { kind: "goal"; id: string } | { kind: "achievement"; id: string };
 
 export type Celebration = {
   /** Session dedupe key: one celebration per item (or goal period) per browser session. */

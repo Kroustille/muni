@@ -29,8 +29,7 @@ const NOW = Date.UTC(2026, 11, 9, 11, 0, 0);
 const TODAY = "2026-12-09";
 
 let counter = 0;
-const uuid = (): string =>
-  `e0000000-0000-4000-8000-${String((counter += 1)).padStart(12, "0")}`;
+const uuid = (): string => `e0000000-0000-4000-8000-${String((counter += 1)).padStart(12, "0")}`;
 
 function memoryAchievements(initial: Achievement[] = []): AchievementStore & {
   rows: Map<string, Achievement>;
@@ -87,15 +86,12 @@ function fixedEvents(events: RecapAchievement[]): DomainEventsQuery {
 function dailyEvents(domainId: RecapDomainId, count: number, lastDay = TODAY): RecapAchievement[] {
   const [y, m, d] = lastDay.split("-").map(Number);
   return Array.from({ length: count }, (_, index) => {
-    const day = new Date(Date.UTC(y!, m! - 1, d! - (count - 1 - index)))
-      .toISOString()
-      .slice(0, 10);
+    const day = new Date(Date.UTC(y!, m! - 1, d! - (count - 1 - index))).toISOString().slice(0, 10);
     return event(domainId, day);
   });
 }
 
-const titleOf = (rule: AchievementRule, threshold: number): string =>
-  `${rule.ruleId}:${threshold}`;
+const titleOf = (rule: AchievementRule, threshold: number): string => `${rule.ruleId}:${threshold}`;
 
 function setup(
   options: {
@@ -170,9 +166,18 @@ describe("achievement rules v1 (research R7)", () => {
   });
 
   it("orders same-day events by instant so the N-th is stable", () => {
-    const evening = event("book", TODAY, { sortInstant: `${TODAY}T20:00:00.000Z`, sourceItemId: "late" });
-    const morning = event("book", TODAY, { sortInstant: `${TODAY}T08:00:00.000Z`, sourceItemId: "early" });
-    const events = rule("books_read").countEvents({ ...emptyInputs, domainEvents: [evening, morning] });
+    const evening = event("book", TODAY, {
+      sortInstant: `${TODAY}T20:00:00.000Z`,
+      sourceItemId: "late",
+    });
+    const morning = event("book", TODAY, {
+      sortInstant: `${TODAY}T08:00:00.000Z`,
+      sourceItemId: "early",
+    });
+    const events = rule("books_read").countEvents({
+      ...emptyInputs,
+      domainEvents: [evening, morning],
+    });
     expect(events.map((e) => e.link?.id)).toEqual(["early", "late"]);
   });
 
@@ -237,7 +242,11 @@ describe("achievement rules v1 (research R7)", () => {
     const events = rule("souvenirs_added").countEvents({
       ...emptyInputs,
       souvenirs: [
-        buildSouvenir({ id: uuid(), occurredOn: "2019-07-14", createdAt: "2026-12-08T23:30:00.000Z" }),
+        buildSouvenir({
+          id: uuid(),
+          occurredOn: "2019-07-14",
+          createdAt: "2026-12-08T23:30:00.000Z",
+        }),
         buildSouvenir({ id: uuid(), createdAt: "2026-11-01T10:00:00.000Z" }),
         buildSouvenir({ id: uuid(), deletedAt: "2026-11-02T10:00:00.000Z" }),
       ],

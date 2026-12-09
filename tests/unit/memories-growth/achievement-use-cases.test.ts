@@ -97,7 +97,10 @@ async function expectCode(promise: Promise<unknown>, code: AchievementError["cod
 }
 
 const auto = (overrides: Partial<Achievement> = {}) =>
-  buildAchievement({ id: `d0000000-0000-4000-8000-${String(++nextId).padStart(12, "0")}`, ...overrides });
+  buildAchievement({
+    id: `d0000000-0000-4000-8000-${String(++nextId).padStart(12, "0")}`,
+    ...overrides,
+  });
 
 describe("achievement use cases: browse", () => {
   it("lists live réalisations newest first", async () => {
@@ -206,9 +209,7 @@ describe("achievement use cases: manual réalisations", () => {
       }),
       "invalid_link",
     );
-    expect(
-      (await useCases.createManualAchievement({ title: "A", body: "   " })).body,
-    ).toBeNull();
+    expect((await useCases.createManualAchievement({ title: "A", body: "   " })).body).toBeNull();
   });
 
   it("edits only the fields that changed, each with a newer stamp", async () => {

@@ -22,8 +22,7 @@ test.use({ viewport: { width: 390, height: 844 } });
 
 const FIRST_BOOK = t("progression.achievement.rule.books_read_one");
 const toast = (page: Page) => page.getByTestId("celebration-toast");
-const earnedToast = (title: string) =>
-  t("celebration.achievementEarned").replace("{title}", title);
+const earnedToast = (title: string) => t("celebration.achievementEarned").replace("{title}", title);
 const cards = (page: Page) => page.getByTestId("achievement-card");
 const card = (page: Page, title: string) => cards(page).filter({ hasText: title });
 const sheet = (page: Page) => page.getByTestId("achievement-sheet");
@@ -80,7 +79,9 @@ function parisDay(page: Page, daysAgo: number): Promise<string> {
 async function expectNoAchievementCelebrationFor(page: Page, ms: number): Promise<void> {
   const deadline = Date.now() + ms;
   while (Date.now() < deadline) {
-    await expect(toast(page).filter({ hasText: t("celebration.achievementEarned").split(" {")[0]! })).toHaveCount(0);
+    await expect(
+      toast(page).filter({ hasText: t("celebration.achievementEarned").split(" {")[0]! }),
+    ).toHaveCount(0);
     await page.waitForTimeout(250);
   }
 }
@@ -129,7 +130,12 @@ test("first book read: « Premier livre lu » earned once, celebrated once, kept
     .poll(async () => (await readLocalAchievements(page)).filter((row) => row.celebratedAt))
     .toHaveLength(1);
   const [row] = await readLocalAchievements(page);
-  expect(row).toMatchObject({ origin: "auto", ruleId: "books_read", threshold: 1, earnedOn: today });
+  expect(row).toMatchObject({
+    origin: "auto",
+    ruleId: "books_read",
+    threshold: 1,
+    earnedOn: today,
+  });
 
   // A reload evaluates again at start: nothing new, nothing celebrated.
   await page.reload();
@@ -247,9 +253,7 @@ test("a manual réalisation is editable and shows in Fil de vie under « Réalis
   await expect(entry.getByTestId("timeline-entry-kind")).toHaveText(
     t("memories.timeline.kind.achievement"),
   );
-  await expect(
-    page.locator(`[data-testid=timeline-day][data-date="${earnedOn}"]`),
-  ).toBeVisible();
+  await expect(page.locator(`[data-testid=timeline-day][data-date="${earnedOn}"]`)).toBeVisible();
   await entry.getByTestId("timeline-entry-link").click();
   await expect(page).toHaveURL(/\/progression\/realisations\/[^/]+$/);
   await expect(page.getByTestId("achievement-title")).toHaveText(renamed);

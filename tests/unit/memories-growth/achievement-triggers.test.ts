@@ -36,7 +36,12 @@ function setup(results: Achievement[][] = []) {
     return push(celebration);
   };
   const evaluate = vi.fn(async () => results.shift() ?? []);
-  const triggers = createAchievementTriggers({ evaluate, queue, today: () => TODAY, timers: clock });
+  const triggers = createAchievementTriggers({
+    evaluate,
+    queue,
+    today: () => TODAY,
+    timers: clock,
+  });
   return { triggers, evaluate, pushed, queue, advance, pendingTimers };
 }
 
@@ -94,7 +99,10 @@ describe("achievement triggers", () => {
 
   it("never celebrates backfilled réalisations older than 7 days", async () => {
     const { triggers, pushed } = setup([
-      [earned({ earnedOn: "2026-11-01" }), earned({ ruleId: "movies_watched", title: "Premier film vu" })],
+      [
+        earned({ earnedOn: "2026-11-01" }),
+        earned({ ruleId: "movies_watched", title: "Premier film vu" }),
+      ],
     ]);
     await triggers.appStarted();
     expect(pushed).toEqual(["Premier film vu"]);

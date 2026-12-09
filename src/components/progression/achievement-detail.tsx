@@ -104,7 +104,9 @@ export function AchievementDetail({ id }: { id: string }) {
 
   if (achievement === undefined) return <main className="p-4" aria-busy="true" />;
 
-  const back = <DetailBackLink href={ACHIEVEMENTS_HREF} label={t("progression.tab.achievements")} />;
+  const back = (
+    <DetailBackLink href={ACHIEVEMENTS_HREF} label={t("progression.tab.achievements")} />
+  );
   const toast = undoVisible ? (
     <Toast
       message={t("progression.achievement.deleted")}
@@ -177,7 +179,9 @@ export function AchievementDetail({ id }: { id: string }) {
             {achievement.title}
           </h1>
           <span className="text-sm text-sourdine" data-testid="achievement-origin">
-            {manual ? achievementOriginLabel(achievement) : t("progression.achievement.detail.auto")}
+            {manual
+              ? achievementOriginLabel(achievement)
+              : t("progression.achievement.detail.auto")}
           </span>
         </span>
       </header>

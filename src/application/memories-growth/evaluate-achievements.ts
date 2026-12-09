@@ -76,9 +76,7 @@ async function loadInputs(
  * safe to rerun: existing rows (soft-deleted ones included) are skipped, and two devices produce
  * the same row for the same achievement.
  */
-export async function evaluateAchievements(
-  deps: EvaluateAchievementsDeps,
-): Promise<Achievement[]> {
+export async function evaluateAchievements(deps: EvaluateAchievementsDeps): Promise<Achievement[]> {
   const timeZone = deps.timeZone ?? DEFAULT_ACTIVITY_TIMEZONE;
   const today = souvenirCalendarDay(deps.now(), timeZone);
   const [inputs, existing] = await Promise.all([
