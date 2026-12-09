@@ -35,11 +35,6 @@ async function blockOrder(page: Page): Promise<string[]> {
   );
 }
 
-test.beforeEach(async ({ request }) => {
-  const mailpit = process.env.MAILPIT_URL ?? "http://localhost:8025";
-  await request.delete(`${mailpit}/api/v1/messages`).catch(() => undefined);
-});
-
 test("a new account sees the greeting, the capture field and the welcome card only", async ({
   page,
 }) => {
