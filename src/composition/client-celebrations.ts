@@ -9,8 +9,12 @@ import {
   createItemCelebrations,
   type ItemCelebrations,
 } from "../application/celebrations/item-celebrations";
-import { createCelebrationTriggers } from "../application/celebrations/triggers";
+import {
+  connectGoalCelebrations,
+  createCelebrationTriggers,
+} from "../application/celebrations/triggers";
 import type { ItemUseCases } from "../application/items";
+import type { GoalProgressEvents } from "../application/ports/celebrations";
 import type { ItemRepository } from "../application/ports/item-repository";
 
 let celebrationQueue: CelebrationQueue | undefined;
@@ -36,12 +40,14 @@ export function getCelebrationQueue(): CelebrationQueue {
  * Wraps the item use cases handed to the UI so local single-item status writes celebrate (book
  * read, film watched, series finished), with the year-goal line of 002/003. The sync engine keeps
  * the unwrapped use cases: changes received through sync never celebrate.
- * 015 goal progress (US3) is not built yet: `connectGoalCelebrations` stays unwired.
+ * 015 goals (US3) celebrate through `goalEvents` when a local write reaches a target.
  */
 export function wireClientCelebrations(deps: {
   items: ItemUseCases;
   repository: ItemRepository;
   now: () => number;
+  /** 015 goal progress; only `local` events celebrate. */
+  goalEvents?: GoalProgressEvents;
 }): ItemUseCases {
   const readingGoals = createIndexedDbReadingGoalRepository(deps.repository.meta);
   const watchGoals = createIndexedDbWatchGoalRepository(deps.repository.meta);
@@ -55,6 +61,7 @@ export function wireClientCelebrations(deps: {
     },
     now: deps.now,
   });
+  if (deps.goalEvents) connectGoalCelebrations(deps.goalEvents, triggers);
   itemCelebrations = createItemCelebrations(triggers);
   return itemCelebrations.wrap(deps.items);
 }

@@ -12,6 +12,7 @@ import {
 } from "../application/memories-growth/on-this-day";
 import {
   createTimelineUseCases,
+  type TimelineDeps,
   type TimelineUseCases,
 } from "../application/memories-growth/timeline";
 import type { ItemRepository, Unsubscribe } from "../application/ports/item-repository";
@@ -38,6 +39,8 @@ export function wireClientMemoriesResurfacing(deps: {
   stores: MemoriesGrowthLocalStores;
   /** Further change notifications (plants…) that should refresh the visible months. */
   subscriptions?: readonly ((listener: () => void) => Unsubscribe)[];
+  /** Goals reached in a range (015 US3 `GoalUseCases.listCompleted`). */
+  completedGoals?: TimelineDeps["completedGoals"];
   now: () => number;
 }): ClientMemoriesResurfacingBundle {
   const recapDeps: RecapDeps = {
@@ -60,6 +63,7 @@ export function wireClientMemoriesResurfacing(deps: {
     items: deps.items,
     device,
     subscriptions: [(listener) => deps.items.subscribe(listener), ...(deps.subscriptions ?? [])],
+    completedGoals: deps.completedGoals,
     now: deps.now,
   });
 

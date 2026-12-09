@@ -16,6 +16,7 @@ import { wireClientMusicPracticeSync } from "./client-music-practice-sync";
 import { wireClientPlantsGardenSync } from "./client-plants-garden-sync";
 import { wireClientMemoriesGrowthSync } from "./client-memories-growth-sync";
 import { wireClientMemoriesResurfacing } from "./client-memories-resurfacing";
+import { wireClientGoals } from "./client-goals";
 import { souvenirLinkActionsFrom } from "../application/links/souvenir-link-actions";
 import { wireClientLinks, type ClientLinksBundle } from "./client-links";
 import { runWithoutCelebrations, wireClientCelebrations } from "./client-celebrations";
@@ -55,6 +56,7 @@ import type { SouvenirUseCases } from "../application/memories-growth/souvenir-u
 import type { ResolvedSouvenirLink } from "../application/memories-growth/souvenir-links";
 import type { TimelineUseCases } from "../application/memories-growth/timeline";
 import type { OnThisDayUseCases } from "../application/memories-growth/on-this-day";
+import type { GoalUseCases } from "../application/memories-growth/goal-use-cases";
 import type { SouvenirLink } from "../domain/souvenir";
 import { createQuickAdd, type QuickAddUseCases } from "../application/quick-add/quick-add";
 import { createHttpQuickAddCatalog } from "../application/quick-add/quick-add-catalog";
@@ -95,6 +97,8 @@ export type ClientContext = {
   /** Fil de vie (015 US2) and Ce jour-là (015 US4), derived from local data. */
   timelineUseCases: TimelineUseCases;
   onThisDayUseCases: OnThisDayUseCases;
+  /** Objectifs (015 US3): goals, check-ins, reflections and the 002/003 year goals. */
+  goalUseCases: GoalUseCases;
   quickAddUseCases: QuickAddUseCases;
   authGateway: AuthGateway;
   subscribeSyncStatus(listener: (state: SyncStatusState) => void): Unsubscribe;
@@ -166,7 +170,12 @@ function buildClientContext(): Promise<ClientContext> {
     const idGenerator = createUuidIdGenerator();
     const nowMs = () => Date.now();
 
-    const notifyLocalWrite = () => syncScheduler?.notifyLocalWrite();
+    let goalsLocalWrite: (() => void) | undefined;
+    const notifyLocalWrite = () => {
+      syncScheduler?.notifyLocalWrite();
+      // 015 US3: the next goal evaluation speaks for this local write (celebrations).
+      goalsLocalWrite?.();
+    };
 
     const cookbookSync = wireClientCookbookSync({
       db,
@@ -240,6 +249,17 @@ function buildClientContext(): Promise<ClientContext> {
     });
     memoriesGrowthSyncEngine = memoriesGrowthSync.memoriesGrowthEngine;
 
+    const goals = wireClientGoals({
+      db,
+      items: repository,
+      stores: memoriesGrowthSync.memoriesGrowthStores,
+      idGenerator,
+      now: nowMs,
+      onLocalWrite: notifyLocalWrite,
+      subscriptions: [(listener) => plantsGardenSync.plantUseCases.subscribe(listener)],
+    });
+    goalsLocalWrite = () => goals.goalReachedEvents.localWriteHappened();
+
     async function runSync(): Promise<void> {
       const cookbookEngine = cookbookSyncEngine;
       const engine = syncEngine;
@@ -296,6 +316,7 @@ function buildClientContext(): Promise<ClientContext> {
       items: wrapLocalWrites(itemUseCasesWithCookbooks, notifyLocalWrite),
       repository,
       now: nowMs,
+      goalEvents: goals.goalReachedEvents,
     });
     const { bookQuoteUseCases, movieQuoteUseCases } = quoteSync;
     const {
@@ -354,7 +375,13 @@ function buildClientContext(): Promise<ClientContext> {
       db,
       items: repository,
       stores: memoriesGrowthSync.memoriesGrowthStores,
-      subscriptions: [(listener) => plantUseCases.subscribe(listener)],
+      subscriptions: [
+        (listener) => plantUseCases.subscribe(listener),
+        (listener) => memoriesGrowthSync.memoriesGrowthStores.goals.subscribe(listener),
+        (listener) => memoriesGrowthSync.memoriesGrowthStores.goalCheckins.subscribe(listener),
+      ],
+      // Goals whose target was reached appear in Fil de vie (015 US3).
+      completedGoals: (range) => goals.goalUseCases.listCompleted(range),
       now: nowMs,
     });
 
@@ -406,6 +433,7 @@ function buildClientContext(): Promise<ClientContext> {
       resolveSouvenirLinks: (links) => memoriesGrowthSync.resolveSouvenirLinks(links),
       timelineUseCases: resurfacing.timelineUseCases,
       onThisDayUseCases: resurfacing.onThisDayUseCases,
+      goalUseCases: goals.goalUseCases,
       quickAddUseCases,
       authGateway,
       links,
@@ -550,6 +578,11 @@ export function getTimelineUseCases(): Promise<TimelineUseCases> {
 /** Ce jour-là (015 US4): today's card, its per-day dismissal and the Réglages switch. */
 export function getOnThisDayUseCases(): Promise<OnThisDayUseCases> {
   return getClientContext().then((ctx) => ctx.onThisDayUseCases);
+}
+
+/** Objectifs (015 US3): goals with derived progress, check-ins, `listCompleted` for Fil de vie. */
+export function getGoalUseCases(): Promise<GoalUseCases> {
+  return getClientContext().then((ctx) => ctx.goalUseCases);
 }
 
 export function getQuickAddUseCases(): Promise<QuickAddUseCases> {

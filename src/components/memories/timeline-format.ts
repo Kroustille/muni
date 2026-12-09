@@ -97,7 +97,7 @@ export function timelineEntryHref(entry: TimelineEntry): string | null {
     case "achievement":
       return "/progression/realisations";
     case "goal_completed":
-      return "/progression";
+      return `/progression/objectifs/${entry.goalId}`;
     case "domain":
       return entry.achievement.deepLinkHref ?? null;
   }

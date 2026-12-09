@@ -179,8 +179,8 @@ export function createCelebrationTriggers({
 }
 
 /**
- * Connects 015 goal progress to the celebrations once it exists. Not wired yet: 015 Objectifs
- * (US3) is not built, so nothing emits goal-reached events today.
+ * Connects 015 goal progress (US3, `createGoalReachedEvents`) to the celebrations; wired in
+ * `client-celebrations.ts`.
  */
 export function connectGoalCelebrations(
   events: GoalProgressEvents,

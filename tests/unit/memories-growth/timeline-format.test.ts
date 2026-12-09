@@ -101,7 +101,7 @@ describe("timeline entry visuals", () => {
     ).toBe("/progression/realisations");
     expect(
       timelineEntryHref({ kind: "goal_completed", occurredOn: "", goalId: "g", title: "" }),
-    ).toBe("/progression");
+    ).toBe("/progression/objectifs/g");
   });
 
   it("adds the creator and the episode as meta", () => {

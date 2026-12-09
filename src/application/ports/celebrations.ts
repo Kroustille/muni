@@ -35,7 +35,7 @@ export type GoalReached = {
   origin: "local" | "sync" | "bulk";
 };
 
-/** Emits goal-reached events once 015 goal progress exists (not wired yet). */
+/** Emits goal-reached events from 015 goal progress (`createGoalReachedEvents`). */
 export interface GoalProgressEvents {
   onGoalReached(listener: (event: GoalReached) => void): Unsubscribe;
 }
