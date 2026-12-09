@@ -12,7 +12,7 @@ import { t } from "@/i18n";
 export type ResultRowState = "idle" | "adding" | "added" | "exists";
 
 export type ResultLeading =
-  /** Book cover / film poster; `coverSrc` stays empty (placeholder) until covers are wired. */
+  /** Book cover / film poster from `/api/covers/*`; null or absent keeps the placeholder. */
   | { kind: "cover"; domain: DomainId; coverSrc?: string | null }
   | { kind: "icon"; domain: DomainId; icon: LucideIcon };
 
