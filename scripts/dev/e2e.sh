@@ -1,0 +1,145 @@
+#!/usr/bin/env bash
+# Runs Playwright specs against this tree's production build on a given port, with an isolated
+# app database, and prints one verdict line per spec plus the report path.
+set -euo pipefail
+
+usage() {
+  cat <<'EOF'
+Usage: scripts/dev/e2e.sh <port> <spec…|--all> [--workers N] [--retries N] [--grep RE]
+                          [--shared-db] [--stop] [-- <extra playwright args>]
+
+<spec>: tests/e2e/navigation.spec.ts, navigation.spec.ts or navigation (file:line works too).
+Steps: Chromium env (pw-env.sh) → `yarn build` when sources changed since the last build of
+this tree (tests/docs edits never rebuild) → prod server on <port> via serve.sh (reused when
+identical, restarted when stale) with APP_URL=http://localhost:<port>, COVER_FETCHER=fixture
+and database muni_app_e2e_<port> → playwright test.
+
+  --workers N   Playwright workers (default 2: other agents share the machine)
+  --retries N   retries per failing test (default 1); a test that passes on retry is FLAKY
+  --grep RE     only tests whose title matches
+  --shared-db   use DATABASE_URL (shared dev database) instead of muni_app_e2e_<port>
+  --stop        stop the server afterwards (default: keep it for the next run)
+  --allow-3000  permit port 3000 (reserved for the owner's own dev server)
+
+Output: ${TMPDIR:-/tmp}/muni-e2e-<port>/{run.log,report.json,html/,test-results/}
+Exit 0 when nothing failed (flaky tests are reported, not failed), 1 otherwise.
+EOF
+}
+
+# shellcheck source=scripts/dev/lib.sh
+source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
+script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+port="" all=0 workers=2 retries=1 grep_re="" shared_db=0 stop_after=0 allow_3000=0
+specs=() extra=()
+while (($#)); do
+  case "$1" in
+    -h | --help) usage; exit 0 ;;
+    --all) all=1 ;;
+    --workers | -j) workers="${2:?--workers needs a number}"; shift ;;
+    --retries) retries="${2:?--retries needs a number}"; shift ;;
+    --grep | -g) grep_re="${2:?--grep needs a pattern}"; shift ;;
+    --shared-db) shared_db=1 ;;
+    --stop) stop_after=1 ;;
+    --allow-3000) allow_3000=1 ;;
+    --) shift; extra=("$@"); break ;;
+    -*) muni_die "unknown option: $1 (see --help)" ;;
+    *) if [[ -z "$port" ]]; then port="$1"; else specs+=("$1"); fi ;;
+  esac
+  shift
+done
+[[ -n "$port" ]] || { usage >&2; exit 2; }
+muni_check_port "$port" "$allow_3000"
+((${#specs[@]} > 0 || all)) || muni_die "name at least one spec (or --all for the whole suite)"
+
+root="$(muni_repo_root)"
+cd "$root"
+
+resolved=()
+for spec in "${specs[@]}"; do
+  file="${spec%%:*}" suffix=""
+  [[ "$spec" == *:* ]] && suffix=":${spec#*:}"
+  for candidate in "$file" "tests/e2e/$file" "tests/e2e/$file.spec.ts"; do
+    if [[ -f "$candidate" ]]; then file="$candidate"; break; fi
+  done
+  resolved+=("$file$suffix")
+done
+
+eval "$("$script_dir/playwright-libs.sh" --print-env --quiet)"
+
+serve_args=(start "$port" --prod --build-if-stale --restart --env COVER_FETCHER=fixture)
+((shared_db)) || serve_args+=(--isolated-db)
+((allow_3000)) && serve_args+=(--allow-3000)
+"$script_dir/serve.sh" "${serve_args[@]}" >&2 || muni_die "could not start the server on $port"
+
+out="$MUNI_TMP/muni-e2e-$port"
+mkdir -p "$out"
+rm -rf "$out/html" "$out/report.json"
+pw_args=(test "${resolved[@]}" --workers "$workers" --retries "$retries" --output "$out/test-results"
+  "--reporter=line,json,html")
+[[ -n "$grep_re" ]] && pw_args+=(--grep "$grep_re")
+((${#extra[@]} == 0)) || pw_args+=("${extra[@]}")
+
+echo "e2e: running ${resolved[*]:-all specs} on http://localhost:$port (workers $workers, retries $retries)…" >&2
+started=$SECONDS
+rc=0
+env -u CI \
+  PLAYWRIGHT_SKIP_WEBSERVER_BUILD=1 PORT="$port" APP_URL="http://localhost:$port" \
+  PLAYWRIGHT_JSON_OUTPUT_NAME="$out/report.json" PLAYWRIGHT_HTML_OUTPUT_DIR="$out/html" \
+  PLAYWRIGHT_HTML_OPEN=never \
+  npx playwright "${pw_args[@]}" >"$out/run.log" 2>&1 || rc=$?
+
+summary_rc=0
+node - "$out/report.json" "$root" "$((SECONDS - started))" <<'EOF' || summary_rc=$?
+const fs = require("node:fs");
+const path = require("node:path");
+const [reportPath, root, seconds] = process.argv.slice(2);
+if (!fs.existsSync(reportPath)) {
+  console.log("e2e: no JSON report (Playwright failed before running tests)");
+  process.exit(1);
+}
+const report = JSON.parse(fs.readFileSync(reportPath, "utf8"));
+const files = new Map();
+const firstLine = (s) => (s ?? "").replace(/\u001b\[[0-9;]*m/g, "").split("\n").find((l) => l.trim()) ?? "";
+function walk(suite, file) {
+  const f = suite.file ?? file;
+  for (const spec of suite.specs ?? []) {
+    for (const test of spec.tests ?? []) {
+      const entry = files.get(f) ?? { passed: 0, failed: 0, flaky: 0, skipped: 0, failures: [] };
+      const status = test.status;
+      if (status === "expected") entry.passed++;
+      else if (status === "flaky") { entry.flaky++; entry.failures.push(`flaky: ${spec.title}`); }
+      else if (status === "skipped") entry.skipped++;
+      else {
+        entry.failed++;
+        const last = test.results?.[test.results.length - 1];
+        entry.failures.push(`failed: ${spec.title} — ${firstLine(last?.error?.message)}`.slice(0, 220));
+      }
+      files.set(f, entry);
+    }
+  }
+  for (const child of suite.suites ?? []) walk(child, f);
+}
+for (const suite of report.suites ?? []) walk(suite, suite.file);
+const totals = { passed: 0, failed: 0, flaky: 0, skipped: 0 };
+for (const [file, e] of [...files.entries()].sort()) {
+  for (const k of Object.keys(totals)) totals[k] += e[k];
+  const verdict = e.failed ? "FAIL " : e.flaky ? "FLAKY" : "PASS ";
+  const parts = [`${e.passed} passed`];
+  if (e.failed) parts.push(`${e.failed} failed`);
+  if (e.flaky) parts.push(`${e.flaky} flaky`);
+  if (e.skipped) parts.push(`${e.skipped} skipped`);
+  console.log(`${verdict} ${path.join("tests/e2e", file)}  (${parts.join(", ")})`);
+  for (const line of e.failures.slice(0, 5)) console.log(`        ${line}`);
+}
+for (const error of report.errors ?? []) console.log(`ERROR ${firstLine(error.message)}`.slice(0, 220));
+console.log(
+  `e2e: ${totals.passed} passed, ${totals.failed} failed, ${totals.flaky} flaky, ${totals.skipped} skipped in ${seconds}s`,
+);
+if (files.size === 0) console.log("e2e: no test ran (check the spec names)");
+process.exit(totals.failed || (report.errors ?? []).length || files.size === 0 ? 1 : 0);
+EOF
+
+echo "report: $out/html/index.html  (log: $out/run.log, server log: $MUNI_TMP/muni-serve-$port.log)"
+if ((stop_after)); then "$script_dir/serve.sh" stop "$port" >&2 || true; fi
+if ((rc != 0 || summary_rc != 0)); then exit 1; fi
