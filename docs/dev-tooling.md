@@ -53,7 +53,7 @@ Run from the main checkout on `main` with no tracked changes (untracked `AGENTS.
 2. **Checks**, each in its own log under `${TMPDIR:-/tmp}/muni-integrate-<branch>-<time>/`:
    `typecheck` and `eslint . --ignore-pattern '.claude/**' --quiet` (in parallel), `prettier
    --check` on the files the merge changed, `vitest run` (host zone Pacific/Auckland) and
-   `TZ=UTC vitest run` against `muni_test_integrate`, then `yarn build`. A failing test file
+   `TZ=UTC vitest run` against `muni_test_integrate_<checkout>` (one database per checkout, so parallel worktrees never share it), then `yarn build`. A failing test file
    is rerun alone up to twice: if it then passes it is reported **FLAKY** (not a failure).
 3. **Green:** `git fetch origin`, `git push origin main` (never forced), then
    `git worktree remove --force` on the branch's worktree and `git branch -D` (skip both with

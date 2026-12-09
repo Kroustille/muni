@@ -1,4 +1,7 @@
-#!/usr/bin/env bash
+  # One test database per checkout: parallel worktrees running checks never share one.
+  local db_name
+  db_name="integrate_$(basename "$root" | tr -c "a-zA-Z0-9\n" "_" | tail -c 28)"
+  eval "$("$script_dir/dev/test-db.sh" "$db_name" --quiet)" || muni_die "could not prepare muni_test_$db_name"#!/usr/bin/env bash
 # Integrates an agent's worktree branch into main (fast-forward, else cherry-pick its own
 # commits), runs the checks with short verdicts, then pushes main and removes the worktree.
 set -euo pipefail
@@ -16,7 +19,7 @@ Run from the main checkout, on main, with no tracked changes (untracked files ar
    it stops and leaves the repo conflicted: resolve, `git add`, then run --continue.
 2. checks, one log each: typecheck, eslint, prettier (files the merge changed), vitest (host
    zone forced to Pacific/Auckland) and TZ=UTC vitest with a dedicated database
-   (muni_test_integrate); a failing test file is rerun alone up to twice (passes → FLAKY,
+   (muni_test_integrate_<checkout>); a failing test file is rerun alone up to twice (passes → FLAKY,
    not a failure); yarn build.
 3. all green: git fetch origin, git push origin main (never forced), then remove the branch's
    worktree and delete the branch (unless --keep-worktree).
@@ -169,7 +172,10 @@ run_checks() { # base label
   mkdir -p "$log_dir"
   [[ -d node_modules ]] || yarn install --frozen-lockfile --prefer-offline >"$log_dir/install.log" 2>&1 ||
     muni_die "yarn install failed (log: $log_dir/install.log)"
-  eval "$("$script_dir/dev/test-db.sh" integrate --quiet)" || muni_die "could not prepare muni_test_integrate"
+  # One test database per checkout, so worktrees running checks in parallel never share one.
+  local db_name
+  db_name="integrate_$(basename "$root" | tr -c 'a-zA-Z0-9\n' '_' | tail -c 28)"
+  eval "$("$script_dir/dev/test-db.sh" "$db_name" --quiet)" || muni_die "could not prepare muni_test_$db_name"
   export TEST_DATABASE_URL
   echo "checks running (logs: $log_dir)…" >&2
 
