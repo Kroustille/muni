@@ -21,10 +21,12 @@ const DEFAULT_TIMEOUT_MS = 8000;
 /** Most hits a title search returns to callers. */
 const MAX_SEARCH_RESULTS = 20;
 /**
- * Docs requested from search.json. Larger than MAX_SEARCH_RESULTS because docs
- * without an ISBN are dropped, and that must not starve the results.
+ * Docs requested from search.json. Kept at MAX_SEARCH_RESULTS: on a 45-title French
+ * probe, 40 docs put the right book at the same rank as 20, but the slowest searches
+ * took 2.2 s instead of 1.3 s (the `editions` sub-query costs more per doc). Docs
+ * without an ISBN are still dropped, so a list can come back shorter than 20.
  */
-const SEARCH_FETCH_LIMIT = 40;
+const SEARCH_FETCH_LIMIT = MAX_SEARCH_RESULTS;
 
 type OpenLibraryEdition = {
   title?: string;

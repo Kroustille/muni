@@ -395,8 +395,8 @@ describe("Open Library BookCatalogLookup adapter", () => {
       expect(new URL(urlOf(fetch.mock.calls[0]![0])).searchParams.get("lang")).toBe("fr");
     });
 
-    it("requests 40 docs and applies the caller limit after dropping docs without ISBN", async () => {
-      const withoutIsbn = Array.from({ length: 25 }, (_, index) =>
+    it("requests 20 docs and applies the caller limit after dropping docs without ISBN", async () => {
+      const withoutIsbn = Array.from({ length: 12 }, (_, index) =>
         petitPrinceDoc({ key: `/works/OL${index}W`, title: `Sans ISBN ${index}`, isbn: undefined }),
       );
       const withIsbn = Array.from({ length: 10 }, (_, index) =>
@@ -409,7 +409,7 @@ describe("Open Library BookCatalogLookup adapter", () => {
 
       const hits = await lookup.searchByTitle("petit prince", 5);
 
-      expect(new URL(urlOf(fetch.mock.calls[0]![0])).searchParams.get("limit")).toBe("40");
+      expect(new URL(urlOf(fetch.mock.calls[0]![0])).searchParams.get("limit")).toBe("20");
       expect(hits.map((hit) => hit.title)).toEqual([
         "Avec ISBN 0",
         "Avec ISBN 1",
