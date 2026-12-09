@@ -46,6 +46,9 @@ import { createSessionUseCases, type SessionUseCases } from "../application/sess
 import { createSyncEngine } from "../application/sync/engine";
 import { createSyncScheduler } from "../application/sync/scheduler";
 import type { SuggestionsUseCases } from "../application/suggestions/use-cases";
+import type { SouvenirUseCases } from "../application/memories-growth/souvenir-use-cases";
+import type { ResolvedSouvenirLink } from "../application/memories-growth/souvenir-links";
+import type { SouvenirLink } from "../domain/souvenir";
 
 export const MUNI_DB_NAME = "muni";
 const SYNC_PULL_LIMIT = 100;
@@ -78,6 +81,8 @@ export type ClientContext = {
   searchUseCase: SearchUseCase;
   sessionUseCases: SessionUseCases;
   suggestionsUseCases: SuggestionsUseCases;
+  souvenirUseCases: SouvenirUseCases;
+  resolveSouvenirLinks(links: readonly SouvenirLink[]): Promise<ResolvedSouvenirLink[]>;
   authGateway: AuthGateway;
   subscribeSyncStatus(listener: (state: SyncStatusState) => void): Unsubscribe;
 };
@@ -207,6 +212,14 @@ function buildClientContext(): Promise<ClientContext> {
       db,
       items: repository,
       pullLimit: SYNC_PULL_LIMIT,
+      onLocalWrite: notifyLocalWrite,
+      idGenerator,
+      now: nowMs,
+      linkTargets: {
+        getItem: (id) => repository.get(id),
+        getWorkout: (id) => fitnessSync.workoutUseCases.getWorkout(id),
+        getPlant: (id) => plantsGardenSync.plantUseCases.getPlant(id),
+      },
     });
     memoriesGrowthSyncEngine = memoriesGrowthSync.memoriesGrowthEngine;
 
@@ -341,6 +354,8 @@ function buildClientContext(): Promise<ClientContext> {
       searchUseCase,
       sessionUseCases: wrappedSession,
       suggestionsUseCases,
+      souvenirUseCases: memoriesGrowthSync.souvenirUseCases,
+      resolveSouvenirLinks: (links) => memoriesGrowthSync.resolveSouvenirLinks(links),
       authGateway,
       subscribeSyncStatus(listener) {
         syncStatusListeners.add(listener);
@@ -461,6 +476,18 @@ export function getSessionUseCases(): Promise<SessionUseCases> {
 
 export function getSuggestionsUseCases(): Promise<SuggestionsUseCases> {
   return getClientContext().then((ctx) => ctx.suggestionsUseCases);
+}
+
+/** Souvenir use cases (015 US1): create, edit, delete/restore, list, links. Writes sync in the background. */
+export function getSouvenirUseCases(): Promise<SouvenirUseCases> {
+  return getClientContext().then((ctx) => ctx.souvenirUseCases);
+}
+
+/** Titles and domains of a souvenir's link targets, « missing » when the target is gone. */
+export function resolveSouvenirLinks(
+  links: readonly SouvenirLink[],
+): Promise<ResolvedSouvenirLink[]> {
+  return getClientContext().then((ctx) => ctx.resolveSouvenirLinks(links));
 }
 
 export function getAuthGateway(): Promise<AuthGateway> {
