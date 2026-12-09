@@ -10,7 +10,7 @@ import type { Item } from "@/domain/item";
 import type { Celebration, CelebrationKind, CelebrationLine } from "./celebration";
 import type { CelebrationQueue } from "./celebration-queue";
 
-export type ItemCelebrationKind = Exclude<CelebrationKind, "goal_reached">;
+export type ItemCelebrationKind = Exclude<CelebrationKind, "goal_reached" | "achievement_earned">;
 
 /**
  * Where a write comes from. Only a local, single-item action celebrates; a bulk action (007)

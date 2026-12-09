@@ -6,6 +6,7 @@ const TITLE_KEY: Record<Celebration["kind"], MessageKey> = {
   film_watched: "celebration.filmWatched",
   series_finished: "celebration.seriesFinished",
   goal_reached: "celebration.goalReached",
+  achievement_earned: "celebration.achievementEarned",
 };
 
 /** « Série terminée : Qui a tué Laura ? » rather than « … ?. » */
@@ -36,7 +37,10 @@ export function celebrationLine(line: CelebrationLine | null): string | null {
   return t(key).replace("{count}", String(line.count));
 }
 
-/** Where a tap on the toast leads: the item's read view, or Objectifs for a 015 goal. */
+/** Where a tap on the toast leads: the item's read view, a 015 réalisation, or Objectifs. */
 export function celebrationHref(celebration: Celebration): string {
+  if (celebration.target.kind === "achievement") {
+    return `/progression/realisations/${celebration.target.id}`;
+  }
   return celebration.target.kind === "item" ? `/items/${celebration.target.id}` : "/progression";
 }

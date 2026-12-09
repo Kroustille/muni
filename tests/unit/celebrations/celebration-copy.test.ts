@@ -34,6 +34,9 @@ describe("celebration copy (« tu », warm, short)", () => {
     expect(celebrationTitle({ ...base, kind: "goal_reached", title: "20 livres en 2026" })).toBe(
       "Objectif atteint : 20 livres en 2026.",
     );
+    expect(celebrationTitle({ ...base, kind: "achievement_earned", title: "10 livres lus" })).toBe(
+      "Nouvelle réalisation : 10 livres lus.",
+    );
   });
 
   it("never doubles the final punctuation of a title", () => {
@@ -79,6 +82,13 @@ describe("celebration copy (« tu », warm, short)", () => {
     expect(
       celebrationHref({ ...base, kind: "goal_reached", target: { kind: "goal", id: "g" } }),
     ).toBe("/progression");
+    expect(
+      celebrationHref({
+        ...base,
+        kind: "achievement_earned",
+        target: { kind: "achievement", id: "a1" },
+      }),
+    ).toBe("/progression/realisations/a1");
   });
 
   it("stays calm: no gamification, guilt or « vous », one exclamation mark at most", () => {

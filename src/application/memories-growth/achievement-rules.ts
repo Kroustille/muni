@@ -1,0 +1,220 @@
+import { toLocalDateKey } from "@/application/shared/activity-days";
+import type { GoalMetric } from "@/domain/goal";
+import type { SouvenirLink } from "@/domain/memories-growth-shared";
+import type { RecapAchievement, RecapDomainId } from "@/domain/recap";
+import type { Souvenir } from "@/domain/souvenir";
+import type { CompletedGoal } from "./timeline";
+
+/**
+ * Réalisation rules (015 US5, research R7): a fixed, versioned list evaluated locally over the
+ * user's own data. Rule ids and thresholds are stable forever — they feed the deterministic id
+ * of each auto réalisation, so two devices earning one offline converge on sync (FR-020).
+ * Bump `version` only when a rule's meaning changes; rows already earned keep theirs.
+ */
+
+export const ACHIEVEMENT_RULE_IDS = [
+  "books_read",
+  "movies_watched",
+  "recipes_cooked",
+  "workouts_completed",
+  "practice_sessions",
+  "souvenirs_added",
+  "goals_completed",
+] as const;
+export type AchievementRuleId = (typeof ACHIEVEMENT_RULE_IDS)[number];
+
+/** One counted moment; the N-th one (oldest first) is the day threshold N was reached. */
+export type AchievementEvent = {
+  occurredOn: string;
+  /** Orders same-day events (instant, then source id) so the N-th is the same everywhere. */
+  sortKey: string;
+  /** What earned it, when it has a page (the 10th book, the first workout…). */
+  link?: SouvenirLink;
+};
+
+/** Everything the rules count, read once per evaluation (all time, up to today). */
+export type AchievementRuleInputs = {
+  /** Récap (011) domain events, so Réalisations, Objectifs and Récap count the same things. */
+  domainEvents: readonly RecapAchievement[];
+  /** Movie items that are series: finishing one is not « un film vu ». */
+  seriesIds: ReadonlySet<string>;
+  /** Live souvenirs. */
+  souvenirs: readonly Souvenir[];
+  /** Goals that reached their target (015 US3); empty until goal progress is wired. */
+  completedGoals: readonly CompletedGoal[];
+  timeZone: string;
+};
+
+export type AchievementRule = {
+  ruleId: AchievementRuleId;
+  version: number;
+  metric: GoalMetric | "goals_completed";
+  thresholds: readonly number[];
+  /**
+   * i18n plural base (`<key>_one` « Premier livre lu » / `<key>_other` « {count} livres lus »),
+   * rendered once at creation and stored, so later copy changes never rename an earned row.
+   */
+  titleKey: `progression.achievement.rule.${AchievementRuleId}`;
+  /** Every counted event, oldest first. */
+  countEvents(inputs: AchievementRuleInputs): AchievementEvent[];
+};
+
+/** Domains whose récap events feed a rule. */
+export const ACHIEVEMENT_EVENT_DOMAINS: readonly RecapDomainId[] = [
+  "book",
+  "movie",
+  "recipe",
+  "fitness",
+  "music_track",
+];
+
+function compareEvents(a: AchievementEvent, b: AchievementEvent): number {
+  if (a.occurredOn !== b.occurredOn) return a.occurredOn < b.occurredOn ? -1 : 1;
+  if (a.sortKey !== b.sortKey) return a.sortKey < b.sortKey ? -1 : 1;
+  return 0;
+}
+
+function sourceId(event: RecapAchievement): string {
+  return (
+    event.sourceItemId ??
+    event.sourceWorkoutId ??
+    event.sourcePracticeLogId ??
+    event.sourceCompositionId ??
+    event.sourceDjSetId ??
+    `${event.sortInstant}|${event.title}`
+  );
+}
+
+const itemLink = (event: RecapAchievement): SouvenirLink | undefined =>
+  event.sourceItemId ? { kind: "item", id: event.sourceItemId } : undefined;
+
+const workoutLink = (event: RecapAchievement): SouvenirLink | undefined =>
+  event.sourceWorkoutId ? { kind: "fitness_workout", id: event.sourceWorkoutId } : undefined;
+
+const noLink = (): undefined => undefined;
+
+/**
+ * Matching domain events, oldest first, keeping the first per source: one line per film, each
+ * recipe on the day it was first cooked (a book, a workout or a practice log is one line anyway).
+ */
+function firstPerSource(
+  inputs: AchievementRuleInputs,
+  keep: (event: RecapAchievement) => boolean,
+  linkOf: (event: RecapAchievement) => SouvenirLink | undefined,
+): AchievementEvent[] {
+  const pairs = inputs.domainEvents
+    .filter(keep)
+    .map((event) => {
+      const source = sourceId(event);
+      const counted: AchievementEvent = {
+        occurredOn: event.occurredOn,
+        sortKey: `${event.sortInstant}|${source}`,
+        link: linkOf(event),
+      };
+      return { source, counted };
+    })
+    .sort((a, b) => compareEvents(a.counted, b.counted));
+  const seen = new Set<string>();
+  const result: AchievementEvent[] = [];
+  for (const { source, counted } of pairs) {
+    if (seen.has(source)) continue;
+    seen.add(source);
+    result.push(counted);
+  }
+  return result;
+}
+
+const PRACTICE_KINDS = new Set(["practice_session", "improvisation"]);
+
+export const ACHIEVEMENT_RULES: readonly AchievementRule[] = [
+  {
+    ruleId: "books_read",
+    version: 1,
+    metric: "books",
+    thresholds: [1, 10, 25, 50, 100, 250],
+    titleKey: "progression.achievement.rule.books_read",
+    countEvents: (inputs) =>
+      firstPerSource(inputs, (event) => event.domainId === "book", itemLink),
+  },
+  {
+    ruleId: "movies_watched",
+    version: 1,
+    metric: "movies",
+    thresholds: [1, 10, 50, 100, 250],
+    titleKey: "progression.achievement.rule.movies_watched",
+    // Films only: episode lines carry a subtitle (« S1E2 »), finished series are not films.
+    countEvents: (inputs) =>
+      firstPerSource(
+        inputs,
+        (event) =>
+          event.domainId === "movie" &&
+          !event.subtitle &&
+          !(event.sourceItemId !== undefined && inputs.seriesIds.has(event.sourceItemId)),
+        itemLink,
+      ),
+  },
+  {
+    ruleId: "recipes_cooked",
+    version: 1,
+    metric: "recipes",
+    thresholds: [1, 10, 25, 50],
+    titleKey: "progression.achievement.rule.recipes_cooked",
+    countEvents: (inputs) =>
+      firstPerSource(inputs, (event) => event.domainId === "recipe", itemLink),
+  },
+  {
+    ruleId: "workouts_completed",
+    version: 1,
+    metric: "fitness",
+    thresholds: [1, 10, 50, 100, 250],
+    titleKey: "progression.achievement.rule.workouts_completed",
+    countEvents: (inputs) =>
+      firstPerSource(inputs, (event) => event.domainId === "fitness", workoutLink),
+  },
+  {
+    ruleId: "practice_sessions",
+    version: 1,
+    metric: "music_practice",
+    thresholds: [1, 10, 50, 100],
+    titleKey: "progression.achievement.rule.practice_sessions",
+    countEvents: (inputs) =>
+      firstPerSource(
+        inputs,
+        (event) =>
+          event.domainId === "music_track" &&
+          event.musicLineKind !== undefined &&
+          PRACTICE_KINDS.has(event.musicLineKind),
+        noLink,
+      ),
+  },
+  {
+    ruleId: "souvenirs_added",
+    version: 1,
+    metric: "souvenirs",
+    thresholds: [1, 10, 50, 100],
+    titleKey: "progression.achievement.rule.souvenirs_added",
+    // « Noté » is the day the souvenir was added, not the day it recalls (often years ago).
+    countEvents: (inputs) =>
+      inputs.souvenirs
+        .filter((souvenir) => souvenir.deletedAt === null)
+        .map((souvenir) => ({
+          occurredOn: toLocalDateKey(souvenir.createdAt, inputs.timeZone) ?? souvenir.occurredOn,
+          sortKey: `${souvenir.createdAt}|${souvenir.id}`,
+        }))
+        .sort(compareEvents),
+  },
+  {
+    ruleId: "goals_completed",
+    version: 1,
+    metric: "goals_completed",
+    thresholds: [1, 5, 10],
+    titleKey: "progression.achievement.rule.goals_completed",
+    countEvents: (inputs) =>
+      inputs.completedGoals
+        .map((goal) => ({
+          occurredOn: goal.completedOn,
+          sortKey: `${goal.completedOn}|${goal.goalId}`,
+        }))
+        .sort(compareEvents),
+  },
+];
