@@ -4,6 +4,7 @@ import {
   locators,
   quickAdd,
   quickAddAddButton,
+  readLocalItem,
   signIn,
   t,
 } from "./list-helpers";
@@ -62,6 +63,12 @@ test.describe("quick-add (016 US3)", () => {
     await tap(quickAdd.status(row, "read"), taps);
     await expect(quickAdd.status(row, "read")).toHaveAttribute("aria-selected", "true");
     expect(taps.count).toBeLessThanOrEqual(3);
+    expect(await readLocalItem(page, "Jacaranda")).toMatchObject({
+      status: "read",
+      isbn: JACARANDA.isbn,
+      workId: "OL123W",
+      pageCount: 288,
+    });
 
     // The same hit now reads « Déjà dans ta bibliothèque » and opens the item.
     await closeQuickAdd(page);

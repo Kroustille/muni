@@ -1,32 +1,34 @@
-import { expect, test } from "@playwright/test";
-import fr from "../../src/i18n/fr.json";
-import { openQuickAdd, signIn } from "./list-helpers";
+import { expect, test, type Page } from "@playwright/test";
+import { addItemAndComplete, fillQuickAdd, openQuickAdd, quickAdd, signIn, t } from "./list-helpers";
 
-const t = (key: keyof typeof fr): string => fr[key];
+// Serwist routes /api/* through the service worker, which bypasses page.route mocks.
+test.use({ serviceWorkers: "block" });
 
-async function assertNoNestedForms(page: import("@playwright/test").Page): Promise<void> {
-  const nestedCount = await page.evaluate(
-    () => document.querySelectorAll("form form").length,
-  );
+async function assertNoNestedForms(page: Page): Promise<void> {
+  const nestedCount = await page.evaluate(() => document.querySelectorAll("form form").length);
   expect(nestedCount).toBe(0);
 }
 
 test.describe("quick-add nested forms guardrail", () => {
-  test("book quick-add with title catalog search has no nested forms", async ({ page }) => {
+  test("the sheet with catalog results has no nested forms", async ({ page }) => {
+    await page.route("**/api/books/search*", (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ results: [{ isbn: "9782070612758", title: "Le Petit Prince" }] }),
+      }),
+    );
     await signIn(page);
     await openQuickAdd(page, "book");
-    const quickAddDialog = page.getByRole("dialog");
-    await quickAddDialog.getByRole("button", { name: t("books.catalog.search") }).click();
-    await expect(page.getByLabel(t("books.catalog.search.placeholder"))).toBeVisible();
+    await fillQuickAdd(page, "petit prince");
+    await expect(quickAdd.catalogRows(page, "book")).toHaveCount(1);
     await assertNoNestedForms(page);
   });
 
-  test("movie quick-add with catalog search has no nested forms", async ({ page }) => {
+  test("recipe ingredients are added through « Compléter » in the item form", async ({ page }) => {
     await signIn(page);
-    await openQuickAdd(page, "movie");
-    const quickAddDialog = page.getByRole("dialog");
-    await quickAddDialog.getByRole("button", { name: t("movies.catalog.search") }).click();
-    await expect(page.getByLabel(t("movies.catalog.search.placeholder"))).toBeVisible();
+    await addItemAndComplete(page, "recipe", "Crêpes");
+    await expect(page.getByRole("button", { name: t("action.addIngredient") })).toBeVisible();
     await assertNoNestedForms(page);
   });
 });

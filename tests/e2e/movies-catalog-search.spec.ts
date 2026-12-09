@@ -1,11 +1,20 @@
 import { expect, test } from "@playwright/test";
-import { signIn } from "./list-helpers";
+import {
+  closeQuickAdd,
+  fillQuickAdd,
+  readLocalItem,
+  openList,
+  openQuickAdd,
+  quickAdd,
+  quickAddAddButton,
+  signIn,
+} from "./list-helpers";
 
 // Serwist routes /api/* through the service worker, which bypasses page.route mocks.
 test.use({ serviceWorkers: "block" });
 
 test.describe("movies catalog search", () => {
-  test("search, preview, and save from mocked API", async ({ page }) => {
+  test("a film found in the catalog is saved with its catalog detail", async ({ page }) => {
     await page.route("**/api/movies/search*", async (route) => {
       await route.fulfill({
         status: 200,
@@ -42,15 +51,20 @@ test.describe("movies catalog search", () => {
     });
 
     await signIn(page);
-    await page.goto("/lists/movies");
-    await page.getByRole("button", { name: "Rechercher dans le catalogue" }).click();
-    await page.getByLabel("Titre du film ou de la série").fill("Amélie");
-    await page.getByRole("button", { name: "Rechercher", exact: true }).click();
-    await page.getByRole("button", { name: "Amélie" }).click();
-    await expect(page.getByText("Amélie est une serveuse discrète.")).toBeVisible({
-      timeout: 10_000,
+    await openList(page, "movies");
+    await openQuickAdd(page, "movie");
+    await fillQuickAdd(page, "Amélie");
+    const row = quickAdd.catalogRows(page, "movie").filter({ hasText: "Amélie" });
+    await expect(row).toContainText("2001 · Film");
+    await quickAddAddButton(row).click();
+    await expect(row).toHaveAttribute("data-state", "added");
+    await closeQuickAdd(page);
+
+    expect(await readLocalItem(page, "Amélie")).toMatchObject({
+      synopsis: "Amélie est une serveuse discrète.",
+      imdbId: "tt0211915",
+      releaseYear: 2001,
+      status: "to_watch",
     });
-    await page.getByRole("button", { name: "Enregistrer" }).click();
-    await expect(page.getByRole("link", { name: "Amélie" })).toBeVisible({ timeout: 10_000 });
   });
 });

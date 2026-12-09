@@ -1,12 +1,13 @@
 import { expect, test } from "@playwright/test";
+import { quickAdd, signIn, t } from "./list-helpers";
 
 // Serwist routes /api/* through the service worker, which bypasses page.route mocks.
 test.use({ serviceWorkers: "block" });
 
 test.describe("books lookup failure (mobile)", () => {
-  test.use({ viewport: { width: 390, height: 844 }, isMobile: true });
+  test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 
-  test("offers manual add when lookup returns not found", async ({ page }) => {
+  test("an unknown ISBN says so and keeps the title-only add", async ({ page }) => {
     await page.route("**/api/books/lookup*", async (route) => {
       await route.fulfill({
         status: 404,
@@ -15,13 +16,20 @@ test.describe("books lookup failure (mobile)", () => {
       });
     });
 
+    await signIn(page);
     await page.goto("/lists/books");
-    const isbnInput = page.getByLabel("ISBN");
-    if ((await isbnInput.count()) === 0) {
-      test.skip(true, "ISBN lookup UI not on this entry point");
-    }
-    await isbnInput.fill("9780000000000");
-    await page.getByRole("button", { name: "Rechercher", exact: true }).click();
-    await expect(page.getByText("Ajouter manuellement")).toBeVisible({ timeout: 10_000 });
+    await page.getByTestId("nav-quick-add").click();
+    await expect(quickAdd.chip(page, "book")).toHaveAttribute("aria-pressed", "true");
+    await expect(
+      quickAdd.sheet(page).getByRole("button", { name: t("quickAdd.scan") }),
+    ).toBeVisible();
+
+    const lookup = page.waitForRequest((req) => req.url().includes("/api/books/lookup"));
+    await quickAdd.input(page).fill("9782070612758");
+    await lookup;
+    await expect(quickAdd.catalogStatus(page)).toHaveText(t("quickAdd.isbnNotFound"), {
+      timeout: 10_000,
+    });
+    await expect(quickAdd.manualRow(page, "book")).toBeVisible();
   });
 });

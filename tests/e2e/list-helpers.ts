@@ -222,6 +222,27 @@ export async function addItem(page: Page, kind: ItemKind, title: string): Promis
   await expect(page.getByText(title).first()).toBeVisible();
 }
 
+/** The local (IndexedDB) record of the first active item with this title, or null. */
+export async function readLocalItem(
+  page: Page,
+  title: string,
+): Promise<Record<string, unknown> | null> {
+  return page.evaluate(async (wanted) => {
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open("muni");
+      request.onerror = () => reject(request.error);
+      request.onsuccess = () => resolve(request.result);
+    });
+    const rows = await new Promise<Record<string, unknown>[]>((resolve, reject) => {
+      const request = db.transaction("items").objectStore("items").getAll();
+      request.onerror = () => reject(request.error);
+      request.onsuccess = () => resolve(request.result as Record<string, unknown>[]);
+    });
+    db.close();
+    return rows.find((row) => row.title === wanted && row.deletedAt === null) ?? null;
+  }, title);
+}
+
 /**
  * Adds an item by title, then follows « Compléter » to its full form (edit mode) to fill
  * the fields quick-add no longer asks for.
