@@ -1,21 +1,21 @@
 import { expect, test } from "@playwright/test";
 import fr from "../../src/i18n/fr.json";
-import { openItem, openQuickAdd, signIn, submitQuickAdd } from "./list-helpers";
+import { addItemAndComplete, openItem, saveItem, signIn } from "./list-helpers";
 
 test("cookbook author syncs after server round-trip", async ({ browser }) => {
   const pageA = await browser.newPage();
   await signIn(pageA);
-  await openQuickAdd(pageA, "recipe");
-  await pageA.getByLabel(fr["field.title"], { exact: true }).fill("Sync Cake");
+  // Quick-add takes the title; the cookbook source is set through « Compléter ».
+  await addItemAndComplete(pageA, "recipe", "Sync Cake");
   await pageA.getByText(fr["recipe.source.section"]).click();
   await pageA.getByLabel(fr["recipe.source.cookbook"]).fill("Sync Book");
   await pageA
     .getByRole("option", { name: fr["recipe.source.create"].replace("{query}", "Sync Book") })
     .click();
   await pageA.getByLabel(fr["recipe.source.author"]).fill("Chef Sync");
-  await submitQuickAdd(pageA);
+  await saveItem(pageA);
 
-  await openItem(pageA, "Sync Cake");
+  await pageA.reload();
   await expect(pageA.getByLabel(fr["recipe.source.author"])).toHaveValue("Chef Sync");
 
   // Second device for the same account: same session cookie, empty local data.

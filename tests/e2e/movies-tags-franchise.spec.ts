@@ -1,14 +1,6 @@
 import { expect, test } from "@playwright/test";
 import fr from "../../src/i18n/fr.json";
-import {
-  locators,
-  saveItem,
-  openItem,
-  openQuickAddType,
-  selectors,
-  signIn,
-  titleFieldLabel,
-} from "./list-helpers";
+import { addItem, locators, openItem, saveItem, signIn } from "./list-helpers";
 
 const t = (key: keyof typeof fr): string => fr[key];
 
@@ -19,12 +11,7 @@ test.describe("movies tags and franchise filters", () => {
 
     const title = `Tag Franchise ${Date.now()}`;
 
-    await openQuickAddType(page, "movie");
-    await page
-      .getByRole("dialog")
-      .getByLabel(titleFieldLabel("movie"), { exact: true })
-      .fill(title);
-    await locators.quickAddSubmit(page).click();
+    await addItem(page, "movie", title);
     await expect(locators.itemLink(page, title)).toBeVisible({ timeout: 15_000 });
 
     await openItem(page, title);

@@ -1,12 +1,13 @@
 import { expect, test } from "@playwright/test";
 import fr from "../../src/i18n/fr.json";
 import {
+  addItem,
+  addItemAndComplete,
   listPath,
   locators,
-  openQuickAddType,
+  saveItem,
   selectors,
   signIn,
-  titleFieldLabel,
 } from "./list-helpers";
 
 const t = (key: keyof typeof fr): string => fr[key];
@@ -19,21 +20,16 @@ test.describe("books tags and series filters", () => {
     const titleA = `Tag Series A ${Date.now()}`;
     const titleB = `Tag Series B ${Date.now()}`;
 
-    await openQuickAddType(page, "book");
-    const addA = page.getByRole("dialog");
-    await addA.getByLabel(titleFieldLabel("book"), { exact: true }).fill(titleA);
-    await addA.getByLabel(t("books.tags.add")).fill("e2e-tag");
-    await addA.getByRole("button", { name: t("books.tags.add") }).click();
-    await addA.getByLabel(t("books.series.name")).fill("e2e-series");
-    await locators.quickAddSubmit(page).click();
-    await expect(locators.itemLink(page, titleA)).toBeVisible({ timeout: 15_000 });
+    // Quick-add takes the title; tags and series are filled in through « Compléter ».
+    await addItemAndComplete(page, "book", titleA);
+    await page.getByLabel(t("books.tags.add")).fill("e2e-tag");
+    await page.getByRole("button", { name: t("books.tags.add") }).click();
+    await page.getByLabel(t("books.series.name")).fill("e2e-series");
+    await saveItem(page);
 
-    await openQuickAddType(page, "book");
-    await page
-      .getByRole("dialog")
-      .getByLabel(titleFieldLabel("book"), { exact: true })
-      .fill(titleB);
-    await locators.quickAddSubmit(page).click();
+    await page.goto(listPath("books"));
+    await addItem(page, "book", titleB);
+    await expect(locators.itemLink(page, titleA)).toBeVisible({ timeout: 15_000 });
     await expect(locators.itemLink(page, titleB)).toBeVisible({ timeout: 15_000 });
 
     await page.getByRole("button", { name: "e2e-tag" }).click();

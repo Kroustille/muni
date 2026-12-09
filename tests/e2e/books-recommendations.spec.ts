@@ -1,46 +1,47 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import fr from "../../src/i18n/fr.json";
 import {
+  fillQuickAdd,
   listPath,
-  locators,
   openQuickAddType,
-  selectors,
+  quickAdd,
+  saveItem,
   signIn,
-  titleFieldLabel,
+  tapQuickAddManualRow,
 } from "./list-helpers";
 
 const t = (key: keyof typeof fr): string => fr[key];
 
+/** Adds a book by title (optionally with a status), then tags it through « Compléter ». */
+async function addTaggedBook(page: Page, title: string, status?: "read"): Promise<void> {
+  await page.goto(listPath("books"));
+  await openQuickAddType(page, "book");
+  await fillQuickAdd(page, title);
+  const row = await tapQuickAddManualRow(page);
+  if (status !== undefined) {
+    await quickAdd.status(row, status).click();
+    await expect(quickAdd.status(row, status)).toHaveAttribute("aria-selected", "true");
+  }
+  await quickAdd.complete(row).click();
+  await expect(page).toHaveURL(/\/items\//);
+  await page.getByLabel(t("books.tags.add")).fill("rec-pick");
+  await page.getByRole("button", { name: t("books.tags.add") }).click();
+  await saveItem(page);
+}
+
 test.describe("books recommendations", () => {
   test("shows Pour toi when library has enough matches", async ({ page }) => {
     await signIn(page);
-    await page.goto(listPath("books"));
 
     const readTitle = `Rec Read ${Date.now()}`;
     const pool = ["Rec A", "Rec B", "Rec C"].map(
       (label, index) => `${label} ${Date.now()}-${index}`,
     );
 
-    await openQuickAddType(page, "book");
-    const addRead = page.getByRole("dialog");
-    await addRead.getByLabel(titleFieldLabel("book"), { exact: true }).fill(readTitle);
-    await addRead.getByLabel(t("books.tags.add")).fill("rec-pick");
-    await addRead.getByRole("button", { name: t("books.tags.add") }).click();
-    await locators.quickAddSubmit(page).click();
-    await expect(locators.itemLink(page, readTitle)).toBeVisible({ timeout: 15_000 });
+    await addTaggedBook(page, readTitle, "read");
+    for (const title of pool) await addTaggedBook(page, title);
 
-    await locators.rowStatus(locators.listRow(page, readTitle)).selectOption(t("status.read"));
-
-    for (const title of pool) {
-      await openQuickAddType(page, "book");
-      const addPool = page.getByRole("dialog");
-      await addPool.getByLabel(titleFieldLabel("book"), { exact: true }).fill(title);
-      await addPool.getByLabel(t("books.tags.add")).fill("rec-pick");
-      await addPool.getByRole("button", { name: t("books.tags.add") }).click();
-      await locators.quickAddSubmit(page).click();
-      await expect(locators.itemLink(page, title)).toBeVisible({ timeout: 15_000 });
-    }
-
+    await page.goto(listPath("books"));
     await expect(
       page.getByRole("heading", { name: t("books.discovery.recommendations") }),
     ).toBeVisible({

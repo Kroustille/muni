@@ -1,42 +1,39 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import fr from "../../src/i18n/fr.json";
-import { openItem, openQuickAdd, signIn, submitQuickAdd } from "./list-helpers";
+import { addItemAndComplete, saveItem, signIn } from "./list-helpers";
+
+/** Quick-add takes the title; the cookbook source is set through « Compléter ». */
+async function setCookbook(page: Page, query: string, option: string): Promise<void> {
+  await page.getByText(fr["recipe.source.section"]).click();
+  await page.getByLabel(fr["recipe.source.cookbook"]).fill(query);
+  await page.getByRole("option", { name: option }).click();
+}
 
 test("add recipe with cookbook source and page", async ({ page }) => {
   await signIn(page);
-  await openQuickAdd(page, "recipe");
-  await page.getByLabel(fr["field.title"]).fill("Crêpes");
-  await page.getByText(fr["recipe.source.section"]).click();
-  await page.getByLabel(fr["recipe.source.cookbook"]).fill("Grand Livre");
-  await page
-    .getByRole("option", { name: fr["recipe.source.create"].replace("{query}", "Grand Livre") })
-    .click();
+  await addItemAndComplete(page, "recipe", "Crêpes");
+  await setCookbook(page, "Grand Livre", fr["recipe.source.create"].replace("{query}", "Grand Livre"));
   await page.getByLabel(fr["recipe.source.page"]).fill("42");
-  await submitQuickAdd(page);
-  await openItem(page, "Crêpes");
+  await saveItem(page);
+  await page.reload();
   await expect(page.getByLabel(fr["recipe.source.cookbook"])).toHaveValue("Grand Livre");
   await expect(page.getByLabel(fr["recipe.source.page"])).toHaveValue("42");
 });
 
 test("search finds recipes by cookbook title", async ({ page }) => {
   await signIn(page);
-  await openQuickAdd(page, "recipe");
-  await page.getByLabel(fr["field.title"]).fill("Tarte A");
-  await page.getByText(fr["recipe.source.section"]).click();
-  await page.getByLabel(fr["recipe.source.cookbook"]).fill("Desserts faciles");
-  await page
-    .getByRole("option", {
-      name: fr["recipe.source.create"].replace("{query}", "Desserts faciles"),
-    })
-    .click();
-  await submitQuickAdd(page);
+  await addItemAndComplete(page, "recipe", "Tarte A");
+  await setCookbook(
+    page,
+    "Desserts faciles",
+    fr["recipe.source.create"].replace("{query}", "Desserts faciles"),
+  );
+  await saveItem(page);
 
-  await openQuickAdd(page, "recipe");
-  await page.getByLabel(fr["field.title"]).fill("Tarte B");
-  await page.getByText(fr["recipe.source.section"]).click();
-  await page.getByLabel(fr["recipe.source.cookbook"]).fill("Desserts");
-  await page.getByRole("option", { name: "Desserts faciles" }).click();
-  await submitQuickAdd(page);
+  await page.goto("/");
+  await addItemAndComplete(page, "recipe", "Tarte B");
+  await setCookbook(page, "Desserts", "Desserts faciles");
+  await saveItem(page);
 
   await page.goto("/search");
   await page.getByPlaceholder(fr["search.placeholder"]).fill("dessert");
