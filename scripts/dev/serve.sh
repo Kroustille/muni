@@ -198,7 +198,7 @@ do_start() {
   local listener
   if listener="$(ours)"; then
     if [[ "$(state_get signature)" == "$signature" ]]; then
-      echo "already running: $url (pid $listener, $mode, db $db_name)"
+      echo "already running: $url (pid $listener, $mode, db $db_name, covers ${COVER_FETCHER:-live})"
       echo "log: $log"
       return 0
     fi
@@ -244,7 +244,7 @@ do_start() {
     echo "log: $log" >&2
     exit 1
   fi
-  echo "started: $url (pid $(muni_port_pid "$port"), $mode, db $db_name)"
+  echo "started: $url (pid $(muni_port_pid "$port"), $mode, db $db_name, covers ${COVER_FETCHER:-live})"
   echo "log: $log"
 }
 

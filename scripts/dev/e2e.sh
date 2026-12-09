@@ -6,7 +6,7 @@ set -euo pipefail
 usage() {
   cat <<'EOF'
 Usage: scripts/dev/e2e.sh <port> <spec…|--all> [--workers N] [--retries N] [--grep RE]
-                          [--shared-db] [--stop] [-- <extra playwright args>]
+                          [--shared-db] [--real-covers] [--stop] [-- <extra playwright args>]
 
 <spec>: tests/e2e/navigation.spec.ts, navigation.spec.ts or navigation (file:line works too).
 Steps: Chromium env (pw-env.sh) → `yarn build` when sources changed since the last build of
@@ -17,7 +17,11 @@ and database muni_app_e2e_<port> → playwright test.
   --workers N   Playwright workers (default 2: other agents share the machine)
   --retries N   retries per failing test (default 1); a test that passes on retry is FLAKY
   --grep RE     only tests whose title matches
-  --shared-db   use DATABASE_URL (shared dev database) instead of muni_app_e2e_<port>
+  --shared-db   use DATABASE_URL (shared dev database) instead of muni_app_e2e_<port>;
+                beware: its cover_cache is shared with every dev server (fixture PNGs vs real
+                JPEGs poison each other)
+  --real-covers COVER_FETCHER=live instead of fixture (always fixture otherwise, whatever the
+                environment says: covers.spec expects the fixture PNGs)
   --stop        stop the server afterwards (default: keep it for the next run)
   --allow-3000  permit port 3000 (reserved for the owner's own dev server)
 
@@ -30,7 +34,7 @@ EOF
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-port="" all=0 workers=2 retries=1 grep_re="" shared_db=0 stop_after=0 allow_3000=0
+port="" all=0 workers=2 retries=1 grep_re="" shared_db=0 stop_after=0 allow_3000=0 covers=fixture
 specs=() extra=()
 while (($#)); do
   case "$1" in
@@ -40,6 +44,7 @@ while (($#)); do
     --retries) retries="${2:?--retries needs a number}"; shift ;;
     --grep | -g) grep_re="${2:?--grep needs a pattern}"; shift ;;
     --shared-db) shared_db=1 ;;
+    --real-covers) covers=live ;;
     --stop) stop_after=1 ;;
     --allow-3000) allow_3000=1 ;;
     --) shift; extra=("$@"); break ;;
@@ -67,7 +72,7 @@ done
 
 eval "$("$script_dir/playwright-libs.sh" --print-env --quiet)"
 
-serve_args=(start "$port" --prod --build-if-stale --restart --env COVER_FETCHER=fixture)
+serve_args=(start "$port" --prod --build-if-stale --restart --env "COVER_FETCHER=$covers")
 ((shared_db)) || serve_args+=(--isolated-db)
 ((allow_3000)) && serve_args+=(--allow-3000)
 "$script_dir/serve.sh" "${serve_args[@]}" >&2 || muni_die "could not start the server on $port"
