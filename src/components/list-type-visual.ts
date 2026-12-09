@@ -1,25 +1,84 @@
 import type { LucideIcon } from "lucide-react";
 import {
+  BookHeart,
   BookOpen,
+  Dumbbell,
   Film,
+  Leaf,
   Mic2,
   Music2,
+  Guitar,
   ShoppingCart,
   UtensilsCrossed,
 } from "lucide-react";
 import type { ItemType } from "@/domain/item";
 
-export type ListTypeVisual = {
-  /** List-type accent for stripes and icon tint (design spec §4.2). */
+/**
+ * Domain identity (016 "Aube"). Each domain keeps one colour, used small (icon tint, tab,
+ * cover spine), never as a large fill. Colours are CSS variables from globals.css so they
+ * follow the light/dark theme; the dark values meet 3:1 on the dark surfaces.
+ */
+export type DomainId =
+  | "book"
+  | "movie"
+  | "music"
+  | "recipe"
+  | "shopping"
+  | "plants"
+  | "fitness"
+  | "musicPractice"
+  | "souvenirs";
+
+/** CSS custom property (without var()) holding each domain colour. */
+export const DOMAIN_COLOR_TOKEN: Record<DomainId, string> = {
+  book: "--livre",
+  movie: "--film",
+  music: "--musique",
+  recipe: "--recette",
+  shopping: "--courses",
+  plants: "--plante",
+  fitness: "--sport",
+  musicPractice: "--musique",
+  souvenirs: "--souvenir",
+};
+
+export function domainColor(domain: DomainId): string {
+  return `var(${DOMAIN_COLOR_TOKEN[domain]})`;
+}
+
+/** Translucent tint of a domain colour for icon chips and soft backgrounds. */
+export function domainTint(domain: DomainId, percent = 14): string {
+  return `color-mix(in srgb, ${domainColor(domain)} ${percent}%, transparent)`;
+}
+
+export type DomainVisual = {
+  domain: DomainId;
+  /** Domain colour (CSS value) for stripes, spines and icon tint. */
   accentColor: string;
+  /** Soft tint of the domain colour for icon chips. */
+  accentSoft: string;
   icon: LucideIcon;
 };
 
+function visual(domain: DomainId, icon: LucideIcon): DomainVisual {
+  return { domain, accentColor: domainColor(domain), accentSoft: domainTint(domain), icon };
+}
+
+export type ListTypeVisual = DomainVisual;
+
 export const LIST_TYPE_VISUAL: Record<ItemType, ListTypeVisual> = {
-  shopping: { accentColor: "#65a30d", icon: ShoppingCart },
-  book: { accentColor: "#9f1239", icon: BookOpen },
-  movie: { accentColor: "#4338ca", icon: Film },
-  recipe: { accentColor: "#c2410c", icon: UtensilsCrossed },
-  music_artist: { accentColor: "#7c3aed", icon: Mic2 },
-  music_track: { accentColor: "#0284c7", icon: Music2 },
+  shopping: visual("shopping", ShoppingCart),
+  book: visual("book", BookOpen),
+  movie: visual("movie", Film),
+  recipe: visual("recipe", UtensilsCrossed),
+  music_artist: visual("music", Mic2),
+  music_track: visual("music", Music2),
 };
+
+/** Domains that are not item lists (hubs reached from "Plus" and the bottom nav). */
+export const FEATURE_VISUAL = {
+  plants: visual("plants", Leaf),
+  fitness: visual("fitness", Dumbbell),
+  musicPractice: visual("musicPractice", Guitar),
+  souvenirs: visual("souvenirs", BookHeart),
+} as const satisfies Record<string, DomainVisual>;

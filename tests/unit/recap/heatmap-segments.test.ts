@@ -6,7 +6,7 @@ describe("heatmap segments", () => {
   it("uses one full segment for single domain", () => {
     const segments = heatmapSegmentStyles(["book"]);
     expect(segments).toHaveLength(1);
-    expect(segments[0].color).toBe("#9f1239");
+    expect(segments[0].color).toBe("var(--livre)");
   });
 
   it("splits two domains equally", () => {

@@ -73,17 +73,18 @@ test("shows per-list counts and recent items newest first on home", async ({ pag
   await expect(recent.nth(3)).toContainText(t("type.shopping"));
 });
 
-const INK_TEAL_LIGHT_BG = "rgb(244, 246, 248)";
-const INK_TEAL_DARK_BG = "rgb(2, 6, 23)";
+/** Aube "brume" page ground (016), light and dark. */
+const AUBE_LIGHT_BG = "rgb(244, 243, 248)";
+const AUBE_DARK_BG = "rgb(17, 18, 30)";
 
 test("follows the system color scheme for light and dark theme", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "dark" });
   await signIn(page);
-  await expect(await bodyBackground(page)).toBe(INK_TEAL_DARK_BG);
+  await expect(await bodyBackground(page)).toBe(AUBE_DARK_BG);
 
   await page.emulateMedia({ colorScheme: "light" });
   await page.reload();
-  await expect(await bodyBackground(page)).toBe(INK_TEAL_LIGHT_BG);
+  await expect(await bodyBackground(page)).toBe(AUBE_LIGHT_BG);
 });
 
 test("applies forced light and dark themes from settings", async ({ page }) => {
@@ -92,13 +93,13 @@ test("applies forced light and dark themes from settings", async ({ page }) => {
   await page.goto("/settings");
 
   await page.getByRole("button", { name: fr["settings.theme.light"], pressed: false }).click();
-  await expect(await bodyBackground(page)).toBe(INK_TEAL_LIGHT_BG);
+  await expect(await bodyBackground(page)).toBe(AUBE_LIGHT_BG);
 
   await page.getByRole("button", { name: fr["settings.theme.dark"], pressed: false }).click();
-  await expect(await bodyBackground(page)).toBe(INK_TEAL_DARK_BG);
+  await expect(await bodyBackground(page)).toBe(AUBE_DARK_BG);
 
   await page.getByRole("button", { name: fr["settings.theme.system"], pressed: false }).click();
-  await expect(await bodyBackground(page)).toBe(INK_TEAL_DARK_BG);
+  await expect(await bodyBackground(page)).toBe(AUBE_DARK_BG);
 });
 
 test("serves a standalone French PWA manifest", async ({ page, request }) => {
@@ -111,10 +112,14 @@ test("serves a standalone French PWA manifest", async ({ page, request }) => {
     name?: string;
     display?: string;
     icons?: { src: string }[];
+    theme_color?: string;
+    background_color?: string;
   };
   expect(manifest.name).toBe(fr["app.name"]);
   expect(manifest.display).toBe("standalone");
   expect(manifest.icons?.length).toBeGreaterThan(0);
+  expect(manifest.theme_color).toBe("#f4f3f8");
+  expect(manifest.background_color).toBe("#f4f3f8");
 });
 
 test("registers a service worker that controls the app", async ({ page }) => {

@@ -11,65 +11,188 @@
   }
 }
 
-/* Ink + teal tokens (design spec §4.2). Light is default on :root; dark via .dark or system media. */
+/*
+ * "Aube" identity (016). Encre (raven blue-black) for structure, one warm light (aube) for
+ * actions and joy, plume (feather sheen) for selection and links. Domain colours stay small:
+ * icons, tabs, cover spines — never large fills.
+ * Light is the default on :root; dark comes from .dark (ThemeProvider) or the system setting.
+ */
 :root,
 :root.light {
   color-scheme: light;
   --motion-duration-fast: 150ms;
   --motion-duration-normal: 250ms;
   --motion-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
-  --background: #f4f6f8;
-  --foreground: #0f172a;
-  --surface: #ffffff;
-  --border: #e2e8f0;
-  --muted: #64748b;
-  --accent: #0d9488;
-  --accent-foreground: #f0fdfa;
-  --danger: #b91c1c;
+
+  --encre: #171a2f;
+  --brume: #f4f3f8;
+  --carte: #ffffff;
+  --trait: #e3e1ec;
+  --sourdine: #67647d;
+  --aube: #ff7a45;
+  --aube-pale: #ffe6da;
+  --plume: #4c42d6;
+  --plume-pale: #e7e5fb;
+  --sur-aube: #1b1310;
+  --alerte: #c2362b;
+  --succes: #2e7d32;
+
+  --livre: #c2456b;
+  --film: #3d6fe0;
+  --musique: #8b5cf6;
+  --recette: #c98a12;
+  --courses: #13958f;
+  --plante: #4e9a2a;
+  --sport: #d24a8e;
+  --souvenir: #ff7a45;
+
+  --ombre: 0 1px 2px rgb(23 26 47 / 0.06), 0 8px 24px rgb(23 26 47 / 0.08);
+  --voile: rgb(11 12 22 / 0.45);
 }
 
 :root.dark {
   color-scheme: dark;
-  --background: #020617;
-  --foreground: #f1f5f9;
-  --surface: #0f172a;
-  --border: #334155;
-  --muted: #94a3b8;
-  --accent: #14b8a6;
-  --accent-foreground: #042f2e;
-  --danger: #f87171;
+  --encre: #eeedf6;
+  --brume: #11121e;
+  --carte: #1a1c2c;
+  --trait: #2c2e43;
+  --sourdine: #a3a0b9;
+  --aube: #ff8e5e;
+  --aube-pale: #3a2219;
+  --plume: #a69dff;
+  --plume-pale: #26244a;
+  --sur-aube: #1b1310;
+  --alerte: #ff8a7a;
+  --succes: #7bd88f;
+
+  --livre: #e77a9a;
+  --film: #7fa0ff;
+  --musique: #b49bff;
+  --recette: #e8b43f;
+  --courses: #3fc2ba;
+  --plante: #82c95c;
+  --sport: #f07db9;
+  --souvenir: #ff8e5e;
+
+  --ombre: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px rgb(0 0 0 / 0.35);
+  --voile: rgb(0 0 0 / 0.6);
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not(.light):not(.dark) {
     color-scheme: dark;
-    --background: #020617;
-    --foreground: #f1f5f9;
-    --surface: #0f172a;
-    --border: #334155;
-    --muted: #94a3b8;
-    --accent: #14b8a6;
-    --accent-foreground: #042f2e;
-    --danger: #f87171;
+    --encre: #eeedf6;
+    --brume: #11121e;
+    --carte: #1a1c2c;
+    --trait: #2c2e43;
+    --sourdine: #a3a0b9;
+    --aube: #ff8e5e;
+    --aube-pale: #3a2219;
+    --plume: #a69dff;
+    --plume-pale: #26244a;
+    --sur-aube: #1b1310;
+    --alerte: #ff8a7a;
+    --succes: #7bd88f;
+
+    --livre: #e77a9a;
+    --film: #7fa0ff;
+    --musique: #b49bff;
+    --recette: #e8b43f;
+    --courses: #3fc2ba;
+    --plante: #82c95c;
+    --sport: #f07db9;
+    --souvenir: #ff8e5e;
+
+    --ombre: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px rgb(0 0 0 / 0.35);
+    --voile: rgb(0 0 0 / 0.6);
   }
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-surface: var(--surface);
-  --color-border: var(--border);
-  --color-muted: var(--muted);
-  --color-accent: var(--accent);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-danger: var(--danger);
-  --font-sans: var(--font-body), system-ui, sans-serif;
-  --font-serif: var(--font-display), Georgia, serif;
+  /* Aube palette */
+  --color-encre: var(--encre);
+  --color-brume: var(--brume);
+  --color-carte: var(--carte);
+  --color-trait: var(--trait);
+  --color-sourdine: var(--sourdine);
+  --color-aube: var(--aube);
+  --color-aube-pale: var(--aube-pale);
+  --color-plume: var(--plume);
+  --color-plume-pale: var(--plume-pale);
+  --color-sur-aube: var(--sur-aube);
+
+  /* Domain identity */
+  --color-livre: var(--livre);
+  --color-film: var(--film);
+  --color-musique: var(--musique);
+  --color-recette: var(--recette);
+  --color-courses: var(--courses);
+  --color-plante: var(--plante);
+  --color-sport: var(--sport);
+  --color-souvenir: var(--souvenir);
+
+  /* Semantic names used across the app, mapped onto the palette */
+  --color-background: var(--brume);
+  --color-foreground: var(--encre);
+  --color-surface: var(--carte);
+  --color-border: var(--trait);
+  --color-muted: var(--sourdine);
+  --color-accent: var(--aube);
+  --color-accent-foreground: var(--sur-aube);
+  --color-primary: var(--aube);
+  --color-primary-foreground: var(--sur-aube);
+  --color-danger: var(--alerte);
+  --color-destructive: var(--alerte);
+  --color-success: var(--succes);
+  --color-ring: var(--plume);
+
+  /* Type: Gabarito for titles and numbers, Figtree for the interface. Newsreader italic
+     ("the user's own words") is the font-voice utility below. */
+  --font-sans: var(--font-texte), system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: var(--font-titre), var(--font-texte), system-ui, sans-serif;
+  --font-serif: var(--font-titre), var(--font-texte), system-ui, sans-serif;
+
+  /* Shape */
+  --radius-control: 0.75rem;
+  --radius-card: 1rem;
+  --radius-sheet: 1.375rem;
+
+  /* Depth */
+  --shadow-carte: var(--ombre);
+  --shadow-aube: 0 6px 16px color-mix(in srgb, var(--aube) 45%, transparent);
+
+  /* Motion */
+  --ease-aube: var(--motion-ease-out);
+}
+
+/* Newsreader italic: always means "you wrote this" (souvenirs, notes, quotes). */
+@utility font-voice {
+  font-family: var(--font-voix), Georgia, "Times New Roman", serif;
+  font-style: italic;
+}
+
+/* Small uppercase section label ("surtitre"). */
+@utility surtitre {
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--sourdine);
+}
+
+/* Bottom padding that clears the fixed mobile bottom nav and the home indicator. */
+@utility pb-nav {
+  padding-bottom: calc(4.5rem + env(safe-area-inset-bottom, 0px));
+}
+
+@utility pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
+  background: var(--brume);
+  color: var(--encre);
   font-family: var(--font-sans);
 }
 
@@ -77,8 +200,24 @@ body {
   h1,
   h2,
   h3 {
-    font-family: var(--font-serif);
-    font-weight: 600;
+    font-family: var(--font-display);
+    line-height: 1.15;
+    text-wrap: balance;
+  }
+
+  h1 {
+    font-size: 1.75rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+
+  h2 {
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+
+  h3 {
+    font-weight: 700;
   }
 
   a[href],
@@ -94,12 +233,24 @@ body {
     cursor: not-allowed;
   }
 
-  .font-display {
-    font-family: var(--font-serif);
+  input[type="checkbox"],
+  input[type="radio"] {
+    accent-color: var(--plume);
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--plume);
+    outline-offset: 2px;
+  }
+
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline-offset: 0;
   }
 }
 
-@keyframes bottom-sheet-fade-in {
+@keyframes sheet-fade-in {
   from {
     opacity: 0;
   }
@@ -108,18 +259,16 @@ body {
   }
 }
 
-@keyframes bottom-sheet-slide-up {
+@keyframes sheet-slide-up {
   from {
-    opacity: 0;
-    transform: translateY(1.25rem);
+    transform: translateY(100%);
   }
   to {
-    opacity: 1;
     transform: translateY(0);
   }
 }
 
-@keyframes bottom-sheet-scale-in {
+@keyframes sheet-scale-in {
   from {
     opacity: 0;
     transform: scale(0.96);
@@ -130,22 +279,32 @@ body {
   }
 }
 
-.bottom-sheet-overlay {
-  animation: bottom-sheet-fade-in var(--motion-duration-normal) var(--motion-ease-out);
+.sheet-overlay {
+  animation: sheet-fade-in var(--motion-duration-normal) var(--motion-ease-out);
 }
 
-.bottom-sheet-panel-mobile {
-  animation: bottom-sheet-slide-up var(--motion-duration-normal) var(--motion-ease-out);
+.sheet-panel {
+  animation: sheet-slide-up var(--motion-duration-normal) var(--motion-ease-out);
 }
 
-.bottom-sheet-panel-desktop {
-  animation: bottom-sheet-scale-in var(--motion-duration-normal) var(--motion-ease-out);
+@media (min-width: 48rem) {
+  .sheet-panel {
+    animation-name: sheet-scale-in;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .bottom-sheet-overlay,
-  .bottom-sheet-panel-mobile,
-  .bottom-sheet-panel-desktop {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .sheet-overlay,
+  .sheet-panel {
     animation: none;
   }
 }

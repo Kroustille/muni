@@ -1,13 +1,14 @@
-import { LIST_TYPE_VISUAL } from "@/components/list-type-visual";
+import { domainColor } from "@/components/list-type-visual";
 import type { RecapDomainId } from "@/domain/recap";
 
+/** Recap domains share the app-wide domain colours (CSS variables, theme-aware). */
 export const RECAP_DOMAIN_ACCENTS: Record<RecapDomainId, string> = {
-  book: LIST_TYPE_VISUAL.book.accentColor,
-  movie: LIST_TYPE_VISUAL.movie.accentColor,
-  music_track: LIST_TYPE_VISUAL.music_track.accentColor,
-  recipe: LIST_TYPE_VISUAL.recipe.accentColor,
-  fitness: "#0d9488",
-  plants: "#16a34a",
+  book: domainColor("book"),
+  movie: domainColor("movie"),
+  music_track: domainColor("music"),
+  recipe: domainColor("recipe"),
+  fitness: domainColor("fitness"),
+  plants: domainColor("plants"),
 };
 
 export function heatmapSegmentStyles(

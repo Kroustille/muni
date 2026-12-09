@@ -26,7 +26,7 @@ export function ListEmptyState({
   showRaven = true,
   messageKey,
 }: ListEmptyStateProps) {
-  const { accentColor, icon: Icon } = LIST_TYPE_VISUAL[itemType];
+  const { accentColor, accentSoft, icon: Icon } = LIST_TYPE_VISUAL[itemType];
 
   return (
     <div
@@ -37,7 +37,7 @@ export function ListEmptyState({
       {showRaven ? <RavenIllustration className="h-14 w-14 text-muted" /> : null}
       <div
         className="flex h-12 w-12 items-center justify-center rounded-full"
-        style={{ backgroundColor: `${accentColor}1a` }}
+        style={{ backgroundColor: accentSoft }}
       >
         <Icon className="h-6 w-6" style={{ color: accentColor }} strokeWidth={1.5} aria-hidden />
       </div>
