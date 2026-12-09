@@ -1,5 +1,5 @@
 import { HubEmptyState, HubPage } from "@/components/memories/hub-page";
-import { PROGRESSION_TABS } from "@/components/memories/hub-tabs";
+import { PROGRESSION_TABS } from "@/components/hub-tabs-config";
 
 export default function ProgressionAchievementsPage() {
   return (

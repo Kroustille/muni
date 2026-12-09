@@ -30,6 +30,7 @@
   "field.author": "Auteur",
   "field.status": "Statut",
   "field.rating": "Note",
+  "rating.outOfFive": "{rating} sur 5",
   "field.quantity": "Quantité",
   "field.ingredients": "Ingrédients",
   "field.steps": "Étapes",

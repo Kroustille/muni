@@ -1,0 +1,108 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useRef, type KeyboardEvent } from "react";
+import { isTabActive, nextTabIndex, type TabMatch } from "@/components/ui/segmented-tabs-logic";
+
+const TRACK = "flex gap-1 rounded-control border border-trait bg-carte p-[3px]";
+
+function itemClasses(active: boolean): string {
+  return `flex min-h-11 flex-1 items-center justify-center rounded-[0.6rem] px-3 text-center text-sm font-semibold transition-colors duration-150 ${
+    active ? "bg-encre text-carte" : "text-sourdine hover:text-encre"
+  }`;
+}
+
+export type SegmentedLink = {
+  href: string;
+  label: string;
+  /** `exact` (default) or `prefix` to stay active on nested pages. */
+  match?: TabMatch;
+  testId?: string;
+};
+
+export type SegmentedTabsProps = {
+  items: readonly SegmentedLink[];
+  /** Accessible name of the navigation landmark. */
+  label: string;
+  testId?: string;
+};
+
+/** Page-level sub-navigation drawn as segmented tabs; the current page gets aria-current. */
+export function SegmentedTabs({ items, label, testId }: SegmentedTabsProps) {
+  const pathname = usePathname();
+  return (
+    <nav aria-label={label} className={TRACK} data-testid={testId}>
+      {items.map(({ href, label: itemLabel, match = "exact", testId: itemTestId }) => {
+        const active = isTabActive(pathname, href, match);
+        return (
+          <Link
+            key={href}
+            href={href}
+            aria-current={active ? "page" : undefined}
+            className={itemClasses(active)}
+            data-testid={itemTestId}
+          >
+            {itemLabel}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
+
+export type SegmentedOption<T extends string> = { value: T; label: string; testId?: string };
+
+export type SegmentedTabListProps<T extends string> = {
+  options: readonly SegmentedOption<T>[];
+  value: T;
+  onChange: (value: T) => void;
+  label: string;
+};
+
+/** In-page switch (role="tablist"): arrow keys move between tabs, one tab stop. */
+export function SegmentedTabList<T extends string>({
+  options,
+  value,
+  onChange,
+  label,
+}: SegmentedTabListProps<T>) {
+  const refs = useRef<(HTMLButtonElement | null)[]>([]);
+  const currentIndex = Math.max(
+    0,
+    options.findIndex((o) => o.value === value),
+  );
+
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    const next = nextTabIndex(currentIndex, event.key, options.length);
+    if (next === null) return;
+    event.preventDefault();
+    onChange(options[next]!.value);
+    refs.current[next]?.focus();
+  };
+
+  return (
+    <div role="tablist" aria-label={label} className={TRACK} onKeyDown={onKeyDown}>
+      {options.map((option, index) => {
+        const selected = index === currentIndex;
+        return (
+          <button
+            key={option.value}
+            ref={(el) => {
+              refs.current[index] = el;
+            }}
+            type="button"
+            role="tab"
+            aria-selected={selected}
+            tabIndex={selected ? 0 : -1}
+            className={itemClasses(selected)}
+            onClick={() => onChange(option.value)}
+            data-testid={option.testId}
+          >
+            {option.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}

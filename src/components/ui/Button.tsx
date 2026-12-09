@@ -1,19 +1,17 @@
 import type { ButtonHTMLAttributes } from "react";
-
-type Variant = "primary" | "secondary" | "danger";
-
-const variants: Record<Variant, string> = {
-  primary: "bg-accent text-accent-foreground",
-  secondary: "bg-surface text-foreground border border-border",
-  danger: "bg-danger text-accent-foreground",
-};
+import { buttonClasses, type ButtonSize, type ButtonVariant } from "@/components/ui/button-styles";
 
 export type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
-  variant?: Variant;
+  variant?: ButtonVariant;
+  size?: ButtonSize;
+  fullWidth?: boolean;
 };
 
+/** Primary = aube fill (one per screen), secondary = outlined card, ghost = plume text, danger = real errors only. */
 export function Button({
   variant = "primary",
+  size = "md",
+  fullWidth = false,
   className = "",
   type = "button",
   ...rest
@@ -21,7 +19,7 @@ export function Button({
   return (
     <button
       type={type}
-      className={`min-h-11 rounded-lg px-4 py-2 font-medium disabled:opacity-50 ${variants[variant]} ${className}`}
+      className={buttonClasses({ variant, size, fullWidth, className })}
       {...rest}
     />
   );

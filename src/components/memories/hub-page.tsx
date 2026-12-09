@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
 
+import type { HubTab } from "@/components/hub-tabs-config";
+import { HubTabs } from "@/components/HubTabs";
 import { t, type MessageKey } from "@/i18n";
-import { HubTabs, type HubTab } from "./hub-tabs";
 
 /** Shared shell for the 015 hubs: title, tabs, then content. */
 export function HubPage({
@@ -14,8 +15,8 @@ export function HubPage({
   children: ReactNode;
 }) {
   return (
-    <main className="mx-auto flex max-w-3xl flex-col gap-6 p-4 pb-20">
-      <h1 className="text-2xl font-semibold">{t(titleKey)}</h1>
+    <main className="mx-auto flex w-full max-w-3xl flex-col gap-5 p-4 md:pt-8">
+      <h1>{t(titleKey)}</h1>
       <HubTabs tabs={tabs} labelKey={titleKey} />
       {children}
     </main>

@@ -1,6 +1,7 @@
 "use client";
 
 import { statusesFor, type ItemStatus } from "@/domain/item";
+import { FilterChip } from "@/components/ui/Chip";
 import { t, type MessageKey } from "@/i18n";
 
 export type StatusFilterValue = "all" | ItemStatus;
@@ -23,18 +24,13 @@ export function StatusFilter({ itemType, value, onChange }: StatusFilterProps) {
   return (
     <div className="mb-4 flex flex-wrap gap-2">
       {options.map((option) => (
-        <button
+        <FilterChip
           key={option.value}
-          type="button"
-          className={`cursor-pointer min-h-11 rounded-lg border px-3 text-sm ${
-            value === option.value
-              ? "border-primary bg-primary text-primary-foreground"
-              : "border-border"
-          }`}
+          selected={value === option.value}
           onClick={() => onChange(option.value)}
         >
           {option.label}
-        </button>
+        </FilterChip>
       ))}
     </div>
   );

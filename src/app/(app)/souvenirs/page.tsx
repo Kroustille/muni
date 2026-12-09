@@ -1,5 +1,5 @@
 import { HubEmptyState, HubPage } from "@/components/memories/hub-page";
-import { SOUVENIRS_TABS } from "@/components/memories/hub-tabs";
+import { SOUVENIRS_TABS } from "@/components/hub-tabs-config";
 
 export default function SouvenirsTimelinePage() {
   return (

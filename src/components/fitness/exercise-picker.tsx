@@ -8,6 +8,8 @@ import {
   type MusclesCatalogDocument,
 } from "@/domain/fitness/catalog";
 import { loadRecentExerciseIds } from "@/application/fitness/recent-exercises";
+import { FilterChip } from "@/components/ui/Chip";
+import { Sheet } from "@/components/ui/Sheet";
 import { t } from "@/i18n";
 
 type ExercisePickerProps = {
@@ -42,91 +44,81 @@ export function ExercisePicker({ open, onClose, onSelect }: ExercisePickerProps)
     return list;
   }, [exercises, muscleId, query]);
 
-  if (!open) return null;
+  const pick = (entry: ExerciseCatalogEntry) => {
+    onSelect(entry);
+    onClose();
+  };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-4 md:items-center">
-      <div
-        className="flex max-h-[85dvh] w-full max-w-lg flex-col rounded-xl border border-border bg-surface"
-        role="dialog"
-        aria-label={t("fitness.picker.title")}
-        data-testid="fitness-exercise-picker"
-      >
-        <div className="border-b border-border p-3">
-          <input
-            className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm"
-            placeholder={t("fitness.picker.search")}
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            data-testid="fitness-exercise-search"
-          />
-          <div className="mt-2 flex flex-wrap gap-1">
-            <button
-              type="button"
-              className={`rounded-full px-2 py-1 text-xs ${muscleId === null ? "bg-accent text-accent-foreground" : "bg-background"}`}
-              onClick={() => setMuscleId(null)}
-            >
-              {t("fitness.picker.allMuscles")}
-            </button>
-            {muscles
-              .sort((a, b) => a.sortOrder - b.sortOrder)
-              .map((m) => (
-                <button
-                  key={m.id}
-                  type="button"
-                  className={`rounded-full px-2 py-1 text-xs ${muscleId === m.id ? "bg-accent text-accent-foreground" : "bg-background"}`}
-                  onClick={() => setMuscleId(m.id)}
-                >
-                  {m.nameFr}
-                </button>
-              ))}
-          </div>
+    <Sheet
+      open={open}
+      onClose={onClose}
+      title={t("fitness.picker.title")}
+      testId="fitness-exercise-picker"
+    >
+      <div className="sticky top-0 z-10 -mx-4 flex flex-col gap-2 bg-carte px-4 pb-3">
+        <input
+          type="search"
+          className="min-h-11 w-full rounded-control border border-trait bg-brume px-3 text-base"
+          placeholder={t("fitness.picker.search")}
+          aria-label={t("fitness.picker.search")}
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          data-testid="fitness-exercise-search"
+        />
+        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
+          <FilterChip
+            selected={muscleId === null}
+            className="shrink-0"
+            onClick={() => setMuscleId(null)}
+          >
+            {t("fitness.picker.allMuscles")}
+          </FilterChip>
+          {[...muscles]
+            .sort((a, b) => a.sortOrder - b.sortOrder)
+            .map((m) => (
+              <FilterChip
+                key={m.id}
+                selected={muscleId === m.id}
+                className="shrink-0"
+                onClick={() => setMuscleId(m.id)}
+              >
+                {m.nameFr}
+              </FilterChip>
+            ))}
         </div>
-        <div className="flex-1 overflow-y-auto p-2">
-          {recent.length > 0 && query.trim() === "" && muscleId === null && (
-            <section className="mb-3">
-              <p className="px-2 text-xs font-medium text-muted">{t("fitness.picker.recent")}</p>
-              <ul>
-                {recent.map((entry) => (
-                  <li key={`recent-${entry.id}`}>
-                    <button
-                      type="button"
-                      className="flex w-full rounded-lg px-2 py-2 text-left text-sm hover:bg-background"
-                      onClick={() => {
-                        onSelect(entry);
-                        onClose();
-                      }}
-                    >
-                      {entry.nameFr}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
+      </div>
+      {recent.length > 0 && query.trim() === "" && muscleId === null && (
+        <section className="mb-3">
+          <h3 className="surtitre px-2 py-2">{t("fitness.picker.recent")}</h3>
           <ul>
-            {filtered.map((entry) => (
-              <li key={entry.id}>
+            {recent.map((entry) => (
+              <li key={`recent-${entry.id}`}>
                 <button
                   type="button"
-                  className="flex w-full rounded-lg px-2 py-2 text-left text-sm hover:bg-background"
-                  onClick={() => {
-                    onSelect(entry);
-                    onClose();
-                  }}
+                  className="flex min-h-11 w-full items-center rounded-control px-2 text-left hover:bg-brume"
+                  onClick={() => pick(entry)}
                 >
                   {entry.nameFr}
                 </button>
               </li>
             ))}
           </ul>
-        </div>
-        <div className="border-t border-border p-3">
-          <button type="button" className="w-full rounded-lg py-2 text-sm" onClick={onClose}>
-            {t("action.cancel")}
-          </button>
-        </div>
-      </div>
-    </div>
+        </section>
+      )}
+      <ul>
+        {filtered.map((entry) => (
+          <li key={entry.id}>
+            <button
+              type="button"
+              className="flex min-h-11 w-full items-center rounded-control px-2 text-left hover:bg-brume"
+              onClick={() => pick(entry)}
+            >
+              {entry.nameFr}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </Sheet>
   );
 }
