@@ -44,14 +44,14 @@
 
 **Goal**: FR-001–FR-006. **Independent test**: [quickstart.md](quickstart.md) § US1.
 
-- [ ] T1520 [P] [US1] Unit tests souvenir use cases (create default today, backdate, edit, soft delete + restore, link add/remove, search by title/place) in `tests/unit/memories-growth/souvenir-use-cases.test.ts`
-- [ ] T1521 [US1] Implement `src/application/memories-growth/souvenir-use-cases.ts` and wire into `src/composition/client.ts` with `onLocalWrite` (depends on T1520)
+- [x] T1520 [P] [US1] Unit tests souvenir use cases (create default today, backdate, edit, soft delete + restore, link add/remove, search by title/place) in `tests/unit/memories-growth/souvenir-use-cases.test.ts`
+- [x] T1521 [US1] Implement `src/application/memories-growth/souvenir-use-cases.ts` and wire into `src/composition/client.ts` with `onLocalWrite` (depends on T1520)
 - [ ] T1522 [US1] Quick-add: add **Souvenir** option to the picker and a title + date form in `src/components/quick-add/quick-add-context.tsx`; preset Souvenir on `/souvenirs` (extend `item-type-from-path.ts` mapping or a sibling helper) per research R11
-- [ ] T1523 [US1] Souvenirs tab list (newest first, favourite filter) `src/components/memories/souvenir-list.tsx`
-- [ ] T1524 [US1] Souvenir detail/edit `src/app/(app)/souvenirs/[id]/page.tsx` + `src/components/memories/souvenir-form.tsx` (title, date, body, mood, place, favourite, save status `souvenir-save-status`, delete + undo)
+- [x] T1523 [US1] Souvenirs tab list (newest first, favourite filter) `src/components/memories/souvenir-list.tsx`
+- [x] T1524 [US1] Souvenir detail/edit `src/app/(app)/souvenirs/[id]/page.tsx` + `src/components/memories/souvenir-form.tsx` (title, date, body, mood, place, favourite, save status `souvenir-save-status`, delete + undo)
 - [ ] T1525 [US1] Link picker sheet over local items (no shopping), workouts, plants `src/components/memories/souvenir-link-picker.tsx`; dangling link renders « élément supprimé »
 - [ ] T1526 [US1] « Souvenirs liés » section + « Créer un souvenir » action on item detail (`src/components/items/ItemDetailForm.tsx`), workout detail and plant detail — `src/components/memories/linked-souvenirs-section.tsx`
-- [ ] T1527 [US1] Global search includes souvenirs (title, place) in `src/app/(app)/search/page.tsx` search use case
+- [x] T1527 [US1] Global search includes souvenirs (title, place) in `src/app/(app)/search/page.tsx` search use case
 - [ ] T1528 [US1] E2E `tests/e2e/memories-souvenirs.spec.ts`: quick-add title only → listed; backdate; link a book → « Souvenirs liés » on book; whitespace title rejected; offline add (no route change while offline); second device sees it
 
 **Checkpoint**: US1 independently demoable.
