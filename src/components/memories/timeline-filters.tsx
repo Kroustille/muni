@@ -26,6 +26,7 @@ import { RECAP_DOMAIN_VISUAL } from "./timeline-format";
 
 const CHIP_LABEL: Record<TimelineChip, MessageKey> = {
   souvenirs: "memories.timeline.filter.souvenirs",
+  achievements: "memories.timeline.filter.achievements",
   book: "memories.timeline.filter.book",
   movie: "memories.timeline.filter.movie",
   music_track: "memories.timeline.filter.music_track",
@@ -35,6 +36,8 @@ const CHIP_LABEL: Record<TimelineChip, MessageKey> = {
 };
 
 function chipColor(chip: TimelineChip): string {
+  // Réalisations share the aube moment motif; the label tells them apart (never colour alone).
+  if (chip === "achievements") return "var(--aube-texte)";
   return timelineDotColor(chip === "souvenirs" ? "souvenirs" : RECAP_DOMAIN_VISUAL[chip].domain);
 }
 

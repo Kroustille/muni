@@ -95,7 +95,7 @@ export function timelineEntryHref(entry: TimelineEntry): string | null {
     case "souvenir":
       return `/souvenirs/${entry.souvenirId}`;
     case "achievement":
-      return "/progression/realisations";
+      return `/progression/realisations/${entry.achievementId}`;
     case "goal_completed":
       return `/progression/objectifs/${entry.goalId}`;
     case "domain":

@@ -98,7 +98,7 @@ describe("timeline entry visuals", () => {
     expect(timelineEntryHref(domainEntry({ domainId: "music_track" }))).toBeNull();
     expect(
       timelineEntryHref({ kind: "achievement", occurredOn: "", achievementId: "a", title: "" }),
-    ).toBe("/progression/realisations");
+    ).toBe("/progression/realisations/a");
     expect(
       timelineEntryHref({ kind: "goal_completed", occurredOn: "", goalId: "g", title: "" }),
     ).toBe("/progression/objectifs/g");
@@ -145,6 +145,7 @@ describe("timeline filter chips", () => {
   it("starts from « Tout » with no single chip selected", () => {
     expect(TIMELINE_CHIPS).toEqual([
       "souvenirs",
+      "achievements",
       "book",
       "movie",
       "music_track",
@@ -181,6 +182,28 @@ describe("timeline filter chips", () => {
       domains: ["book"],
     });
     expect(toggleTimelineChip(ALL_TIMELINE_FILTER, "plants").domains).toEqual(["plants"]);
+  });
+
+  it("has a « Réalisations » chip of its own (015 US5)", () => {
+    const achievementsOnly = toggleTimelineChip(ALL_TIMELINE_FILTER, "achievements");
+    expect(achievementsOnly).toEqual({
+      souvenirs: false,
+      achievements: true,
+      goals: false,
+      domains: [],
+    });
+    expect(isTimelineChipSelected(achievementsOnly, "achievements")).toBe(true);
+    expect(isTimelineChipSelected(achievementsOnly, "souvenirs")).toBe(false);
+
+    const withSouvenirs = toggleTimelineChip(achievementsOnly, "souvenirs");
+    expect(withSouvenirs).toMatchObject({ souvenirs: true, achievements: true, domains: [] });
+    expect(toggleTimelineChip(withSouvenirs, "achievements")).toEqual({
+      souvenirs: true,
+      achievements: false,
+      goals: false,
+      domains: [],
+    });
+    expect(toggleTimelineChip(achievementsOnly, "achievements")).toBe(ALL_TIMELINE_FILTER);
   });
 
   it("comes back to « Tout » when the last chip is removed or every chip is on", () => {

@@ -5,7 +5,10 @@ import { createIndexedDbPlantsGardenCareEventRepository } from "../adapters/inde
 import { createIndexedDbPlantsGardenCultureRepository } from "../adapters/indexeddb/plants-garden-culture-repository";
 import { createIndexedDbPlantsGardenMilestoneRepository } from "../adapters/indexeddb/plants-garden-milestone-repository";
 import { createIndexedDbPlantsGardenPlantRepository } from "../adapters/indexeddb/plants-garden-plant-repository";
-import { createDomainEventsQuery } from "../application/memories-growth/domain-events";
+import {
+  createDomainEventsQuery,
+  type DomainEventsQuery,
+} from "../application/memories-growth/domain-events";
 import {
   createOnThisDayUseCases,
   type OnThisDayUseCases,
@@ -26,6 +29,8 @@ export type ClientMemoriesResurfacingBundle = {
   timelineUseCases: TimelineUseCases;
   /** Ce jour-là (015 US4). */
   onThisDayUseCases: OnThisDayUseCases;
+  /** The récap domain events behind Fil de vie, also counted by Réalisations (015 US5). */
+  domainEvents: DomainEventsQuery;
 };
 
 /**
@@ -55,11 +60,12 @@ export function wireClientMemoriesResurfacing(deps: {
     }),
   };
   const device = createIndexedDbMemoriesDeviceStore(deps.db);
+  const domainEvents = createDomainEventsQuery(recapDeps);
 
   const timelineUseCases = createTimelineUseCases({
     souvenirs: deps.stores.souvenirs,
     achievements: deps.stores.achievements,
-    domainEvents: createDomainEventsQuery(recapDeps),
+    domainEvents,
     items: deps.items,
     device,
     subscriptions: [(listener) => deps.items.subscribe(listener), ...(deps.subscriptions ?? [])],
@@ -74,5 +80,5 @@ export function wireClientMemoriesResurfacing(deps: {
     now: deps.now,
   });
 
-  return { timelineUseCases, onThisDayUseCases };
+  return { timelineUseCases, onThisDayUseCases, domainEvents };
 }

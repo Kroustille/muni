@@ -17,6 +17,9 @@ import { wireClientPlantsGardenSync } from "./client-plants-garden-sync";
 import { wireClientMemoriesGrowthSync } from "./client-memories-growth-sync";
 import { wireClientMemoriesResurfacing } from "./client-memories-resurfacing";
 import { wireClientGoals } from "./client-goals";
+import { wireClientAchievements } from "./client-achievements";
+import type { AchievementTriggers } from "../application/memories-growth/achievement-triggers";
+import type { AchievementUseCases } from "../application/memories-growth/achievement-use-cases";
 import { souvenirLinkActionsFrom } from "../application/links/souvenir-link-actions";
 import { wireClientLinks, type ClientLinksBundle } from "./client-links";
 import { runWithoutCelebrations, wireClientCelebrations } from "./client-celebrations";
@@ -99,6 +102,8 @@ export type ClientContext = {
   onThisDayUseCases: OnThisDayUseCases;
   /** Objectifs (015 US3): goals, check-ins, reflections and the 002/003 year goals. */
   goalUseCases: GoalUseCases;
+  /** Réalisations (015 US5): list, detail, manual form. */
+  achievementUseCases: AchievementUseCases;
   quickAddUseCases: QuickAddUseCases;
   authGateway: AuthGateway;
   subscribeSyncStatus(listener: (state: SyncStatusState) => void): Unsubscribe;
@@ -171,10 +176,14 @@ function buildClientContext(): Promise<ClientContext> {
     const nowMs = () => Date.now();
 
     let goalsLocalWrite: (() => void) | undefined;
+    const scheduleSync = () => syncScheduler?.notifyLocalWrite();
+    // 015 T1562: a local write may cross a réalisation threshold (wired below).
+    let achievementTriggers: AchievementTriggers | undefined;
     const notifyLocalWrite = () => {
-      syncScheduler?.notifyLocalWrite();
+      scheduleSync();
       // 015 US3: the next goal evaluation speaks for this local write (celebrations).
       goalsLocalWrite?.();
+      achievementTriggers?.localWrite();
     };
 
     const cookbookSync = wireClientCookbookSync({
@@ -296,6 +305,8 @@ function buildClientContext(): Promise<ClientContext> {
         onStatus: publishSyncStatus,
         onPauseScheduler: () => syncScheduler?.pause(),
       });
+      // Pulled rows may cross thresholds: evaluate silently (received ones never celebrate).
+      if (connectivity.isOnline()) void achievementTriggers?.syncPulled();
     }
 
     syncScheduler = createSyncScheduler({ connectivity, runSync });
@@ -385,6 +396,20 @@ function buildClientContext(): Promise<ClientContext> {
       now: nowMs,
     });
 
+    const achievements = wireClientAchievements({
+      stores: memoriesGrowthSync.memoriesGrowthStores,
+      domainEvents: resurfacing.domainEvents,
+      items: repository,
+      idGenerator,
+      now: nowMs,
+      linkTargets: { getItem: (id) => repository.get(id) },
+      scheduleSync,
+      // 015 US3 (Objectifs) is not merged yet: goal réalisations stay unearned until
+      // `completedGoals` is connected to the goal use cases' `listCompleted`.
+    });
+    achievementTriggers = achievements.triggers;
+    void achievementTriggers.appStarted();
+
     const quickAddUseCases = createQuickAdd({
       items: { ...itemUseCases, listItems: () => repository.query() },
       catalog: createHttpQuickAddCatalog({ fetch: globalThis.fetch.bind(globalThis) }),
@@ -434,6 +459,7 @@ function buildClientContext(): Promise<ClientContext> {
       timelineUseCases: resurfacing.timelineUseCases,
       onThisDayUseCases: resurfacing.onThisDayUseCases,
       goalUseCases: goals.goalUseCases,
+      achievementUseCases: achievements.achievementUseCases,
       quickAddUseCases,
       authGateway,
       links,
@@ -583,6 +609,11 @@ export function getOnThisDayUseCases(): Promise<OnThisDayUseCases> {
 /** Objectifs (015 US3): goals with derived progress, check-ins, `listCompleted` for Fil de vie. */
 export function getGoalUseCases(): Promise<GoalUseCases> {
   return getClientContext().then((ctx) => ctx.goalUseCases);
+}
+
+/** Réalisations (015 US5): newest first, detail, manual add/edit, delete with undo. */
+export function getAchievementUseCases(): Promise<AchievementUseCases> {
+  return getClientContext().then((ctx) => ctx.achievementUseCases);
 }
 
 export function getQuickAddUseCases(): Promise<QuickAddUseCases> {
