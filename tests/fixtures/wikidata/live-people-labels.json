@@ -1,0 +1,75 @@
+{
+  "entities": {
+    "Q18350026": {
+      "type": "item",
+      "id": "Q18350026",
+      "labels": {
+        "en": {
+          "language": "en",
+          "value": "Damien Chazelle"
+        },
+        "fr": {
+          "language": "fr",
+          "value": "Damien Chazelle"
+        }
+      }
+    },
+    "Q147077": {
+      "type": "item",
+      "id": "Q147077",
+      "labels": {
+        "mul": {
+          "language": "mul",
+          "value": "Emma Stone"
+        }
+      }
+    },
+    "Q150482": {
+      "type": "item",
+      "id": "Q150482",
+      "labels": {
+        "en": {
+          "language": "en",
+          "value": "J. K. Simmons"
+        },
+        "fr": {
+          "language": "fr",
+          "value": "J. K. Simmons"
+        },
+        "mul": {
+          "language": "mul",
+          "value": "J.K. Simmons"
+        }
+      }
+    },
+    "Q5450687": {
+      "type": "item",
+      "id": "Q5450687",
+      "labels": {
+        "en": {
+          "language": "en",
+          "value": "Finn Wittrock"
+        },
+        "fr": {
+          "language": "fr",
+          "value": "Finn Wittrock"
+        },
+        "mul": {
+          "language": "mul",
+          "value": "Finn Wittrock"
+        }
+      }
+    },
+    "Q25191": {
+      "type": "item",
+      "id": "Q25191",
+      "labels": {
+        "mul": {
+          "language": "mul",
+          "value": "Christopher Nolan"
+        }
+      }
+    }
+  },
+  "success": 1
+}

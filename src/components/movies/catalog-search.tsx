@@ -1,10 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import type { MovieCatalogDetail, MovieSearchHit } from "@/application/ports/movie-catalog-search";
 import {
-  MovieCatalogClientError,
   fetchMovieCatalogDetail,
   searchMoviesCatalog,
 } from "@/application/movies/fetch-movie-catalog";
@@ -72,8 +71,11 @@ export function MovieCatalogSearchSheet({
   const [batchError, setBatchError] = useState<string | null>(null);
   const [manualPreviewOpen, setManualPreviewOpen] = useState(false);
   const [manualDetail, setManualDetail] = useState<MovieCatalogDetail | null>(null);
+  /** Id of the latest search; responses from older searches are ignored. */
+  const latestSearchId = useRef(0);
 
   const reset = useCallback(() => {
+    latestSearchId.current += 1;
     setQuery("");
     setLoading(false);
     setError(null);
@@ -97,21 +99,21 @@ export function MovieCatalogSearchSheet({
     if (!online) return;
     const trimmed = query.trim();
     if (trimmed === "") return;
+    const searchId = ++latestSearchId.current;
+    const isLatest = () => searchId === latestSearchId.current;
     setLoading(true);
     setError(null);
     setResults([]);
     try {
       const hits = await searchMoviesCatalog(trimmed);
+      if (!isLatest()) return;
       setResults(hits);
       if (hits.length === 0) setError(t("movies.catalog.empty"));
-    } catch (err) {
-      setError(
-        err instanceof MovieCatalogClientError && err.code === "provider_error"
-          ? t("movies.catalog.error")
-          : t("movies.catalog.error"),
-      );
+    } catch {
+      if (!isLatest()) return;
+      setError(t("movies.catalog.error"));
     } finally {
-      setLoading(false);
+      if (isLatest()) setLoading(false);
     }
   }, [online, query]);
 
@@ -119,6 +121,8 @@ export function MovieCatalogSearchSheet({
 
   useEffect(() => {
     if (query.trim() === "") {
+      latestSearchId.current += 1;
+      setLoading(false);
       setResults([]);
       setError(null);
     }
@@ -185,11 +189,12 @@ export function MovieCatalogSearchSheet({
     [handleClose, onConfirmSave, onSaved],
   );
 
-  const emptyAfterSearch =
+  // No result or a failed search both offer manual add (M7: title-only add on failure).
+  const offerManualAdd =
     !loading &&
     query.trim() !== "" &&
     results.length === 0 &&
-    error === t("movies.catalog.empty");
+    (error === t("movies.catalog.empty") || error === t("movies.catalog.error"));
 
   const startManualAdd = useCallback(() => {
     const title = query.trim();
@@ -245,7 +250,7 @@ export function MovieCatalogSearchSheet({
                 {error}
               </p>
             ) : null}
-            {emptyAfterSearch ? (
+            {offerManualAdd ? (
               <Button type="button" variant="secondary" onClick={startManualAdd}>
                 {t("books.addManually")}
               </Button>

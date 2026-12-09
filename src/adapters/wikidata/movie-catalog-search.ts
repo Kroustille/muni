@@ -8,48 +8,86 @@ import {
 } from "@/application/ports/movie-catalog-search";
 
 import {
+  collectDetailPersonIds,
   mapEntitiesResponseToHits,
-  mapEntityResponseToDetail,
+  mapEntityToMovieDetail,
+  mapFullTextSearchResponseIds,
   mapSearchResponseIds,
+  readEntityFromResponse,
+  WIKIDATA_FILM_CLASS_QIDS,
+  WIKIDATA_LABEL_LANGUAGES,
+  WIKIDATA_SERIES_CLASS_QIDS,
+  type WikidataEntitiesResponse,
+  type WikidataFullTextSearchResponse,
+  type WikidataSearchResponse,
 } from "./wikidata-movie-mapper";
 
 const DEFAULT_API = "https://www.wikidata.org/w/api.php";
 const USER_AGENT = "Muni/0.1 (movie catalog; +https://github.com/Kroustille/muni)";
-const MAX_SEARCH_ROUNDS = 4;
+const DEFAULT_TIMEOUT_MS = 8000;
+/** Most hits a title search returns to callers. */
+const MAX_SEARCH_RESULTS = 20;
+/** Label matches requested: most are not films or series (people, places, songs). */
+const ENTITY_SEARCH_LIMIT = 50;
+/** Full-text matches requested: already restricted to film and series classes. */
+const FULL_TEXT_SEARCH_LIMIT = 20;
+const MAX_FULL_TEXT_QUERY_LENGTH = 200;
 const MAX_ENTITY_IDS_PER_REQUEST = 50;
-const MAX_SEARCH_BATCH = 50;
+const LABEL_LANGUAGES = WIKIDATA_LABEL_LANGUAGES.join("|");
+
+/**
+ * Bump when cached payloads change meaning, so stale entries are skipped instead of
+ * migrated. v2: v1 searches dropped every film labelled only in "mul" (La La Land,
+ * Oppenheimer) or typed with a film subclass, and cached those empty lists for 24 h;
+ * v1 details never carried director or cast.
+ */
+const SEARCH_CACHE_NAMESPACE = "search:v2";
+const ENTITY_CACHE_NAMESPACE = "entity:v2";
 
 export type WikidataMovieCatalogSearchDeps = {
   fetch?: typeof fetch;
   apiBase?: string;
   cache?: CatalogCacheRepository;
   now?: () => Date;
-};
-
-type WikidataSearchPayload = Parameters<typeof mapSearchResponseIds>[0] & {
-  "search-continue"?: number;
+  /** Per-request timeout; defaults to 8 s. */
+  timeoutMs?: number;
 };
 
 function normalizeQuery(query: string): string {
-  return query.trim().toLowerCase();
+  return query.trim().replace(/\s+/g, " ").toLowerCase();
 }
 
 function searchCacheKey(query: string, limit: number): string {
-  return `search:${normalizeQuery(query)}:${limit}`;
+  return `${SEARCH_CACHE_NAMESPACE}:${normalizeQuery(query)}:${limit}`;
 }
 
 function entityCacheKey(wikidataId: string): string {
-  return `entity:${wikidataId}`;
+  return `${ENTITY_CACHE_NAMESPACE}:${wikidataId}`;
 }
 
-async function fetchJson<T>(fetchFn: typeof fetch, url: string): Promise<T> {
-  const response = await fetchFn(url, {
-    headers: { "User-Agent": USER_AGENT, Accept: "application/json" },
-  });
-  if (!response.ok) {
-    throw new MovieCatalogSearchError(`Wikidata request failed (${response.status})`);
+/** GET a MediaWiki API document; HTTP, network, timeout and API errors all throw. */
+async function fetchJson<T>(fetchFn: typeof fetch, url: string, timeoutMs: number): Promise<T> {
+  let body: unknown;
+  try {
+    const response = await fetchFn(url, {
+      headers: { "User-Agent": USER_AGENT, Accept: "application/json" },
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+    if (!response.ok) {
+      throw new MovieCatalogSearchError(`Wikidata request failed (${response.status})`);
+    }
+    body = await response.json();
+  } catch (error) {
+    throw error instanceof MovieCatalogSearchError
+      ? error
+      : new MovieCatalogSearchError("Wikidata request failed", error);
   }
-  return (await response.json()) as T;
+  // The API reports bad requests and throttling as HTTP 200 with an `error` member.
+  if (body !== null && typeof body === "object" && "error" in body) {
+    const code = (body as { error?: { code?: unknown } }).error?.code;
+    throw new MovieCatalogSearchError(`Wikidata API error (${String(code ?? "unknown")})`);
+  }
+  return body as T;
 }
 
 function buildUrl(base: string, params: Record<string, string>): string {
@@ -60,36 +98,78 @@ function buildUrl(base: string, params: Record<string, string>): string {
   return url.toString();
 }
 
-/** Shared French-first params for wbsearchentities (exported for tests). */
+/** French-first wbsearchentities params: label and alias prefix matches (exported for tests). */
 export function buildWikidataEntitySearchParams(
   query: string,
   limit: number,
-  continueOffset?: number,
 ): Record<string, string> {
-  const params: Record<string, string> = {
+  return {
     action: "wbsearchentities",
     search: query,
     language: "fr",
     uselang: "fr",
     format: "json",
     type: "item",
-    limit: String(Math.min(Math.max(1, limit), MAX_SEARCH_BATCH)),
+    limit: String(Math.min(Math.max(1, limit), ENTITY_SEARCH_LIMIT)),
     origin: "*",
   };
-  if (continueOffset !== undefined) {
-    params.continue = String(continueOffset);
-  }
-  return params;
 }
 
-/** French-first entity fetch params (exported for tests). */
+/** Query words without CirrusSearch syntax (quotes, wildcards, negation, keywords). */
+function fullTextSearchWords(query: string): string {
+  return query
+    .replace(/[^\p{L}\p{N}'’\s-]/gu, " ")
+    .replace(/(^|\s)-+/g, "$1")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, MAX_FULL_TEXT_QUERY_LENGTH)
+    .trim();
+}
+
+/**
+ * Full-text search restricted to film and series classes (exported for tests). Unlike
+ * wbsearchentities it ignores punctuation and word order: "Dune deuxième partie" finds
+ * "Dune : Deuxième partie".
+ */
+export function buildWikidataFullTextSearchParams(
+  query: string,
+  limit: number,
+): Record<string, string> {
+  const classes = [...WIKIDATA_FILM_CLASS_QIDS, ...WIKIDATA_SERIES_CLASS_QIDS]
+    .map((qid) => `P31=${qid}`)
+    .join("|");
+  return {
+    action: "query",
+    list: "search",
+    srsearch: `${fullTextSearchWords(query)} haswbstatement:${classes}`,
+    srnamespace: "0",
+    srlimit: String(limit),
+    srprop: "",
+    uselang: "fr",
+    format: "json",
+    origin: "*",
+  };
+}
+
+/** French-first entity fetch params; "mul" holds titles shared by all languages (exported for tests). */
 export function buildWikidataGetEntitiesParams(ids: string[]): Record<string, string> {
   return {
     action: "wbgetentities",
     ids: ids.join("|"),
     props: "labels|descriptions|claims",
-    languages: "fr|en",
-    language: "fr",
+    languages: LABEL_LANGUAGES,
+    uselang: "fr",
+    format: "json",
+    origin: "*",
+  };
+}
+
+function buildWikidataLabelsParams(ids: string[]): Record<string, string> {
+  return {
+    action: "wbgetentities",
+    ids: ids.join("|"),
+    props: "labels",
+    languages: LABEL_LANGUAGES,
     uselang: "fr",
     format: "json",
     origin: "*",
@@ -104,102 +184,85 @@ function chunkIds(ids: string[], size: number): string[][] {
   return chunks;
 }
 
-async function collectSearchIds(
-  fetchFn: typeof fetch,
-  apiBase: string,
-  query: string,
-  minimumIds: number,
-): Promise<string[]> {
-  const collected: string[] = [];
-  let continueOffset: number | undefined;
-
-  for (let round = 0; round < MAX_SEARCH_ROUNDS && collected.length < minimumIds; round += 1) {
-    const batchSize = Math.min(
-      MAX_SEARCH_BATCH,
-      Math.max(minimumIds - collected.length, 20),
-    );
-    const searchUrl = buildUrl(
-      apiBase,
-      buildWikidataEntitySearchParams(query, batchSize, continueOffset),
-    );
-    const searchPayload = await fetchJson<WikidataSearchPayload>(fetchFn, searchUrl);
-    const ids = mapSearchResponseIds(searchPayload);
-    for (const id of ids) {
-      if (!collected.includes(id)) collected.push(id);
-    }
-    const nextContinue = searchPayload["search-continue"];
-    if (nextContinue === undefined || ids.length === 0) break;
-    continueOffset = nextContinue;
-  }
-
-  return collected;
-}
-
-async function mapIdsToHits(
-  fetchFn: typeof fetch,
-  apiBase: string,
-  ids: string[],
-  limit: number,
-): Promise<MovieSearchHit[]> {
-  const hits: MovieSearchHit[] = [];
-  const seen = new Set<string>();
-
-  for (const chunk of chunkIds(ids, MAX_ENTITY_IDS_PER_REQUEST)) {
-    const entitiesUrl = buildUrl(apiBase, buildWikidataGetEntitiesParams(chunk));
-    const entitiesPayload = await fetchJson<Parameters<typeof mapEntitiesResponseToHits>[0]>(
-      fetchFn,
-      entitiesUrl,
-    );
-    for (const hit of mapEntitiesResponseToHits(entitiesPayload, chunk)) {
-      if (seen.has(hit.wikidataId)) continue;
-      seen.add(hit.wikidataId);
-      hits.push(hit);
-      if (hits.length >= limit) return hits;
-    }
-  }
-
-  return hits;
-}
-
 export function createWikidataMovieCatalogSearch(
   deps: WikidataMovieCatalogSearchDeps = {},
 ): MovieCatalogSearch {
   const fetchFn = deps.fetch ?? fetch;
   const apiBase = deps.apiBase ?? DEFAULT_API;
+  const timeoutMs = deps.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+
+  function get<T>(params: Record<string, string>): Promise<T> {
+    return fetchJson<T>(fetchFn, buildUrl(apiBase, params), timeoutMs);
+  }
+
+  async function searchLabelIds(query: string): Promise<string[]> {
+    const payload = await get<WikidataSearchResponse>(
+      buildWikidataEntitySearchParams(query, ENTITY_SEARCH_LIMIT),
+    );
+    return mapSearchResponseIds(payload);
+  }
+
+  async function searchFullTextIds(query: string): Promise<string[]> {
+    if (fullTextSearchWords(query) === "") return [];
+    const payload = await get<WikidataFullTextSearchResponse>(
+      buildWikidataFullTextSearchParams(query, FULL_TEXT_SEARCH_LIMIT),
+    );
+    return mapFullTextSearchResponseIds(payload);
+  }
+
+  /** Maps ids in order, dropping non-films; the limit applies after filtering. */
+  async function mapIdsToHits(ids: string[], limit: number): Promise<MovieSearchHit[]> {
+    const hits: MovieSearchHit[] = [];
+    for (const chunk of chunkIds(ids, MAX_ENTITY_IDS_PER_REQUEST)) {
+      const payload = await get<WikidataEntitiesResponse>(buildWikidataGetEntitiesParams(chunk));
+      for (const hit of mapEntitiesResponseToHits(payload, chunk)) {
+        hits.push(hit);
+        if (hits.length >= limit) return hits;
+      }
+    }
+    return hits;
+  }
 
   return {
-    async searchByTitle(query: string, limit = 20): Promise<MovieSearchHit[]> {
+    async searchByTitle(query: string, limit = MAX_SEARCH_RESULTS): Promise<MovieSearchHit[]> {
       const trimmed = query.trim();
       if (trimmed === "") return [];
-      const capped = Math.min(Math.max(1, limit), 20);
+      const capped = Math.min(Math.max(1, limit), MAX_SEARCH_RESULTS);
       const now = deps.now?.() ?? new Date();
       const cacheKey = searchCacheKey(trimmed, capped);
 
       if (deps.cache) {
-        const cached = await deps.cache.get("wikidata", cacheKey, now);
-        if (cached !== null) {
-          if (Array.isArray(cached)) return cached as MovieSearchHit[];
-          const recovered = ensureSearchResultsArray<MovieSearchHit>(cached);
-          if (recovered.length > 0) return recovered;
-        }
+        const cachedHits = ensureSearchResultsArray<MovieSearchHit>(
+          await deps.cache.get("wikidata", cacheKey, now),
+        );
+        if (cachedHits.length > 0) return cachedHits;
       }
 
       let hits: MovieSearchHit[];
+      let complete: boolean;
       try {
-        const minimumIds = Math.min(capped * 3, MAX_SEARCH_BATCH * MAX_SEARCH_ROUNDS);
-        const ids = await collectSearchIds(fetchFn, apiBase, trimmed, minimumIds);
-        if (ids.length === 0) {
-          hits = [];
-        } else {
-          hits = await mapIdsToHits(fetchFn, apiBase, ids, capped);
+        // Each search is best effort while the other one finds something.
+        const [labelSearch, fullTextSearch] = await Promise.allSettled([
+          searchLabelIds(trimmed),
+          searchFullTextIds(trimmed),
+        ]);
+        const labelIds = labelSearch.status === "fulfilled" ? labelSearch.value : [];
+        const fullTextIds = fullTextSearch.status === "fulfilled" ? fullTextSearch.value : [];
+        if (labelSearch.status === "rejected" && fullTextIds.length === 0) {
+          throw labelSearch.reason;
         }
+        complete = labelSearch.status === "fulfilled" && fullTextSearch.status === "fulfilled";
+        // Label matches keep wbsearchentities' ranking; full-text matches follow.
+        const ids = [...new Set([...labelIds, ...fullTextIds])];
+        hits = ids.length === 0 ? [] : await mapIdsToHits(ids, capped);
       } catch (error) {
         throw error instanceof MovieCatalogSearchError
           ? error
           : new MovieCatalogSearchError("Wikidata search failed", error);
       }
 
-      if (deps.cache) {
+      // An empty or partial list must not hide the full one for 24 h.
+      if (deps.cache && hits.length > 0 && complete) {
         await deps.cache.upsert({
           provider: "wikidata",
           cacheKey,
@@ -224,18 +287,25 @@ export function createWikidataMovieCatalogSearch(
         }
       }
 
-      let entitiesPayload: Parameters<typeof mapEntityResponseToDetail>[0];
-      try {
-        const entitiesUrl = buildUrl(apiBase, buildWikidataGetEntitiesParams([id]));
-        entitiesPayload = await fetchJson(fetchFn, entitiesUrl);
-      } catch (error) {
-        throw error instanceof MovieCatalogSearchError
-          ? error
-          : new MovieCatalogSearchError("Wikidata entity fetch failed", error);
+      const response = await get<WikidataEntitiesResponse>(buildWikidataGetEntitiesParams([id]));
+      const entity = readEntityFromResponse(response, id);
+      if (entity === null || mapEntityToMovieDetail(entity, id) === null) return null;
+
+      // The film's response holds only ids for its director and cast: fetch their names.
+      // Best effort: without them the detail is still useful, but is not cached.
+      const personIds = collectDetailPersonIds(entity);
+      let people: WikidataEntitiesResponse = { entities: {} };
+      let complete = true;
+      if (personIds.length > 0) {
+        try {
+          people = await get<WikidataEntitiesResponse>(buildWikidataLabelsParams(personIds));
+        } catch {
+          complete = false;
+        }
       }
 
-      const detail = mapEntityResponseToDetail(entitiesPayload, id);
-      if (detail !== null && deps.cache) {
+      const detail = mapEntityToMovieDetail(entity, id, people);
+      if (detail !== null && deps.cache && complete) {
         await deps.cache.upsert({
           provider: "wikidata",
           cacheKey,

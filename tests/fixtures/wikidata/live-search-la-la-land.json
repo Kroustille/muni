@@ -1,0 +1,134 @@
+{
+  "searchinfo": {
+    "search": "La La Land"
+  },
+  "search": [
+    {
+      "id": "Q65",
+      "title": "Q65",
+      "pageid": 192,
+      "concepturi": "http://www.wikidata.org/entity/Q65",
+      "repository": "wikidata",
+      "url": "//www.wikidata.org/wiki/Q65",
+      "display": {
+        "label": {
+          "value": "Los Angeles",
+          "language": "fr"
+        },
+        "description": {
+          "value": "siège du comté de Los Angeles et plus grande ville de Californie, États-Unis",
+          "language": "fr"
+        }
+      },
+      "label": "Los Angeles",
+      "description": "siège du comté de Los Angeles et plus grande ville de Californie, États-Unis",
+      "match": {
+        "type": "alias",
+        "language": "en",
+        "text": "La La Land"
+      },
+      "aliases": ["La La Land"]
+    },
+    {
+      "id": "Q783166",
+      "title": "Q783166",
+      "pageid": 736172,
+      "concepturi": "http://www.wikidata.org/entity/Q783166",
+      "repository": "wikidata",
+      "url": "//www.wikidata.org/wiki/Q783166",
+      "display": {
+        "label": {
+          "value": "La La Land",
+          "language": "fr"
+        },
+        "description": {
+          "value": "chanson de Demi Lovato",
+          "language": "fr"
+        }
+      },
+      "label": "La La Land",
+      "description": "chanson de Demi Lovato",
+      "match": {
+        "type": "label",
+        "language": "fr",
+        "text": "La La Land"
+      }
+    },
+    {
+      "id": "Q20856802",
+      "title": "Q20856802",
+      "pageid": 22600501,
+      "concepturi": "http://www.wikidata.org/entity/Q20856802",
+      "repository": "wikidata",
+      "url": "//www.wikidata.org/wiki/Q20856802",
+      "display": {
+        "label": {
+          "value": "La La Land",
+          "language": "mul"
+        },
+        "description": {
+          "value": "film de Damien Chazelle, sorti en 2016",
+          "language": "fr"
+        }
+      },
+      "label": "La La Land",
+      "description": "film de Damien Chazelle, sorti en 2016",
+      "match": {
+        "type": "label",
+        "language": "mul",
+        "text": "La La Land"
+      }
+    },
+    {
+      "id": "Q114545368",
+      "title": "Q114545368",
+      "pageid": 109234891,
+      "concepturi": "http://www.wikidata.org/entity/Q114545368",
+      "repository": "wikidata",
+      "url": "//www.wikidata.org/wiki/Q114545368",
+      "display": {
+        "label": {
+          "value": "La La Land",
+          "language": "en"
+        },
+        "description": {
+          "value": "épisode des Real Housewives de Miami",
+          "language": "fr"
+        }
+      },
+      "label": "La La Land",
+      "description": "épisode des Real Housewives de Miami",
+      "match": {
+        "type": "label",
+        "language": "en",
+        "text": "La La Land"
+      }
+    },
+    {
+      "id": "Q6463315",
+      "title": "Q6463315",
+      "pageid": 6280317,
+      "concepturi": "http://www.wikidata.org/entity/Q6463315",
+      "repository": "wikidata",
+      "url": "//www.wikidata.org/wiki/Q6463315",
+      "display": {
+        "label": {
+          "value": "La La Land",
+          "language": "en"
+        },
+        "description": {
+          "value": "série télévisée américaine",
+          "language": "fr"
+        }
+      },
+      "label": "La La Land",
+      "description": "série télévisée américaine",
+      "match": {
+        "type": "label",
+        "language": "en",
+        "text": "La La Land"
+      }
+    }
+  ],
+  "success": 1
+}
