@@ -1,4 +1,4 @@
-import { isValidIsbn } from "@/domain/isbn";
+import { pickIsbnBarcode } from "@/domain/isbn";
 
 import type { BarcodeFrameSource, BarcodeScanFrame } from "./barcode-scanner";
 
@@ -13,13 +13,6 @@ export type CameraBarcodeFrameSourceDeps = {
   ) => Promise<MediaStream>;
 };
 
-function pickIsbn(rawValues: string[]): string | null {
-  for (const raw of rawValues) {
-    if (isValidIsbn(raw)) return raw;
-  }
-  return null;
-}
-
 async function scanCanvasWithWasm(
   context: CanvasRenderingContext2D,
   width: number,
@@ -29,7 +22,7 @@ async function scanCanvasWithWasm(
   const zbar = await import("@undecaf/zbar-wasm");
   const symbols = await zbar.scanImageData(imageData);
   const rawValues = symbols.map((symbol) => symbol.decode());
-  return pickIsbn(rawValues);
+  return pickIsbnBarcode(rawValues);
 }
 
 export function createCameraBarcodeFrameSource(
@@ -79,7 +72,7 @@ export function createCameraBarcodeFrameSource(
             const bitmap = await createImageBitmap(video);
             try {
               const results = await detector.detect(bitmap);
-              return pickIsbn(results.map((entry) => entry.rawValue));
+              return pickIsbnBarcode(results.map((entry) => entry.rawValue));
             } finally {
               bitmap.close();
             }

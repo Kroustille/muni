@@ -1,8 +1,24 @@
 const ISBN10_LEN = 10;
 const ISBN13_LEN = 13;
 
-function digitsOnly(raw: string): string {
-  return raw.replace(/[-\s]/g, "").toUpperCase();
+/** Hyphen-like characters people paste between ISBN groups (hyphen, en/em dash, minus…). */
+const DASHES = "\\-\\u2010-\\u2015\\u2212";
+
+/**
+ * A leading "ISBN", "ISBN:", "ISBN-13 :", "ISBN10"… label. The 10/13 is only treated
+ * as part of the label when a separator follows it, so "ISBN 1300000007" keeps its digits.
+ */
+const ISBN_LABEL = new RegExp(
+  `^ISBN(?:[\\s${DASHES}]*1[03](?=[\\s${DASHES}:]))?[\\s${DASHES}:]*`,
+  "i",
+);
+
+/** Separators stripped from typed ISBNs: whitespace (incl. NBSP), zero-width chars, dashes, dots. */
+const SEPARATORS = new RegExp(`[\\s\\u200B-\\u200D\\u2060${DASHES}.]`, "g");
+
+/** Compact a typed or pasted ISBN to its bare digits (and X), without validating it. */
+function compactIsbn(raw: string): string {
+  return raw.trim().replace(ISBN_LABEL, "").replace(SEPARATORS, "").toUpperCase();
 }
 
 function isbn13CheckDigit(twelve: string): number {
@@ -38,7 +54,7 @@ function isbn10ToIsbn13(isbn10: string): string {
 }
 
 export function isValidIsbn(raw: string): boolean {
-  const compact = digitsOnly(raw);
+  const compact = compactIsbn(raw);
   if (compact.length === ISBN13_LEN) return isValidIsbn13(compact);
   if (compact.length === ISBN10_LEN) return isValidIsbn10(compact);
   return false;
@@ -46,7 +62,7 @@ export function isValidIsbn(raw: string): boolean {
 
 /** Normalize to ISBN-13 or throw if format/checksum is invalid. */
 export function normalizeIsbn(raw: string): string {
-  const compact = digitsOnly(raw);
+  const compact = compactIsbn(raw);
   if (compact.length === ISBN13_LEN) {
     if (!isValidIsbn13(compact)) {
       throw new Error("Invalid ISBN-13 checksum");
@@ -73,4 +89,41 @@ export function isbn13ToIsbn10(isbn13: string): string | null {
   const check = (11 - (sum % 11)) % 11;
   const checkChar = check === 10 ? "X" : String(check);
   return `${nine}${checkChar}`;
+}
+
+/**
+ * True when a decoded barcode is a book's ISBN: an EAN-13 in the 978/979 "Bookland"
+ * range with a valid check digit. Other EAN-13s (price stickers, groceries) are not books.
+ */
+export function isIsbnBarcode(raw: string): boolean {
+  const value = raw.trim();
+  return /^97[89]\d{10}$/.test(value) && isValidIsbn13(value);
+}
+
+/** First decoded barcode value that is a book ISBN, or null. */
+export function pickIsbnBarcode(rawValues: readonly string[]): string | null {
+  const match = rawValues.find(isIsbnBarcode);
+  return match === undefined ? null : match.trim();
+}
+
+/** True for a normalized ISBN-13 in a French-language registration group (978-2, 979-10). */
+export function isFrenchLanguageGroupIsbn(isbn13: string): boolean {
+  return isbn13.startsWith("9782") || isbn13.startsWith("97910");
+}
+
+/**
+ * Pick one ISBN from a work's ISBN list as a normalized ISBN-13, preferring the
+ * French-language registration groups (most French editions; a French publisher's
+ * translation can still land there); otherwise the first valid one, as before.
+ * Undefined when none is valid.
+ */
+export function pickPreferredIsbn(candidates: readonly unknown[]): string | undefined {
+  let firstValid: string | undefined;
+  for (const raw of candidates) {
+    if (typeof raw !== "string" || !isValidIsbn(raw)) continue;
+    const isbn = normalizeIsbn(raw);
+    if (isFrenchLanguageGroupIsbn(isbn)) return isbn;
+    firstValid ??= isbn;
+  }
+  return firstValid;
 }

@@ -7,13 +7,27 @@ import {
 import type { CatalogCacheRepository } from "@/application/ports/catalog-cache-repository";
 
 import { normalizeOpenLibraryWorkKey } from "@/domain/open-library-work";
-import { bookCatalogSearchCacheKey, prepareBookCatalogTitleSearchQuery } from "@/domain/book-catalog-query";
+import {
+  bookCatalogSearchCacheKey,
+  prepareBookCatalogTitleSearchQuery,
+} from "@/domain/book-catalog-query";
 import { isbn13ToIsbn10 } from "@/domain/isbn";
 
 import {
   mapSearchResponseToHits,
+  OPEN_LIBRARY_SEARCH_FIELDS,
   type OpenLibrarySearchResponse,
 } from "./open-library-search-mapper";
+
+const USER_AGENT = "Muni/0.1 (book catalog; +https://github.com/Kroustille/muni)";
+const DEFAULT_TIMEOUT_MS = 8000;
+/** Most hits a title search returns to callers. */
+const MAX_SEARCH_RESULTS = 20;
+/**
+ * Docs requested from search.json. Larger than MAX_SEARCH_RESULTS because docs
+ * without an ISBN are dropped, and that must not starve the results.
+ */
+const SEARCH_FETCH_LIMIT = 40;
 
 type OpenLibraryEdition = {
   title?: string;
@@ -39,6 +53,8 @@ export type OpenLibraryBookCatalogLookupDeps = {
   apiBase?: string;
   cache?: CatalogCacheRepository;
   now?: () => Date;
+  /** Per-request timeout; defaults to 8 s. */
+  timeoutMs?: number;
 };
 
 function parsePublicationYear(publishDate: unknown): number | undefined {
@@ -73,22 +89,45 @@ function normalizeSubjects(subjects: unknown): string[] | undefined {
   return labels.length === 0 ? undefined : labels;
 }
 
-function searchCacheKey(query: string, limit: number): string {
-  return bookCatalogSearchCacheKey(query, limit);
-}
+type FetchJsonResult<T> = { ok: true; data: T } | { ok: false; status: 404 };
 
+/** GET a JSON document; 404 is a result, anything else that fails is a CatalogLookupError. */
 async function fetchJson<T>(
   fetchFn: typeof fetch,
   url: string,
-): Promise<{ ok: true; data: T } | { ok: false; status: number }> {
-  const response = await fetchFn(url);
-  if (response.status === 404) {
-    return { ok: false, status: 404 };
+  timeoutMs: number,
+): Promise<FetchJsonResult<T>> {
+  try {
+    const response = await fetchFn(url, {
+      headers: { "User-Agent": USER_AGENT, Accept: "application/json" },
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+    if (response.status === 404) {
+      return { ok: false, status: 404 };
+    }
+    if (!response.ok) {
+      throw new CatalogLookupError(`Open Library request failed (${response.status}) for ${url}`);
+    }
+    return { ok: true, data: (await response.json()) as T };
+  } catch (error) {
+    throw error instanceof CatalogLookupError
+      ? error
+      : new CatalogLookupError(`Open Library request failed for ${url}`, error);
   }
-  if (!response.ok) {
-    throw new CatalogLookupError(`Open Library request failed (${response.status}) for ${url}`);
+}
+
+/** Optional enrichment request: `failed` means the data may exist but could not be read. */
+async function fetchOptionalJson<T>(
+  fetchFn: typeof fetch,
+  url: string,
+  timeoutMs: number,
+): Promise<{ data: T | null; failed: boolean }> {
+  try {
+    const result = await fetchJson<T>(fetchFn, url, timeoutMs);
+    return { data: result.ok ? result.data : null, failed: false };
+  } catch {
+    return { data: null, failed: true };
   }
-  return { ok: true, data: (await response.json()) as T };
 }
 
 export function createOpenLibraryBookCatalogLookup(
@@ -96,6 +135,25 @@ export function createOpenLibraryBookCatalogLookup(
 ): BookCatalogLookup {
   const fetchFn = deps.fetch ?? fetch;
   const apiBase = deps.apiBase ?? "https://openlibrary.org";
+  const timeoutMs = deps.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+
+  async function fetchEdition(isbn: string): Promise<OpenLibraryEdition | null> {
+    const edition = await fetchJson<OpenLibraryEdition>(
+      fetchFn,
+      `${apiBase}/isbn/${encodeURIComponent(isbn)}.json`,
+      timeoutMs,
+    );
+    if (edition.ok) return edition.data;
+
+    const isbn10 = isbn13ToIsbn10(isbn);
+    if (isbn10 === null || isbn10 === isbn) return null;
+    const retry = await fetchJson<OpenLibraryEdition>(
+      fetchFn,
+      `${apiBase}/isbn/${encodeURIComponent(isbn10)}.json`,
+      timeoutMs,
+    );
+    return retry.ok ? retry.data : null;
+  }
 
   return {
     async lookupByIsbn(isbn: string): Promise<BookCatalogHit | null> {
@@ -107,61 +165,36 @@ export function createOpenLibraryBookCatalogLookup(
         }
       }
 
-      const editionUrl = `${apiBase}/isbn/${encodeURIComponent(isbn)}.json`;
-      let editionResult: { ok: true; data: OpenLibraryEdition } | { ok: false; status: number };
-      try {
-        editionResult = await fetchJson<OpenLibraryEdition>(fetchFn, editionUrl);
-      } catch (error) {
-        throw error instanceof CatalogLookupError
-          ? error
-          : new CatalogLookupError("Open Library lookup failed", error);
-      }
-
-      if (!editionResult.ok) {
-        if (editionResult.status === 404) {
-          const isbn10 = isbn13ToIsbn10(isbn);
-          if (isbn10 !== null && isbn10 !== isbn) {
-            const retryUrl = `${apiBase}/isbn/${encodeURIComponent(isbn10)}.json`;
-            try {
-              editionResult = await fetchJson<OpenLibraryEdition>(fetchFn, retryUrl);
-            } catch (error) {
-              throw error instanceof CatalogLookupError
-                ? error
-                : new CatalogLookupError("Open Library lookup failed", error);
-            }
-          }
-        }
-        if (!editionResult.ok) {
-          return editionResult.status === 404 ? null : null;
-        }
-      }
-
-      const edition = editionResult.data;
-      const title = edition.title?.trim();
-      if (!title) {
+      const edition = await fetchEdition(isbn);
+      const title = edition?.title?.trim();
+      if (!edition || !title) {
         return null;
       }
 
-      const authorNames: string[] = [];
-      for (const authorRef of edition.authors ?? []) {
-        const authorUrl = `${apiBase}${authorRef.key}.json`;
-        const authorResult = await fetchJson<OpenLibraryAuthor>(fetchFn, authorUrl);
-        if (authorResult.ok && authorResult.data.name?.trim()) {
-          authorNames.push(authorResult.data.name.trim());
-        }
-      }
-
-      let synopsis: string | undefined;
-      let genres = normalizeSubjects(edition.subjects);
-
+      // Authors and work only enrich the edition: when they fail, return what we have.
       const workKey = edition.works?.[0]?.key;
-      if (workKey) {
-        const workResult = await fetchJson<OpenLibraryWork>(fetchFn, `${apiBase}${workKey}.json`);
-        if (workResult.ok) {
-          synopsis = readDescription(workResult.data.description);
-          genres ??= normalizeSubjects(workResult.data.subjects);
-        }
-      }
+      const [authorResults, workResult] = await Promise.all([
+        Promise.all(
+          (edition.authors ?? []).map((authorRef) =>
+            fetchOptionalJson<OpenLibraryAuthor>(
+              fetchFn,
+              `${apiBase}${authorRef.key}.json`,
+              timeoutMs,
+            ),
+          ),
+        ),
+        workKey
+          ? fetchOptionalJson<OpenLibraryWork>(fetchFn, `${apiBase}${workKey}.json`, timeoutMs)
+          : Promise.resolve({ data: null, failed: false }),
+      ]);
+      const enrichmentFailed = workResult.failed || authorResults.some((result) => result.failed);
+
+      const authorNames = authorResults
+        .map((result) => result.data?.name?.trim() ?? "")
+        .filter((name) => name !== "");
+      const synopsis = workResult.data ? readDescription(workResult.data.description) : undefined;
+      const genres =
+        normalizeSubjects(edition.subjects) ?? normalizeSubjects(workResult.data?.subjects);
 
       const publisher = edition.publishers?.[0]?.trim();
       const pageCount =
@@ -185,7 +218,8 @@ export function createOpenLibraryBookCatalogLookup(
         if (normalizedWorkId !== "") hit.workId = normalizedWorkId;
       }
 
-      if (hit && deps.cache) {
+      // A partial hit is fine to show now but must not hide the full one for 24 h.
+      if (deps.cache && !enrichmentFailed) {
         await deps.cache.upsert({
           provider: "open_library",
           cacheKey: isbn,
@@ -197,43 +231,37 @@ export function createOpenLibraryBookCatalogLookup(
       return hit;
     },
 
-    async searchByTitle(query: string, limit = 20): Promise<BookCatalogHit[]> {
+    async searchByTitle(query: string, limit = MAX_SEARCH_RESULTS): Promise<BookCatalogHit[]> {
       const trimmed = query.trim();
       if (trimmed === "") return [];
       const searchQuery = prepareBookCatalogTitleSearchQuery(trimmed);
       if (searchQuery === "") return [];
-      const capped = Math.min(Math.max(1, limit), 20);
+      const capped = Math.min(Math.max(1, limit), MAX_SEARCH_RESULTS);
       const now = deps.now?.() ?? new Date();
-      const cacheKey = searchCacheKey(searchQuery, capped);
+      const cacheKey = bookCatalogSearchCacheKey(searchQuery, capped);
 
       if (deps.cache) {
         const cached = await deps.cache.get("open_library", cacheKey, now);
-        if (cached !== null) {
-          if (Array.isArray(cached)) return cached as BookCatalogHit[];
-          const recovered = ensureSearchResultsArray<BookCatalogHit>(cached);
-          if (recovered.length > 0) return recovered;
-        }
+        const cachedHits = ensureSearchResultsArray<BookCatalogHit>(cached);
+        if (cachedHits.length > 0) return cachedHits;
       }
 
-      const searchUrl = `${apiBase}/search.json?q=${encodeURIComponent(searchQuery)}&limit=${capped}`;
-      let searchPayload: OpenLibrarySearchResponse;
-      try {
-        const result = await fetchJson<OpenLibrarySearchResponse>(fetchFn, searchUrl);
-        if (!result.ok) {
-          throw new CatalogLookupError(
-            `Open Library search failed (${result.status}) for ${searchUrl}`,
-          );
-        }
-        searchPayload = result.data;
-      } catch (error) {
-        throw error instanceof CatalogLookupError
-          ? error
-          : new CatalogLookupError("Open Library search failed", error);
+      // search.json leaves out `isbn` unless `fields=` asks for it (and we drop ISBN-less docs).
+      const searchUrl =
+        `${apiBase}/search.json?q=${encodeURIComponent(searchQuery)}` +
+        `&fields=${OPEN_LIBRARY_SEARCH_FIELDS.join(",")}&limit=${SEARCH_FETCH_LIMIT}`;
+      const result = await fetchJson<OpenLibrarySearchResponse>(fetchFn, searchUrl, timeoutMs);
+      if (!result.ok) {
+        throw new CatalogLookupError(
+          `Open Library search failed (${result.status}) for ${searchUrl}`,
+        );
       }
 
-      const hits = mapSearchResponseToHits(searchPayload, capped);
+      const hits = mapSearchResponseToHits(result.data, capped);
 
-      if (deps.cache) {
+      // Empty results are not cached: a provider hiccup or format change would
+      // otherwise pin "Aucun résultat" for everyone for 24 h, and a miss costs one request.
+      if (deps.cache && hits.length > 0) {
         await deps.cache.upsert({
           provider: "open_library",
           cacheKey,

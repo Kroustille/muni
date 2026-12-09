@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import type { BookCatalogHit } from "@/application/ports/book-catalog-lookup";
 import {
@@ -52,9 +52,11 @@ export function BookCatalogSearchSheet({
   const [selectedIsbns, setSelectedIsbns] = useState<Set<string>>(() => new Set());
   const [batchError, setBatchError] = useState<string | null>(null);
   const [manualOpen, setManualOpen] = useState(false);
-  const [emptyResults, setEmptyResults] = useState(false);
+  /** Id of the latest search; responses from older searches are ignored. */
+  const latestSearchId = useRef(0);
 
   const reset = useCallback(() => {
+    latestSearchId.current += 1;
     setQuery("");
     setLoading(false);
     setError(null);
@@ -66,7 +68,6 @@ export function BookCatalogSearchSheet({
     setSelectedIsbns(new Set());
     setBatchError(null);
     setManualOpen(false);
-    setEmptyResults(false);
   }, []);
 
   const handleClose = useCallback(() => {
@@ -78,21 +79,23 @@ export function BookCatalogSearchSheet({
     if (!online) return;
     const trimmed = query.trim();
     if (trimmed === "") return;
+    const searchId = ++latestSearchId.current;
+    const isLatest = () => searchId === latestSearchId.current;
     setLoading(true);
     setError(null);
     setResults([]);
-    setEmptyResults(false);
     try {
       const hits = await fetchBookCatalogSearch(trimmed);
+      if (!isLatest()) return;
       setResults(hits);
       if (hits.length === 0) {
         setError(t("books.catalog.empty"));
-        setEmptyResults(true);
       }
     } catch {
+      if (!isLatest()) return;
       setError(t("books.catalog.error"));
     } finally {
-      setLoading(false);
+      if (isLatest()) setLoading(false);
     }
   }, [online, query]);
 
@@ -100,6 +103,8 @@ export function BookCatalogSearchSheet({
 
   useEffect(() => {
     if (query.trim() === "") {
+      latestSearchId.current += 1;
+      setLoading(false);
       setResults([]);
       setError(null);
     }
@@ -224,11 +229,10 @@ export function BookCatalogSearchSheet({
                 <p className="text-sm text-muted" role="status">
                   {error}
                 </p>
-                {emptyResults ? (
-                  <Button type="button" variant="secondary" onClick={() => setManualOpen(true)}>
-                    {t("books.addManually")}
-                  </Button>
-                ) : null}
+                {/* No result or a failed lookup both offer manual add (B10, FR-011). */}
+                <Button type="button" variant="secondary" onClick={() => setManualOpen(true)}>
+                  {t("books.addManually")}
+                </Button>
               </div>
             ) : null}
             {batchError !== null ? (
