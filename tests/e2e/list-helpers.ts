@@ -157,8 +157,8 @@ export async function clearMailFor(email: string): Promise<void> {
 const MAILPIT_CLOCK_SKEW_MS = 2_000;
 
 /** Newest magic link sent to exactly `email` at or after `since` (epoch ms). */
-export async function readMagicLink(email: string, since = 0): Promise<string> {
-  const deadline = Date.now() + 15_000;
+export async function readMagicLink(email: string, since = 0, timeoutMs = 15_000): Promise<string> {
+  const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     const search = await fetch(mailpitSearch(email));
     const { messages } = (await search.json()) as {
@@ -192,7 +192,14 @@ export async function requestMagicLink(page: Page, email: string): Promise<strin
   const since = Date.now();
   await page.getByRole("button", { name: t("signIn.sendLink") }).click();
   await expect(page.getByText(t("signIn.linkSent"))).toBeVisible();
-  return readMagicLink(email, since);
+  try {
+    return await readMagicLink(email, since, 8_000);
+  } catch {
+    // A run on an older branch may still wipe the whole inbox: ask for one more link.
+    const again = Date.now();
+    await page.request.post("/api/auth/magic-link", { data: { email } });
+    return readMagicLink(email, again);
+  }
 }
 
 /** Signs in a brand-new account through its magic link; returns the account's email. */
