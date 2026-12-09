@@ -58,7 +58,7 @@ export function HomeFitnessCard() {
       aria-label={t("fitness.homeCard.title")}
     >
       <Link href="/fitness" className="block">
-        <p className="text-sm font-medium text-accent">{t("fitness.homeCard.title")}</p>
+        <p className="text-sm font-medium text-plume">{t("fitness.homeCard.title")}</p>
         <p className="mt-1 text-xs text-muted">{text}</p>
       </Link>
     </section>

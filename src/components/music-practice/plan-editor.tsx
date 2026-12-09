@@ -7,6 +7,7 @@ import { isoWeekdayFromCalendarDate } from "@/domain/fitness/adherence";
 import { localCalendarDate } from "@/domain/music-practice-dates";
 import type { PlanAssignment, PracticePlan } from "@/domain/practice-plan";
 import type { PracticeExercise } from "@/domain/practice-exercise";
+import { buttonClasses } from "@/components/ui/button-styles";
 import { t } from "@/i18n";
 
 export function PlanEditor({
@@ -98,7 +99,7 @@ export function PlanEditor({
       </button>
       <button
         type="button"
-        className="rounded-xl bg-accent px-4 py-2 text-sm text-accent-foreground"
+        className={buttonClasses({ size: "sm" })}
         onClick={() => void savePlan({ ...plan, name: name.trim() || plan.name })}
         data-testid="plan-save"
       >

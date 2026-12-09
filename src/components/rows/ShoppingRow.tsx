@@ -33,7 +33,7 @@ export function ShoppingRow({
         {selectionMode ? (
           <input
             type="checkbox"
-            className="mt-1 size-5 shrink-0 cursor-pointer accent-primary"
+            className="mt-1 size-5 shrink-0 cursor-pointer accent-plume"
             checked={bulkSelected}
             onChange={() => onBulkToggle?.()}
             aria-label={item.title}
@@ -41,7 +41,7 @@ export function ShoppingRow({
         ) : (
           <input
             type="checkbox"
-            className="mt-1 size-5 shrink-0 cursor-pointer accent-primary"
+            className="mt-1 size-5 shrink-0 cursor-pointer accent-plume"
             aria-label={item.title}
             checked={item.checked}
             onChange={(event) => onCheckedChange(event.target.checked)}

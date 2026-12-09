@@ -7,6 +7,7 @@ import { getItemUseCases, getLearningPieceUseCases, getPracticeLogUseCases } fro
 import type { Item } from "@/domain/item";
 import type { LearningPiece, LearningPieceStatus } from "@/domain/learning-piece";
 import { learningPieceStatusLabel } from "@/components/music-practice/status-labels";
+import { buttonClasses } from "@/components/ui/button-styles";
 import { t } from "@/i18n";
 import { TrackLinkPicker } from "@/components/music-practice/track-link-picker";
 
@@ -31,10 +32,10 @@ export function LearningPieceDetail({ id }: { id: string }) {
 
   return (
     <div className="space-y-4" data-testid="learning-piece-detail">
-      <Link href="/music-practice/apprentissage#repertoire" className="text-sm text-accent">
+      <Link href="/music-practice/apprentissage#repertoire" className="text-sm text-plume">
         ← {t("musicPractice.apprentissage.repertoire")}
       </Link>
-      <h1 className="text-xl font-semibold">{piece.title}</h1>
+      <h1>{piece.title}</h1>
 
       {deleted && (
         <button
@@ -78,7 +79,7 @@ export function LearningPieceDetail({ id }: { id: string }) {
 
       <button
         type="button"
-        className="rounded-xl bg-accent px-4 py-2 text-sm text-accent-foreground"
+        className={buttonClasses({ size: "sm" })}
         onClick={async () => {
           const logUc = await getPracticeLogUseCases();
           await logUc.markDoneToday({ exerciseIds: [], learningPieceId: id });

@@ -111,8 +111,8 @@ export function PlantList() {
   return (
     <div className="space-y-4" data-testid="plant-list">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="font-serif text-2xl font-semibold">{t("plants.title")}</h1>
-        <Link href="/plants/potager" className="text-sm text-accent" data-testid="plants-potager-link">
+        <h1>{t("plants.title")}</h1>
+        <Link href="/plants/potager" className="text-sm text-plume" data-testid="plants-potager-link">
           {t("plants.potager.link")}
         </Link>
       </div>

@@ -35,7 +35,7 @@ export function TrackLinkPicker({ value, onChange, tracks, testId = "track-link-
           <span data-testid={`${testId}-label`}>{formatTrackLabel(linked)}</span>
           <button
             type="button"
-            className="text-xs text-accent"
+            className="text-xs text-plume"
             onClick={() => onChange(null)}
             data-testid={`${testId}-clear`}
           >

@@ -7,6 +7,8 @@ import { getItemUseCases, getMusicCompositionUseCases } from "@/composition/clie
 import type { Item } from "@/domain/item";
 import type { MusicComposition, MusicCompositionStatus } from "@/domain/music-composition";
 import { compositionStatusLabel } from "@/components/music-practice/status-labels";
+import { displayDate } from "@/components/format-date";
+import { buttonClasses } from "@/components/ui/button-styles";
 import { t } from "@/i18n";
 import { formatTrackLabel, TrackLinkPicker } from "@/components/music-practice/track-link-picker";
 
@@ -91,10 +93,10 @@ export function CompositionDetail({ id }: { id: string }) {
 
   return (
     <div className="space-y-4" data-testid="composition-detail">
-      <Link href="/music-practice/compositions" className="text-sm text-accent">
+      <Link href="/music-practice/compositions" className="text-sm text-plume">
         ← {t("musicPractice.tabs.compositions")}
       </Link>
-      <h1 className="text-xl font-semibold">{composition.title}</h1>
+      <h1>{composition.title}</h1>
 
       {deleted && (
         <button
@@ -155,7 +157,7 @@ export function CompositionDetail({ id }: { id: string }) {
         />
         <button
           type="button"
-          className="rounded-xl bg-accent px-4 py-2 text-sm text-accent-foreground"
+          className={buttonClasses({ size: "sm" })}
           onClick={() => void appendNote()}
           data-testid="composition-note-submit"
         >
@@ -164,7 +166,7 @@ export function CompositionDetail({ id }: { id: string }) {
         <ul className="space-y-1 text-sm" data-testid="composition-session-notes">
           {composition.sessionNotes.map((note) => (
             <li key={`${note.date}-${note.text}`}>
-              <span className="text-muted">{note.date}</span> — {note.text}
+              <span className="text-muted">{displayDate(note.date)}</span> — {note.text}
             </li>
           ))}
         </ul>
@@ -177,7 +179,7 @@ export function CompositionDetail({ id }: { id: string }) {
             <span>{formatTrackLabel(tracks.find((row) => row.id === trackId))}</span>
             <button
               type="button"
-              className="text-xs text-accent"
+              className="text-xs text-plume"
               onClick={() => void updateLinkedTracks(linkedIds.filter((x) => x !== trackId))}
             >
               {t("musicPractice.trackLink.clear")}
@@ -199,7 +201,7 @@ export function CompositionDetail({ id }: { id: string }) {
       {!deleted && (
         <button
           type="button"
-          className="text-sm text-destructive"
+          className="text-sm text-danger"
           onClick={() => void softDelete()}
           data-testid="composition-delete"
         >

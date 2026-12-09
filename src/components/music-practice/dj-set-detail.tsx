@@ -7,6 +7,7 @@ import { getDjSetUseCases, getItemUseCases } from "@/composition/client";
 import type { Item } from "@/domain/item";
 import type { DjSet, DjSetStatus, SetlistLine } from "@/domain/dj-set";
 import { djSetStatusLabel } from "@/components/music-practice/status-labels";
+import { buttonClasses } from "@/components/ui/button-styles";
 import { t } from "@/i18n";
 import { formatTrackLabel, TrackLinkPicker } from "@/components/music-practice/track-link-picker";
 
@@ -99,10 +100,10 @@ export function DjSetDetail({ id }: { id: string }) {
 
   return (
     <div className="space-y-4" data-testid="dj-set-detail">
-      <Link href="/music-practice/dj-sets" className="text-sm text-accent">
+      <Link href="/music-practice/dj-sets" className="text-sm text-plume">
         ← {t("musicPractice.tabs.djSets")}
       </Link>
-      <h1 className="text-xl font-semibold">{djSet.title}</h1>
+      <h1>{djSet.title}</h1>
 
       {deleted && (
         <button
@@ -148,7 +149,7 @@ export function DjSetDetail({ id }: { id: string }) {
       {djSet.status === "planned" && (
         <button
           type="button"
-          className="rounded-xl bg-accent px-4 py-2 text-sm text-accent-foreground"
+          className={buttonClasses({ size: "sm" })}
           onClick={() => void transitionPlanned()}
           data-testid="dj-set-transition-performed"
         >
@@ -159,7 +160,7 @@ export function DjSetDetail({ id }: { id: string }) {
       {djSet.status !== "cancelled" && !deleted && (
         <button
           type="button"
-          className="text-sm text-destructive"
+          className="text-sm text-danger"
           onClick={() => void onStatusChange("cancelled")}
           data-testid="dj-set-cancel"
         >
@@ -193,7 +194,7 @@ export function DjSetDetail({ id }: { id: string }) {
               )}
               <button
                 type="button"
-                className="text-xs text-accent"
+                className="text-xs text-plume"
                 onClick={() => setLinkLineIndex(index)}
               >
                 {t("musicPractice.trackLink.title")}
@@ -228,7 +229,7 @@ export function DjSetDetail({ id }: { id: string }) {
       {!deleted && (
         <button
           type="button"
-          className="text-sm text-destructive"
+          className="text-sm text-danger"
           onClick={async () => {
             const uc = await getDjSetUseCases();
             setDjSet(await uc.deleteDjSet(id));

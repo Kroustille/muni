@@ -9,6 +9,7 @@ import {
   exerciseNameFromCatalog,
   useExerciseCatalogMap,
 } from "@/components/fitness/use-exercise-catalog";
+import { displayDate } from "@/components/format-date";
 import { t } from "@/i18n";
 
 export default function FitnessProgressionPage() {
@@ -27,12 +28,12 @@ export default function FitnessProgressionPage() {
 
   return (
     <div className="mx-auto max-w-lg space-y-4 p-4" data-testid="fitness-progression">
-      <h1 className="font-serif text-2xl font-semibold">{t("fitness.progression.title")}</h1>
+      <h1>{t("fitness.progression.title")}</h1>
       <p className="text-sm font-medium">{title}</p>
       <ul className="space-y-2">
         {series.map((point) => (
           <li key={point.workoutId} className="rounded-xl border border-border p-3 text-sm">
-            {point.calendarDate} — {point.bestChargeKg ?? "—"} kg
+            {displayDate(point.calendarDate)} — {point.bestChargeKg ?? "—"} kg
           </li>
         ))}
       </ul>

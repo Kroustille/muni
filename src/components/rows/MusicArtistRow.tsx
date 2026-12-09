@@ -35,7 +35,7 @@ export function MusicArtistRow({
         {selectionMode ? (
           <input
             type="checkbox"
-            className="mt-1 size-5 shrink-0 cursor-pointer accent-primary"
+            className="mt-1 size-5 shrink-0 cursor-pointer accent-plume"
             checked={bulkSelected}
             onChange={() => onBulkToggle?.()}
             aria-label={item.title}

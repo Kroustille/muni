@@ -6,6 +6,7 @@ import {
   upsertFitnessUserSettings,
 } from "@/composition/client";
 import { defaultFitnessUserSettings, type FitnessUserSettings } from "@/domain/fitness/workout-log";
+import { buttonClasses } from "@/components/ui/button-styles";
 import { t } from "@/i18n";
 
 export default function FitnessSettingsPage() {
@@ -23,7 +24,7 @@ export default function FitnessSettingsPage() {
 
   return (
     <div className="mx-auto max-w-lg space-y-4 p-4" data-testid="fitness-settings">
-      <h1 className="font-serif text-2xl font-semibold">{t("fitness.settings.title")}</h1>
+      <h1>{t("fitness.settings.title")}</h1>
       <label className="block text-sm">
         {t("fitness.settings.chargeUnit")}
         <select
@@ -48,7 +49,7 @@ export default function FitnessSettingsPage() {
       </label>
       <button
         type="button"
-        className="rounded-lg bg-primary px-4 py-2 text-primary-foreground"
+        className={buttonClasses()}
         onClick={() => void save()}
         data-testid="fitness-settings-save"
       >

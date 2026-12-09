@@ -116,7 +116,7 @@ export function PlantCareActions({ plantId, onRecorded }: PlantCareActionsProps)
                   type="button"
                   data-testid={`plant-care-type-${type}`}
                   className={`min-h-9 rounded-lg border px-3 text-sm ${
-                    careType === type ? "border-accent bg-accent/10" : "border-border"
+                    careType === type ? "border-plume bg-plume-pale" : "border-border"
                   }`}
                   onClick={() => setCareType(type)}
                 >

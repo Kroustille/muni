@@ -23,10 +23,10 @@ export default function ExerciseDetailPage() {
 
   return (
     <div data-testid="exercise-detail">
-      <Link href="/music-practice/apprentissage#exercises" className="text-sm text-accent">
+      <Link href="/music-practice/apprentissage#exercises" className="text-sm text-plume">
         ← {t("musicPractice.apprentissage.exercises")}
       </Link>
-      <h1 className="text-xl font-semibold">{exercise.title}</h1>
+      <h1>{exercise.title}</h1>
       {exercise.deletedAt !== null && (
         <button
           type="button"

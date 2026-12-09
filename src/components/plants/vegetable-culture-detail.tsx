@@ -111,7 +111,7 @@ export function VegetableCultureDetail({ cultureId }: VegetableCultureDetailProp
 
   return (
     <div className="space-y-4" data-testid="vegetable-culture-detail">
-      <Link href="/plants/potager" className="text-sm text-accent">
+      <Link href="/plants/potager" className="text-sm text-plume">
         ← {t("plants.potager.title")}
       </Link>
 

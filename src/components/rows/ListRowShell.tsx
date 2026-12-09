@@ -17,7 +17,7 @@ export function ListRowShell({ children, itemType, selected, as = "li" }: ListRo
   const accent = itemType ? LIST_TYPE_VISUAL[itemType].accentColor : undefined;
 
   const className = `flex overflow-hidden rounded-xl border border-border bg-surface ${
-    selected ? "ring-2 ring-accent ring-offset-2 ring-offset-background" : ""
+    selected ? "ring-2 ring-plume ring-offset-2 ring-offset-background" : ""
   }`;
 
   const inner = (

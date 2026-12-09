@@ -18,6 +18,8 @@ import {
   type TodayScheduledSession,
 } from "@/application/fitness/today";
 import { WeekAdherenceStrip } from "@/components/fitness/week-strip";
+import { displayDate } from "@/components/format-date";
+import { buttonClasses } from "@/components/ui/button-styles";
 import { t } from "@/i18n";
 
 function statusLabel(status: TodayScheduledSession["status"]): string {
@@ -137,7 +139,7 @@ export function FitnessHome() {
         <p className="mb-4 text-muted">{t("fitness.home.empty")}</p>
         <Link
           href="/fitness/sessions"
-          className="inline-flex rounded-xl bg-accent px-4 py-3 text-sm font-medium text-accent-foreground"
+          className={buttonClasses()}
         >
           {t("fitness.home.createSessions")}
         </Link>
@@ -148,12 +150,12 @@ export function FitnessHome() {
   return (
     <div className="mx-auto max-w-lg space-y-4 p-4" data-testid="fitness-home">
       <header className="flex items-center justify-between">
-        <h1 className="font-serif text-2xl font-semibold">{t("fitness.home.title")}</h1>
-        <Link href="/fitness/sessions" className="text-sm text-accent">
+        <h1>{t("fitness.home.title")}</h1>
+        <Link href="/fitness/sessions" className="text-sm text-plume">
           {t("fitness.home.editSessions")}
         </Link>
       </header>
-      {error !== null && <p className="text-sm text-destructive">{error}</p>}
+      {error !== null && <p className="text-sm text-danger">{error}</p>}
       <WeekAdherenceStrip view={weekView} />
       <section>
         <ul className="space-y-2">
@@ -170,7 +172,7 @@ export function FitnessHome() {
                 <div className="flex gap-2">
                   <button
                     type="button"
-                    className="rounded-lg bg-accent px-3 py-2 text-xs font-medium text-accent-foreground"
+                    className={buttonClasses({ size: "sm" })}
                     onClick={() => startSession(session)}
                     data-testid="fitness-start-session"
                   >
@@ -192,7 +194,7 @@ export function FitnessHome() {
               {session.status === "in_progress" && session.workoutId && (
                 <Link
                   href={`/fitness/workout/${session.workoutId}`}
-                  className="text-sm text-accent"
+                  className="text-sm text-plume"
                 >
                   {t("fitness.today.inProgress")}
                 </Link>
@@ -219,7 +221,7 @@ export function FitnessHome() {
             </select>
             <button
               type="button"
-              className="shrink-0 rounded-lg bg-accent px-3 py-2 text-xs font-medium text-accent-foreground"
+              className={buttonClasses({ size: "sm", className: "shrink-0" })}
               data-testid="fitness-start-picked-session"
               onClick={() => {
                 if (pickedTemplateId) void startPickedTemplate(pickedTemplateId);
@@ -243,8 +245,8 @@ export function FitnessHome() {
         <ul className="space-y-1">
           {logs.slice(0, 5).map((log) => (
             <li key={log.id}>
-              <Link href={`/fitness/workout/${log.id}`} className="text-sm text-accent">
-                {log.title} — {log.calendarDate}
+              <Link href={`/fitness/workout/${log.id}`} className="text-sm text-plume">
+                {log.title} — {displayDate(log.calendarDate)}
               </Link>
             </li>
           ))}

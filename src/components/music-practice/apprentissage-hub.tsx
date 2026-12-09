@@ -18,6 +18,8 @@ import type { PracticeExercise } from "@/domain/practice-exercise";
 import type { PracticeInstrument } from "@/domain/practice-instrument";
 import type { PracticeLog } from "@/domain/practice-log";
 import { normalizeText } from "@/domain/text";
+import { displayDate } from "@/components/format-date";
+import { buttonClasses } from "@/components/ui/button-styles";
 import { t } from "@/i18n";
 import { PlanEditor } from "@/components/music-practice/plan-editor";
 
@@ -104,7 +106,7 @@ export function ApprentissageHub() {
                 </div>
                 <button
                   type="button"
-                  className="rounded-lg bg-accent px-3 py-1 text-sm text-accent-foreground"
+                  className={buttonClasses({ size: "sm" })}
                   onClick={() => void markDone(exercise.id)}
                   data-testid={`today-mark-done-${exercise.id}`}
                 >
@@ -118,7 +120,7 @@ export function ApprentissageHub() {
           <ul className="text-sm text-muted">
             {logs.map((log) => (
               <li key={log.id} data-testid={`recent-log-${log.id}`}>
-                {log.practicedAt} — {log.exerciseIds.length} ex.
+                {displayDate(log.practicedAt)} — {log.exerciseIds.length} ex.
               </li>
             ))}
           </ul>
@@ -152,7 +154,7 @@ export function ApprentissageHub() {
             className="flex-1 rounded-lg border border-border px-3 py-2 text-sm"
             data-testid="exercise-quick-add"
           />
-          <button type="submit" className="rounded-lg bg-accent px-3 py-2 text-sm text-accent-foreground">
+          <button type="submit" className={buttonClasses({ size: "sm" })}>
             {t("action.add")}
           </button>
         </form>
@@ -207,7 +209,7 @@ export function ApprentissageHub() {
             className="flex-1 rounded-lg border border-border px-3 py-2 text-sm"
             data-testid="piece-quick-add"
           />
-          <button type="submit" className="rounded-lg bg-accent px-3 py-2 text-sm text-accent-foreground">
+          <button type="submit" className={buttonClasses({ size: "sm" })}>
             {t("action.add")}
           </button>
         </form>
@@ -259,7 +261,7 @@ export function ApprentissageHub() {
                   <div className="font-medium">{row.title}</div>
                   <div className="text-xs text-muted">
                     {learningPieceStatusLabel(row.status)}
-                    {row.lastPracticedAt ? ` · ${row.lastPracticedAt}` : ""}
+                    {row.lastPracticedAt ? ` · ${displayDate(row.lastPracticedAt)}` : ""}
                   </div>
                 </Link>
               </li>

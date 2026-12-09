@@ -9,6 +9,7 @@ import {
 } from "@/components/fitness/use-exercise-catalog";
 import { rememberExerciseId } from "@/application/fitness/recent-exercises";
 import { useUndoDelete } from "@/components/UndoToast";
+import { buttonClasses } from "@/components/ui/button-styles";
 import { t } from "@/i18n";
 
 type DraftTemplate = {
@@ -90,7 +91,7 @@ export function SessionLibraryEditor({
             </label>
             <button
               type="button"
-              className="shrink-0 text-xs text-destructive"
+              className="shrink-0 text-xs text-danger"
               data-testid="fitness-session-template-delete"
               onClick={() => removeTemplate(template)}
             >
@@ -108,7 +109,7 @@ export function SessionLibraryEditor({
                 </span>
                 <button
                   type="button"
-                  className="shrink-0 text-xs text-destructive"
+                  className="shrink-0 text-xs text-danger"
                   data-testid="fitness-session-template-exercise-remove"
                   aria-label={t("fitness.sessions.removeExercise")}
                   onClick={() => removeExercise(template.id, index)}
@@ -120,19 +121,19 @@ export function SessionLibraryEditor({
           </ul>
           <button
             type="button"
-            className="text-sm text-accent"
+            className="text-sm text-plume"
             onClick={() => setPickerTemplateId(template.id)}
           >
             {t("fitness.workout.addExercise")}
           </button>
         </section>
       ))}
-      <button type="button" className="text-sm text-accent" onClick={addTemplate}>
+      <button type="button" className="text-sm text-plume" onClick={addTemplate}>
         {t("fitness.sessions.addTemplate")}
       </button>
       <button
         type="button"
-        className="w-full rounded-xl bg-accent py-3 text-sm font-medium text-accent-foreground"
+        className={buttonClasses({ fullWidth: true })}
         onClick={onSave}
         data-testid="fitness-session-library-save"
       >

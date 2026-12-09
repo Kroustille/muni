@@ -100,7 +100,7 @@ export function CookbookCombobox({
             <li
               role="option"
               aria-selected={false}
-              className="cursor-pointer px-3 py-2 text-sm font-medium text-accent hover:bg-surface"
+              className="cursor-pointer px-3 py-2 text-sm font-medium text-plume hover:bg-surface"
               onMouseDown={(event) => {
                 event.preventDefault();
                 onSelect(null, trimmed);

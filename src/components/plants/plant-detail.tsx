@@ -141,7 +141,7 @@ export function PlantDetail({ plantId }: PlantDetailProps) {
 
   return (
     <div className="space-y-4" data-testid="plant-detail">
-      <Link href="/plants" className="text-sm text-accent">
+      <Link href="/plants" className="text-sm text-plume">
         ← {t("plants.title")}
       </Link>
 
@@ -166,7 +166,7 @@ export function PlantDetail({ plantId }: PlantDetailProps) {
               data-testid={`plant-location-${opt.value}`}
               aria-pressed={plant.locationTag === opt.value}
               className={`min-h-9 rounded-lg border px-3 text-sm ${
-                plant.locationTag === opt.value ? "border-accent bg-accent/10" : "border-border"
+                plant.locationTag === opt.value ? "border-plume bg-plume-pale" : "border-border"
               }`}
               onClick={() => void setLocation(opt.value)}
             >

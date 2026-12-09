@@ -16,7 +16,7 @@ export function WeekAdherenceStrip({ view }: { view: WeekAdherenceView }) {
             key={`${session.calendarDate}-${session.scheduledSessionId}`}
             className={`rounded-full px-2 py-0.5 text-xs ${
               session.status === "completed"
-                ? "bg-accent/20 text-accent"
+                ? "bg-aube-pale text-encre"
                 : session.status === "skipped"
                   ? "bg-muted/30 text-muted"
                   : "bg-background"

@@ -342,7 +342,7 @@ export function QuickAddProvider({ children }: { children: ReactNode }) {
                 <Button
                   type="button"
                   variant="secondary"
-                  className="w-full justify-start"
+                  className="w-full justify-start!"
                   onClick={() => pickType(option)}
                 >
                   {typeLabel(option)}

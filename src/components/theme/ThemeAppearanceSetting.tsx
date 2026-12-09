@@ -16,11 +16,11 @@ export function ThemeAppearanceSetting() {
 
   return (
     <section aria-labelledby="settings-appearance-heading">
-      <h2 id="settings-appearance-heading" className="mb-2 text-sm font-medium text-muted">
+      <h2 id="settings-appearance-heading" className="surtitre mb-2">
         {t("settings.appearance")}
       </h2>
       <div
-        className="flex rounded-xl border border-border bg-surface p-1"
+        className="flex gap-1 rounded-control border border-trait bg-carte p-[3px]"
         role="group"
         aria-label={t("settings.appearance")}
       >
@@ -32,8 +32,8 @@ export function ThemeAppearanceSetting() {
               type="button"
               aria-pressed={selected}
               onClick={() => setTheme(value)}
-              className={`min-h-11 flex-1 rounded-lg px-2 text-sm font-medium transition-colors ${
-                selected ? "bg-accent text-accent-foreground" : "text-foreground"
+              className={`min-h-11 flex-1 rounded-[0.6rem] px-2 text-sm font-semibold transition-colors ${
+                selected ? "bg-encre text-carte" : "text-sourdine hover:text-encre"
               }`}
             >
               {t(labelKey)}

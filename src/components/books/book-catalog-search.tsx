@@ -252,7 +252,7 @@ export function BookCatalogSearchSheet({
                     <li key={result.isbn} className="flex items-start gap-2 rounded-lg border border-border px-3 py-2">
                       <input
                         type="checkbox"
-                        className="mt-1 size-5 shrink-0 accent-primary"
+                        className="mt-1 size-5 shrink-0 accent-plume"
                         checked={selectedIsbns.has(result.isbn)}
                         onChange={() => toggleSelected(result.isbn)}
                         aria-label={result.title}

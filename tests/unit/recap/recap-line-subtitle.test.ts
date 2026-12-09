@@ -42,8 +42,8 @@ describe("recapLineSubtitle", () => {
 
     const [care, milestone] = await plantsRecapContributor.collectAchievements(deps, RANGE);
 
-    expect(recapLineSubtitle(care!, true)).toBe("Décembre · Arrosé · 2026-12-09");
-    expect(recapLineSubtitle(milestone!, false)).toBe("Récolte · 2026-12-08");
+    expect(recapLineSubtitle(care!, true, "2026-12-10")).toBe("Décembre · Arrosé · 9 déc.");
+    expect(recapLineSubtitle(milestone!, false, "2027-01-02")).toBe("Récolte · 8 déc. 2026");
   });
 
   it("has a French label for every plant care event and milestone type", () => {

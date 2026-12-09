@@ -54,7 +54,7 @@ export function MovieStreamingSection({ imdbId }: MovieStreamingSectionProps) {
           {providers.map((provider) => (
             <li key={provider.name}>
               {provider.url ? (
-                <a href={provider.url} className="text-accent underline" target="_blank" rel="noreferrer">
+                <a href={provider.url} className="text-plume underline" target="_blank" rel="noreferrer">
                   {provider.name}
                 </a>
               ) : (

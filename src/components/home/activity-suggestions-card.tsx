@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { RefreshCw, X } from "lucide-react";
+import { buttonClasses } from "@/components/ui/button-styles";
 import { t, type MessageKey } from "@/i18n";
 import type { ActivitySuggestionSlot } from "@/domain/activity-suggestion";
 import type { DailySuggestionsState } from "@/components/home/use-daily-suggestions";
@@ -48,7 +49,7 @@ function SuggestionRow({
       <div className="mt-2 flex flex-wrap gap-2">
         <button
           type="button"
-          className="min-h-9 rounded-lg bg-accent px-3 text-sm font-medium text-accent-foreground"
+          className={buttonClasses({ size: "sm" })}
           onClick={() => onNavigate(candidate.deepLink)}
         >
           {actionLabel(candidate.primaryActionKey)}
@@ -139,7 +140,7 @@ export function SuggestionsRecapTeaser({
   }
   return (
     <p className="mb-4 text-sm" data-testid="suggestions-recap-teaser">
-      <Link href="/#activity-suggestions" className="font-medium text-accent underline-offset-2 hover:underline">
+      <Link href="/#activity-suggestions" className="font-medium text-plume underline-offset-2 hover:underline">
         {t("suggestions.recapTeaser")}
       </Link>
     </p>

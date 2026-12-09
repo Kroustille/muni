@@ -12,7 +12,7 @@ import {
 const t = (key: keyof typeof fr): string => fr[key];
 
 test.describe("movies recommendations", () => {
-  test("shows Pour vous when library has enough matches", async ({ page }) => {
+  test("shows Pour toi when library has enough matches", async ({ page }) => {
     await signIn(page);
     await page.goto(listPath("movies"));
 

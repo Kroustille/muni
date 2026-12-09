@@ -56,10 +56,10 @@ export function VegetableCultureList() {
 
   return (
     <div className="space-y-4" data-testid="vegetable-culture-list">
-      <Link href="/plants" className="text-sm text-accent">
+      <Link href="/plants" className="text-sm text-plume">
         ← {t("plants.title")}
       </Link>
-      <h1 className="font-serif text-2xl font-semibold">{t("plants.potager.title")}</h1>
+      <h1>{t("plants.potager.title")}</h1>
 
       {cultures.length === 0 ? (
         <p className="py-8 text-center text-muted" data-testid="potager-list-empty">

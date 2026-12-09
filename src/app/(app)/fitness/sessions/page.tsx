@@ -49,7 +49,7 @@ export default function FitnessSessionsPage() {
 
   return (
     <div className="mx-auto max-w-lg p-4">
-      <h1 className="mb-4 font-serif text-2xl font-semibold">{t("fitness.sessions.title")}</h1>
+      <h1 className="mb-4">{t("fitness.sessions.title")}</h1>
       <SessionLibraryEditor
         templates={templates}
         onTemplatesChange={setTemplates}

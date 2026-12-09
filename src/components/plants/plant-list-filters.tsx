@@ -31,7 +31,7 @@ export function PlantListFilters({ value, onChange }: PlantListFiltersProps) {
             data-testid={`plant-filter-${chip.value}`}
             aria-pressed={active}
             className={`min-h-9 rounded-full border px-3 text-sm ${
-              active ? "border-accent bg-accent/10 text-foreground" : "border-border bg-surface text-muted"
+              active ? "border-plume bg-plume-pale text-foreground" : "border-border bg-surface text-muted"
             }`}
             onClick={() => onChange(chip.value)}
           >

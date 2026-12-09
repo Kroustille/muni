@@ -7,6 +7,9 @@ import { getDjSetUseCases } from "@/composition/client";
 import type { DjSet, DjSetStatus } from "@/domain/dj-set";
 import { normalizeText } from "@/domain/text";
 import { djSetStatusLabel } from "@/components/music-practice/status-labels";
+import { displayDate } from "@/components/format-date";
+import { buttonClasses } from "@/components/ui/button-styles";
+import { FilterChip } from "@/components/ui/Chip";
 import { t } from "@/i18n";
 
 const FILTER_STATUSES: DjSetStatus[] = ["planned", "performed"];
@@ -72,7 +75,7 @@ export function DjSetList() {
         />
         <button
           type="submit"
-          className="rounded-xl bg-accent px-4 py-2 text-sm text-accent-foreground"
+          className={buttonClasses({ size: "sm" })}
           data-testid="dj-set-quick-add-submit"
         >
           {t("action.add")}
@@ -90,10 +93,9 @@ export function DjSetList() {
 
       <div className="flex flex-wrap gap-2">
         {FILTER_STATUSES.map((status) => (
-          <button
+          <FilterChip
             key={status}
-            type="button"
-            className={`rounded-full px-3 py-1 text-xs ${statusFilter.has(status) ? "bg-accent text-accent-foreground" : "bg-muted/50"}`}
+            selected={statusFilter.has(status)}
             onClick={() =>
               setStatusFilter((prev) => {
                 const next = new Set(prev);
@@ -104,7 +106,7 @@ export function DjSetList() {
             }
           >
             {statusLabel(status)}
-          </button>
+          </FilterChip>
         ))}
       </div>
 
@@ -139,7 +141,7 @@ export function DjSetList() {
                 <div className="font-medium">{row.title}</div>
                 <div className="text-xs text-muted">
                   {statusLabel(row.status)}
-                  {row.performedAt ? ` · ${row.performedAt}` : ""}
+                  {row.performedAt ? ` · ${displayDate(row.performedAt)}` : ""}
                 </div>
               </Link>
             </li>

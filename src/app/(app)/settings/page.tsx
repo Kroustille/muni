@@ -17,7 +17,7 @@ export default function SettingsPage() {
 
   return (
     <main className="mx-auto flex max-w-xl flex-col gap-6 p-4 md:max-w-2xl">
-      <h1 className="text-[1.35rem]">{t("settings.title")}</h1>
+      <h1>{t("settings.title")}</h1>
       <ThemeAppearanceSetting />
       <Button type="button" variant="secondary" onClick={() => void onSignOut()}>
         {t("settings.signOut")}

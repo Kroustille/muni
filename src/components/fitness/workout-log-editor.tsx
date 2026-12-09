@@ -10,6 +10,7 @@ import {
   useExerciseCatalogMap,
 } from "@/components/fitness/use-exercise-catalog";
 import { rememberExerciseId } from "@/application/fitness/recent-exercises";
+import { buttonClasses } from "@/components/ui/button-styles";
 import { t } from "@/i18n";
 
 type WorkoutLogEditorProps = {
@@ -201,7 +202,7 @@ export function WorkoutLogEditor({
 
   return (
     <div className="space-y-4" data-testid="fitness-workout-editor">
-      <h1 className="font-serif text-xl font-semibold">{workout.title}</h1>
+      <h1>{workout.title}</h1>
       {loggedExercises.map((exercise, exIndex) => {
         const layout = resolveSetInputLayout(catalogById.get(exercise.exerciseId));
         const title =
@@ -215,7 +216,7 @@ export function WorkoutLogEditor({
             <div className="mb-2 flex items-center gap-2">
               <h2 className="text-sm font-medium">{title}</h2>
               {prExerciseIds.has(exercise.exerciseId) && (
-                <span className="rounded-full bg-accent/15 px-2 py-0.5 text-xs text-accent">
+                <span className="rounded-full bg-plume-pale px-2 py-0.5 text-xs text-plume">
                   {t("fitness.workout.prBadge")}
                 </span>
               )}
@@ -240,7 +241,7 @@ export function WorkoutLogEditor({
                   {layout.collapsedFields.length > 0 && (
                     <button
                       type="button"
-                      className="text-xs text-accent"
+                      className="text-xs text-plume"
                       onClick={() => toggleExpanded(key)}
                     >
                       {expanded ? "−" : t("fitness.workout.moreFields")}
@@ -249,20 +250,20 @@ export function WorkoutLogEditor({
                 </div>
               );
             })}
-            <button type="button" className="text-xs text-accent" onClick={() => addSet(exIndex)}>
+            <button type="button" className="text-xs text-plume" onClick={() => addSet(exIndex)}>
               {t("fitness.workout.addSet")}
             </button>
           </section>
         );
       })}
-      <button type="button" className="text-sm text-accent" onClick={() => setPickerOpen(true)}>
+      <button type="button" className="text-sm text-plume" onClick={() => setPickerOpen(true)}>
         {t("fitness.workout.addExercise")}
       </button>
       {workout.status === "in_progress" ? (
         <div className="flex gap-2">
           <button
             type="button"
-            className="flex-1 rounded-xl bg-accent py-3 text-sm font-medium text-accent-foreground"
+            className={buttonClasses({ className: "flex-1" })}
             onClick={() => {
               onComplete();
               if (onRecovery) setShowRecovery(true);
@@ -273,7 +274,7 @@ export function WorkoutLogEditor({
           </button>
           <button
             type="button"
-            className="rounded-xl border border-border px-4 py-3 text-sm"
+            className={buttonClasses({ variant: "secondary" })}
             onClick={onAbandon}
           >
             {t("fitness.action.abandon")}
@@ -282,7 +283,7 @@ export function WorkoutLogEditor({
       ) : (
         <div
           role="status"
-          className="flex items-center justify-between gap-2 rounded-xl bg-accent/10 px-3 py-3 text-sm"
+          className="flex items-center justify-between gap-2 rounded-xl bg-aube-pale px-3 py-3 text-sm text-encre"
           data-testid="fitness-workout-finished"
         >
           <span className="font-medium">
@@ -292,7 +293,7 @@ export function WorkoutLogEditor({
                 : "fitness.workout.abandonedNotice",
             )}
           </span>
-          <Link href="/fitness" className="text-accent">
+          <Link href="/fitness" className="font-semibold text-plume">
             {t("fitness.workout.backHome")}
           </Link>
         </div>

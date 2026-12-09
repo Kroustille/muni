@@ -3,9 +3,9 @@ import nodemailer from "nodemailer";
 import type { Mailer } from "../../application/ports/mailer";
 
 /** Kept in sync with `src/i18n/fr.json` (`mail.magicLink.*`); adapters cannot import i18n. */
-const MAGIC_LINK_SUBJECT = "Votre lien de connexion à Muni";
+const MAGIC_LINK_SUBJECT = "Ton lien de connexion à Muni";
 const MAGIC_LINK_INTRO =
-  "Voici votre lien de connexion à Muni. Il est valable 15 minutes et ne peut servir qu'une fois.";
+  "Voici ton lien de connexion à Muni. Il est valable 15 minutes et ne peut servir qu'une fois.";
 
 export interface SmtpMailerOptions {
   host: string;

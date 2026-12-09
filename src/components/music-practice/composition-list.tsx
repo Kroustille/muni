@@ -7,6 +7,8 @@ import { getMusicCompositionUseCases } from "@/composition/client";
 import type { MusicComposition, MusicCompositionStatus } from "@/domain/music-composition";
 import { normalizeText } from "@/domain/text";
 import { compositionStatusLabel } from "@/components/music-practice/status-labels";
+import { buttonClasses } from "@/components/ui/button-styles";
+import { FilterChip } from "@/components/ui/Chip";
 import { t } from "@/i18n";
 
 const FILTER_STATUSES: MusicCompositionStatus[] = ["in_progress", "finished"];
@@ -90,7 +92,7 @@ export function CompositionList() {
         </select>
         <button
           type="submit"
-          className="rounded-xl bg-accent px-4 py-2 text-sm font-medium text-accent-foreground"
+          className={buttonClasses({ size: "sm" })}
           data-testid="composition-quick-add-submit"
         >
           {t("action.add")}
@@ -108,23 +110,21 @@ export function CompositionList() {
 
       <div className="flex flex-wrap gap-2">
         {FILTER_STATUSES.map((status) => (
-          <button
+          <FilterChip
             key={status}
-            type="button"
-            className={`rounded-full px-3 py-1 text-xs ${statusFilter.has(status) ? "bg-accent text-accent-foreground" : "bg-muted/50"}`}
+            selected={statusFilter.has(status)}
             onClick={() => toggleStatus(status)}
             data-testid={`composition-filter-${status}`}
           >
             {statusLabel(status)}
-          </button>
+          </FilterChip>
         ))}
-        <button
-          type="button"
-          className={`rounded-full px-3 py-1 text-xs ${statusFilter.size === 0 ? "bg-accent text-accent-foreground" : "bg-muted/50"}`}
+        <FilterChip
+          selected={statusFilter.size === 0}
           onClick={() => setStatusFilter(new Set())}
         >
           {t("musicPractice.filter.all")}
-        </button>
+        </FilterChip>
       </div>
 
       <label className="flex items-center gap-2 text-xs">
