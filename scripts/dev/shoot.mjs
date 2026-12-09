@@ -74,14 +74,21 @@ if (opts.help) {
   console.log(USAGE);
   process.exit(0);
 }
-if (!opts.port || !opts.out || routes.length === 0) fail(`--port, --out and a route are required\n\n${USAGE}`);
+if (!opts.port || !opts.out || routes.length === 0)
+  fail(`--port, --out and a route are required\n\n${USAGE}`);
 const port = Number(opts.port);
 if (!Number.isInteger(port) || port < 1024 || port > 65535) fail(`invalid port ${opts.port}`);
 if (port === 3000 && !opts["allow-3000"]) {
-  fail("port 3000 is reserved for the owner's dev server; pick another port (or pass --allow-3000)");
+  fail(
+    "port 3000 is reserved for the owner's dev server; pick another port (or pass --allow-3000)",
+  );
 }
-const variants = opts.variants.split(",").map((v) => v.trim()).filter(Boolean);
-for (const v of variants) if (!VARIANTS[v]) fail(`unknown variant ${v} (${Object.keys(VARIANTS).join(", ")})`);
+const variants = opts.variants
+  .split(",")
+  .map((v) => v.trim())
+  .filter(Boolean);
+for (const v of variants)
+  if (!VARIANTS[v]) fail(`unknown variant ${v} (${Object.keys(VARIANTS).join(", ")})`);
 const baseUrl = `http://localhost:${port}`;
 const outDir = resolve(opts.out);
 mkdirSync(outDir, { recursive: true });
@@ -91,7 +98,9 @@ if (opts.steps && typeof steps !== "function") fail(`${opts.steps} has no defaul
 const here = dirname(fileURLToPath(import.meta.url));
 function chromiumEnv() {
   // Same library fix as pw-env.sh, without asking the caller to source it.
-  const libDir = execFileSync(join(here, "playwright-libs.sh"), ["--quiet"], { encoding: "utf8" }).trim();
+  const libDir = execFileSync(join(here, "playwright-libs.sh"), ["--quiet"], {
+    encoding: "utf8",
+  }).trim();
   if (!libDir) return process.env;
   const current = process.env.LD_LIBRARY_PATH;
   return { ...process.env, LD_LIBRARY_PATH: current ? `${libDir}:${current}` : libDir };
@@ -131,14 +140,21 @@ async function readMagicLink(email, since) {
 
 async function settle(page) {
   await page.waitForLoadState("networkidle", { timeout: 15_000 }).catch(() => {
-    console.error(`shoot: warning: ${page.url()} never reached network idle (15s); capturing anyway`);
+    console.error(
+      `shoot: warning: ${page.url()} never reached network idle (15s); capturing anyway`,
+    );
   });
   await page.evaluate(async () => {
     await document.fonts.ready;
     await Promise.all(
       [...document.images]
         .filter((img) => !img.complete)
-        .map((img) => new Promise((r) => img.addEventListener("loadend", r, { once: true }) || setTimeout(r, 5000))),
+        .map(
+          (img) =>
+            new Promise(
+              (r) => img.addEventListener("loadend", r, { once: true }) || setTimeout(r, 5000),
+            ),
+        ),
     );
   });
 }
@@ -155,7 +171,8 @@ async function fitToDocument(page, base) {
       for (const el of document.querySelectorAll("body *")) {
         if (el.clientHeight < vh / 2 || el.scrollHeight <= el.clientHeight + 1) continue;
         const { overflowY } = getComputedStyle(el);
-        if (overflowY === "auto" || overflowY === "scroll") h = Math.max(h, vh + el.scrollHeight - el.clientHeight);
+        if (overflowY === "auto" || overflowY === "scroll")
+          h = Math.max(h, vh + el.scrollHeight - el.clientHeight);
       }
       return Math.ceil(h);
     });
@@ -182,13 +199,19 @@ try {
   const res = await signInContext.request.post(`${baseUrl}/api/auth/magic-link`, {
     data: { email: opts.email },
   });
-  if (!res.ok()) fail(`POST ${baseUrl}/api/auth/magic-link → ${res.status()} (is the app running? scripts/dev/serve.sh status ${port})`);
+  if (!res.ok())
+    fail(
+      `POST ${baseUrl}/api/auth/magic-link → ${res.status()} (is the app running? scripts/dev/serve.sh status ${port})`,
+    );
   const link = new URL(await readMagicLink(opts.email, since));
   if (link.origin !== baseUrl) {
-    fail(`the magic link points to ${link.origin}, not ${baseUrl}: start the server with APP_URL=${baseUrl} (scripts/dev/serve.sh start ${port})`);
+    fail(
+      `the magic link points to ${link.origin}, not ${baseUrl}: start the server with APP_URL=${baseUrl} (scripts/dev/serve.sh start ${port})`,
+    );
   }
   await signInPage.goto(link.href);
-  if (new URL(signInPage.url()).pathname.startsWith("/sign-in")) fail(`sign-in failed (landed on ${signInPage.url()})`);
+  if (new URL(signInPage.url()).pathname.startsWith("/sign-in"))
+    fail(`sign-in failed (landed on ${signInPage.url()})`);
   await settle(signInPage);
   const storageState = await signInContext.storageState({ indexedDB: true });
   await signInContext.close();
@@ -216,7 +239,8 @@ try {
       }
       const hideOverlay = () => {
         const style = document.createElement("style");
-        style.textContent = "nextjs-portal, [data-nextjs-toast], [data-next-badge-root] { display: none !important; }";
+        style.textContent =
+          "nextjs-portal, [data-nextjs-toast], [data-next-badge-root] { display: none !important; }";
         document.head.appendChild(style);
       };
       if (document.head) hideOverlay();
@@ -238,10 +262,15 @@ try {
       await fitToDocument(page, base);
       await settle(page); // lazy images revealed by the taller viewport
       const truncated = await fitToDocument(page, base);
-      const file = join(outDir, `${String(index + 1).padStart(2, "0")}-${slug(route)}-${variant}.png`);
+      const file = join(
+        outDir,
+        `${String(index + 1).padStart(2, "0")}-${slug(route)}-${variant}.png`,
+      );
       await page.screenshot({ path: file, animations: "disabled" });
       const { height } = page.viewportSize();
-      files.push(`${file}  (${base.width}×${height} @${base.scale}x${truncated ? ", truncated" : ""})`);
+      files.push(
+        `${file}  (${base.width}×${height} @${base.scale}x${truncated ? ", truncated" : ""})`,
+      );
     }
     await context.close();
   }
