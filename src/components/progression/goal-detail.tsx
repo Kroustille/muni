@@ -17,7 +17,7 @@ import { IconButton } from "@/components/ui/IconButton";
 import { Toast } from "@/components/ui/Toast";
 import type { GoalCheckin } from "@/domain/goal";
 import { t } from "@/i18n";
-import { formatRelativeDayFr } from "@/i18n/format";
+import { formatCalendarDateFr, formatRelativeDayFr } from "@/i18n/format";
 import {
   countedEventView,
   goalGaugeColor,
@@ -101,7 +101,10 @@ function CheckinRow({
         ) : null}
       </span>
       <IconButton
-        label={t("progression.goals.checkin.remove").replace("{date}", day)}
+        label={t("progression.goals.checkin.remove").replace(
+          "{date}",
+          formatCalendarDateFr(checkin.occurredOn, today),
+        )}
         icon={<X className="size-5" strokeWidth={2} />}
         onClick={onRemove}
         data-testid="goal-checkin-remove"

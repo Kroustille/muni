@@ -19,22 +19,26 @@ const NEW_GOAL_HREF = "/progression/objectifs/nouveau";
 function NewGoalLink() {
   return (
     <>
-      <Link
-        href={NEW_GOAL_HREF}
-        aria-label={t("progression.goals.new")}
-        className={iconButtonClasses({ className: "md:hidden" })}
-        data-testid="goal-new"
-      >
-        <Plus className="size-6" strokeWidth={1.75} aria-hidden />
-      </Link>
-      <Link
-        href={NEW_GOAL_HREF}
-        className={buttonClasses({ variant: "secondary", className: "hidden md:inline-flex" })}
-        data-testid="goal-new"
-      >
-        <Plus className="size-5" strokeWidth={1.75} aria-hidden />
-        {t("progression.goals.new")}
-      </Link>
+      <span className="md:hidden">
+        <Link
+          href={NEW_GOAL_HREF}
+          aria-label={t("progression.goals.new")}
+          className={iconButtonClasses({})}
+          data-testid="goal-new"
+        >
+          <Plus className="size-6" strokeWidth={1.75} aria-hidden />
+        </Link>
+      </span>
+      <span className="hidden md:block">
+        <Link
+          href={NEW_GOAL_HREF}
+          className={buttonClasses({ variant: "secondary" })}
+          data-testid="goal-new"
+        >
+          <Plus className="size-5" strokeWidth={1.75} aria-hidden />
+          {t("progression.goals.new")}
+        </Link>
+      </span>
     </>
   );
 }
@@ -77,45 +81,44 @@ export function GoalList() {
   const [archivedOpen, setArchivedOpen] = useState(false);
   const overview = useLiveGoals((useCases) => useCases.listGoals(), []);
 
-  const empty =
-    overview !== undefined &&
-    overview.active.length + overview.completed.length + overview.ended.length === 0 &&
-    overview.archived.length === 0;
-
   return (
     <HubPage titleKey="progression.title" tabs={SOUVENIRS_TABS} action={<NewGoalLink />}>
       {overview === undefined ? (
         <div aria-busy="true" className="min-h-40" />
-      ) : empty ? (
-        <HubEmptyState messageKey="progression.goals.empty" testId="progression-goals-empty">
-          <Link
-            href={NEW_GOAL_HREF}
-            className={buttonClasses({ variant: "secondary" })}
-            data-testid="goal-new-empty"
-          >
-            {t("progression.goals.new")}
-          </Link>
-        </HubEmptyState>
       ) : (
         <div className="flex flex-col gap-6">
-          <GoalSection
-            titleKey="progression.goals.section.active"
-            testId="goal-section-active"
-            entries={overview.active}
-            today={today}
-          />
-          <GoalSection
-            titleKey="progression.goals.section.completed"
-            testId="goal-section-completed"
-            entries={overview.completed}
-            today={today}
-          />
-          <GoalSection
-            titleKey="progression.goals.section.ended"
-            testId="goal-section-ended"
-            entries={overview.ended}
-            today={today}
-          />
+          {overview.active.length + overview.completed.length + overview.ended.length === 0 ? (
+            <HubEmptyState messageKey="progression.goals.empty" testId="progression-goals-empty">
+              <Link
+                href={NEW_GOAL_HREF}
+                className={buttonClasses({ variant: "secondary" })}
+                data-testid="goal-new-empty"
+              >
+                {t("progression.goals.new")}
+              </Link>
+            </HubEmptyState>
+          ) : (
+            <>
+              <GoalSection
+                titleKey="progression.goals.section.active"
+                testId="goal-section-active"
+                entries={overview.active}
+                today={today}
+              />
+              <GoalSection
+                titleKey="progression.goals.section.completed"
+                testId="goal-section-completed"
+                entries={overview.completed}
+                today={today}
+              />
+              <GoalSection
+                titleKey="progression.goals.section.ended"
+                testId="goal-section-ended"
+                entries={overview.ended}
+                today={today}
+              />
+            </>
+          )}
           {overview.archived.length > 0 ? (
             <section className="flex flex-col gap-3" data-testid="goal-section-archived">
               <button
@@ -133,15 +136,15 @@ export function GoalList() {
                 />
                 {tPlural("progression.goals.section.archived", overview.archived.length)}
               </button>
-              {archivedOpen ? (
-                <ul id="goal-archived-list" className="flex flex-col gap-3">
-                  {overview.archived.map((entry) => (
-                    <li key={entry.goal.id}>
-                      <GoalCard entry={entry} today={today} />
-                    </li>
-                  ))}
-                </ul>
-              ) : null}
+              <ul id="goal-archived-list" hidden={!archivedOpen} className="flex flex-col gap-3">
+                {archivedOpen
+                  ? overview.archived.map((entry) => (
+                      <li key={entry.goal.id}>
+                        <GoalCard entry={entry} today={today} />
+                      </li>
+                    ))
+                  : null}
+              </ul>
             </section>
           ) : null}
         </div>
