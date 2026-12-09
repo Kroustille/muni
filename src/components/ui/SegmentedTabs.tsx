@@ -5,10 +5,12 @@ import { usePathname } from "next/navigation";
 import { useRef, type KeyboardEvent } from "react";
 import { isTabActive, nextTabIndex, type TabMatch } from "@/components/ui/segmented-tabs-logic";
 
-const TRACK = "flex gap-1 rounded-control border border-trait bg-carte p-[3px]";
+/** Labels never wrap; a track wider than the screen scrolls sideways (design spec § 8). */
+const TRACK =
+  "flex gap-1 overflow-x-auto rounded-control border border-trait bg-carte p-[3px] [scrollbar-width:none]";
 
 function itemClasses(active: boolean): string {
-  return `flex min-h-11 flex-1 items-center justify-center rounded-[0.6rem] px-3 text-center text-sm font-semibold transition-colors duration-150 ${
+  return `flex min-h-11 flex-1 items-center justify-center rounded-[0.6rem] px-3 text-center text-sm font-semibold whitespace-nowrap transition-colors duration-150 ${
     active ? "bg-encre text-carte" : "text-sourdine hover:text-encre"
   }`;
 }
