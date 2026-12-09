@@ -62,7 +62,12 @@ export function TagChipEditor({ tags, suggestions, onChange }: TagChipEditorProp
             }}
             autoComplete="off"
           />
-          <Button type="button" variant="secondary" className="self-end" onClick={() => addTag(draft)}>
+          <Button
+            type="button"
+            variant="secondary"
+            className="shrink-0 self-end whitespace-nowrap"
+            onClick={() => addTag(draft)}
+          >
             {t("books.tags.add")}
           </Button>
         </div>

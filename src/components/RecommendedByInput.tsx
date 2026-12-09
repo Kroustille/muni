@@ -15,6 +15,7 @@ export type RecommendedByInputProps = {
 export function RecommendedByInput({ value, onChange }: RecommendedByInputProps) {
   const listId = useId();
   const [suggestions, setSuggestions] = useState<string[]>([]);
+  const [focused, setFocused] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -37,7 +38,9 @@ export function RecommendedByInput({ value, onChange }: RecommendedByInputProps)
     };
   }, [value]);
 
-  const showSuggestions = value.length > 0 && suggestions.length > 0;
+  // Only while the field has focus, and never a lone echo of what is already typed.
+  const visibleSuggestions = suggestions.filter((name) => name !== value);
+  const showSuggestions = focused && value.length > 0 && visibleSuggestions.length > 0;
 
   return (
     <div className="relative">
@@ -45,6 +48,11 @@ export function RecommendedByInput({ value, onChange }: RecommendedByInputProps)
         label={t(recommendedByLabelKey)}
         value={value}
         onChange={(event) => onChange(event.target.value)}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
+        onKeyDown={(event) => {
+          if (event.key === "Escape") setFocused(false);
+        }}
         role="combobox"
         aria-expanded={showSuggestions}
         aria-controls={showSuggestions ? listId : undefined}
@@ -57,11 +65,11 @@ export function RecommendedByInput({ value, onChange }: RecommendedByInputProps)
           role="listbox"
           className="absolute z-10 mt-1 max-h-48 w-full overflow-y-auto rounded-lg border border-border bg-background shadow-sm"
         >
-          {suggestions.map((name) => (
+          {visibleSuggestions.map((name) => (
             <li
               key={name}
               role="option"
-              aria-selected={value === name}
+              aria-selected={false}
               className="cursor-pointer px-3 py-2 text-sm hover:bg-surface"
               onMouseDown={(event) => {
                 event.preventDefault();
