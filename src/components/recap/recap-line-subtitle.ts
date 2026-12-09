@@ -1,6 +1,6 @@
 import type { RecapAchievement } from "@/domain/recap";
 import { monthLabelForAchievement } from "@/application/recap/period";
-import { formatCalendarDateFr } from "@/domain/date-format-fr";
+import { formatCalendarDateFr } from "@/i18n/format";
 import { localCalendarDate } from "@/domain/music-practice-dates";
 import { t, type MessageKey } from "@/i18n";
 

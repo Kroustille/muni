@@ -3,8 +3,12 @@ import { describe, expect, it } from "vitest";
 import {
   formatCalendarDateFr,
   formatMonthYearFr,
+  formatRelativeDayFr,
   formatTimestampDateFr,
-} from "@/domain/date-format-fr";
+  formatWeekdayDateFr,
+  formatYearsAgoFr,
+  yearsBetween,
+} from "@/i18n/format";
 
 describe("formatCalendarDateFr", () => {
   const today = "2026-12-09";
@@ -38,9 +42,9 @@ describe("formatCalendarDateFr", () => {
 });
 
 describe("formatMonthYearFr", () => {
-  it("capitalises the month and keeps the year", () => {
-    expect(formatMonthYearFr("2026-12")).toBe("Décembre 2026");
-    expect(formatMonthYearFr("2026-08-15")).toBe("Août 2026");
+  it("writes the month in full, lower case, with the year", () => {
+    expect(formatMonthYearFr("2026-11")).toBe("novembre 2026");
+    expect(formatMonthYearFr("2026-08-15")).toBe("août 2026");
   });
 
   it("leaves invalid input untouched", () => {
@@ -58,5 +62,39 @@ describe("formatTimestampDateFr", () => {
 
   it("leaves invalid instants untouched", () => {
     expect(formatTimestampDateFr("pas une date", "2026-12-09", "UTC")).toBe("pas une date");
+  });
+});
+
+describe("formatWeekdayDateFr", () => {
+  it("names the weekday and the month in full", () => {
+    expect(formatWeekdayDateFr("2026-12-09")).toBe("mercredi 9 décembre");
+    expect(formatWeekdayDateFr("2026-11-01")).toBe("dimanche 1er novembre");
+  });
+
+  it("leaves invalid input untouched", () => {
+    expect(formatWeekdayDateFr("2026-02-30")).toBe("2026-02-30");
+  });
+});
+
+describe("formatRelativeDayFr", () => {
+  it("says aujourd'hui and hier, then falls back to the short date", () => {
+    expect(formatRelativeDayFr("2026-12-09", "2026-12-09")).toBe("aujourd'hui");
+    expect(formatRelativeDayFr("2026-12-08", "2026-12-09")).toBe("hier");
+    expect(formatRelativeDayFr("2026-12-31", "2027-01-01")).toBe("hier");
+    expect(formatRelativeDayFr("2026-12-07", "2026-12-09")).toBe("7 déc.");
+  });
+});
+
+describe("years ago", () => {
+  it("counts whole years up to the anniversary", () => {
+    expect(yearsBetween("2025-12-09", "2026-12-09")).toBe(1);
+    expect(yearsBetween("2024-12-10", "2026-12-09")).toBe(1);
+    expect(yearsBetween("2024-12-09", "2026-12-09")).toBe(2);
+    expect(yearsBetween("2027-01-01", "2026-12-09")).toBe(0);
+  });
+
+  it("uses a real French plural", () => {
+    expect(formatYearsAgoFr(1)).toBe("il y a 1 an");
+    expect(formatYearsAgoFr(2)).toBe("il y a 2 ans");
   });
 });
