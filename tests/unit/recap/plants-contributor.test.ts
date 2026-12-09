@@ -44,6 +44,16 @@ describe("plantsRecapContributor", () => {
     expect(rows).toHaveLength(2);
   });
 
+  it("links care events to their plant and milestones to their culture", async () => {
+    const deps = createRecapTestDeps({ plants });
+    const rows = await plantsRecapContributor.collectAchievements(deps, {
+      startDate: "2026-08-01",
+      endDate: "2026-08-31",
+      timeZone: "Europe/Paris",
+    });
+    expect(rows.map((row) => row.deepLinkHref).sort()).toEqual(["/plants/p1", "/plants/potager/c1"]);
+  });
+
   it("skips rows when parent deleted", async () => {
     const deps = createRecapTestDeps({
       plants: {

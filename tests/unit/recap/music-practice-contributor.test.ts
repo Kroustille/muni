@@ -68,6 +68,21 @@ describe("musicPracticeRecapContributor", () => {
     expect(rows.find((row) => row.musicLineKind === "improvisation")).toBeDefined();
   });
 
+  it("links finished compositions and performed sets to their pages", async () => {
+    const deps = createRecapTestDeps({ musicPractice });
+    const rows = await musicPracticeRecapContributor.collectAchievements(deps, {
+      startDate: "2026-06-01",
+      endDate: "2026-06-30",
+      timeZone: "Europe/Paris",
+    });
+    expect(rows.find((row) => row.sourceCompositionId === "c1")?.deepLinkHref).toBe(
+      "/music-practice/compositions/c1",
+    );
+    expect(rows.find((row) => row.sourceDjSetId === "d1")?.deepLinkHref).toBe(
+      "/music-practice/dj-sets/d1",
+    );
+  });
+
   it("skips soft-deleted practice logs", async () => {
     const deps = createRecapTestDeps({
       musicPractice: {

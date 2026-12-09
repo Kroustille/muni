@@ -42,6 +42,7 @@ export const musicPracticeRecapContributor: DomainRecapContributor = {
         subtitle: "Composition terminée",
         musicLineKind: "composition_finished",
         sourceCompositionId: row.id,
+        deepLinkHref: `/music-practice/compositions/${row.id}`,
       });
     }
 
@@ -56,6 +57,7 @@ export const musicPracticeRecapContributor: DomainRecapContributor = {
         subtitle: "Set joué",
         musicLineKind: "dj_performed",
         sourceDjSetId: row.id,
+        deepLinkHref: `/music-practice/dj-sets/${row.id}`,
       });
     }
 

@@ -1,0 +1,418 @@
+import { describe, expect, it, vi } from "vitest";
+
+import { createDomainEventsQuery } from "@/application/memories-growth/domain-events";
+import {
+  ALL_TIMELINE_FILTER,
+  createTimelineUseCases,
+  groupTimelineDays,
+  isAllTimelineFilter,
+  monthKey,
+  parseMonthKey,
+  parseTimelineFilter,
+  previousMonth,
+  type TimelineDeps,
+  type TimelineEntry,
+  type TimelineFilter,
+} from "@/application/memories-growth/timeline";
+import type { SyncedLocalStore } from "@/application/ports/memories-growth-repositories";
+import type { Achievement } from "@/domain/achievement";
+import { updateItem, type Item } from "@/domain/item";
+import type { RecapAchievement } from "@/domain/recap";
+import type { Souvenir } from "@/domain/souvenir";
+import { makeItem } from "../../helpers/item-repository.contract";
+import { createRecapTestDeps } from "../recap/recap-fixtures";
+import { buildAchievement, buildSouvenir } from "./fixtures";
+
+/** 2026-12-09 at noon in Paris. */
+const NOW = Date.UTC(2026, 11, 9, 11, 0, 0);
+
+class MemoryStore<T extends { id: string; deletedAt: string | null }>
+  implements Pick<SyncedLocalStore<T>, "list" | "subscribe">
+{
+  readonly listeners = new Set<() => void>();
+  constructor(public rows: T[] = []) {}
+  async list(includeDeleted = false) {
+    return includeDeleted ? [...this.rows] : this.rows.filter((row) => row.deletedAt === null);
+  }
+  subscribe(listener: () => void) {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  }
+}
+
+let uuidCounter = 0;
+const uuid = (): string => `a0000000-0000-4000-8000-${String((uuidCounter += 1)).padStart(12, "0")}`;
+
+function souvenir(occurredOn: string, overrides: Partial<Souvenir> = {}): Souvenir {
+  return buildSouvenir({ id: uuid(), occurredOn, title: `Souvenir ${occurredOn}`, ...overrides });
+}
+
+function readBook(title: string, readAt: string): Item {
+  return updateItem(makeItem({ type: "book", status: "read", title }), {
+    fieldsUpdatedAt: { read: readAt },
+  });
+}
+
+async function setup(
+  options: {
+    souvenirs?: Souvenir[];
+    achievements?: Achievement[];
+    items?: Item[];
+    extra?: Partial<TimelineDeps>;
+  } = {},
+) {
+  const recapDeps = createRecapTestDeps();
+  for (const item of options.items ?? []) await recapDeps.items.put(item, { enqueue: false });
+  const souvenirs = new MemoryStore(options.souvenirs ?? []);
+  const achievements = new MemoryStore(options.achievements ?? []);
+  const timeline = createTimelineUseCases({
+    souvenirs,
+    achievements,
+    domainEvents: createDomainEventsQuery(recapDeps),
+    items: recapDeps.items,
+    now: () => NOW,
+    ...options.extra,
+  });
+  return { timeline, recapDeps, souvenirs, achievements };
+}
+
+const titles = (days: { entries: TimelineEntry[] }[]): string[] =>
+  days.flatMap((day) =>
+    day.entries.map((entry) => (entry.kind === "domain" ? entry.achievement.title : entry.title)),
+  );
+
+describe("listTimelineMonth", () => {
+  it("mixes souvenirs and domain events of the month, grouped by day, newest first", async () => {
+    const { timeline } = await setup({
+      souvenirs: [souvenir("2026-11-08", { title: "Concert au Zénith", body: "On a chanté." })],
+      items: [readBook("L'Anomalie", "2026-11-04T18:00:00.000Z")],
+    });
+
+    const month = await timeline.listTimelineMonth({
+      year: 2026,
+      month: 11,
+      filter: ALL_TIMELINE_FILTER,
+    });
+
+    expect(month.days.map((day) => day.date)).toEqual(["2026-11-08", "2026-11-04"]);
+    expect(titles(month.days)).toEqual(["Concert au Zénith", "L'Anomalie"]);
+    const [first] = month.days[0]!.entries;
+    expect(first).toMatchObject({ kind: "souvenir", body: "On a chanté.", favourite: false });
+    const book = month.days[1]!.entries[0]!;
+    expect(book.kind === "domain" && book.achievement.domainId).toBe("book");
+    expect(book.kind === "domain" && book.item?.title).toBe("L'Anomalie");
+  });
+
+  it("keeps only the requested month, clamped to today", async () => {
+    const { timeline } = await setup({
+      souvenirs: [
+        souvenir("2026-12-01"),
+        souvenir("2026-11-30"),
+        // Synced from a device with a clock ahead: never shown before its day.
+        souvenir("2026-12-20"),
+      ],
+    });
+
+    const december = await timeline.listTimelineMonth({
+      year: 2026,
+      month: 12,
+      filter: ALL_TIMELINE_FILTER,
+    });
+    expect(december.days.map((day) => day.date)).toEqual(["2026-12-01"]);
+
+    const future = await timeline.listTimelineMonth({
+      year: 2027,
+      month: 1,
+      filter: ALL_TIMELINE_FILTER,
+    });
+    expect(future.days).toEqual([]);
+    expect(future.hasEarlier).toBe(true);
+  });
+
+  it("orders a day: souvenirs (newest first), réalisations, goals, then domain lines by instant", async () => {
+    const completedGoals = vi.fn(async () => [
+      { goalId: "g1", title: "20 livres en 2026", completedOn: "2026-11-04" },
+    ]);
+    const { timeline } = await setup({
+      souvenirs: [
+        souvenir("2026-11-04", { title: "Pique-nique", createdAt: "2026-11-04T10:00:00.000Z" }),
+        souvenir("2026-11-04", { title: "Dîner", createdAt: "2026-11-04T20:00:00.000Z" }),
+      ],
+      achievements: [buildAchievement({ id: uuid(), title: "10 livres lus", earnedOn: "2026-11-04" })],
+      items: [
+        readBook("Matin", "2026-11-04T07:00:00.000Z"),
+        readBook("Soir", "2026-11-04T19:00:00.000Z"),
+      ],
+      extra: { completedGoals },
+    });
+
+    const month = await timeline.listTimelineMonth({
+      year: 2026,
+      month: 11,
+      filter: ALL_TIMELINE_FILTER,
+    });
+
+    expect(month.days).toHaveLength(1);
+    expect(month.days[0]!.entries.map((entry) => entry.kind)).toEqual([
+      "souvenir",
+      "souvenir",
+      "achievement",
+      "goal_completed",
+      "domain",
+      "domain",
+    ]);
+    expect(titles(month.days)).toEqual([
+      "Dîner",
+      "Pique-nique",
+      "10 livres lus",
+      "20 livres en 2026",
+      "Soir",
+      "Matin",
+    ]);
+    expect(completedGoals).toHaveBeenCalledWith({ startDate: "0001-01-01", endDate: "2026-11-30" });
+  });
+
+  it("applies the filter to every source", async () => {
+    const options = {
+      souvenirs: [souvenir("2026-11-08", { title: "Concert" })],
+      achievements: [buildAchievement({ id: uuid(), title: "Premier livre lu", earnedOn: "2026-11-05" })],
+      items: [
+        readBook("L'Anomalie", "2026-11-04T18:00:00.000Z"),
+        updateItem(makeItem({ type: "recipe", title: "Tarte tatin" }), { cookedDates: ["2026-11-02"] }),
+      ],
+    };
+    const { timeline } = await setup(options);
+    const list = (filter: TimelineFilter) =>
+      timeline.listTimelineMonth({ year: 2026, month: 11, filter }).then((m) => titles(m.days));
+
+    expect(await list({ souvenirs: true, achievements: false, goals: false, domains: [] })).toEqual([
+      "Concert",
+    ]);
+    expect(
+      await list({ souvenirs: true, achievements: false, goals: false, domains: ["book"] }),
+    ).toEqual(["Concert", "L'Anomalie"]);
+    expect(
+      await list({ souvenirs: false, achievements: true, goals: false, domains: ["recipe"] }),
+    ).toEqual(["Premier livre lu", "Tarte tatin"]);
+  });
+
+  it("is derived: deleted souvenirs and books no longer read disappear", async () => {
+    const book = readBook("L'Anomalie", "2026-11-04T18:00:00.000Z");
+    const kept = souvenir("2026-11-08", { title: "Gardé" });
+    const removed = souvenir("2026-11-09", { title: "Supprimé" });
+    const { timeline, recapDeps, souvenirs } = await setup({ souvenirs: [kept, removed], items: [book] });
+    const list = () =>
+      timeline
+        .listTimelineMonth({ year: 2026, month: 11, filter: ALL_TIMELINE_FILTER })
+        .then((m) => titles(m.days));
+    expect(await list()).toEqual(["Supprimé", "Gardé", "L'Anomalie"]);
+
+    souvenirs.rows = [kept, { ...removed, deletedAt: "2026-11-10T10:00:00.000Z" }];
+    await recapDeps.items.put(updateItem(book, { status: "reading" }), { enqueue: false });
+
+    expect(await list()).toEqual(["Gardé"]);
+  });
+
+  it("drops deleted réalisations and leaves item null for lines that are not items", async () => {
+    const workouts = createRecapTestDeps().fitnessWorkouts;
+    await workouts.upsert({
+      id: "00000000-0000-4000-8000-0000000000aa",
+      status: "completed",
+      calendarDate: "2026-11-12",
+      sessionTemplateId: null,
+      scheduledSessionId: null,
+      title: "Course",
+      startedAt: "2026-11-12T08:00:00.000Z",
+      completedAt: "2026-11-12T09:00:00.000Z",
+      catalogVersion: 1,
+      loggedExercises: [],
+      recovery: null,
+      deletedAt: null,
+      fieldsUpdatedAt: {},
+    });
+    const recapDeps = createRecapTestDeps({ fitnessWorkouts: workouts });
+    const timeline = createTimelineUseCases({
+      souvenirs: new MemoryStore<Souvenir>(),
+      achievements: new MemoryStore([
+        buildAchievement({ id: uuid(), earnedOn: "2026-11-13", deletedAt: "2026-11-14T00:00:00.000Z" }),
+      ]),
+      domainEvents: createDomainEventsQuery(recapDeps),
+      now: () => NOW,
+    });
+
+    const month = await timeline.listTimelineMonth({
+      year: 2026,
+      month: 11,
+      filter: ALL_TIMELINE_FILTER,
+    });
+
+    expect(month.days).toHaveLength(1);
+    expect(month.days[0]!.entries[0]).toMatchObject({ kind: "domain", item: null });
+  });
+
+  it("reports earlier history (filter applied) and the month to load next, skipping gaps", async () => {
+    const { timeline } = await setup({
+      souvenirs: [souvenir("2026-11-08"), souvenir("2026-03-15"), souvenir("2025-07-01")],
+      items: [readBook("Ancien", "2024-02-10T10:00:00.000Z")],
+    });
+
+    const november = await timeline.listTimelineMonth({
+      year: 2026,
+      month: 11,
+      filter: ALL_TIMELINE_FILTER,
+    });
+    expect(november.hasEarlier).toBe(true);
+    expect(november.earlierMonth).toEqual({ year: 2026, month: 3 });
+    expect(november.earliestDate).toBe("2024-02-10");
+
+    const souvenirsOnly = { souvenirs: true, achievements: false, goals: false, domains: [] };
+    const july = await timeline.listTimelineMonth({ year: 2025, month: 7, filter: souvenirsOnly });
+    expect(july.hasEarlier).toBe(false);
+    expect(july.earlierMonth).toBeNull();
+    expect(july.earliestDate).toBe("2025-07-01");
+
+    const allJuly = await timeline.listTimelineMonth({
+      year: 2025,
+      month: 7,
+      filter: ALL_TIMELINE_FILTER,
+    });
+    expect(allJuly.earlierMonth).toEqual({ year: 2024, month: 2 });
+  });
+
+  it("has nothing earlier and no earliest day on an empty account", async () => {
+    const { timeline } = await setup();
+    const month = await timeline.listTimelineMonth({
+      year: 2026,
+      month: 12,
+      filter: ALL_TIMELINE_FILTER,
+    });
+    expect(month).toEqual({
+      year: 2026,
+      month: 12,
+      days: [],
+      hasEarlier: false,
+      earlierMonth: null,
+      earliestDate: null,
+    });
+  });
+
+  it("uses the requested time zone for calendar days", async () => {
+    // 23:30 UTC on 31 Oct is already 1 Nov in Paris.
+    const { timeline } = await setup({ items: [readBook("Minuit", "2026-10-31T23:30:00.000Z")] });
+    const paris = await timeline.listTimelineMonth({
+      year: 2026,
+      month: 11,
+      filter: ALL_TIMELINE_FILTER,
+    });
+    const utc = await timeline.listTimelineMonth({
+      year: 2026,
+      month: 11,
+      filter: ALL_TIMELINE_FILTER,
+      timeZone: "UTC",
+    });
+    expect(paris.days.map((day) => day.date)).toEqual(["2026-11-01"]);
+    expect(utc.days).toEqual([]);
+  });
+
+  it("does not ask the récap contributors anything when no domain is selected", async () => {
+    const list = vi.fn(async (): Promise<RecapAchievement[]> => []);
+    const timeline = createTimelineUseCases({
+      souvenirs: new MemoryStore<Souvenir>(),
+      achievements: new MemoryStore<Achievement>(),
+      domainEvents: { list },
+      now: () => NOW,
+    });
+    await timeline.listTimelineMonth({
+      year: 2026,
+      month: 11,
+      filter: { souvenirs: true, achievements: true, goals: true, domains: [] },
+    });
+    expect(list).not.toHaveBeenCalled();
+  });
+
+  it("today() follows the configured time zone", async () => {
+    const lateEvening = Date.UTC(2026, 11, 9, 23, 30);
+    const timeline = createTimelineUseCases({
+      souvenirs: new MemoryStore<Souvenir>(),
+      achievements: new MemoryStore<Achievement>(),
+      domainEvents: { list: async () => [] },
+      now: () => lateEvening,
+    });
+    expect(timeline.today()).toBe("2026-12-10");
+  });
+});
+
+describe("subscribe", () => {
+  it("relays changes from souvenirs, réalisations and extra sources, until unsubscribed", async () => {
+    const extraListeners = new Set<() => void>();
+    const { timeline, souvenirs, achievements } = await setup({
+      extra: {
+        subscriptions: [
+          (listener) => {
+            extraListeners.add(listener);
+            return () => extraListeners.delete(listener);
+          },
+        ],
+      },
+    });
+    const listener = vi.fn();
+    const unsubscribe = timeline.subscribe(listener);
+
+    for (const notify of [...souvenirs.listeners, ...achievements.listeners, ...extraListeners]) {
+      notify();
+    }
+    expect(listener).toHaveBeenCalledTimes(3);
+
+    unsubscribe();
+    expect(souvenirs.listeners.size + achievements.listeners.size + extraListeners.size).toBe(0);
+  });
+});
+
+describe("timeline helpers", () => {
+  it("groups entries by day, newest first", () => {
+    const entry = (occurredOn: string, title: string): TimelineEntry => ({
+      kind: "achievement",
+      occurredOn,
+      achievementId: title,
+      title,
+    });
+    const days = groupTimelineDays([
+      entry("2026-11-02", "b"),
+      entry("2026-11-09", "c"),
+      entry("2026-11-02", "a"),
+    ]);
+    expect(days.map((day) => [day.date, day.entries.map((e) => e.kind === "achievement" && e.title)]))
+      .toEqual([
+        ["2026-11-09", ["c"]],
+        ["2026-11-02", ["a", "b"]],
+      ]);
+  });
+
+  it("reads and writes month keys", () => {
+    expect(monthKey({ year: 2026, month: 3 })).toBe("2026-03");
+    expect(parseMonthKey("2026-03")).toEqual({ year: 2026, month: 3 });
+    expect(parseMonthKey("2026-03-14")).toEqual({ year: 2026, month: 3 });
+    expect(parseMonthKey("2026-13")).toBeNull();
+    expect(parseMonthKey("mars")).toBeNull();
+    expect(parseMonthKey(null)).toBeNull();
+    expect(previousMonth({ year: 2026, month: 1 })).toEqual({ year: 2025, month: 12 });
+    expect(previousMonth({ year: 2026, month: 7 })).toEqual({ year: 2026, month: 6 });
+  });
+
+  it("validates a stored filter and recognises « Tout »", () => {
+    const stored = { souvenirs: true, achievements: false, goals: false, domains: ["plants", "book", "x"] };
+    expect(parseTimelineFilter(stored)).toEqual({
+      souvenirs: true,
+      achievements: false,
+      goals: false,
+      domains: ["book", "plants"],
+    });
+    expect(parseTimelineFilter(undefined)).toBe(ALL_TIMELINE_FILTER);
+    expect(parseTimelineFilter({ souvenirs: "yes", domains: [] })).toBe(ALL_TIMELINE_FILTER);
+    expect(parseTimelineFilter({ souvenirs: true, achievements: true, goals: true })).toBe(
+      ALL_TIMELINE_FILTER,
+    );
+    expect(isAllTimelineFilter(ALL_TIMELINE_FILTER)).toBe(true);
+    expect(isAllTimelineFilter(parseTimelineFilter(stored))).toBe(false);
+  });
+});

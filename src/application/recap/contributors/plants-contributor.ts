@@ -21,6 +21,7 @@ export const plantsRecapContributor: DomainRecapContributor = {
         title: row.title,
         subtitleKey: row.subtitleKey,
         sourcePlantCareEventId: row.id,
+        deepLinkHref: `/plants/${row.plantId}`,
       });
     }
 
@@ -34,6 +35,7 @@ export const plantsRecapContributor: DomainRecapContributor = {
         title: row.title,
         subtitleKey: row.subtitleKey,
         sourceVegetableMilestoneId: row.id,
+        deepLinkHref: `/plants/potager/${row.cultureId}`,
       });
     }
 
