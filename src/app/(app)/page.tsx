@@ -10,6 +10,7 @@ import {
 import { useDailySuggestions } from "@/components/home/use-daily-suggestions";
 import { RecapHomeTeaser } from "@/components/recap/recap-page";
 import { RavenIllustration } from "@/components/illustrations/RavenIllustration";
+import { CaptureField } from "@/components/today/capture-field";
 import { LIST_TYPE_VISUAL } from "@/components/list-type-visual";
 import { getItemUseCases } from "@/composition/client";
 import type { Item, ItemType } from "@/domain/item";
@@ -141,6 +142,9 @@ export default function HomePage() {
 
   return (
     <main className="mx-auto w-full max-w-4xl p-4">
+      <div className="mb-4">
+        <CaptureField />
+      </div>
       <Link
         href="/search"
         className="mb-4 flex min-h-11 items-center gap-2 rounded-xl border border-border bg-surface px-3 py-2 text-muted"

@@ -1,0 +1,527 @@
+"use client";
+
+import Link from "next/link";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+} from "react";
+
+import type { QuickAddUseCases } from "@/application/quick-add/quick-add";
+import {
+  statusChoicesFor,
+  type AddedEntry,
+  type AddedItem,
+} from "@/application/quick-add/quick-add-actions";
+import {
+  availableChips,
+  chipOffersIsbnScan,
+  detectIsbn,
+  existingItemId,
+  splitTrackQuery,
+  trimQuery,
+  type CatalogHit,
+  type CatalogKind,
+  type ManualKind,
+  type QuickAddChip,
+} from "@/application/quick-add/quick-add-query";
+import {
+  DEFAULT_ACTIVITY_TIMEZONE,
+  toLocalDateKey,
+} from "@/application/shared/activity-days";
+import { getQuickAddUseCases } from "@/composition/client";
+import { Chip } from "@/components/ui/Chip";
+import { Sheet } from "@/components/ui/Sheet";
+import { Button } from "@/components/ui/Button";
+import { TextField } from "@/components/ui/TextField";
+import { buttonClasses } from "@/components/ui/button-styles";
+import { useOnline } from "@/components/use-online";
+import { normalizeText } from "@/domain/text";
+import type { ItemStatus } from "@/domain/item";
+import { t, tPlural } from "@/i18n";
+
+import { BookScanButton } from "./book-scan-entry";
+import { catalogHitCoverSrc, itemCoverSrc } from "./cover-src";
+import {
+  addedAnnouncement,
+  addLabel,
+  catalogHitDomain,
+  catalogHitText,
+  chipLabel,
+  completeHref,
+  itemMatchText,
+  itemTypeVisual,
+  manualRowText,
+  manualVisual,
+  souvenirMatchText,
+  statusAnnouncement,
+} from "./quick-add-labels";
+import { ResultRow, type ResultRowState } from "./result-row";
+import { StatusChoice, statusLabel } from "./status-choice";
+import { useQuickAddResults, type CatalogState } from "./use-quick-add-results";
+
+export type QuickAddSession = {
+  id: number;
+  chip: QuickAddChip;
+  query: string;
+};
+
+type RowPhase =
+  | { phase: "adding" }
+  | { phase: "added"; entry: AddedEntry }
+  | { phase: "error" }
+  | { phase: "needsArtist" };
+
+/** Kinds that one Enter adds directly (no catalog to wait for). */
+const ENTER_ADDS: Partial<Record<QuickAddChip, ManualKind>> = {
+  shopping: "shopping",
+  recipe: "recipe",
+  souvenir: "souvenir",
+};
+
+function rowState(phase: RowPhase | undefined): ResultRowState {
+  if (phase?.phase === "adding") return "adding";
+  if (phase?.phase === "added") return "added";
+  return "idle";
+}
+
+function Group({ title, children }: { title: string; children: ReactNode }) {
+  const id = useId();
+  return (
+    <section aria-labelledby={id} className="flex flex-col">
+      <h3 id={id} className="surtitre px-2 pt-3 pb-1.5">
+        {title}
+      </h3>
+      <ul className="flex flex-col gap-0.5">{children}</ul>
+    </section>
+  );
+}
+
+function CatalogLine({ children }: { children: ReactNode }) {
+  return (
+    <p data-testid="quick-add-catalog-status" role="status" className="px-2 py-2 text-sm text-sourdine">
+      {children}
+    </p>
+  );
+}
+
+function catalogLine(catalog: CatalogState, kinds: CatalogKind[], query: string): string | null {
+  if (kinds.length === 0) return null;
+  if (catalog.status === "offline") return t("quickAdd.offline");
+  if (catalog.status === "loading") {
+    const shown = catalog.previous && kinds.some((kind) => catalog.previous!.hits[kind].length > 0);
+    return shown ? null : t("quickAdd.searching");
+  }
+  if (catalog.status !== "ready") return null;
+  const { result } = catalog;
+  if (result.failed.length > 0) return t("quickAdd.unavailable");
+  if (kinds.every((kind) => result.hits[kind].length === 0)) {
+    return detectIsbn(query) !== null ? t("quickAdd.isbnNotFound") : t("quickAdd.noCatalogResult");
+  }
+  return null;
+}
+
+export function QuickAddSheet({
+  session,
+  onClose,
+}: {
+  session: QuickAddSession | null;
+  onClose: () => void;
+}) {
+  if (session === null) return null;
+  return <QuickAddPanel key={session.id} session={session} onClose={onClose} />;
+}
+
+function QuickAddPanel({ session, onClose }: { session: QuickAddSession; onClose: () => void }) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [useCases, setUseCases] = useState<QuickAddUseCases | null>(null);
+  const [chip, setChip] = useState<QuickAddChip>(session.chip);
+  const [query, setQuery] = useState(session.query);
+  const [rows, setRows] = useState<Record<string, RowPhase>>({});
+  const [trackArtist, setTrackArtist] = useState("");
+  const [shoppingAdded, setShoppingAdded] = useState<string[]>([]);
+  const [announcement, setAnnouncement] = useState("");
+  const pending = useRef(new Set<string>());
+  const online = useOnline();
+  const todayKey = useMemo(
+    () => toLocalDateKey(new Date().toISOString(), DEFAULT_ACTIVITY_TIMEZONE) ?? "",
+    [],
+  );
+
+  useEffect(() => {
+    let cancelled = false;
+    void getQuickAddUseCases().then((loaded) => {
+      if (!cancelled) setUseCases(loaded);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const souvenirs = useCases?.souvenirsEnabled ?? false;
+  const activeChip: QuickAddChip = chip === "souvenir" && !souvenirs ? "all" : chip;
+  const chips = availableChips({ souvenirs });
+  const results = useQuickAddResults({ useCases, query, chip: activeChip, online });
+  const trimmed = trimQuery(query);
+  const normalized = normalizeText(trimmed);
+  const manualKey = (kind: ManualKind): string => ["manual", kind, normalized].join(":");
+
+  const run = useCallback(
+    async (key: string, task: () => Promise<AddedEntry>, onAdded?: (entry: AddedEntry) => void) => {
+      if (pending.current.has(key)) return;
+      pending.current.add(key);
+      setRows((current) => ({ ...current, [key]: { phase: "adding" } }));
+      try {
+        const entry = await task();
+        setRows((current) => ({ ...current, [key]: { phase: "added", entry } }));
+        setAnnouncement(addedAnnouncement(entry));
+        onAdded?.(entry);
+      } catch {
+        pending.current.delete(key);
+        setRows((current) => ({ ...current, [key]: { phase: "error" } }));
+      }
+    },
+    [],
+  );
+
+  const addCatalog = (hit: CatalogHit) => {
+    if (useCases === null) return;
+    void run(hit.key, () => useCases.actions.addCatalogHit(hit));
+  };
+
+  const addManual = (kind: ManualKind) => {
+    if (useCases === null || trimmed === "") return;
+    const key = manualKey(kind);
+    if (kind === "music_track" && splitTrackQuery(trimmed).artist === null) {
+      const artist = trimQuery(trackArtist);
+      if (rows[key]?.phase !== "needsArtist" || artist === "") {
+        setRows((current) => ({ ...current, [key]: { phase: "needsArtist" } }));
+        return;
+      }
+      void run(key, () => useCases.actions.addManual("music_track", trimmed, { artist }));
+      return;
+    }
+    const title = trimmed;
+    void run(
+      key,
+      () => useCases.actions.addManual(kind, title),
+      kind === "shopping"
+        ? () => {
+            // FR-022: the field clears and keeps focus so courses can be chained.
+            pending.current.delete(key);
+            setRows((current) => {
+              const next = { ...current };
+              delete next[key];
+              return next;
+            });
+            setShoppingAdded((current) => [...current, title]);
+            setQuery("");
+            inputRef.current?.focus();
+          }
+        : undefined,
+    );
+  };
+
+  const changeStatus = (key: string, entry: AddedItem, status: ItemStatus) => {
+    if (useCases === null) return;
+    void useCases.actions.setStatus(entry, status).then(
+      (updated) => {
+        setRows((current) => ({ ...current, [key]: { phase: "added", entry: updated } }));
+        setAnnouncement(statusAnnouncement(statusLabel(status)));
+      },
+      () => setRows((current) => ({ ...current, [key]: { phase: "error" } })),
+    );
+  };
+
+  /** Status choice, « Compléter », artist field or error under a row. */
+  const rowExtras = (key: string, kind?: ManualKind) => {
+    const phase = rows[key];
+    if (phase?.phase === "error") {
+      return (
+        <p role="alert" className="px-1 text-sm text-erreur">
+          {t("quickAdd.error")}
+        </p>
+      );
+    }
+    if (phase?.phase === "needsArtist" && kind === "music_track") {
+      return (
+        <form
+          className="flex flex-col gap-2 px-1"
+          onSubmit={(event) => {
+            event.preventDefault();
+            addManual("music_track");
+          }}
+        >
+          <TextField
+            label={t("field.artist")}
+            value={trackArtist}
+            autoFocus
+            autoComplete="off"
+            onChange={(event) => setTrackArtist(event.target.value)}
+          />
+          <Button type="submit" variant="secondary" disabled={trimQuery(trackArtist) === ""}>
+            {t("quickAdd.trackArtist.confirm")}
+          </Button>
+        </form>
+      );
+    }
+    if (phase?.phase !== "added") return null;
+    const { entry } = phase;
+    return (
+      <>
+        {entry.target === "item" ? (
+          <StatusChoice
+            choices={statusChoicesFor(entry)}
+            value={entry.status}
+            onChange={(status) => changeStatus(key, entry, status)}
+          />
+        ) : null}
+        <Link
+          href={completeHref(entry)}
+          onClick={onClose}
+          data-testid="quick-add-complete"
+          className={buttonClasses({ variant: "quiet", size: "sm", className: "self-start" })}
+        >
+          {t("quickAdd.complete")}
+        </Link>
+      </>
+    );
+  };
+
+  const firstIdleCatalogKey = useMemo(() => {
+    if (results.catalog.status !== "ready") return null;
+    for (const kind of results.kinds) {
+      for (const hit of results.catalog.result.hits[kind]) {
+        if (existingItemId(hit, results.index) === null) return hit.key;
+      }
+    }
+    return null;
+  }, [results.catalog, results.kinds, results.index]);
+
+  const catalogHits = (kind: CatalogKind): CatalogHit[] => {
+    const { catalog } = results;
+    if (catalog.status === "ready") return catalog.result.hits[kind];
+    if (catalog.status === "loading" && catalog.previous) return catalog.previous.hits[kind];
+    return [];
+  };
+
+  const renderHit = (hit: CatalogHit) => {
+    const text = catalogHitText(hit);
+    const domain = catalogHitDomain(hit);
+    const leading = { kind: "cover" as const, domain, coverSrc: catalogHitCoverSrc(hit) };
+    const phase = rows[hit.key];
+    const existingId = phase === undefined ? existingItemId(hit, results.index) : null;
+    if (existingId !== null) {
+      return (
+        <ResultRow
+          key={hit.key}
+          title={text.title}
+          meta={t("quickAdd.exists")}
+          leading={leading}
+          state="exists"
+          href={`/items/${existingId}`}
+          onNavigate={onClose}
+          dataAttributes={{ "data-catalog": hit.kind }}
+        />
+      );
+    }
+    return (
+      <ResultRow
+        key={hit.key}
+        title={text.title}
+        meta={text.meta}
+        leading={leading}
+        state={rowState(phase)}
+        emphasis={hit.key === firstIdleCatalogKey}
+        addLabel={addLabel(text.title)}
+        onAdd={() => addCatalog(hit)}
+        dataAttributes={{ "data-catalog": hit.kind }}
+      >
+        {rowExtras(hit.key)}
+      </ResultRow>
+    );
+  };
+
+  const groupHits = (kinds: CatalogKind[]) =>
+    kinds.filter((kind) => results.kinds.includes(kind)).flatMap((kind) => catalogHits(kind));
+
+  const bookHits = groupHits(["book"]);
+  const movieHits = groupHits(["movie"]);
+  const musicHits = groupHits(["music_artist", "music_track"]);
+  const line = catalogLine(results.catalog, results.kinds, trimmed);
+
+  const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key !== "Enter") return;
+    event.preventDefault();
+    const kind = ENTER_ADDS[activeChip];
+    if (kind !== undefined && results.manual.includes(kind)) addManual(kind);
+  };
+
+  const footer =
+    shoppingAdded.length > 0 ? (
+      <div
+        data-testid="quick-add-shopping-added"
+        className="flex flex-wrap items-center gap-1.5 text-sm text-sourdine"
+      >
+        <span>{tPlural("quickAdd.shoppingAdded", shoppingAdded.length)}</span>
+        {shoppingAdded.map((title, index) => (
+          <Chip key={`${title}-${index}`} domain="shopping">
+            {title}
+          </Chip>
+        ))}
+      </div>
+    ) : undefined;
+
+  return (
+    <Sheet
+      open
+      onClose={onClose}
+      title={t("quickAdd.title")}
+      testId="quick-add-sheet"
+      initialFocusRef={inputRef}
+      footer={footer}
+    >
+      <div className="sticky top-0 z-10 -mx-4 flex flex-col gap-2 bg-carte px-4 pt-1 pb-2">
+        <div className="flex items-center gap-1 rounded-control border border-controle bg-carte pl-3.5 focus-within:border-plume focus-within:outline focus-within:outline-1 focus-within:outline-plume">
+          <input
+            ref={inputRef}
+            type="text"
+            data-testid="quick-add-input"
+            aria-label={t("quickAdd.placeholder")}
+            placeholder={t("quickAdd.placeholder")}
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            onKeyDown={onKeyDown}
+            autoComplete="off"
+            autoCorrect="off"
+            spellCheck={false}
+            enterKeyHint="done"
+            className="min-h-12 min-w-0 flex-1 bg-transparent text-base text-encre placeholder:text-sourdine focus-visible:outline-none"
+          />
+          {chipOffersIsbnScan(activeChip) ? (
+            <BookScanButton
+              onIsbn={(isbn) => {
+                setQuery(isbn);
+                inputRef.current?.focus();
+              }}
+            />
+          ) : null}
+        </div>
+        <div
+          role="group"
+          aria-label={t("quickAdd.chips")}
+          className="-mx-4 flex gap-1.5 overflow-x-auto px-4 [scrollbar-width:none]"
+        >
+          {chips.map((option) => {
+            const selected = option === activeChip;
+            return (
+              <button
+                key={option}
+                type="button"
+                aria-pressed={selected}
+                data-testid={`quick-add-chip-${option}`}
+                // Keep the field focused (and the phone keyboard open) when switching chips.
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => setChip(option)}
+                className={`inline-flex min-h-11 shrink-0 items-center rounded-full border px-3.5 text-sm font-semibold transition-colors duration-150 ${
+                  selected
+                    ? "border-encre bg-encre text-carte"
+                    : "border-trait bg-carte text-sourdine hover:text-encre"
+                }`}
+              >
+                {chipLabel(option)}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="flex flex-col pb-2">
+        {results.local.length > 0 ? (
+          <Group title={t("quickAdd.group.local")}>
+            {results.local.map((match) => {
+              if (match.kind === "souvenir") {
+                const text = souvenirMatchText(match.souvenir, todayKey);
+                const visual = manualVisual("souvenir");
+                return (
+                  <ResultRow
+                    key={`souvenir:${match.souvenir.id}`}
+                    title={text.title}
+                    meta={text.meta}
+                    leading={{ kind: "icon", ...visual }}
+                    state="exists"
+                    href={`/souvenirs/${match.souvenir.id}`}
+                    onNavigate={onClose}
+                    dataAttributes={{ "data-local": "souvenir" }}
+                  />
+                );
+              }
+              const { item } = match;
+              const text = itemMatchText(item);
+              const visual = itemTypeVisual(item.type);
+              const leading =
+                item.type === "book" || item.type === "movie"
+                  ? { kind: "cover" as const, domain: visual.domain, coverSrc: itemCoverSrc(item) }
+                  : { kind: "icon" as const, ...visual };
+              return (
+                <ResultRow
+                  key={`item:${item.id}`}
+                  title={text.title}
+                  meta={text.meta}
+                  leading={leading}
+                  state="exists"
+                  href={`/items/${item.id}`}
+                  onNavigate={onClose}
+                  dataAttributes={{ "data-local": item.type }}
+                />
+              );
+            })}
+          </Group>
+        ) : null}
+
+        {bookHits.length > 0 ? (
+          <Group title={t("quickAdd.group.books")}>{bookHits.map(renderHit)}</Group>
+        ) : null}
+        {movieHits.length > 0 ? (
+          <Group title={t("quickAdd.group.movies")}>{movieHits.map(renderHit)}</Group>
+        ) : null}
+        {musicHits.length > 0 ? (
+          <Group title={t("quickAdd.group.music")}>{musicHits.map(renderHit)}</Group>
+        ) : null}
+        {line !== null ? <CatalogLine>{line}</CatalogLine> : null}
+
+        {results.manual.length > 0 ? (
+          <Group title={t("quickAdd.group.other")}>
+            {results.manual.map((kind) => {
+              const key = manualKey(kind);
+              const text = manualRowText(kind, trimmed);
+              return (
+                <ResultRow
+                  key={key}
+                  title={text.title}
+                  meta={text.meta}
+                  leading={{ kind: "icon", ...manualVisual(kind) }}
+                  state={rowState(rows[key])}
+                  addLabel={addLabel(text.title)}
+                  onAdd={() => addManual(kind)}
+                  dataAttributes={{ "data-manual": kind }}
+                >
+                  {rowExtras(key, kind)}
+                </ResultRow>
+              );
+            })}
+          </Group>
+        ) : null}
+      </div>
+
+      <p className="sr-only" role="status" aria-live="polite">
+        {announcement}
+      </p>
+    </Sheet>
+  );
+}

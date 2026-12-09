@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { itemTypeFromPath } from "@/components/quick-add/item-type-from-path";
+import {
+  chipFromPreset,
+  itemTypeFromPath,
+  quickAddChipFromPath,
+} from "@/components/quick-add/item-type-from-path";
 
 describe("itemTypeFromPath", () => {
   it("maps typed list routes", () => {
@@ -13,5 +17,28 @@ describe("itemTypeFromPath", () => {
     expect(itemTypeFromPath("/")).toBeNull();
     expect(itemTypeFromPath("/search")).toBeNull();
     expect(itemTypeFromPath("/items/abc")).toBeNull();
+  });
+});
+
+describe("quick-add chip presets (FR-024)", () => {
+  it("presets the typed list's chip, music lists to Musique", () => {
+    expect(quickAddChipFromPath("/lists/books")).toBe("book");
+    expect(quickAddChipFromPath("/lists/shopping")).toBe("shopping");
+    expect(quickAddChipFromPath("/music/artists")).toBe("music");
+    expect(quickAddChipFromPath("/music/tracks")).toBe("music");
+  });
+
+  it("presets Souvenir on the Souvenirs screens and Tout elsewhere", () => {
+    expect(quickAddChipFromPath("/souvenirs")).toBe("souvenir");
+    expect(quickAddChipFromPath("/souvenirs/liste")).toBe("souvenir");
+    expect(quickAddChipFromPath("/souvenirsx")).toBe("all");
+    expect(quickAddChipFromPath("/")).toBe("all");
+    expect(quickAddChipFromPath("/library")).toBe("all");
+  });
+
+  it("maps item types and chips given to openQuickAdd", () => {
+    expect(chipFromPreset("music_track")).toBe("music");
+    expect(chipFromPreset("book")).toBe("book");
+    expect(chipFromPreset("souvenir")).toBe("souvenir");
   });
 });

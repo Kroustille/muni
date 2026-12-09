@@ -1,20 +1,40 @@
 "use client";
 
-import { BookCatalogFlow } from "@/components/books/book-catalog-flow";
-import { BookTitleCatalogFlow } from "@/components/books/book-title-catalog-flow";
-import { useShowsBookScanner } from "@/components/use-is-mobile";
+import { ScanBarcode } from "lucide-react";
+import { useCallback, useState } from "react";
 
-export type BookScanEntryProps = {
-  onSaved?: () => void;
+import { ScanModal } from "@/components/books/scan-modal";
+import { IconButton } from "@/components/ui/IconButton";
+import { useShowsBookScanner } from "@/components/use-is-mobile";
+import { t } from "@/i18n";
+
+export type BookScanButtonProps = {
+  /** Receives the scanned ISBN; quick-add puts it in the field, which looks it up. */
+  onIsbn: (isbn: string) => void;
 };
 
-/** Book catalog entry for quick-add: title search on all devices; scan/ISBN on mobile (N3). */
-export function BookScanEntry({ onSaved }: BookScanEntryProps) {
-  const isMobile = useShowsBookScanner();
+/** Barcode button inside the quick-add field (FR-026: phones and touch devices, Tout/Livre). */
+export function BookScanButton({ onIsbn }: BookScanButtonProps) {
+  const showsScanner = useShowsBookScanner();
+  const [open, setOpen] = useState(false);
+  const onScanned = useCallback(
+    (isbn: string) => {
+      setOpen(false);
+      onIsbn(isbn);
+    },
+    [onIsbn],
+  );
+
+  if (!showsScanner) return null;
   return (
-    <div className="flex flex-wrap gap-2">
-      {isMobile ? <BookCatalogFlow onSaved={onSaved} showDefaultTrigger /> : null}
-      <BookTitleCatalogFlow onSaved={onSaved} />
-    </div>
+    <>
+      <IconButton
+        label={t("quickAdd.scan")}
+        data-testid="quick-add-scan"
+        icon={<ScanBarcode className="size-5" strokeWidth={1.75} />}
+        onClick={() => setOpen(true)}
+      />
+      <ScanModal open={open} onClose={() => setOpen(false)} onIsbn={onScanned} />
+    </>
   );
 }

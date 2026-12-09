@@ -50,6 +50,8 @@ import type { SuggestionsUseCases } from "../application/suggestions/use-cases";
 import type { SouvenirUseCases } from "../application/memories-growth/souvenir-use-cases";
 import type { ResolvedSouvenirLink } from "../application/memories-growth/souvenir-links";
 import type { SouvenirLink } from "../domain/souvenir";
+import { createQuickAdd, type QuickAddUseCases } from "../application/quick-add/quick-add";
+import { createHttpQuickAddCatalog } from "../application/quick-add/quick-add-catalog";
 
 export const MUNI_DB_NAME = "muni";
 const SYNC_PULL_LIMIT = 100;
@@ -84,6 +86,7 @@ export type ClientContext = {
   suggestionsUseCases: SuggestionsUseCases;
   souvenirUseCases: SouvenirUseCases;
   resolveSouvenirLinks(links: readonly SouvenirLink[]): Promise<ResolvedSouvenirLink[]>;
+  quickAddUseCases: QuickAddUseCases;
   authGateway: AuthGateway;
   subscribeSyncStatus(listener: (state: SyncStatusState) => void): Unsubscribe;
 };
@@ -126,6 +129,8 @@ function wrapLocalWrites(items: ItemUseCases, onLocalWrite: () => void): ItemUse
     restoreItem: after(items.restoreItem),
     upsertBookFromCatalog: after(items.upsertBookFromCatalog),
     upsertMovieFromCatalog: after(items.upsertMovieFromCatalog),
+    upsertMusicArtistFromCatalog: after(items.upsertMusicArtistFromCatalog),
+    upsertMusicTrackFromCatalog: after(items.upsertMusicTrackFromCatalog),
   };
 }
 
@@ -321,6 +326,18 @@ function buildClientContext(): Promise<ClientContext> {
       now: nowMs,
     });
 
+    const quickAddUseCases = createQuickAdd({
+      items: { ...itemUseCases, listItems: () => repository.query() },
+      catalog: createHttpQuickAddCatalog({ fetch: globalThis.fetch.bind(globalThis) }),
+      // 015 T1521: pass the souvenir use cases to show the Souvenir chip, row and matches, e.g.
+      // souvenirs: {
+      //   createSouvenir: (input) => souvenirUseCases.createSouvenir(input),
+      //   listSouvenirs: () => memoriesGrowthSync.memoriesGrowthStores.souvenirs.list(),
+      //   subscribe: (listener) => memoriesGrowthSync.memoriesGrowthStores.souvenirs.subscribe(listener),
+      // },
+      now: nowMs,
+    });
+
     const wrappedSession: SessionUseCases = {
       open: () => sessionUseCases.open(),
       signOut: async () => {
@@ -359,6 +376,7 @@ function buildClientContext(): Promise<ClientContext> {
       suggestionsUseCases,
       souvenirUseCases: memoriesGrowthSync.souvenirUseCases,
       resolveSouvenirLinks: (links) => memoriesGrowthSync.resolveSouvenirLinks(links),
+      quickAddUseCases,
       authGateway,
       subscribeSyncStatus(listener) {
         syncStatusListeners.add(listener);
@@ -491,6 +509,10 @@ export function resolveSouvenirLinks(
   links: readonly SouvenirLink[],
 ): Promise<ResolvedSouvenirLink[]> {
   return getClientContext().then((ctx) => ctx.resolveSouvenirLinks(links));
+}
+
+export function getQuickAddUseCases(): Promise<QuickAddUseCases> {
+  return getClientContext().then((ctx) => ctx.quickAddUseCases);
 }
 
 export function getAuthGateway(): Promise<AuthGateway> {

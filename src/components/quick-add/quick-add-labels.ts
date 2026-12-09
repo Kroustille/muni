@@ -1,0 +1,172 @@
+import type { LucideIcon } from "lucide-react";
+
+import type { AddedEntry } from "@/application/quick-add/quick-add-actions";
+import {
+  splitTrackQuery,
+  trimQuery,
+  type CatalogHit,
+  type ManualKind,
+  type QuickAddChip,
+  type QuickAddSouvenirSummary,
+} from "@/application/quick-add/quick-add-query";
+import { FEATURE_VISUAL, LIST_TYPE_VISUAL, type DomainId } from "@/components/list-type-visual";
+import type { Item, ItemType } from "@/domain/item";
+import { formatCalendarDateFr } from "@/i18n/format";
+import { t, type MessageKey } from "@/i18n";
+
+const CHIP_LABEL: Record<QuickAddChip, MessageKey> = {
+  all: "quickAdd.chip.all",
+  book: "quickAdd.chip.book",
+  movie: "quickAdd.chip.movie",
+  music: "quickAdd.chip.music",
+  recipe: "quickAdd.chip.recipe",
+  shopping: "quickAdd.chip.shopping",
+  souvenir: "quickAdd.chip.souvenir",
+};
+
+export function chipLabel(chip: QuickAddChip): string {
+  return t(CHIP_LABEL[chip]);
+}
+
+const TYPE_LABEL: Record<ItemType, MessageKey> = {
+  shopping: "list.shopping",
+  book: "type.book",
+  movie: "type.movie",
+  recipe: "type.recipe",
+  music_artist: "type.music_artist",
+  music_track: "type.music_track",
+};
+
+function fill(template: string, params: Record<string, string>): string {
+  return Object.entries(params).reduce(
+    (text, [name, value]) => text.replaceAll(`{${name}}`, value),
+    template,
+  );
+}
+
+function joinMeta(parts: (string | number | null | undefined)[]): string {
+  return parts
+    .filter((part) => part !== null && part !== undefined && String(part).trim() !== "")
+    .join(" · ");
+}
+
+/** « Gaël Faye · 2024 · Grasset » and friends (ui-routes « Result row »). */
+export function catalogHitText(result: CatalogHit): { title: string; meta: string } {
+  switch (result.kind) {
+    case "book":
+      return {
+        title: result.hit.title,
+        meta: joinMeta([result.hit.author, result.hit.publicationYear, result.hit.publisher]),
+      };
+    case "movie":
+      return {
+        title: result.hit.title,
+        meta: joinMeta([
+          result.hit.releaseYear,
+          t(`movies.mediaKind.${result.hit.mediaKind}` as MessageKey),
+        ]),
+      };
+    case "music_artist":
+      return {
+        title: result.hit.name,
+        meta: result.hit.disambiguation?.trim() || t("type.music_artist"),
+      };
+    case "music_track":
+      return {
+        title: result.hit.title,
+        meta: joinMeta([result.hit.artist, result.hit.album, result.hit.releaseYear]),
+      };
+  }
+}
+
+export function catalogHitDomain(result: CatalogHit): DomainId {
+  return result.kind === "book" ? "book" : result.kind === "movie" ? "movie" : "music";
+}
+
+export function itemMatchText(item: Item): { title: string; meta: string } {
+  const creator =
+    item.type === "book"
+      ? item.author
+      : item.type === "movie"
+        ? item.director
+        : item.type === "music_track"
+          ? item.artist
+          : item.type === "shopping"
+            ? item.quantity
+            : null;
+  return { title: item.title, meta: joinMeta([t(TYPE_LABEL[item.type]), creator]) };
+}
+
+export function souvenirMatchText(
+  souvenir: QuickAddSouvenirSummary,
+  todayKey: string,
+): { title: string; meta: string } {
+  return {
+    title: souvenir.title,
+    meta: fill(t("quickAdd.souvenirMeta"), {
+      date: formatCalendarDateFr(souvenir.occurredOn, todayKey),
+    }),
+  };
+}
+
+export function itemTypeVisual(type: ItemType): { domain: DomainId; icon: LucideIcon } {
+  const { domain, icon } = LIST_TYPE_VISUAL[type];
+  return { domain, icon };
+}
+
+export function manualVisual(kind: ManualKind): { domain: DomainId; icon: LucideIcon } {
+  if (kind === "souvenir") {
+    return { domain: FEATURE_VISUAL.souvenirs.domain, icon: FEATURE_VISUAL.souvenirs.icon };
+  }
+  return itemTypeVisual(kind);
+}
+
+/** Title and meta of an « Autre » row for the current query. */
+export function manualRowText(kind: ManualKind, query: string): { title: string; meta: string } {
+  const q = trimQuery(query);
+  switch (kind) {
+    case "souvenir":
+      return {
+        title: fill(t("quickAdd.manual.souvenir"), { query: q }),
+        meta: t("quickAdd.manual.souvenir.meta"),
+      };
+    case "shopping":
+      return {
+        title: t("quickAdd.manual.shopping"),
+        meta: fill(t("quickAdd.manual.shopping.meta"), { query: q }),
+      };
+    case "music_track": {
+      const split = splitTrackQuery(q);
+      return {
+        title: fill(t("quickAdd.manual.music_track"), { query: split.title }),
+        meta: split.artist
+          ? fill(t("quickAdd.manual.trackBy"), { artist: split.artist })
+          : t("quickAdd.manual.trackNeedsArtist"),
+      };
+    }
+    default:
+      return {
+        title: fill(t(`quickAdd.manual.${kind}` as MessageKey), { query: q }),
+        meta: t("quickAdd.manual.titleOnly"),
+      };
+  }
+}
+
+export function addLabel(title: string): string {
+  return fill(t("quickAdd.add"), { title });
+}
+
+/** Screen-reader confirmation (« Ajouté à tes livres »). */
+export function addedAnnouncement(entry: AddedEntry): string {
+  if (entry.target === "souvenir") return t("quickAdd.announce.souvenir");
+  return t(`quickAdd.announce.${entry.itemType}` as MessageKey);
+}
+
+export function statusAnnouncement(statusLabel: string): string {
+  return fill(t("quickAdd.announce.status"), { status: statusLabel });
+}
+
+/** Where « Compléter » leads: the souvenir, or the item in edit mode (016 US6 `?edit=1`). */
+export function completeHref(entry: AddedEntry): string {
+  return entry.target === "souvenir" ? `/souvenirs/${entry.id}` : `/items/${entry.id}?edit=1`;
+}
