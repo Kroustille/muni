@@ -4,7 +4,7 @@
 
 **Created**: 2026-10-16
 
-**Status**: In progress
+**Status**: Superseded by [016 — Refonte « Aube »](../016-refonte-aube/spec.md) (2026-12-09). The ink + teal identity below is historical; see [`docs/design-specification.md`](../../docs/design-specification.md) § 14.
 
 **Input**: Implement visual identity from `docs/design-specification.md` — tokens, shell, lists, theme, desktop, polish.
 

@@ -12,6 +12,8 @@
 
 **Depends on**: Foundation (**001**) sync and offline patterns; domain completion signals from **002–004**, **008**, **010**, **012**, **013** as already consumed by récap (**011**); récap (**011**) for period boundaries and look-back integration; Accueil card slots alongside suggestions (**014**).
 
+**Amended by**: [016 — Refonte « Aube »](../016-refonte-aube/spec.md) (2026-12-09) for navigation (Souvenirs bottom slot with Fil de vie · Souvenirs · Objectifs · Réalisations tabs), quick-add, the shared « Relier à… » picker and « Liés » section, celebrations and tutoiement — see [016 ui-routes § 015 deltas](../016-refonte-aube/contracts/ui-routes.md#015-deltas-applied-when-015-stories-are-implemented); and by [017 — Personnes & Lieux](../017-personnes-lieux/spec.md) for souvenir links to people and places (the free-text `place` becomes a Lieu link).
+
 **Amends**: [009](../009-experiences-achievements/spec.md) — items listed there as "out of scope / not scheduled" (fil de vie, life-moment capture, réalisations, home discovery card, post-completion prompts) are **now scoped here**. 009 stays the north star; its principles (no guilt, no social comparison, companion not coach, domains stay authoritative) are binding on this spec.
 
 ## Clarifications

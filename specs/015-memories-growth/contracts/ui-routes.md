@@ -2,6 +2,8 @@
 
 **Applies to**: FR-001–FR-018, FR-022–FR-023, FR-025. French UI only.
 
+> **Amended by 016 (2026-12-09)**: navigation, quick-add, link picker, « Souvenirs liés », celebration toast and empty-state copy are replaced as listed in [016 ui-routes § 015 deltas](../../016-refonte-aube/contracts/ui-routes.md#015-deltas-applied-when-015-stories-are-implemented). Routes below are unchanged.
+
 ## Routes
 
 | Route | Screen | Story |
