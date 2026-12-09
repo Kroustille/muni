@@ -1,0 +1,926 @@
+{
+  "created": "2026-12-09T12:07:33.085Z",
+  "count": 408235,
+  "offset": 0,
+  "recordings": [
+    {
+      "id": "b71f6895-a435-49ec-8eba-a67115495e6f",
+      "score": 100,
+      "title": "Get Lucky",
+      "length": 223280,
+      "video": null,
+      "artist-credit": [
+        {
+          "name": "New Young Pony Club",
+          "artist": {
+            "id": "61cd6f2a-cdde-4f34-aacd-b992badcacba",
+            "name": "New Young Pony Club",
+            "sort-name": "New Young Pony Club"
+          }
+        }
+      ],
+      "first-release-date": "2006-04-03",
+      "releases": [
+        {
+          "id": "20596d6c-f9a2-40be-b648-c6970f13c0e9",
+          "title": "Indie/Rock Playlist: November 2007",
+          "status": "Bootleg",
+          "release-group": {
+            "id": "0c27c9f0-31eb-4e82-96b2-f348211ac95b",
+            "title": "Indie/Rock Playlist: November 2007",
+            "primary-type": "Other",
+            "secondary-types": ["Compilation"]
+          }
+        },
+        {
+          "id": "2e0535ff-6580-4767-9d86-8cbf79230ee9",
+          "title": "Fantastic Playroom",
+          "status": "Official",
+          "date": "2007-01-01",
+          "release-group": {
+            "id": "30d7396c-f06f-3f43-91bd-404347a947fc",
+            "title": "Fantastic Playroom",
+            "primary-type": "Album"
+          }
+        },
+        {
+          "id": "5c917f8f-1ee4-4305-bb36-9c9123889388",
+          "title": "Fantastic Playroom",
+          "status": "Official",
+          "date": "2007",
+          "release-group": {
+            "id": "30d7396c-f06f-3f43-91bd-404347a947fc",
+            "title": "Fantastic Playroom",
+            "primary-type": "Album"
+          }
+        },
+        {
+          "id": "3715ca38-dae0-49f8-a7aa-5e49ad1ca7c0",
+          "title": "Get Lucky",
+          "status": "Official",
+          "date": "2006-04-03",
+          "release-group": {
+            "id": "50a0ffe3-ad57-300a-bb23-605f29fa0bd2",
+            "title": "Get Lucky",
+            "primary-type": "Single"
+          }
+        },
+        {
+          "id": "e446b85a-5ccb-477f-ba6d-783edd975c3e",
+          "title": "Fantastic Playroom",
+          "status": "Official",
+          "date": "2007-07-09",
+          "release-group": {
+            "id": "30d7396c-f06f-3f43-91bd-404347a947fc",
+            "title": "Fantastic Playroom",
+            "primary-type": "Album"
+          }
+        },
+        {
+          "id": "02ab4bbb-6d7c-3ad1-b7f3-00b1c6990231",
+          "title": "Fantastic Playroom",
+          "status": "Official",
+          "date": "2007-07-09",
+          "release-group": {
+            "id": "30d7396c-f06f-3f43-91bd-404347a947fc",
+            "title": "Fantastic Playroom",
+            "primary-type": "Album"
+          }
+        },
+        {
+          "id": "b9f426e3-be53-4b94-b061-beefe13766c5",
+          "title": "Fantastic Playroom",
+          "status": "Official",
+          "date": "2007-10-24",
+          "release-group": {
+            "id": "30d7396c-f06f-3f43-91bd-404347a947fc",
+            "title": "Fantastic Playroom",
+            "primary-type": "Album"
+          }
+        }
+      ]
+    },
+    {
+      "id": "78d47bf0-cea1-4336-b39a-0962a69370d7",
+      "score": 100,
+      "title": "Get Lucky",
+      "length": 60000,
+      "video": null,
+      "artist-credit": [
+        {
+          "name": "Linda Lawley",
+          "joinphrase": " & ",
+          "artist": {
+            "id": "4e41c5b8-b616-401a-83bc-f95558d838fd",
+            "name": "Linda Lawley",
+            "sort-name": "Lawley, Linda",
+            "disambiguation": "production music composer"
+          }
+        },
+        {
+          "name": "Danny Pelfrey",
+          "artist": {
+            "id": "84e25145-2bf7-4e32-9bc1-fa63efd5be9a",
+            "name": "Danny Pelfrey",
+            "sort-name": "Pelfrey, Danny"
+          }
+        }
+      ],
+      "releases": [
+        {
+          "id": "77ae975d-d42f-4fc8-abd9-eedb819e1cc9",
+          "title": "Blues Attack",
+          "status": "Official",
+          "release-group": {
+            "id": "6f9f89ee-f7ce-4f0c-9301-eca82931a6b8",
+            "title": "Blues Attack",
+            "primary-type": "Other"
+          }
+        }
+      ]
+    },
+    {
+      "id": "4c6efb4d-f5ee-4445-aa50-170caada2a1f",
+      "score": 100,
+      "title": "Get Lucky",
+      "video": null,
+      "artist-credit": [
+        {
+          "name": "New Young Pony Club",
+          "artist": {
+            "id": "61cd6f2a-cdde-4f34-aacd-b992badcacba",
+            "name": "New Young Pony Club",
+            "sort-name": "New Young Pony Club"
+          }
+        }
+      ],
+      "first-release-date": "2006-04-03",
+      "releases": [
+        {
+          "id": "477851f0-d1fd-4911-ac05-7d8fd771d7d1",
+          "title": "Get Lucky",
+          "status": "Official",
+          "date": "2006-04-03",
+          "release-group": {
+            "id": "50a0ffe3-ad57-300a-bb23-605f29fa0bd2",
+            "title": "Get Lucky",
+            "primary-type": "Single"
+          }
+        }
+      ]
+    },
+    {
+      "id": "586b8e62-5a26-46f9-a2ba-017c26676058",
+      "score": 100,
+      "title": "Get Lucky",
+      "length": 222325,
+      "video": null,
+      "artist-credit": [
+        {
+          "name": "Beats Antique",
+          "joinphrase": " feat. ",
+          "artist": {
+            "id": "5eb38f71-96c3-48a3-9b69-2995cfb74982",
+            "name": "Beats Antique",
+            "sort-name": "Beats Antique"
+          }
+        },
+        {
+          "name": "Charles Butler",
+          "artist": {
+            "id": "26759bfa-61f7-420c-afae-1aaa3a2876e9",
+            "name": "Charles Butler",
+            "sort-name": "Butler, Charles"
+          }
+        }
+      ],
+      "first-release-date": "2013-05-31",
+      "releases": [
+        {
+          "id": "775227ce-ebfc-49b2-83cc-8b38da342459",
+          "title": "Get Lucky",
+          "status": "Official",
+          "date": "2013-05-31",
+          "release-group": {
+            "id": "a4bee98b-d2ed-422e-ae1f-267b130b87c5",
+            "title": "Get Lucky",
+            "primary-type": "Single"
+          }
+        }
+      ]
+    },
+    {
+      "id": "f45ac4ad-bfd0-49aa-bf13-8a0d33a01c90",
+      "score": 100,
+      "title": "Get Lucky",
+      "length": 273000,
+      "video": null,
+      "artist-credit": [
+        {
+          "name": "Mark Knopfler",
+          "artist": {
+            "id": "e49f69da-17d5-4c5c-bac0-dadcb0e588f5",
+            "name": "Mark Knopfler",
+            "sort-name": "Knopfler, Mark"
+          }
+        }
+      ],
+      "first-release-date": "2009-09-11",
+      "releases": [
+        {
+          "id": "293ad289-c131-4c1c-87f8-360ed242ab02",
+          "title": "Get Lucky",
+          "status": "Official",
+          "release-group": {
+            "id": "bfe4edbb-3a4a-4193-91c7-ea5367d6c4fc",
+            "title": "Get Lucky",
+            "primary-type": "Album"
+          }
+        },
+        {
+          "id": "b21c9b04-c27d-4576-8247-aa7e2a1c5577",
+          "title": "The Studio Albums 2009–2018",
+          "status": "Official",
+          "date": "2022-10-07",
+          "release-group": {
+            "id": "20a5db0a-a79c-4bb3-bd5f-4bbd369513ca",
+            "title": "The Studio Albums 2009–2018",
+            "primary-type": "Album",
+            "secondary-types": ["Compilation"]
+          }
+        },
+        {
+          "id": "0ba4e462-c184-45c7-bbac-e8b021cdf121",
+          "title": "Get Lucky",
+          "status": "Official",
+          "date": "2009",
+          "release-group": {
+            "id": "bfe4edbb-3a4a-4193-91c7-ea5367d6c4fc",
+            "title": "Get Lucky",
+            "primary-type": "Album"
+          }
+        },
+        {
+          "id": "51ead145-1ee9-4c40-8d6c-0f44ad02adcd",
+          "title": "The Studio Albums 2009–2018",
+          "status": "Official",
+          "date": "2022-10-07",
+          "release-group": {
+            "id": "20a5db0a-a79c-4bb3-bd5f-4bbd369513ca",
+            "title": "The Studio Albums 2009–2018",
+            "primary-type": "Album",
+            "secondary-types": ["Compilation"]
+          }
+        },
+        {
+          "id": "9b6a5a68-f8a1-4b6a-8f18-04cd34caff81",
+          "title": "The Studio Albums 2009 – 2018",
+          "date": "2022-10-07",
+          "release-group": {
+            "id": "20a5db0a-a79c-4bb3-bd5f-4bbd369513ca",
+            "title": "The Studio Albums 2009–2018",
+            "primary-type": "Album",
+            "secondary-types": ["Compilation"]
+          }
+        },
+        {
+          "id": "b9622732-dcf5-46db-a69e-bf6ada6ba602",
+          "title": "The Studio Albums 2009 – 2018",
+          "status": "Official",
+          "date": "2022-10-07",
+          "release-group": {
+            "id": "20a5db0a-a79c-4bb3-bd5f-4bbd369513ca",
+            "title": "The Studio Albums 2009–2018",
+            "primary-type": "Album",
+            "secondary-types": ["Compilation"]
+          }
+        },
+        {
+          "id": "6ca981d4-b15a-4eb9-a894-0787605c0cd7",
+          "title": "Get Lucky",
+          "status": "Official",
+          "date": "2009",
+          "release-group": {
+            "id": "bfe4edbb-3a4a-4193-91c7-ea5367d6c4fc",
+            "title": "Get Lucky",
+            "primary-type": "Album"
+          }
+        },
+        {
+          "id": "24d516eb-1321-4f9a-b424-ab472cadf6de",
+          "title": "Get Lucky",
+          "status": "Official",
+          "date": "2009",
+          "release-group": {
+            "id": "bfe4edbb-3a4a-4193-91c7-ea5367d6c4fc",
+            "title": "Get Lucky",
+            "primary-type": "Album"
+          }
+        },
+        {
+          "id": "a808a6e6-c9af-4ebe-8798-fda31a68586b",
+          "title": "Get Lucky",
+          "status": "Official",
+          "date": "2009",
+          "release-group": {
+            "id": "bfe4edbb-3a4a-4193-91c7-ea5367d6c4fc",
+            "title": "Get Lucky",
+            "primary-type": "Album"
+          }
+        },
+        {
+          "id": "7b405fac-17fb-4947-a205-eed0236a25dc",
+          "title": "Get Lucky",
+          "status": "Official",
+          "date": "2009",
+          "release-group": {
+            "id": "bfe4edbb-3a4a-4193-91c7-ea5367d6c4fc",
+            "title": "Get Lucky",
+            "primary-type": "Album"
+          }
+        },
+        {
+          "id": "3a541017-1d11-4847-934c-2135f3509ac8",
+          "title": "Get Lucky",
+          "status": "Official",
+          "date": "2009-09-14",
+          "release-group": {
+            "id": "bfe4edbb-3a4a-4193-91c7-ea5367d6c4fc",
+            "title": "Get Lucky",
+            "primary-type": "Album"
+          }
+        },
+        {
+          "id": "be2af425-4062-3def-b284-2a83498f0011",
+          "title": "Get Lucky",
+          "status": "Official",
+          "date": "2009-09-11",
+          "release-group": {
+            "id": "bfe4edbb-3a4a-4193-91c7-ea5367d6c4fc",
+            "title": "Get Lucky",
+            "primary-type": "Album"
+          }
+        },
+        {
+          "id": "588f0305-563a-342b-946e-c342f5a36ac7",
+          "title": "Get Lucky",
+          "status": "Official",
+          "date": "2009-09-14",
+          "release-group": {
+            "id": "bfe4edbb-3a4a-4193-91c7-ea5367d6c4fc",
+            "title": "Get Lucky",
+            "primary-type": "Album"
+          }
+        },
+        {
+          "id": "43075c98-16b9-4d92-bb33-44a3a84d58a6",
+          "title": "Get Lucky",
+          "status": "Official",
+          "date": "2009-09-11",
+          "release-group": {
+            "id": "bfe4edbb-3a4a-4193-91c7-ea5367d6c4fc",
+            "title": "Get Lucky",
+            "primary-type": "Album"
+          }
+        },
+        {
+          "id": "43075c98-16b9-4d92-bb33-44a3a84d58a6",
+          "title": "Get Lucky",
+          "status": "Official",
+          "date": "2009-09-11",
+          "release-group": {
+            "id": "bfe4edbb-3a4a-4193-91c7-ea5367d6c4fc",
+            "title": "Get Lucky",
+            "primary-type": "Album"
+          }
+        },
+        {
+          "id": "129d77fd-b694-4590-837d-acbf65f0c42d",
+          "title": "Get Lucky",
+          "status": "Official",
+          "date": "2009-09-11",
+          "release-group": {
+            "id": "bfe4edbb-3a4a-4193-91c7-ea5367d6c4fc",
+            "title": "Get Lucky",
+            "primary-type": "Album"
+          }
+        },
+        {
+          "id": "9e6cb22e-8351-4d4f-af31-9fccc2cb68a3",
+          "title": "Get Lucky",
+          "status": "Official",
+          "date": "2009-09-11",
+          "release-group": {
+            "id": "bfe4edbb-3a4a-4193-91c7-ea5367d6c4fc",
+            "title": "Get Lucky",
+            "primary-type": "Album"
+          }
+        },
+        {
+          "id": "520e9bab-a098-4258-af9a-9b8132258c8c",
+          "title": "Get Lucky",
+          "status": "Official",
+          "date": "2009-09-14",
+          "release-group": {
+            "id": "bfe4edbb-3a4a-4193-91c7-ea5367d6c4fc",
+            "title": "Get Lucky",
+            "primary-type": "Album"
+          }
+        },
+        {
+          "id": "65628001-a87c-4118-a172-a9416da25033",
+          "title": "Get Lucky",
+          "status": "Official",
+          "date": "2009-09-15",
+          "release-group": {
+            "id": "bfe4edbb-3a4a-4193-91c7-ea5367d6c4fc",
+            "title": "Get Lucky",
+            "primary-type": "Album"
+          }
+        },
+        {
+          "id": "7b9812d4-ad3a-48c7-8e8a-301f91f97c50",
+          "title": "Get Lucky",
+          "status": "Official",
+          "date": "2009-09-11",
+          "release-group": {
+            "id": "bfe4edbb-3a4a-4193-91c7-ea5367d6c4fc",
+            "title": "Get Lucky",
+            "primary-type": "Album"
+          }
+        }
+      ]
+    },
+    {
+      "id": "97c21330-5552-41db-ba0d-249f4c833267",
+      "score": 100,
+      "title": "Get Lucky",
+      "video": null,
+      "artist-credit": [
+        {
+          "name": "Daft Punk",
+          "artist": {
+            "id": "056e4f3e-d505-4dad-8ec1-d04f521cbb56",
+            "name": "Daft Punk",
+            "sort-name": "Daft Punk",
+            "disambiguation": "French electronic duo"
+          }
+        }
+      ],
+      "first-release-date": "2024-10-11",
+      "releases": [
+        {
+          "id": "7d36d17d-1a1f-499a-b095-8df9ab6e1669",
+          "title": "Piece by Piece Full Soundtrack",
+          "status": "Official",
+          "date": "2024-10-11",
+          "release-group": {
+            "id": "de94f608-aa3e-4f85-b5e0-f5f20826e80e",
+            "title": "Piece by Piece Full Soundtrack",
+            "primary-type": "Album",
+            "secondary-types": ["Soundtrack"]
+          }
+        }
+      ]
+    },
+    {
+      "id": "744787e9-444c-4494-a544-7640dafc0e9d",
+      "score": 100,
+      "title": "Get Lucky",
+      "length": 248000,
+      "video": null,
+      "artist-credit": [
+        {
+          "name": "Daft Punk",
+          "joinphrase": " feat. ",
+          "artist": {
+            "id": "056e4f3e-d505-4dad-8ec1-d04f521cbb56",
+            "name": "Daft Punk",
+            "sort-name": "Daft Punk",
+            "disambiguation": "French electronic duo"
+          }
+        },
+        {
+          "name": "Pharrell Williams",
+          "artist": {
+            "id": "149f91ef-1287-46da-9a8e-87fee02f1471",
+            "name": "Pharrell Williams",
+            "sort-name": "Williams, Pharrell"
+          }
+        }
+      ],
+      "first-release-date": "2013-04-19",
+      "releases": [
+        {
+          "id": "a0a20d3c-ea5d-486a-89e1-924843c57d32",
+          "title": "NRJ Party Hits 2013",
+          "status": "Official",
+          "release-group": {
+            "id": "422ac4b4-1027-46fe-9a60-d529ac6d1e58",
+            "title": "NRJ Party Hits 2013",
+            "primary-type": "Album",
+            "secondary-types": ["Compilation"]
+          }
+        },
+        {
+          "id": "9b622f99-fc41-4ed7-9fba-ff8427d3f0b0",
+          "title": "Sunny Days",
+          "status": "Official",
+          "release-group": {
+            "id": "4895ba0e-30f8-47b7-a471-f2125e70fe03",
+            "title": "Sunny Days",
+            "primary-type": "Album",
+            "secondary-types": ["Compilation"]
+          }
+        },
+        {
+          "id": "2aa4c6cc-6276-4012-9865-ba2a6cc2845c",
+          "title": "Promo Only: Modern Rock Radio, June 2013",
+          "status": "Promotion",
+          "date": "2013",
+          "release-group": {
+            "id": "840e535d-fa26-4864-b1ff-d3ace3d19771",
+            "title": "Promo Only: Modern Rock Radio, June 2013",
+            "primary-type": "Album",
+            "secondary-types": ["Compilation"]
+          }
+        },
+        {
+          "id": "61667d0e-48fe-4552-960c-062c5dcd5b41",
+          "title": "2010s Hits",
+          "status": "Official",
+          "date": "2019-04-11",
+          "release-group": {
+            "id": "e8c09395-c957-4907-abc4-d0418dc97680",
+            "title": "2010s Hits",
+            "primary-type": "Album",
+            "secondary-types": ["Compilation"]
+          }
+        },
+        {
+          "id": "11d0ede6-31f8-40e8-a747-dfd055505bb3",
+          "title": "NRJ Music Awards 15th Edition",
+          "status": "Official",
+          "date": "2013",
+          "release-group": {
+            "id": "e508b5f8-2971-4467-8b6a-59290742817f",
+            "title": "NRJ Music Awards 15TH Edition",
+            "primary-type": "Album",
+            "secondary-types": ["Compilation"]
+          }
+        },
+        {
+          "id": "782a079d-1f3a-447b-a08c-90c2ddbe1a44",
+          "title": "538 Hitzone: Best of 2013",
+          "status": "Official",
+          "date": "2013-11-15",
+          "release-group": {
+            "id": "3de20436-e665-4ff1-88ee-8a8bc28e3b5a",
+            "title": "538 Hitzone: Best of 2013",
+            "primary-type": "Album",
+            "secondary-types": ["Compilation"]
+          }
+        },
+        {
+          "id": "5d5c328b-85aa-4e2b-a2f1-986aeef91053",
+          "title": "Hits Total 2013",
+          "status": "Official",
+          "date": "2013-11-29",
+          "release-group": {
+            "id": "cfa3d1fb-90c8-43ef-bf42-577f01dd6284",
+            "title": "Hits Total 2013",
+            "primary-type": "Album",
+            "secondary-types": ["Compilation"]
+          }
+        },
+        {
+          "id": "5f7f5a5b-464e-4385-b075-68b235b5fda6",
+          "title": "Get Lucky (Remixes)",
+          "status": "Bootleg",
+          "date": "2013",
+          "release-group": {
+            "id": "98eb1f5f-a329-4be2-a363-40072bcb07b7",
+            "title": "Get Lucky (Remixes)",
+            "primary-type": "Single",
+            "secondary-types": ["Remix"]
+          }
+        },
+        {
+          "id": "41e2c282-9deb-4428-8547-31b7564a4cdc",
+          "title": "Now That’s What I Call Music 42",
+          "status": "Official",
+          "date": "2013",
+          "release-group": {
+            "id": "9c10d27f-90bf-4667-bc81-2cea430ee661",
+            "title": "Now That’s What I Call Music 42",
+            "primary-type": "Album",
+            "secondary-types": ["Compilation"]
+          }
+        },
+        {
+          "id": "a18c0bfb-0628-490c-99c3-7793684e2edd",
+          "title": "Nytår 2018 - Hits Til Festen",
+          "status": "Official",
+          "release-group": {
+            "id": "d0a80317-f17a-49d5-a5e2-f9e321884740",
+            "title": "Nytår 2018 - Hits Til Festen",
+            "primary-type": "Album",
+            "secondary-types": ["Compilation"]
+          }
+        },
+        {
+          "id": "b87f2340-1ddf-48b2-b67e-78b5ac47f787",
+          "title": "Now 28",
+          "status": "Official",
+          "date": "2013",
+          "release-group": {
+            "id": "5e2e36a1-3ff8-476b-ae11-8f552ef5eb92",
+            "title": "Now 28",
+            "primary-type": "Album",
+            "secondary-types": ["Compilation"]
+          }
+        },
+        {
+          "id": "6985cf9e-96c0-49ad-8221-2d00249eedaa",
+          "title": "The Pete Tong Collection",
+          "status": "Official",
+          "date": "2013-11-04",
+          "release-group": {
+            "id": "ebc54dfc-6549-4348-9e38-efda2b969e0e",
+            "title": "The Pete Tong Collection",
+            "primary-type": "Album",
+            "secondary-types": ["Compilation"]
+          }
+        },
+        {
+          "id": "2c85774b-e204-4813-9c02-7b30d8afb0d4",
+          "title": "Now 28",
+          "status": "Official",
+          "release-group": {
+            "id": "5e2e36a1-3ff8-476b-ae11-8f552ef5eb92",
+            "title": "Now 28",
+            "primary-type": "Album",
+            "secondary-types": ["Compilation"]
+          }
+        },
+        {
+          "id": "44af927b-2748-4b6f-8414-a562d0092f24",
+          "title": "Bravo Hits 82",
+          "status": "Official",
+          "date": "2013-07-26",
+          "release-group": {
+            "id": "9d9db95e-9363-443f-91c0-54ea17ae9b2d",
+            "title": "Bravo Hits 82",
+            "primary-type": "Album",
+            "secondary-types": ["Compilation"]
+          }
+        },
+        {
+          "id": "2260c435-f0a8-4d9e-a2fd-f4d9e4ceaad1",
+          "title": "Now That's What I Call Music! 48",
+          "status": "Official",
+          "date": "2013-11-11",
+          "release-group": {
+            "id": "6639297e-be39-4b65-90a9-2b0e732c31b2",
+            "title": "Now That’s What I Call Music! 48",
+            "primary-type": "Album",
+            "secondary-types": ["Compilation"]
+          }
+        },
+        {
+          "id": "4906a58f-edc7-44a5-9650-36a39acb6e20",
+          "title": "2014 GRAMMY Nominees",
+          "status": "Official",
+          "date": "2014-01-21",
+          "release-group": {
+            "id": "48c55452-d765-4df8-85fd-79ae5efd8861",
+            "title": "2014 GRAMMY Nominees",
+            "primary-type": "Album",
+            "secondary-types": ["Compilation"]
+          }
+        },
+        {
+          "id": "1233e5ed-f524-4c49-836f-62202517a678",
+          "title": "2014 GRAMMY Nominees",
+          "status": "Official",
+          "date": "2014-01",
+          "release-group": {
+            "id": "48c55452-d765-4df8-85fd-79ae5efd8861",
+            "title": "2014 GRAMMY Nominees",
+            "primary-type": "Album",
+            "secondary-types": ["Compilation"]
+          }
+        },
+        {
+          "id": "f243c6a4-81ea-48d9-884b-a3bb35ffdfb5",
+          "title": "NOW That's What I Call Music 48",
+          "status": "Official",
+          "date": "2013-11-11",
+          "release-group": {
+            "id": "6639297e-be39-4b65-90a9-2b0e732c31b2",
+            "title": "Now That’s What I Call Music! 48",
+            "primary-type": "Album",
+            "secondary-types": ["Compilation"]
+          }
+        },
+        {
+          "id": "1ddb40a4-d7d7-44f3-8f12-7617484e7983",
+          "title": "Get Lucky (radio edit)",
+          "status": "Official",
+          "date": "2013-04-19",
+          "release-group": {
+            "id": "9b7ce16c-8310-4cc5-aad5-09893a5a8297",
+            "title": "Get Lucky",
+            "primary-type": "Single"
+          }
+        },
+        {
+          "id": "5e1c929e-f68c-4b0d-9094-0c11620b3bec",
+          "title": "Get Lucky",
+          "status": "Promotion",
+          "date": "2013-05",
+          "release-group": {
+            "id": "9b7ce16c-8310-4cc5-aad5-09893a5a8297",
+            "title": "Get Lucky",
+            "primary-type": "Single"
+          }
+        },
+        {
+          "id": "80e24870-0310-4b2c-9702-73de4c95eb2f",
+          "title": "Now That’s What I Call Music! 85",
+          "status": "Official",
+          "date": "2013-07-22",
+          "release-group": {
+            "id": "2117a947-593c-4e05-8dad-2014c3d802e9",
+            "title": "Now That’s What I Call Music! 85",
+            "primary-type": "Album",
+            "secondary-types": ["Compilation"]
+          }
+        },
+        {
+          "id": "d6371705-ad6b-4c4d-9459-79e55647250e",
+          "title": "The No.1 DJ Collection: 2010s (Digital Collection)",
+          "status": "Official",
+          "release-group": {
+            "id": "f93fb971-6bfc-48f9-9a63-daa9a47cdb53",
+            "title": "The No.1 DJ Collection: 2010s (Digital Collection)",
+            "primary-type": "Album",
+            "secondary-types": ["Compilation"]
+          }
+        },
+        {
+          "id": "192d9292-5902-4508-b351-ba41ac87395c",
+          "title": "The No.1 DJ Collection: 2010s, Volume 7",
+          "status": "Official",
+          "release-group": {
+            "id": "452306c1-3fcf-4bc8-bdb0-f67550773a74",
+            "title": "The No.1 DJ Collection: 2010s, Volume 7",
+            "primary-type": "Album",
+            "secondary-types": ["Compilation"]
+          }
+        },
+        {
+          "id": "60760f10-d27f-4309-a25b-f6dee5ea853b",
+          "title": "More Music 2013",
+          "status": "Official",
+          "date": "2013-10-28",
+          "release-group": {
+            "id": "eb689fbe-c13c-4e78-844d-1b9b2c87877d",
+            "title": "More Music 2013",
+            "primary-type": "Album",
+            "secondary-types": ["Compilation"]
+          }
+        },
+        {
+          "id": "739dac34-128b-483f-a1d3-91eebeee084e",
+          "title": "MNM Big Hits Best of 2013",
+          "status": "Official",
+          "date": "2013-12-09",
+          "release-group": {
+            "id": "01b0106a-fe9f-4f67-912f-ef8b806d0966",
+            "title": "MNM Big Hits Best of 2013",
+            "primary-type": "Album",
+            "secondary-types": ["Compilation"]
+          }
+        },
+        {
+          "id": "6d1ac756-662b-4fa0-94d0-2a8e153b5d4e",
+          "title": "Radio 538: Hitzone 67",
+          "status": "Official",
+          "date": "2013-09-13",
+          "release-group": {
+            "id": "007babc4-bf12-46b9-9fc7-17774ae1f6e1",
+            "title": "Radio 538: Hitzone 67",
+            "primary-type": "Album",
+            "secondary-types": ["Compilation"]
+          }
+        },
+        {
+          "id": "81ed3388-571f-4778-b554-98462405a9ef",
+          "title": "Promo Only: Mainstream Radio, June 2013",
+          "status": "Official",
+          "date": "2013-06",
+          "release-group": {
+            "id": "b5fec379-075c-41a3-8df2-1fa77b02842d",
+            "title": "Promo Only: Mainstream Radio, June 2013",
+            "primary-type": "Album",
+            "secondary-types": ["Compilation"]
+          }
+        },
+        {
+          "id": "cafdca6d-125e-426a-a469-3a8a16adbcd1",
+          "title": "NBA2K14",
+          "date": "2013-10-04",
+          "release-group": {
+            "id": "2cb4b6be-8263-497d-9936-d980a43122e1",
+            "title": "NBA2K14",
+            "primary-type": "Album",
+            "secondary-types": ["Soundtrack"]
+          }
+        },
+        {
+          "id": "98473e2e-6521-4ce9-932c-f1be22ce844d",
+          "title": "Get Lucky",
+          "status": "Official",
+          "date": "2013-07-16",
+          "release-group": {
+            "id": "9b7ce16c-8310-4cc5-aad5-09893a5a8297",
+            "title": "Get Lucky",
+            "primary-type": "Single"
+          }
+        },
+        {
+          "id": "6a0fec22-bef4-4764-aae0-f4c942ca112c",
+          "title": "Brit Awards 2014",
+          "status": "Official",
+          "date": "2014",
+          "release-group": {
+            "id": "cdb26924-8f02-4911-9e5f-4e0803719077",
+            "title": "Brit Awards 2014",
+            "primary-type": "Album",
+            "secondary-types": ["Compilation"]
+          }
+        },
+        {
+          "id": "e097ff15-8fda-4276-9521-56cef3d6b94a",
+          "title": "Absolute Music 73",
+          "status": "Official",
+          "date": "2013-08-28",
+          "release-group": {
+            "id": "9bad144c-48fe-4dca-b23a-5e08731b7432",
+            "title": "Absolute Music 73",
+            "primary-type": "Album",
+            "secondary-types": ["Compilation"]
+          }
+        },
+        {
+          "id": "12b86859-ac48-4b8a-850b-0755adc88d8a",
+          "title": "Get Lucky",
+          "status": "Official",
+          "date": "2013-06-28",
+          "release-group": {
+            "id": "9b7ce16c-8310-4cc5-aad5-09893a5a8297",
+            "title": "Get Lucky",
+            "primary-type": "Single"
+          }
+        },
+        {
+          "id": "38dfd397-fad6-441d-9770-d58fe0e6a543",
+          "title": "Bravo Hits 82",
+          "status": "Official",
+          "date": "2013-07-26",
+          "release-group": {
+            "id": "9d9db95e-9363-443f-91c0-54ea17ae9b2d",
+            "title": "Bravo Hits 82",
+            "primary-type": "Album",
+            "secondary-types": ["Compilation"]
+          }
+        },
+        {
+          "id": "2636406a-5129-4fe2-b552-6b52ff6f16ff",
+          "title": "Rolling Stone: 20 Jahre",
+          "status": "Official",
+          "date": "2014",
+          "release-group": {
+            "id": "2fdb9c54-a38d-4eb8-8b59-78f3a99cbcf7",
+            "title": "Rolling Stone: 20 Jahre",
+            "primary-type": "Album",
+            "secondary-types": ["Compilation"]
+          }
+        },
+        {
+          "id": "090289af-0559-47de-bcfe-ed44997c47fc",
+          "title": "Triple J: Hottest 100, Volume 21",
+          "status": "Official",
+          "date": "2014-02-28",
+          "release-group": {
+            "id": "d7068ae6-b081-4e02-a70d-8270e30cbd7e",
+            "title": "Triple J: Hottest 100, Volume 21",
+            "primary-type": "Album",
+            "secondary-types": ["Compilation"]
+          }
+        }
+      ]
+    }
+  ]
+}

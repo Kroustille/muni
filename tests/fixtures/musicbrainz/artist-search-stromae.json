@@ -1,0 +1,15 @@
+{
+  "created": "2026-12-09T12:04:24.800Z",
+  "count": 1,
+  "offset": 0,
+  "artists": [
+    {
+      "id": "ab2528d9-719f-4261-8098-21849222a0f2",
+      "type": "Person",
+      "score": 100,
+      "name": "Stromae",
+      "sort-name": "Stromae",
+      "country": "BE"
+    }
+  ]
+}

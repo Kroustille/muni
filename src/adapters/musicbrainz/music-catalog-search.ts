@@ -7,177 +7,108 @@ import {
   MusicTrackSearchHit,
 } from "@/application/ports/music-catalog-search";
 
-import { formatArtistCredit } from "./format-artist-credit";
+import { escapeLuceneQuery } from "./lucene-query";
 import { createMusicBrainzFetch, fetchMusicBrainzJson } from "./musicbrainz-fetch";
+import {
+  mapArtistSearchResponse,
+  mapRecordingSearchResponse,
+  type MbArtistSearchResponse,
+  type MbRecordingSearchResponse,
+} from "./musicbrainz-search-mapper";
 
 const DEFAULT_API = "https://musicbrainz.org/ws/2";
+/** Most hits a search returns to callers. */
+const MAX_SEARCH_RESULTS = 20;
+/**
+ * Recordings asked from MusicBrainz (its maximum page). Every cover of a title scores like the
+ * original, in arbitrary order, so the original is often past the first 20: fetch wide, then rank.
+ */
+const RECORDING_FETCH_LIMIT = 100;
+/** v2: artist credits joined in the right order, escaped queries, ranked recordings. */
+const CACHE_KEY_VERSION = "v2";
 
 export type MusicBrainzCatalogSearchDeps = {
   fetch?: typeof fetch;
   apiBase?: string;
   cache?: CatalogCacheRepository;
   now?: () => Date;
+  /** Per-request timeout; defaults to 8 s. */
+  timeoutMs?: number;
 };
 
-type MbArtistSearchResponse = {
-  artists?: {
-    id: string;
-    name: string;
-    disambiguation?: string;
-  }[];
+type SearchSpec<Payload, Hit> = {
+  entity: "artist" | "recording";
+  fetchLimit: (capped: number) => number;
+  map: (payload: Payload | null, capped: number) => Hit[];
 };
 
-type MbRecordingSearchResponse = {
-  recordings?: {
-    id: string;
-    title: string;
-    "first-release-date"?: string;
-    "artist-credit"?: Array<{ name?: string; joinphrase?: string; artist?: { name?: string } }>;
-    releases?: { title: string }[];
-  }[];
+const ARTIST_SEARCH: SearchSpec<MbArtistSearchResponse, MusicArtistSearchHit> = {
+  entity: "artist",
+  fetchLimit: (capped) => capped,
+  map: mapArtistSearchResponse,
 };
 
-function normalizeQuery(query: string): string {
-  return query.trim().toLowerCase();
-}
-
-function artistCacheKey(query: string, limit: number): string {
-  return `artist-search:${normalizeQuery(query)}:${limit}`;
-}
-
-function recordingCacheKey(query: string, limit: number): string {
-  return `recording-search:${normalizeQuery(query)}:${limit}`;
-}
-
-function buildUrl(base: string, path: string, params: Record<string, string>): string {
-  const url = new URL(`${base.replace(/\/+$/, "")}/${path}`);
-  for (const [key, value] of Object.entries(params)) {
-    url.searchParams.set(key, value);
-  }
-  return url.toString();
-}
-
-function parseReleaseYear(firstReleaseDate?: string): number | undefined {
-  if (firstReleaseDate === undefined || firstReleaseDate.length < 4) return undefined;
-  const year = Number.parseInt(firstReleaseDate.slice(0, 4), 10);
-  return Number.isFinite(year) ? year : undefined;
-}
-
-function mapArtistResponse(payload: MbArtistSearchResponse): MusicArtistSearchHit[] {
-  return (payload.artists ?? []).map((artist) => ({
-    musicBrainzArtistId: artist.id,
-    name: artist.name,
-    disambiguation: artist.disambiguation,
-  }));
-}
-
-function mapRecordingResponse(payload: MbRecordingSearchResponse): MusicTrackSearchHit[] {
-  return (payload.recordings ?? []).map((recording) => ({
-    musicBrainzRecordingId: recording.id,
-    title: recording.title,
-    artist: formatArtistCredit(recording["artist-credit"]),
-    album: recording.releases?.[0]?.title,
-    releaseYear: parseReleaseYear(recording["first-release-date"]),
-  }));
-}
-
-async function writeCache(
-  cache: CatalogCacheRepository | undefined,
-  record: {
-    provider: "musicbrainz";
-    cacheKey: string;
-    payload: unknown;
-    fetchedAt: Date;
-  },
-): Promise<void> {
-  if (!cache) return;
-  try {
-    await cache.upsert(record);
-  } catch {
-    // Search should succeed even when cache persistence fails.
-  }
-}
+const RECORDING_SEARCH: SearchSpec<MbRecordingSearchResponse, MusicTrackSearchHit> = {
+  entity: "recording",
+  fetchLimit: () => RECORDING_FETCH_LIMIT,
+  map: mapRecordingSearchResponse,
+};
 
 export function createMusicBrainzCatalogSearch(
   deps: MusicBrainzCatalogSearchDeps = {},
 ): MusicCatalogSearch {
-  const fetchFn = deps.fetch ?? fetch;
-  const apiBase = deps.apiBase ?? DEFAULT_API;
-  const mbFetch = createMusicBrainzFetch(fetchFn);
+  const apiBase = (deps.apiBase ?? DEFAULT_API).replace(/\/+$/, "");
+  const mbFetch = createMusicBrainzFetch(deps.fetch ?? fetch, { timeoutMs: deps.timeoutMs });
+
+  async function search<Payload, Hit>(
+    spec: SearchSpec<Payload, Hit>,
+    query: string,
+    limit: number,
+  ): Promise<Hit[]> {
+    const trimmed = query.trim();
+    if (trimmed === "") return [];
+    const capped = Math.min(Math.max(1, limit), MAX_SEARCH_RESULTS);
+    const now = deps.now?.() ?? new Date();
+    const cacheKey = `${spec.entity}-search:${CACHE_KEY_VERSION}:${trimmed.toLowerCase()}:${capped}`;
+
+    if (deps.cache) {
+      const cached = ensureSearchResultsArray<Hit>(
+        await deps.cache.get("musicbrainz", cacheKey, now),
+      );
+      if (cached.length > 0) return cached;
+    }
+
+    let hits: Hit[];
+    try {
+      const url = new URL(`${apiBase}/${spec.entity}`);
+      url.searchParams.set("query", escapeLuceneQuery(trimmed));
+      url.searchParams.set("fmt", "json");
+      url.searchParams.set("limit", String(spec.fetchLimit(capped)));
+      hits = spec.map(await fetchMusicBrainzJson<Payload | null>(mbFetch, url.toString()), capped);
+    } catch (error) {
+      if (error instanceof MusicCatalogSearchError) throw error;
+      throw new MusicCatalogSearchError(`MusicBrainz ${spec.entity} search failed`, error);
+    }
+
+    // Empty results are not cached: a provider hiccup or format change would otherwise pin
+    // "Aucun résultat" for 24 h, and a miss costs one request.
+    if (deps.cache && hits.length > 0) {
+      try {
+        await deps.cache.upsert({
+          provider: "musicbrainz",
+          cacheKey,
+          payload: hits,
+          fetchedAt: now,
+        });
+      } catch {
+        // Search should succeed even when cache persistence fails.
+      }
+    }
+    return hits;
+  }
 
   return {
-    async searchArtists(query: string, limit = 20): Promise<MusicArtistSearchHit[]> {
-      const trimmed = query.trim();
-      if (trimmed === "") return [];
-      const capped = Math.min(Math.max(1, limit), 20);
-      const now = deps.now?.() ?? new Date();
-      const cacheKey = artistCacheKey(trimmed, capped);
-
-      if (deps.cache) {
-        const cached = await deps.cache.get("musicbrainz", cacheKey, now);
-        if (cached !== null) {
-          if (Array.isArray(cached)) return cached as MusicArtistSearchHit[];
-          const recovered = ensureSearchResultsArray<MusicArtistSearchHit>(cached);
-          if (recovered.length > 0) return recovered;
-        }
-      }
-
-      try {
-        const url = buildUrl(apiBase, "artist", {
-          query: trimmed,
-          fmt: "json",
-          limit: String(capped),
-        });
-        const payload = await fetchMusicBrainzJson<MbArtistSearchResponse>(mbFetch, url);
-        const hits = mapArtistResponse(payload);
-        await writeCache(deps.cache, {
-          provider: "musicbrainz",
-          cacheKey,
-          payload: hits,
-          fetchedAt: now,
-        });
-        return hits;
-      } catch (error) {
-        if (error instanceof MusicCatalogSearchError) throw error;
-        throw new MusicCatalogSearchError("MusicBrainz artist search failed", error);
-      }
-    },
-
-    async searchRecordings(query: string, limit = 20): Promise<MusicTrackSearchHit[]> {
-      const trimmed = query.trim();
-      if (trimmed === "") return [];
-      const capped = Math.min(Math.max(1, limit), 20);
-      const now = deps.now?.() ?? new Date();
-      const cacheKey = recordingCacheKey(trimmed, capped);
-
-      if (deps.cache) {
-        const cached = await deps.cache.get("musicbrainz", cacheKey, now);
-        if (cached !== null) {
-          if (Array.isArray(cached)) return cached as MusicTrackSearchHit[];
-          const recovered = ensureSearchResultsArray<MusicTrackSearchHit>(cached);
-          if (recovered.length > 0) return recovered;
-        }
-      }
-
-      try {
-        const url = buildUrl(apiBase, "recording", {
-          query: trimmed,
-          fmt: "json",
-          limit: String(capped),
-        });
-        const payload = await fetchMusicBrainzJson<MbRecordingSearchResponse>(mbFetch, url);
-        const hits = mapRecordingResponse(payload).filter((hit) => hit.artist !== "");
-        await writeCache(deps.cache, {
-          provider: "musicbrainz",
-          cacheKey,
-          payload: hits,
-          fetchedAt: now,
-        });
-        return hits;
-      } catch (error) {
-        if (error instanceof MusicCatalogSearchError) throw error;
-        throw new MusicCatalogSearchError("MusicBrainz recording search failed", error);
-      }
-    },
+    searchArtists: (query, limit = MAX_SEARCH_RESULTS) => search(ARTIST_SEARCH, query, limit),
+    searchRecordings: (query, limit = MAX_SEARCH_RESULTS) => search(RECORDING_SEARCH, query, limit),
   };
 }

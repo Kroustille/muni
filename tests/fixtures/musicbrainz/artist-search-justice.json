@@ -1,0 +1,34 @@
+{
+  "created": "2026-12-09T12:04:45.768Z",
+  "count": 421,
+  "offset": 0,
+  "artists": [
+    {
+      "id": "860b2707-6153-4e3a-aa57-74d2b42c55b5",
+      "type": "Group",
+      "score": 100,
+      "name": "Justice",
+      "sort-name": "Justice",
+      "country": "FR",
+      "disambiguation": "French electro house, Gaspard Augé & Xavier de Rosnay"
+    },
+    {
+      "id": "444f2191-8841-440e-bbc1-6fd564893946",
+      "type": "Person",
+      "score": 94,
+      "name": "Justice",
+      "sort-name": "Justice",
+      "country": "GB",
+      "disambiguation": "drum & bass producer Anthony Bowes"
+    },
+    {
+      "id": "9101e9de-1419-4e22-89ee-2737b7729653",
+      "type": "Group",
+      "score": 88,
+      "name": "Justice",
+      "sort-name": "Justice",
+      "country": "DE",
+      "disambiguation": "Thrash/death metal band from Franconia, Germany"
+    }
+  ]
+}

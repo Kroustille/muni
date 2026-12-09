@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { searchMusicTracksCatalog } from "@/application/music/fetch-music-catalog";
 import type { MusicTrackSearchHit } from "@/application/ports/music-catalog-search";
@@ -39,8 +39,11 @@ export function MusicTrackCatalogFlow({ onSaved }: MusicTrackCatalogFlowProps) {
   const [results, setResults] = useState<MusicTrackSearchHit[]>([]);
   const [previewHit, setPreviewHit] = useState<MusicTrackSearchHit | null>(null);
   const [saving, setSaving] = useState(false);
+  /** Id of the latest search; responses from older searches are ignored. */
+  const latestSearchId = useRef(0);
 
   const reset = useCallback(() => {
+    latestSearchId.current += 1;
     setQuery("");
     setLoading(false);
     setError(null);
@@ -53,17 +56,21 @@ export function MusicTrackCatalogFlow({ onSaved }: MusicTrackCatalogFlowProps) {
     if (!online) return;
     const trimmed = query.trim();
     if (trimmed === "") return;
+    const searchId = ++latestSearchId.current;
+    const isLatest = () => searchId === latestSearchId.current;
     setLoading(true);
     setError(null);
     setResults([]);
     try {
       const hits = await searchMusicTracksCatalog(trimmed);
+      if (!isLatest()) return;
       setResults(hits);
       if (hits.length === 0) setError(t("music.catalog.empty"));
     } catch {
+      if (!isLatest()) return;
       setError(t("music.catalog.error"));
     } finally {
-      setLoading(false);
+      if (isLatest()) setLoading(false);
     }
   }, [online, query]);
 
@@ -71,6 +78,8 @@ export function MusicTrackCatalogFlow({ onSaved }: MusicTrackCatalogFlowProps) {
 
   useEffect(() => {
     if (query.trim() === "") {
+      latestSearchId.current += 1;
+      setLoading(false);
       setResults([]);
       setError(null);
     }
