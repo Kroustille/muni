@@ -163,11 +163,11 @@
 
 **Goal**: FR-045–FR-046. **Independent test**: spec US8.
 
-- [ ] T1681 [P] [US8] Unit tests `tests/unit/celebrations/`: queue (one at a time, 4 s, session dedupe), triggers (local single-item → read, watched, series finished, goal reached; none for sync pulls or bulk), year-goal line « Ton 18e livre de l'année. »
+- [x] T1681 [P] [US8] Unit tests `tests/unit/celebrations/`: queue (one at a time, 4 s, session dedupe), triggers (local single-item → read, watched, series finished, goal reached; none for sync pulls or bulk), year-goal line « Ton 18e livre de l'année. »
 - [ ] T1682 [P] [US8] Unit tests `tests/unit/today/daily-quote.test.ts`: stable for a calendar day, rotates across days, no quotes → null
-- [ ] T1683 [P] [US8] E2E `tests/e2e/celebrations.spec.ts`: mark read → one toast, gone after 4 s, not shown again after reload; bulk mark → none; reduced motion → no transform; daily quote shown
-- [ ] T1684 [US8] `src/application/celebrations/celebration-queue.ts` and `triggers.ts`; emit from item status/episode use cases and 015 goal progress when present (depends on T1681)
-- [ ] T1685 [US8] `src/components/celebration/celebration-toast.tsx` mounted in `src/components/AppShell.tsx` (shared with 015 T1564)
+- [x] T1683 [P] [US8] E2E `tests/e2e/celebrations.spec.ts`: mark read → one toast, gone after 4 s, not shown again after reload; bulk mark → none; reduced motion → no transform; daily quote shown _(daily quote checked with T1686 in the Aujourd'hui spec; the UI has no bulk status action, so « bulk → none » is unit-tested and the e2e checks a status pulled through sync instead)_
+- [x] T1684 [US8] `src/application/celebrations/celebration-queue.ts` and `triggers.ts`; emit from item status/episode use cases and 015 goal progress when present (depends on T1681) _(item use cases wrapped at the composition root; 015 goal progress behind the `GoalProgressEvents` port, unwired until 015 US3)_
+- [x] T1685 [US8] `src/components/celebration/celebration-toast.tsx` mounted in `src/components/AppShell.tsx` (shared with 015 T1564)
 - [ ] T1686 [US8] `src/application/today/daily-quote.ts` and the Une citation block (depends on T1682)
 
 ---
