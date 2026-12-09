@@ -148,9 +148,17 @@ async function fitToDocument(page, base) {
   const maxHeight = Math.floor(MAX_DEVICE_PX / base.scale);
   let truncated = false;
   for (let i = 0; i < 5; i++) {
-    const height = await page.evaluate(() =>
-      Math.ceil(Math.max(document.documentElement.scrollHeight, document.body?.scrollHeight ?? 0)),
-    );
+    const height = await page.evaluate(() => {
+      const vh = window.innerHeight;
+      let h = Math.max(document.documentElement.scrollHeight, document.body?.scrollHeight ?? 0);
+      // Viewport-tall panes that scroll on their own (desktop sidebar…) need room too.
+      for (const el of document.querySelectorAll("body *")) {
+        if (el.clientHeight < vh / 2 || el.scrollHeight <= el.clientHeight + 1) continue;
+        const { overflowY } = getComputedStyle(el);
+        if (overflowY === "auto" || overflowY === "scroll") h = Math.max(h, vh + el.scrollHeight - el.clientHeight);
+      }
+      return Math.ceil(h);
+    });
     let target = Math.max(base.height, height);
     if (target > maxHeight) {
       target = maxHeight;
