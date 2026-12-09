@@ -16,6 +16,9 @@ import { MusicTrackCatalogPreview, type MusicTrackPreviewValues } from "./track-
 
 export type MusicTrackCatalogFlowProps = {
   onSaved?: () => void;
+  /** Controlled mode (list « ⋯ » menu): no trigger button is rendered. */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 };
 
 function optionalText(value: string): string | null {
@@ -30,9 +33,16 @@ function parseOptionalInt(value: string): number | null {
   return Number.isFinite(parsed) ? parsed : null;
 }
 
-export function MusicTrackCatalogFlow({ onSaved }: MusicTrackCatalogFlowProps) {
+export function MusicTrackCatalogFlow({
+  onSaved,
+  open: controlledOpen,
+  onOpenChange,
+}: MusicTrackCatalogFlowProps) {
   const online = useOnline();
-  const [open, setOpen] = useState(false);
+  const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
+  const controlled = controlledOpen !== undefined;
+  const open = controlledOpen ?? uncontrolledOpen;
+  const setOpen = onOpenChange ?? setUncontrolledOpen;
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -106,14 +116,16 @@ export function MusicTrackCatalogFlow({ onSaved }: MusicTrackCatalogFlowProps) {
         setSaving(false);
       }
     },
-    [onSaved, reset],
+    [onSaved, reset, setOpen],
   );
 
   return (
     <>
-      <Button type="button" onClick={() => setOpen(true)}>
-        {t("music.catalog.search")}
-      </Button>
+      {controlled ? null : (
+        <Button type="button" onClick={() => setOpen(true)}>
+          {t("music.catalog.search")}
+        </Button>
+      )}
       <BottomSheet
         open={open}
         onClose={() => {

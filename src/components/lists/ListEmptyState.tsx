@@ -19,30 +19,30 @@ export type ListEmptyStateProps = {
   showRaven?: boolean;
   /** Override default empty-list copy (e.g. no search matches). */
   messageKey?: MessageKey;
+  /** Hide the « add when you want » hint (empty tab or no match). */
+  showHint?: boolean;
 };
 
 export function ListEmptyState({
   itemType,
   showRaven = true,
   messageKey,
+  showHint = true,
 }: ListEmptyStateProps) {
   const { accentColor, accentSoft, icon: Icon } = LIST_TYPE_VISUAL[itemType];
+  const message = t(messageKey ?? EMPTY_MESSAGE_KEY[itemType]);
 
   return (
-    <div
-      className="flex flex-col items-center gap-4 py-12 text-center"
-      role="status"
-      aria-label={t(messageKey ?? EMPTY_MESSAGE_KEY[itemType])}
-    >
-      {showRaven ? <RavenIllustration className="h-14 w-14 text-muted" /> : null}
+    <div className="flex flex-col items-center gap-4 py-12 text-center" role="status" aria-label={message}>
+      {showRaven ? <RavenIllustration className="h-14 w-14 text-sourdine" /> : null}
       <div
-        className="flex h-12 w-12 items-center justify-center rounded-full"
+        className="flex size-12 items-center justify-center rounded-[10px]"
         style={{ backgroundColor: accentSoft }}
       >
-        <Icon className="h-6 w-6" style={{ color: accentColor }} strokeWidth={1.5} aria-hidden />
+        <Icon className="size-6" style={{ color: accentColor }} strokeWidth={1.75} aria-hidden />
       </div>
-      <p className="max-w-sm text-base text-foreground">{t(messageKey ?? EMPTY_MESSAGE_KEY[itemType])}</p>
-      <p className="max-w-sm text-sm text-muted">{t("list.empty.hint")}</p>
+      <p className="max-w-sm text-base text-encre">{message}</p>
+      {showHint ? <p className="max-w-sm text-sm text-sourdine">{t("list.empty.hint")}</p> : null}
     </div>
   );
 }

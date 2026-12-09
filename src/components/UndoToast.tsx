@@ -19,7 +19,15 @@ const UNDO_MS = 5000;
 
 type PendingUndo =
   | { kind: "items"; ids: string[] }
-  | { kind: "fitness-template"; templateId: string; onRestored?: () => void };
+  | { kind: "fitness-template"; templateId: string; onRestored?: () => void }
+  | { kind: "custom"; message: string; actionLabel: string; onUndo: () => Promise<void> | void };
+
+export type ShowUndoOptions = {
+  message: string;
+  /** Toast button label, e.g. « Annuler ». */
+  actionLabel: string;
+  onUndo: () => Promise<void> | void;
+};
 
 type UndoDeleteContextValue = {
   deleteWithUndo: (itemId: string) => Promise<void>;
@@ -29,6 +37,8 @@ type UndoDeleteContextValue = {
     options?: { onRestored?: () => void },
   ) => Promise<void>;
   isPendingUndo: (itemId: string) => boolean;
+  /** Same single toast slot for any reversible change (e.g. a list status swipe). */
+  showUndo: (options: ShowUndoOptions) => void;
 };
 
 const UndoDeleteContext = createContext<UndoDeleteContextValue | null>(null);
@@ -86,10 +96,17 @@ export function UndoDeleteProvider({ children }: { children: ReactNode }) {
     [startPending],
   );
 
+  const showUndo = useCallback(
+    (options: ShowUndoOptions) => startPending({ kind: "custom", ...options }),
+    [startPending],
+  );
+
   const undo = useCallback(async () => {
     if (pending === null) return;
     clearTimer();
-    if (pending.kind === "items") {
+    if (pending.kind === "custom") {
+      await pending.onUndo();
+    } else if (pending.kind === "items") {
       const useCases = await getItemUseCases();
       for (const id of pending.ids) {
         await useCases.restoreItem(id);
@@ -109,14 +126,17 @@ export function UndoDeleteProvider({ children }: { children: ReactNode }) {
       deleteFitnessTemplateWithUndo,
       isPendingUndo: (itemId: string) =>
         pending?.kind === "items" ? (pending.ids.includes(itemId) ?? false) : false,
+      showUndo,
     }),
-    [deleteFitnessTemplateWithUndo, deleteManyWithUndo, deleteWithUndo, pending],
+    [deleteFitnessTemplateWithUndo, deleteManyWithUndo, deleteWithUndo, pending, showUndo],
   );
 
   const toastMessage =
     pending === null
       ? ""
-      : pending.kind === "fitness-template"
+      : pending.kind === "custom"
+        ? pending.message
+        : pending.kind === "fitness-template"
         ? t("fitness.sessions.deleted")
         : pending.ids.length > 1
           ? t("item.deletedMany").replace("{count}", String(pending.ids.length))
@@ -130,7 +150,7 @@ export function UndoDeleteProvider({ children }: { children: ReactNode }) {
           message={toastMessage}
           action={
             <Button type="button" variant="secondary" onClick={() => void undo()}>
-              {t("action.undo")}
+              {pending.kind === "custom" ? pending.actionLabel : t("action.undo")}
             </Button>
           }
         />

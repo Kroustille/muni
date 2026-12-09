@@ -11,6 +11,9 @@ import type { CatalogPreviewValues } from "./catalog-preview";
 
 export type BookTitleCatalogFlowProps = {
   onSaved?: () => void;
+  /** Controlled mode (list « ⋯ » menu): no trigger button is rendered. */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 };
 
 function optionalText(value: string): string | null {
@@ -40,8 +43,15 @@ async function saveCatalogPreview(values: CatalogPreviewValues): Promise<void> {
   });
 }
 
-export function BookTitleCatalogFlow({ onSaved }: BookTitleCatalogFlowProps) {
-  const [open, setOpen] = useState(false);
+export function BookTitleCatalogFlow({
+  onSaved,
+  open: controlledOpen,
+  onOpenChange,
+}: BookTitleCatalogFlowProps) {
+  const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
+  const controlled = controlledOpen !== undefined;
+  const open = controlledOpen ?? uncontrolledOpen;
+  const setOpen = onOpenChange ?? setUncontrolledOpen;
 
   const onConfirmSave = useCallback(async (values: CatalogPreviewValues) => {
     await saveCatalogPreview(values);
@@ -49,9 +59,11 @@ export function BookTitleCatalogFlow({ onSaved }: BookTitleCatalogFlowProps) {
 
   return (
     <>
-      <Button type="button" variant="secondary" onClick={() => setOpen(true)}>
-        {t("books.catalog.search")}
-      </Button>
+      {controlled ? null : (
+        <Button type="button" variant="secondary" onClick={() => setOpen(true)}>
+          {t("books.catalog.search")}
+        </Button>
+      )}
       <BookCatalogSearchSheet
         open={open}
         onClose={() => setOpen(false)}

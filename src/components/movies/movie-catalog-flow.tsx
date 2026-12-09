@@ -12,6 +12,9 @@ import type { MovieCatalogPreviewValues } from "./catalog-preview";
 export type MovieCatalogFlowProps = {
   onSaved?: () => void;
   onManualAdd?: (title: string) => void;
+  /** Controlled mode (list « ⋯ » menu): no trigger button is rendered. */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 };
 
 function optionalText(value: string): string | null {
@@ -47,8 +50,16 @@ async function saveMoviePreview(values: MovieCatalogPreviewValues): Promise<void
   });
 }
 
-export function MovieCatalogFlow({ onSaved, onManualAdd }: MovieCatalogFlowProps) {
-  const [open, setOpen] = useState(false);
+export function MovieCatalogFlow({
+  onSaved,
+  onManualAdd,
+  open: controlledOpen,
+  onOpenChange,
+}: MovieCatalogFlowProps) {
+  const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
+  const controlled = controlledOpen !== undefined;
+  const open = controlledOpen ?? uncontrolledOpen;
+  const setOpen = onOpenChange ?? setUncontrolledOpen;
 
   const onConfirmSave = useCallback(async (values: MovieCatalogPreviewValues) => {
     await saveMoviePreview(values);
@@ -56,9 +67,11 @@ export function MovieCatalogFlow({ onSaved, onManualAdd }: MovieCatalogFlowProps
 
   return (
     <>
-      <Button type="button" onClick={() => setOpen(true)}>
-        {t("movies.catalog.search")}
-      </Button>
+      {controlled ? null : (
+        <Button type="button" onClick={() => setOpen(true)}>
+          {t("movies.catalog.search")}
+        </Button>
+      )}
       <MovieCatalogSearchSheet
         open={open}
         onClose={() => setOpen(false)}

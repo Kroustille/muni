@@ -12,6 +12,7 @@ export type ListSelectionBarProps = {
   extraActions?: ReactNode;
 };
 
+/** Bulk actions bar (007), above the bottom nav. « Supprimer » is quiet: undo follows. */
 export function ListSelectionBar({
   selectedCount,
   onClearSelection,
@@ -32,13 +33,13 @@ export function ListSelectionBar({
       aria-label={t("list.selection.toolbar")}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm font-medium">{countLabel}</p>
+        <p className="text-sm font-semibold text-encre">{countLabel}</p>
         <div className="flex flex-wrap items-center gap-2">
           {extraActions}
-          <Button type="button" variant="danger" onClick={onBulkDelete}>
+          <Button variant="secondary" onClick={onBulkDelete}>
             {t("list.selection.delete")}
           </Button>
-          <Button type="button" variant="secondary" onClick={onClearSelection}>
+          <Button variant="quiet" onClick={onClearSelection}>
             {t("list.selection.cancel")}
           </Button>
         </div>
