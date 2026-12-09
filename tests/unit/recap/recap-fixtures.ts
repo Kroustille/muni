@@ -41,7 +41,10 @@ export class InMemoryFitnessWorkoutRepository implements FitnessWorkoutRepositor
   async clearOutbox(): Promise<void> {}
 }
 
-export function createRecapTestDeps(overrides: Partial<RecapDeps> = {}): RecapDeps {
+/** Récap deps over in-memory stores; `items` stays an InMemoryItemRepository so tests can put rows. */
+export function createRecapTestDeps(
+  overrides: Partial<Omit<RecapDeps, "items">> = {},
+): RecapDeps & { items: InMemoryItemRepository } {
   return {
     items: new InMemoryItemRepository(),
     fitnessWorkouts: new InMemoryFitnessWorkoutRepository(),

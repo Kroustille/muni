@@ -10,7 +10,8 @@ export type RecapDateRange = {
 };
 
 export type RecapDeps = {
-  items: ItemRepository;
+  /** Contributors only query items, so a snapshot of already-loaded items fits (Aujourd'hui). */
+  items: Pick<ItemRepository, "query">;
   fitnessWorkouts: FitnessWorkoutRepository;
   musicPractice: MusicPracticeRecapRepository;
   plants: PlantsRecapRepository;

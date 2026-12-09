@@ -16,6 +16,10 @@ export class InMemoryMovieQuoteRepository implements MovieQuoteRepository {
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   }
 
+  async listAll(): Promise<MovieQuote[]> {
+    return [...this.quotes.values()].filter((quote) => quote.deletedAt === null);
+  }
+
   async upsert(quote: MovieQuote, options?: { enqueue?: boolean }): Promise<MovieQuote> {
     this.quotes.set(quote.id, quote);
     if (options?.enqueue !== false) this.pending.add(quote.id);

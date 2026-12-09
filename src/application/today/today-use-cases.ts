@@ -1,0 +1,91 @@
+import type { BookQuoteRepository } from "@/application/ports/book-quote-repository";
+import type { ItemQuery, ItemRepository } from "@/application/ports/item-repository";
+import type { MovieQuoteRepository } from "@/application/ports/movie-quote-repository";
+import type { RecapDeps } from "@/application/recap/contributor-types";
+import { DEFAULT_ACTIVITY_TIMEZONE } from "@/application/shared/activity-days";
+import { pickDailyQuote, quoteCandidates, type DailyQuote } from "@/application/today/daily-quote";
+import { greetingFor, type TodayGreeting } from "@/application/today/greeting";
+import { selectInProgress, type InProgressCard } from "@/application/today/in-progress";
+import { loadWeekSentence, type WeekSentence } from "@/application/today/week-sentence";
+import type { Item } from "@/domain/item";
+
+export type TodayDeps = {
+  items: Pick<ItemRepository, "query">;
+  /** Récap (011) sources other than items; items come from the snapshot read once. */
+  recap: Omit<RecapDeps, "items">;
+  bookQuotes: Pick<BookQuoteRepository, "listAll">;
+  movieQuotes: Pick<MovieQuoteRepository, "listAll">;
+  /** Only asked when there is no item, to tell a new account from one with only souvenirs. */
+  souvenirs: { list(): Promise<readonly { deletedAt: string | null }[]> };
+  now: () => number;
+  timeZone?: string;
+};
+
+/** Everything Aujourd'hui shows from local data; each block is null/empty when it has nothing to say. */
+export type TodaySnapshot = {
+  greeting: TodayGreeting;
+  inProgress: InProgressCard[];
+  week: WeekSentence | null;
+  quote: DailyQuote | null;
+  /** No item and no souvenir yet: the welcome card replaces the empty blocks (FR-044). */
+  newAccount: boolean;
+};
+
+export type TodayUseCases = {
+  load(): Promise<TodaySnapshot>;
+};
+
+/** Answers `query` from items already in memory, so the récap contributors cost no extra read. */
+export function snapshotItemQuery(items: readonly Item[]): Pick<ItemRepository, "query"> {
+  return {
+    async query(query: ItemQuery = {}) {
+      return items.filter(
+        (item) =>
+          (query.includeDeleted === true || item.deletedAt === null) &&
+          (query.type === undefined || item.type === query.type) &&
+          (query.status === undefined || item.status === query.status),
+      );
+    },
+  };
+}
+
+export function createTodayUseCases(deps: TodayDeps): TodayUseCases {
+  const timeZone = deps.timeZone ?? DEFAULT_ACTIVITY_TIMEZONE;
+
+  async function loadQuote(items: readonly Item[], dateKey: string): Promise<DailyQuote | null> {
+    const [bookQuotes, movieQuotes] = await Promise.all([
+      deps.bookQuotes.listAll(),
+      deps.movieQuotes.listAll(),
+    ]);
+    return pickDailyQuote(quoteCandidates(bookQuotes, movieQuotes, items), dateKey);
+  }
+
+  async function hasSouvenirs(): Promise<boolean> {
+    const rows = await deps.souvenirs.list();
+    return rows.some((row) => row.deletedAt === null);
+  }
+
+  return {
+    async load() {
+      const greeting = greetingFor(deps.now(), timeZone);
+      // One read of the items feeds every block: En cours, Ta semaine, the quote titles.
+      const items = await deps.items.query();
+      const [week, quote, hasContent] = await Promise.all([
+        loadWeekSentence(
+          { ...deps.recap, items: snapshotItemQuery(items) },
+          greeting.dateKey,
+          timeZone,
+        ),
+        loadQuote(items, greeting.dateKey),
+        items.length > 0 ? Promise.resolve(true) : hasSouvenirs(),
+      ]);
+      return {
+        greeting,
+        inProgress: selectInProgress(items),
+        week,
+        quote,
+        newAccount: !hasContent,
+      };
+    },
+  };
+}

@@ -21,6 +21,11 @@ export function createIndexedDbBookQuoteRepository(db: MuniDb): BookQuoteReposit
         .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
     },
 
+    async listAll() {
+      const rows = await db.getAll("bookQuotes");
+      return rows.filter((quote) => quote.deletedAt === null);
+    },
+
     async upsert(quote, options = {}) {
       const enqueue = options.enqueue !== false;
       const tx = db.transaction(["bookQuotes", "quoteOutbox"], "readwrite");

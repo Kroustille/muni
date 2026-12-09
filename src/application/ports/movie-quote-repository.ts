@@ -5,6 +5,8 @@ export type Unsubscribe = () => void;
 export interface MovieQuoteRepository {
   get(id: string): Promise<MovieQuote | undefined>;
   listByMovie(movieItemId: string): Promise<MovieQuote[]>;
+  /** Every live quote across films and series (Aujourd'hui « Une citation »). */
+  listAll(): Promise<MovieQuote[]>;
   upsert(quote: MovieQuote, options?: { enqueue?: boolean }): Promise<MovieQuote>;
   subscribe(movieItemId: string, listener: () => void): Unsubscribe;
   outbox(): Promise<string[]>;

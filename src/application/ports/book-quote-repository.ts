@@ -5,6 +5,8 @@ export type Unsubscribe = () => void;
 export interface BookQuoteRepository {
   get(id: string): Promise<BookQuote | undefined>;
   listByBook(bookItemId: string): Promise<BookQuote[]>;
+  /** Every live quote across books (Aujourd'hui « Une citation »). */
+  listAll(): Promise<BookQuote[]>;
   upsert(quote: BookQuote, options?: { enqueue?: boolean }): Promise<BookQuote>;
   subscribe(bookItemId: string, listener: () => void): Unsubscribe;
   outbox(): Promise<string[]>;

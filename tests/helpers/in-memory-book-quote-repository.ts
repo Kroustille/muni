@@ -16,6 +16,10 @@ export class InMemoryBookQuoteRepository implements BookQuoteRepository {
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   }
 
+  async listAll(): Promise<BookQuote[]> {
+    return [...this.quotes.values()].filter((quote) => quote.deletedAt === null);
+  }
+
   async upsert(quote: BookQuote, options?: { enqueue?: boolean }): Promise<BookQuote> {
     this.quotes.set(quote.id, quote);
     if (options?.enqueue !== false) this.pending.add(quote.id);

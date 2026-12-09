@@ -21,6 +21,11 @@ export function createIndexedDbMovieQuoteRepository(db: MuniDb): MovieQuoteRepos
         .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
     },
 
+    async listAll() {
+      const rows = await db.getAll("movieQuotes");
+      return rows.filter((quote) => quote.deletedAt === null);
+    },
+
     async upsert(quote, options = {}) {
       const enqueue = options.enqueue !== false;
       const tx = db.transaction(["movieQuotes", "movieQuoteOutbox"], "readwrite");
