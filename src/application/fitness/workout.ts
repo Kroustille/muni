@@ -151,6 +151,7 @@ export function createFitnessWorkoutUseCases(
     async completeWorkout(id) {
       const current = await deps.workouts.get(id);
       if (current === undefined) throw new Error("workout not found");
+      if (current.status !== "in_progress") return current;
       const stamp = await hlc.nextFieldStamp();
       const next = {
         ...current,
@@ -199,6 +200,7 @@ export function createFitnessWorkoutUseCases(
     async abandonWorkout(id) {
       const current = await deps.workouts.get(id);
       if (current === undefined) throw new Error("workout not found");
+      if (current.status !== "in_progress") return current;
       const stamp = await hlc.nextFieldStamp();
       const next = {
         ...current,

@@ -106,7 +106,8 @@ export function buildWeekAdherenceView(
   );
 
   const plannedCount = sessions.length;
-  const completedCount = sessions.filter((s) => s.status === "completed").length;
+  // Every workout completed this week counts, planned or not (séance libre, picked séance).
+  const completedCount = countCompletedWorkoutsInWeek(logs, weekStart);
   const skippedCount = sessions.filter((s) => s.status === "skipped").length;
 
   return {

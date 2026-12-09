@@ -76,19 +76,29 @@ export function progressionSeriesForExercise(
   return points;
 }
 
+/** A PR beats a previous completed max charge; the first charge ever logged has nothing to beat. */
 export function isPersonalRecordOnSave(
   priorLogs: FitnessWorkoutLog[],
   exerciseId: string,
   newSets: SetRow[],
 ): boolean {
-  const prior = derivePersonalRecords(priorLogs);
-  const record = prior.get(exerciseId);
-  const priorMax = record?.maxChargeKg ?? null;
-  for (const set of newSets) {
-    const charge = set.chargeKg ?? null;
-    if (charge !== null && (priorMax === null || charge > priorMax)) return true;
-  }
-  return false;
+  const priorMax = derivePersonalRecords(priorLogs).get(exerciseId)?.maxChargeKg ?? null;
+  if (priorMax === null) return false;
+  return newSets.some((set) => set.chargeKg !== undefined && set.chargeKg > priorMax);
+}
+
+/** Exercises of `workout` that set a PR against the workouts started before it. */
+export function personalRecordExerciseIds(
+  workout: FitnessWorkoutLog,
+  logs: FitnessWorkoutLog[],
+): Set<string> {
+  const startedAt = Date.parse(workout.startedAt);
+  const prior = logs.filter((log) => log.id !== workout.id && Date.parse(log.startedAt) < startedAt);
+  return new Set(
+    workout.loggedExercises
+      .filter((exercise) => isPersonalRecordOnSave(prior, exercise.exerciseId, exercise.sets))
+      .map((exercise) => exercise.exerciseId),
+  );
 }
 
 export function bestSetFromExercise(exercise: LoggedExercise): { chargeKg: number | null; reps: number | null } {

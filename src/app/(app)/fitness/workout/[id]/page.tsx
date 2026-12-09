@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useParams } from "next/navigation";
 import { WorkoutLogEditor } from "@/components/fitness/workout-log-editor";
 import { getFitnessWorkoutUseCases } from "@/composition/client";
-import { derivePersonalRecords, isPersonalRecordOnSave } from "@/domain/fitness/progression";
+import { personalRecordExerciseIds } from "@/domain/fitness/progression";
 import type { FitnessWorkoutLog } from "@/domain/fitness/workout-log";
 
 export default function FitnessWorkoutPage() {
@@ -21,19 +21,10 @@ export default function FitnessWorkoutPage() {
     });
   }, [params.id]);
 
-  const prIds = useMemo(() => {
-    if (workout === undefined) return new Set<string>();
-    const prior = allLogs.filter((l) => l.id !== workout.id);
-    const ids = new Set<string>();
-    for (const ex of workout.loggedExercises) {
-      if (isPersonalRecordOnSave(prior, ex.exerciseId, ex.sets)) ids.add(ex.exerciseId);
-    }
-    const records = derivePersonalRecords(allLogs);
-    for (const ex of workout.loggedExercises) {
-      if (records.has(ex.exerciseId)) ids.add(ex.exerciseId);
-    }
-    return ids;
-  }, [workout, allLogs]);
+  const prIds = useMemo(
+    () => (workout === undefined ? new Set<string>() : personalRecordExerciseIds(workout, allLogs)),
+    [workout, allLogs],
+  );
 
   if (workout === undefined) return null;
 

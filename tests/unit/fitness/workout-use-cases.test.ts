@@ -116,6 +116,16 @@ describe("fitness workout use cases", () => {
     expect((await uc.listWorkouts()).length).toBe(1);
   });
 
+  it("leaves a finished workout as it is when Terminé or Abandonner is tapped again", async () => {
+    const { uc } = createUc();
+    const started = await uc.startFreeWorkout();
+    const done = await uc.completeWorkout(started.id);
+
+    expect(await uc.completeWorkout(started.id)).toEqual(done);
+    expect(await uc.abandonWorkout(started.id)).toEqual(done);
+    expect((await uc.getWorkout(started.id))?.status).toBe("completed");
+  });
+
   it("starts from template, updates sets, abandons, skips, duplicates, deletes", async () => {
     const { uc, workouts } = createUc();
     const fromPlan = await uc.startWorkoutFromTemplate(TEMPLATE, SCHEDULED);

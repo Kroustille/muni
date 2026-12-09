@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import type { FitnessWorkoutLog, LoggedExercise } from "@/domain/fitness/workout-log";
 import { resolveSetInputLayout, type SetField } from "@/domain/fitness/set-input-layout";
@@ -257,27 +258,46 @@ export function WorkoutLogEditor({
       <button type="button" className="text-sm text-accent" onClick={() => setPickerOpen(true)}>
         {t("fitness.workout.addExercise")}
       </button>
-      <div className="flex gap-2">
-        <button
-          type="button"
-          className="flex-1 rounded-xl bg-accent py-3 text-sm font-medium text-accent-foreground"
-          onClick={() => {
-            onComplete();
-            if (onRecovery) setShowRecovery(true);
-          }}
-          data-testid="fitness-workout-complete"
+      {workout.status === "in_progress" ? (
+        <div className="flex gap-2">
+          <button
+            type="button"
+            className="flex-1 rounded-xl bg-accent py-3 text-sm font-medium text-accent-foreground"
+            onClick={() => {
+              onComplete();
+              if (onRecovery) setShowRecovery(true);
+            }}
+            data-testid="fitness-workout-complete"
+          >
+            {t("fitness.action.complete")}
+          </button>
+          <button
+            type="button"
+            className="rounded-xl border border-border px-4 py-3 text-sm"
+            onClick={onAbandon}
+          >
+            {t("fitness.action.abandon")}
+          </button>
+        </div>
+      ) : (
+        <div
+          role="status"
+          className="flex items-center justify-between gap-2 rounded-xl bg-accent/10 px-3 py-3 text-sm"
+          data-testid="fitness-workout-finished"
         >
-          {t("fitness.action.complete")}
-        </button>
-        <button
-          type="button"
-          className="rounded-xl border border-border px-4 py-3 text-sm"
-          onClick={onAbandon}
-        >
-          {t("fitness.action.abandon")}
-        </button>
-      </div>
-      {showRecovery && onRecovery && (
+          <span className="font-medium">
+            {t(
+              workout.status === "completed"
+                ? "fitness.workout.completedNotice"
+                : "fitness.workout.abandonedNotice",
+            )}
+          </span>
+          <Link href="/fitness" className="text-accent">
+            {t("fitness.workout.backHome")}
+          </Link>
+        </div>
+      )}
+      {(showRecovery || workout.status === "completed") && onRecovery && (
         <section
           className="rounded-xl border border-border p-3"
           data-testid="fitness-recovery-sheet"
@@ -290,6 +310,7 @@ export function WorkoutLogEditor({
               min={1}
               max={5}
               className="mt-1 w-full rounded border border-border px-2 py-1"
+              defaultValue={workout.recovery?.energy ?? ""}
               onChange={(e) =>
                 onRecovery({
                   energy: Number(e.target.value),
