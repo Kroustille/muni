@@ -192,7 +192,9 @@ export function ItemDetailForm({
           values={values}
           discoveryValues={draft.bookDiscovery}
           onValuesChange={setValues}
-          onDiscoveryChange={(bookDiscovery) => setDraft((current) => ({ ...current, bookDiscovery }))}
+          onDiscoveryChange={(bookDiscovery) =>
+            setDraft((current) => ({ ...current, bookDiscovery }))
+          }
           onSave={onSave}
           onLibraryChange={onLibraryChange}
           onLoanReturned={(next) => {

@@ -111,7 +111,11 @@ export function ItemQuotes({ item }: { item: Item }) {
     if (!adapter || text.trim() === "") return;
     setBusy(true);
     try {
-      await adapter.save(editing === "new" || editing === null ? null : editing.id, text.trim(), secondary);
+      await adapter.save(
+        editing === "new" || editing === null ? null : editing.id,
+        text.trim(),
+        secondary,
+      );
       setEditing(null);
       await refresh();
     } finally {
@@ -141,7 +145,11 @@ export function ItemQuotes({ item }: { item: Item }) {
   const titleId = useId();
 
   return (
-    <section aria-labelledby={quotes.length > 0 ? titleId : undefined} className="flex flex-col gap-3" data-testid="detail-quotes">
+    <section
+      aria-labelledby={quotes.length > 0 ? titleId : undefined}
+      className="flex flex-col gap-3"
+      data-testid="detail-quotes"
+    >
       {quotes.length > 0 ? (
         <>
           <h2 id={titleId} className="surtitre">
@@ -190,7 +198,12 @@ export function ItemQuotes({ item }: { item: Item }) {
         footer={
           <div className="flex items-center justify-between gap-2">
             {editing !== null && editing !== "new" ? (
-              <Button variant="quiet" className="text-sourdine" disabled={busy} onClick={() => void remove()}>
+              <Button
+                variant="quiet"
+                className="text-sourdine"
+                disabled={busy}
+                onClick={() => void remove()}
+              >
                 {t("action.delete")}
               </Button>
             ) : (

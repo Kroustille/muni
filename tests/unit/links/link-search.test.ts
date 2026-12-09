@@ -23,7 +23,12 @@ function item(n: number, overrides: Partial<Item> & Pick<Item, "type" | "title">
 }
 
 const souvenirs = [
-  buildSouvenir({ id: id(1), title: "Week-end à Biarritz", occurredOn: "2026-08-15", place: "Côte des Basques" }),
+  buildSouvenir({
+    id: id(1),
+    title: "Week-end à Biarritz",
+    occurredOn: "2026-08-15",
+    place: "Côte des Basques",
+  }),
   buildSouvenir({ id: id(2), title: "Concert au Zénith", occurredOn: "2026-11-08" }),
   buildSouvenir({ id: id(3), title: "Supprimé", deletedAt: "2026-11-09T10:00:00.000Z" }),
 ];
@@ -46,7 +51,12 @@ const search = createLinkSearch({
   },
   workouts: {
     list: async () => [
-      { id: id(9), title: "Course du dimanche", calendarDate: "2026-11-01", deletedAt: null } as FitnessWorkoutLog,
+      {
+        id: id(9),
+        title: "Course du dimanche",
+        calendarDate: "2026-11-01",
+        deletedAt: null,
+      } as FitnessWorkoutLog,
     ],
   },
 });
@@ -54,7 +64,10 @@ const search = createLinkSearch({
 describe("createLinkSearch", () => {
   it("lists the most recent souvenirs for an empty query", async () => {
     const results = await search.search("", ["souvenir"]);
-    expect(results.map((r) => r.summary.title)).toEqual(["Concert au Zénith", "Week-end à Biarritz"]);
+    expect(results.map((r) => r.summary.title)).toEqual([
+      "Concert au Zénith",
+      "Week-end à Biarritz",
+    ]);
     expect(results[0]!.ref).toEqual({ kind: "souvenir", id: id(2) });
   });
 
@@ -76,12 +89,16 @@ describe("createLinkSearch", () => {
     const results = await search.search("", ["plant", "fitness_workout", "souvenir"], { limit: 2 });
     expect(results).toHaveLength(2);
     expect((await search.search("monstera", ["plant"])).map((r) => r.ref.kind)).toEqual(["plant"]);
-    expect((await search.search("course", ["fitness_workout"]))[0]!.summary.date).toBe("2026-11-01");
+    expect((await search.search("course", ["fitness_workout"]))[0]!.summary.date).toBe(
+      "2026-11-01",
+    );
   });
 
   it("returns nothing for kinds without a store", async () => {
     expect(await search.search("", ["person", "place"])).toEqual([]);
-    expect(await createLinkSearch({}).search("", ["souvenir", "item", "plant", "fitness_workout"])).toEqual([]);
+    expect(
+      await createLinkSearch({}).search("", ["souvenir", "item", "plant", "fitness_workout"]),
+    ).toEqual([]);
   });
 });
 

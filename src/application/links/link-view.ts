@@ -183,13 +183,11 @@ export function createLinkView({ sources, resolvers, watch = [] }: LinkViewDeps)
         ({ ref }) => resolvers[ref.kind] !== undefined,
       );
       const entries = await Promise.all(
-        neighbours.map(
-          async ({ ref, direction }): Promise<LinkedEntry> => ({
-            ref,
-            direction,
-            summary: (await resolvers[ref.kind]!(ref.id)) ?? null,
-          }),
-        ),
+        neighbours.map(async ({ ref, direction }): Promise<LinkedEntry> => ({
+          ref,
+          direction,
+          summary: (await resolvers[ref.kind]!(ref.id)) ?? null,
+        })),
       );
       return groupLinkedEntries(entries);
     },

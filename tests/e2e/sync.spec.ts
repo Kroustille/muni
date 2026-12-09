@@ -104,9 +104,9 @@ test("same-field conflict resolves to the latest edit on both devices", async ({
   // Open the item on both devices first: offline route changes are not
   // supported yet, so only the edits happen offline.
   await openList(pageA, "books");
-  await openItem(pageA, title);
+  await openItem(pageA, title, { edit: true });
   await openList(pageB, "books");
-  await openItem(pageB, title);
+  await openItem(pageB, title, { edit: true });
   await contextA.setOffline(true);
   await contextB.setOffline(true);
 
@@ -123,7 +123,7 @@ test("same-field conflict resolves to the latest edit on both devices", async ({
     await eventuallyWithinSync(async () => {
       await openList(page, "books");
       await openItem(page, title);
-      await expect(page.getByLabel(selectors.fieldNotes)).toHaveValue(laterNote);
+      await expect(page.getByTestId("detail-impressions")).toContainText(laterNote);
     });
   }
 
@@ -144,7 +144,7 @@ test("delete on one device removes the item on the other after sync", async ({ b
 
   await openList(pageA, "movies");
   await openItem(pageA, title);
-  await pageA.getByRole("button", { name: selectors.actionDelete }).click();
+  await pageA.getByTestId("detail-delete").click();
   await expect(pageA.getByText(selectors.itemDeleted)).toBeVisible();
   await expect(pageA.getByText(selectors.itemDeleted)).toBeHidden({
     timeout: UNDO_MS + 2_000,

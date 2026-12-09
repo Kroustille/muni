@@ -134,7 +134,9 @@ export function statusChangePatch(item: Item, status: ItemStatus, todayKey: stri
     return {
       status,
       watchedAt:
-        status === "watched" ? (item.watchedAt ?? defaultWatchedAtForStatus(status, todayKey)) : null,
+        status === "watched"
+          ? (item.watchedAt ?? defaultWatchedAtForStatus(status, todayKey))
+          : null,
     };
   }
   return { status };

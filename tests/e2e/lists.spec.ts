@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import {
   addItem,
+  editItem,
   listPath,
   locators,
   saveItem,
@@ -98,7 +99,8 @@ test("edits a recipe and persists ingredients and steps after reload", async ({ 
   await addItem(page, "recipe", title);
   await openList(page, "recipes");
   await openItem(page, title);
-  await expect(page).toHaveURL(/\/items\/[^/]+$/);
+  await expect(page).toHaveURL(/\/items\/[^/?]+$/);
+  await editItem(page);
 
   await page.getByLabel(selectors.fieldNotes).fill("Pour le goûter");
   await page.getByRole("button", { name: selectors.addIngredient }).click();
@@ -117,8 +119,12 @@ test("edits a recipe and persists ingredients and steps after reload", async ({ 
   await stepFields.nth(1).fill("Cuire à la poêle");
 
   await saveItem(page);
+  await expect(page.getByTestId("detail-impressions")).toContainText("Pour le goûter");
+  await expect(page.getByRole("main")).toContainText("farine");
+  await expect(page.getByRole("main")).toContainText("Cuire à la poêle");
 
   await page.reload();
+  await editItem(page);
   await expect(page.getByLabel(selectors.fieldNotes)).toHaveValue("Pour le goûter");
   await expect(ingredientRows.nth(0).getByLabel(t("field.quantity"))).toHaveValue("250 g");
   await expect(ingredientRows.nth(0).getByLabel(t("field.name"))).toHaveValue("farine");
@@ -133,7 +139,7 @@ test("deletes an item and restores it with Undo", async ({ page }) => {
   await openList(page, "movies");
   await openItem(page, title);
 
-  await page.getByRole("button", { name: selectors.actionDelete }).click();
+  await page.getByTestId("detail-delete").click();
   await expect(page.getByText(selectors.itemDeleted)).toBeVisible();
   await locators.undoButton(page).click();
   await expect(page.getByText(selectors.itemDeleted)).toBeHidden();

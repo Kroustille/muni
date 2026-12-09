@@ -66,9 +66,15 @@ test.describe("movie episode progress smoke", () => {
     await openItem(page, "Série Fixture");
 
     await expect(page.getByRole("heading", { name: t("movies.episodes.title") })).toBeVisible();
-    await page.getByRole("button", { name: "S1E1" }).first().click();
+    const firstEpisode = page.getByRole("button", { name: "S1E1", exact: true });
+    await expect(firstEpisode).toHaveAttribute("aria-pressed", "false");
+    await firstEpisode.click();
     await expect(page.getByTestId("next-episode-banner")).toContainText("S1E2");
+    await expect(page.getByTestId("detail-next-episode")).toContainText("S1E2");
     await page.reload();
-    await expect(page.getByRole("button", { name: /^S1E1/ })).toContainText("✓");
+    await expect(page.getByRole("button", { name: "S1E1", exact: true })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
   });
 });

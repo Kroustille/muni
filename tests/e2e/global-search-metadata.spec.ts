@@ -16,7 +16,7 @@ test("global search matches book author metadata", async ({ page, context }) => 
   const title = "Roman discret";
   await addItem(page, "book", title);
   await openList(page, "books");
-  await openItem(page, title);
+  await openItem(page, title, { edit: true });
   await page.getByLabel(t("field.author")).fill("AuteurUnique");
   await saveItem(page);
 

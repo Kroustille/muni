@@ -75,7 +75,7 @@ test("does not match notes, only title or name", async ({ page, context }) => {
   const title = "Titre discret";
   await addItem(page, "book", title);
   await openList(page, "books");
-  await openItem(page, title);
+  await openItem(page, title, { edit: true });
   await page.getByLabel(t("field.notes")).fill("motsecretintrouvable");
   await saveItem(page);
 

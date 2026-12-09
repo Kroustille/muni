@@ -41,7 +41,8 @@ export type LinkSearch = {
 
 type Indexed = LinkCandidate & { haystack: string[] };
 
-const SEARCHABLE_ITEM = (item: Item): boolean => item.type !== "shopping" && item.deletedAt === null;
+const SEARCHABLE_ITEM = (item: Item): boolean =>
+  item.type !== "shopping" && item.deletedAt === null;
 
 function indexSouvenir(souvenir: Souvenir): Indexed {
   return {

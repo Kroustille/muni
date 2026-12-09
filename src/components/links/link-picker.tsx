@@ -144,7 +144,12 @@ function LinkPickerSheet({
               {t("links.picker.error")}
             </p>
           ) : null}
-          <Button fullWidth disabled={busy} onClick={() => void done()} data-testid="link-picker-done">
+          <Button
+            fullWidth
+            disabled={busy}
+            onClick={() => void done()}
+            data-testid="link-picker-done"
+          >
             {t("links.picker.done")}
           </Button>
         </div>
@@ -198,7 +203,10 @@ function LinkPickerSheet({
                   <button
                     type="button"
                     onClick={() => toggle(candidate)}
-                    aria-label={t("links.picker.remove").replace("{title}", candidate.summary.title)}
+                    aria-label={t("links.picker.remove").replace(
+                      "{title}",
+                      candidate.summary.title,
+                    )}
                     className="inline-flex min-h-11 max-w-full items-center gap-1.5 rounded-full border border-plume bg-plume-pale pr-2 pl-3.5 text-sm font-semibold text-plume"
                   >
                     <span className="truncate">{candidate.summary.title}</span>
@@ -224,7 +232,10 @@ function LinkPickerSheet({
                 {group.rows.map((candidate) => {
                   const selected = selectedKeys.has(keyOf(candidate.ref));
                   return (
-                    <li key={keyOf(candidate.ref)} className="border-t border-trait first:border-t-0">
+                    <li
+                      key={keyOf(candidate.ref)}
+                      className="border-t border-trait first:border-t-0"
+                    >
                       <button
                         type="button"
                         aria-pressed={selected}

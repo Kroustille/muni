@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import fr from "../../src/i18n/fr.json";
-import { addItemAndComplete, saveItem, signIn } from "./list-helpers";
+import { addItemAndComplete, editItem, saveItem, signIn } from "./list-helpers";
 
 /** Quick-add takes the title; the cookbook source is set through « Compléter ». */
 async function setCookbook(page: Page, query: string, option: string): Promise<void> {
@@ -19,7 +19,9 @@ test("add recipe with cookbook source and page", async ({ page }) => {
   );
   await page.getByLabel(fr["recipe.source.page"]).fill("42");
   await saveItem(page);
+  await expect(page.getByTestId("detail-information")).toContainText("Grand Livre, p. 42");
   await page.reload();
+  await editItem(page);
   await expect(page.getByLabel(fr["recipe.source.cookbook"])).toHaveValue("Grand Livre");
   await expect(page.getByLabel(fr["recipe.source.page"])).toHaveValue("42");
 });

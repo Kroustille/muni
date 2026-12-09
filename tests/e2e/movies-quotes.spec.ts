@@ -11,10 +11,15 @@ test.describe("movie quotes", () => {
     await page.getByRole("link", { name: "Le Fabuleux Destin" }).click();
 
     await context.setOffline(true);
-    await page.getByLabel(t("movies.quotes.add")).fill("Sans amour, on ne vit pas, on survit.");
-    await page.getByRole("button", { name: t("movies.quotes.add") }).click();
+    await page.getByTestId("detail-add-quote").click();
+    const sheet = page.getByRole("dialog");
+    await sheet.getByLabel(t("detail.quotes.text")).fill("Sans amour, on ne vit pas, on survit.");
+    await sheet.getByRole("button", { name: t("action.add"), exact: true }).click();
+    await expect(sheet).toBeHidden();
 
-    await expect(page.getByText("Sans amour, on ne vit pas, on survit.")).toBeVisible();
+    await expect(page.getByTestId("detail-quotes")).toContainText(
+      "Sans amour, on ne vit pas, on survit.",
+    );
     await context.setOffline(false);
   });
 });

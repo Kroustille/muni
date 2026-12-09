@@ -8,7 +8,7 @@ test.describe("movie watch heatmap", () => {
     const title = `Heatmap Film ${Date.now()}`;
     await addItem(page, "movie", title);
     await openList(page, "movies");
-    await openItem(page, title);
+    await openItem(page, title, { edit: true });
 
     await page.getByLabel(t("field.status")).selectOption({ label: t("status.watched") });
     await saveItem(page);

@@ -19,7 +19,7 @@ test.describe("books discovery filters", () => {
     await page.getByRole("button", { name: t("books.tags.add") }).click();
     await page.getByLabel(t("books.discovery.mood")).selectOption(t("books.mood.joyeux"));
     await saveItem(page);
-
+    await expect(page.getByTestId("detail-information")).toContainText(t("books.mood.joyeux"));
     await openList(page, "books");
     await addItem(page, "book", other);
     await expect(locators.itemLink(page, tagged)).toBeVisible({ timeout: 15_000 });

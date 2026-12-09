@@ -105,22 +105,40 @@ export const quickAdd = {
 };
 
 /**
- * Opens an item's full detail page from a list/search row. On desktop a plain
- * click on a list row opens the side panel instead, so follow the link's href.
+ * Opens an item's full detail page (read view) from a list/search row; `edit` then
+ * switches to the form. On desktop a plain click on a list row opens the side panel
+ * instead, so follow the link's href.
  */
-export async function openItem(page: Page, title: string): Promise<void> {
+export async function openItem(
+  page: Page,
+  title: string,
+  options: { edit?: boolean } = {},
+): Promise<void> {
   const link = locators.itemLink(page, title).first();
   await expect(link).toBeVisible({ timeout: 15_000 });
   const href = await link.getAttribute("href");
   if (!href) throw new Error(`Row link for "${title}" has no href`);
   await page.goto(href);
   await expect(page).toHaveURL(/\/items\//);
+  await expect(page.getByTestId("detail-edit")).toBeVisible({ timeout: 15_000 });
+  if (options.edit) await editItem(page);
 }
 
-/** Saves the item detail form and waits until the write is confirmed. */
+/** Read view → « Modifier »: the full form at `?edit=1` (016 FR-034). */
+export async function editItem(page: Page): Promise<void> {
+  await page.getByTestId("detail-edit").click();
+  await expect(page).toHaveURL(/[?&]edit=1/);
+  await expect(page.getByTestId("detail-edit-bar")).toBeVisible();
+}
+
+/** « Enregistrer » in edit mode: back to the read view once the write is confirmed. */
 export async function saveItem(page: Page): Promise<void> {
-  await page.getByRole("button", { name: selectors.actionSave, exact: true }).click();
+  await page
+    .getByTestId("detail-edit-bar")
+    .getByRole("button", { name: selectors.actionSave, exact: true })
+    .click();
   await expect(page.getByTestId("item-save-status")).toHaveText(t("item.saved"));
+  await expect(page).not.toHaveURL(/[?&]edit=1/);
 }
 
 async function readMagicLink(email: string): Promise<string> {
@@ -256,8 +274,9 @@ export async function addItemAndComplete(page: Page, kind: ItemKind, title: stri
   await fillQuickAdd(page, title);
   const row = await tapQuickAddManualRow(page);
   await quickAdd.complete(row).click();
-  await expect(page).toHaveURL(/\/items\/[^/?]+/);
+  await expect(page).toHaveURL(/\/items\/[^/?]+\?edit=1/);
   await expect(quickAdd.sheet(page)).toHaveCount(0);
+  await expect(page.getByTestId("detail-edit-bar")).toBeVisible();
 }
 
 export async function openList(page: Page, type: ListRoute): Promise<void> {

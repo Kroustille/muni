@@ -17,7 +17,10 @@ import { newItem, type Item, type NewItemInput } from "@/domain/item";
 
 const CTX = { todayKey: "2026-12-09", timeZone: "Europe/Paris" };
 
-function make(input: Partial<NewItemInput> & Pick<NewItemInput, "type">, extra: Partial<Item> = {}): Item {
+function make(
+  input: Partial<NewItemInput> & Pick<NewItemInput, "type">,
+  extra: Partial<Item> = {},
+): Item {
   return {
     ...newItem({
       id: "00000000-0000-4000-8000-000000000001",
@@ -31,15 +34,17 @@ function make(input: Partial<NewItemInput> & Pick<NewItemInput, "type">, extra: 
 
 describe("creatorLine", () => {
   it("joins creator and year, skipping blanks", () => {
-    expect(creatorLine(make({ type: "book", author: "Hervé Le Tellier", publicationYear: 2020 }))).toBe(
-      "Hervé Le Tellier · 2020",
-    );
+    expect(
+      creatorLine(make({ type: "book", author: "Hervé Le Tellier", publicationYear: 2020 })),
+    ).toBe("Hervé Le Tellier · 2020");
     expect(creatorLine(make({ type: "book" }))).toBeNull();
     expect(creatorLine(make({ type: "movie", director: "Justine Triet", releaseYear: 2023 }))).toBe(
       "Justine Triet · 2023",
     );
     expect(
-      creatorLine(make({ type: "music_track", artist: "Daft Punk", album: "Discovery", releaseYear: 2001 })),
+      creatorLine(
+        make({ type: "music_track", artist: "Daft Punk", album: "Discovery", releaseYear: 2001 }),
+      ),
     ).toBe("Daft Punk · Discovery · 2001");
     expect(creatorLine(make({ type: "shopping", quantity: "200 g" }))).toBe("200 g");
     expect(creatorLine(make({ type: "recipe" }))).toBeNull();
@@ -78,12 +83,16 @@ describe("statusChipLabel", () => {
 
   it("covers shopping, recipes and tracks", () => {
     expect(statusChipLabel(make({ type: "shopping" }), CTX)).toBe("À acheter");
-    expect(statusChipLabel(make({ type: "shopping" }, { checked: true }), CTX)).toBe("Dans le panier");
+    expect(statusChipLabel(make({ type: "shopping" }, { checked: true }), CTX)).toBe(
+      "Dans le panier",
+    );
     expect(statusChipLabel(make({ type: "recipe" }), CTX)).toBeNull();
     expect(
       statusChipLabel(make({ type: "recipe" }, { cookedDates: ["2026-11-02", "2026-12-01"] }), CTX),
     ).toBe("Cuisinée le 1er déc.");
-    expect(statusChipLabel(make({ type: "music_track", status: "listened", artist: "Daft Punk" }), CTX)).toBe("Écouté");
+    expect(
+      statusChipLabel(make({ type: "music_track", status: "listened", artist: "Daft Punk" }), CTX),
+    ).toBe("Écouté");
     expect(statusChipLabel(make({ type: "music_artist" }), CTX)).toBeNull();
   });
 });
@@ -104,23 +113,38 @@ describe("quick status", () => {
       "Lu",
       "En pause",
     ]);
-    expect(quickStatusOptions(make({ type: "movie", mediaKind: "film" })).map((o) => o.value)).toEqual(
-      ["to_watch", "paused", "watched"],
-    );
+    expect(
+      quickStatusOptions(make({ type: "movie", mediaKind: "film" })).map((o) => o.value),
+    ).toEqual(["to_watch", "paused", "watched"]);
     expect(quickStatusOptions(make({ type: "recipe" }))).toEqual([]);
   });
 
   it("keeps pages only while reading and dates a watched film", () => {
     const book = make({ type: "book", status: "reading", pagesRead: 40 });
-    expect(statusChangePatch(book, "paused", CTX.todayKey)).toEqual({ status: "paused", pagesRead: 40 });
-    expect(statusChangePatch(book, "read", CTX.todayKey)).toEqual({ status: "read", pagesRead: null });
+    expect(statusChangePatch(book, "paused", CTX.todayKey)).toEqual({
+      status: "paused",
+      pagesRead: 40,
+    });
+    expect(statusChangePatch(book, "read", CTX.todayKey)).toEqual({
+      status: "read",
+      pagesRead: null,
+    });
     const film = make({ type: "movie", mediaKind: "film", status: "to_watch" });
     expect(statusChangePatch(film, "watched", CTX.todayKey)).toEqual({
       status: "watched",
       watchedAt: "2026-12-09",
     });
-    expect(statusChangePatch(film, "paused", CTX.todayKey)).toEqual({ status: "paused", watchedAt: null });
-    expect(statusChangePatch(make({ type: "music_track", artist: "Daft Punk" }), "listened", CTX.todayKey)).toEqual({
+    expect(statusChangePatch(film, "paused", CTX.todayKey)).toEqual({
+      status: "paused",
+      watchedAt: null,
+    });
+    expect(
+      statusChangePatch(
+        make({ type: "music_track", artist: "Daft Punk" }),
+        "listened",
+        CTX.todayKey,
+      ),
+    ).toEqual({
       status: "listened",
     });
   });
@@ -180,10 +204,14 @@ describe("informationRows", () => {
       "Sandra Hüller",
       "Ma saga · n° 2",
     ]);
-    const recipe = make({ type: "recipe", cookbookId: "00000000-0000-4000-8000-0000000000cb", sourcePage: "42" });
-    expect(informationRows(recipe, CTX, { cookbookTitle: "Grand Livre" }).map((r) => r.value)).toEqual([
-      "Grand Livre, p. 42",
-    ]);
+    const recipe = make({
+      type: "recipe",
+      cookbookId: "00000000-0000-4000-8000-0000000000cb",
+      sourcePage: "42",
+    });
+    expect(
+      informationRows(recipe, CTX, { cookbookTitle: "Grand Livre" }).map((r) => r.value),
+    ).toEqual(["Grand Livre, p. 42"]);
     expect(informationRows(make({ type: "shopping" }), CTX)).toEqual([]);
   });
 });

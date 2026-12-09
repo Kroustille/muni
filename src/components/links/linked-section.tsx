@@ -5,10 +5,7 @@ import Link from "next/link";
 import { useId, useState } from "react";
 import type { LinkCandidate } from "@/application/links/link-search";
 import type { EntityRef, LinkedEntry } from "@/application/links/link-view";
-import {
-  applySouvenirSelection,
-  toSouvenirLink,
-} from "@/application/links/souvenir-link-actions";
+import { applySouvenirSelection, toSouvenirLink } from "@/application/links/souvenir-link-actions";
 import { SouvenirSheet } from "@/components/memories/souvenir-sheet";
 import { Button } from "@/components/ui/Button";
 import { cardClasses } from "@/components/ui/Card";

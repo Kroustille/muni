@@ -76,9 +76,7 @@ export function ItemReadView({
       {item.type === "movie" && item.mediaKind === "series" ? (
         <ItemEpisodes item={item} onSave={onSave} />
       ) : null}
-      {item.type !== "shopping" ? (
-        <LinkedSection target={{ kind: "item", id: item.id }} />
-      ) : null}
+      {item.type !== "shopping" ? <LinkedSection target={{ kind: "item", id: item.id }} /> : null}
       {item.synopsis ? <Synopsis text={item.synopsis} /> : null}
       <Informations item={item} ctx={ctx} />
       <div>
@@ -114,7 +112,10 @@ function ItemHero({
   const Icon = visual.icon;
 
   return (
-    <section className="grid grid-cols-[92px_minmax(0,1fr)] items-end gap-3" data-testid="detail-hero">
+    <section
+      className="grid grid-cols-[92px_minmax(0,1fr)] items-end gap-3"
+      data-testid="detail-hero"
+    >
       {item.type === "shopping" ? (
         <span
           aria-hidden
@@ -183,7 +184,8 @@ function QuickActions({
             options={options}
             value={item.status}
             onChange={(status: ItemStatus) => {
-              if (status !== item.status) void onSave(statusChangePatch(item, status, ctx.todayKey));
+              if (status !== item.status)
+                void onSave(statusChangePatch(item, status, ctx.todayKey));
             }}
           />
         </div>
@@ -209,7 +211,9 @@ function QuickActions({
           {t("detail.shopping.inCart")}
         </Button>
       ) : null}
-      {item.type === "recipe" ? <RecipeCookedActions itemId={item.id} onRecorded={onReload} /> : null}
+      {item.type === "recipe" ? (
+        <RecipeCookedActions itemId={item.id} onRecorded={onReload} />
+      ) : null}
     </section>
   );
 }
@@ -263,7 +267,9 @@ function PagesStepper({ item, onSave }: { item: Item; onSave: ItemReadViewProps[
           />
           {total ? (
             <span className="font-medium text-sourdine">
-              {t("detail.pages.progress").replace("p. {page} ", "").replace("{total}", String(total))}
+              {t("detail.pages.progress")
+                .replace("p. {page} ", "")
+                .replace("{total}", String(total))}
             </span>
           ) : null}
         </span>
@@ -310,7 +316,11 @@ function Impressions({ item, onEdit }: { item: Item; onEdit: () => void }) {
     );
   }
   return (
-    <section aria-labelledby={titleId} className="flex flex-col gap-2" data-testid="detail-impressions">
+    <section
+      aria-labelledby={titleId}
+      className="flex flex-col gap-2"
+      data-testid="detail-impressions"
+    >
       <h2 id={titleId} className="surtitre">
         {t(keys.title)}
       </h2>
@@ -338,7 +348,9 @@ function RecipeContent({ item }: { item: Item }) {
                 key={`${ingredient.name}-${index}`}
                 className="flex gap-3 border-t border-trait py-2 first:border-t-0"
               >
-                <span className="w-20 shrink-0 font-semibold tabular-nums">{ingredient.quantity}</span>
+                <span className="w-20 shrink-0 font-semibold tabular-nums">
+                  {ingredient.quantity}
+                </span>
                 <span className="min-w-0">{ingredient.name}</span>
               </li>
             ))}
@@ -350,7 +362,9 @@ function RecipeContent({ item }: { item: Item }) {
           <ol className="flex flex-col gap-3">
             {steps.map((step, index) => (
               <li key={`${index}-${step}`} className="grid grid-cols-[1.5rem_minmax(0,1fr)] gap-2">
-                <span className="font-display font-bold text-sourdine tabular-nums">{index + 1}</span>
+                <span className="font-display font-bold text-sourdine tabular-nums">
+                  {index + 1}
+                </span>
                 <span className="whitespace-pre-wrap">{step}</span>
               </li>
             ))}

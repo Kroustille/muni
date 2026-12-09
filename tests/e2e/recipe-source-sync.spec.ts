@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import fr from "../../src/i18n/fr.json";
-import { addItemAndComplete, openItem, saveItem, signIn } from "./list-helpers";
+import { addItemAndComplete, editItem, openItem, saveItem, signIn } from "./list-helpers";
 
 test("cookbook author syncs after server round-trip", async ({ browser }) => {
   const pageA = await browser.newPage();
@@ -16,6 +16,7 @@ test("cookbook author syncs after server round-trip", async ({ browser }) => {
   await saveItem(pageA);
 
   await pageA.reload();
+  await editItem(pageA);
   await expect(pageA.getByLabel(fr["recipe.source.author"])).toHaveValue("Chef Sync");
 
   // Second device for the same account: same session cookie, empty local data.
@@ -29,7 +30,7 @@ test("cookbook author syncs after server round-trip", async ({ browser }) => {
     await expect(pageB.getByRole("link", { name: "Sync Cake" })).toBeVisible({ timeout: 2_000 });
   }).toPass({ timeout: 20_000 });
 
-  await openItem(pageB, "Sync Cake");
+  await openItem(pageB, "Sync Cake", { edit: true });
   await expect(pageB.getByLabel(fr["recipe.source.author"])).toHaveValue("Chef Sync");
 
   await contextB.close();

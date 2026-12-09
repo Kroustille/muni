@@ -17,7 +17,7 @@ test.describe("book reading heatmap", () => {
     const title = "Les Misérables";
     await addItem(page, "book", title);
     await openList(page, "books");
-    await openItem(page, title);
+    await openItem(page, title, { edit: true });
 
     await page.getByLabel(t("field.status")).selectOption({ label: t("status.reading") });
     await page.getByLabel(t("books.pagesRead")).fill("15");

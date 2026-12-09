@@ -3,6 +3,7 @@ import { expect, test } from "@playwright/test";
 import fr from "../../src/i18n/fr.json";
 import {
   addItem,
+  editItem,
   locators,
   saveItem,
   openItem,
@@ -18,11 +19,13 @@ test.describe("movie pause and watched date", () => {
     const title = `Film Pause ${Date.now()}`;
     await addItem(page, "movie", title);
     await openList(page, "movies");
-    await openItem(page, title);
+    await openItem(page, title, { edit: true });
 
     await page.getByLabel(t("field.status")).selectOption({ label: t("status.paused") });
     await saveItem(page);
+    await expect(page.getByTestId("detail-status-chip")).toContainText(t("status.paused"));
     await page.reload();
+    await editItem(page);
     await expect(page.getByLabel(t("field.status"))).toHaveValue("paused");
 
     await page.getByLabel(t("field.status")).selectOption({ label: t("status.watched") });
@@ -30,6 +33,7 @@ test.describe("movie pause and watched date", () => {
     await page.getByLabel(t("movies.watchedAt")).fill("2026-03-15");
     await saveItem(page);
     await page.reload();
+    await editItem(page);
     await expect(page.getByLabel(t("movies.watchedAt"))).toHaveValue("2026-03-15");
   });
 });

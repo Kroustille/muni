@@ -11,10 +11,15 @@ test.describe("book quotes", () => {
     await page.getByRole("link", { name: "Le Petit Prince" }).click();
 
     await context.setOffline(true);
-    await page.getByLabel(t("books.quotes.add")).fill("On ne voit bien qu'avec le cœur.");
-    await page.getByRole("button", { name: t("books.quotes.add") }).click();
+    await page.getByTestId("detail-add-quote").click();
+    const sheet = page.getByRole("dialog");
+    await sheet.getByLabel(t("detail.quotes.text")).fill("On ne voit bien qu'avec le cœur.");
+    await sheet.getByRole("button", { name: t("action.add"), exact: true }).click();
+    await expect(sheet).toBeHidden();
 
-    await expect(page.getByText("On ne voit bien qu'avec le cœur.")).toBeVisible();
+    await expect(page.getByTestId("detail-quotes")).toContainText(
+      "On ne voit bien qu'avec le cœur.",
+    );
     await context.setOffline(false);
   });
 });

@@ -70,8 +70,16 @@ const S3 = "a1111111-2222-4333-8444-000000000003";
 describe("souvenirLinkEdges", () => {
   it("turns each souvenir link into an edge from the souvenir and skips deleted souvenirs", () => {
     const edges = souvenirLinkEdges([
-      souvenir(S1, { links: [{ kind: "item", id: BOOK_ID }, { kind: "plant", id: PLANT_ID }] }),
-      souvenir(S2, { links: [{ kind: "item", id: BOOK_ID }], deletedAt: "2026-11-02T10:00:00.000Z" }),
+      souvenir(S1, {
+        links: [
+          { kind: "item", id: BOOK_ID },
+          { kind: "plant", id: PLANT_ID },
+        ],
+      }),
+      souvenir(S2, {
+        links: [{ kind: "item", id: BOOK_ID }],
+        deletedAt: "2026-11-02T10:00:00.000Z",
+      }),
     ]);
     expect(edges).toEqual([
       { from: { kind: "souvenir", id: S1 }, to: { kind: "item", id: BOOK_ID } },
@@ -82,8 +90,18 @@ describe("souvenirLinkEdges", () => {
 
 describe("linkedNeighbours", () => {
   const edges = souvenirLinkEdges([
-    souvenir(S1, { links: [{ kind: "item", id: BOOK_ID }, { kind: "item", id: FILM_ID }] }),
-    souvenir(S2, { links: [{ kind: "item", id: BOOK_ID }, { kind: "item", id: BOOK_ID }] }),
+    souvenir(S1, {
+      links: [
+        { kind: "item", id: BOOK_ID },
+        { kind: "item", id: FILM_ID },
+      ],
+    }),
+    souvenir(S2, {
+      links: [
+        { kind: "item", id: BOOK_ID },
+        { kind: "item", id: BOOK_ID },
+      ],
+    }),
   ]);
 
   it("lists souvenirs linking to an item as incoming backlinks, once each", () => {
@@ -138,11 +156,14 @@ describe("groupLinkedEntries", () => {
 
 describe("firstWords", () => {
   it("keeps short text and trims whitespace", () => {
-    expect(firstWords("  Lu d'une traite face à l'océan.  ")).toBe("Lu d'une traite face à l'océan.");
+    expect(firstWords("  Lu d'une traite face à l'océan.  ")).toBe(
+      "Lu d'une traite face à l'océan.",
+    );
   });
 
   it("cuts long text on a word boundary with an ellipsis", () => {
-    const text = "Un week-end entier à lire sur la plage de la Côte des Basques pendant que le vent soufflait";
+    const text =
+      "Un week-end entier à lire sur la plage de la Côte des Basques pendant que le vent soufflait";
     const result = firstWords(text, 40)!;
     expect(result.endsWith("…")).toBe(true);
     expect(result.length).toBeLessThanOrEqual(41);
@@ -190,8 +211,16 @@ describe("summaries", () => {
 describe("createLinkView", () => {
   it("projects souvenir backlinks on an item, newest first, from the souvenir store", async () => {
     const souvenirs = storeOf([
-      souvenir(S1, { title: "Ancien", occurredOn: "2025-07-14", links: [BOOK] as Souvenir["links"] }),
-      souvenir(S2, { title: "Récent", occurredOn: "2026-11-08", links: [BOOK] as Souvenir["links"] }),
+      souvenir(S1, {
+        title: "Ancien",
+        occurredOn: "2025-07-14",
+        links: [BOOK] as Souvenir["links"],
+      }),
+      souvenir(S2, {
+        title: "Récent",
+        occurredOn: "2026-11-08",
+        links: [BOOK] as Souvenir["links"],
+      }),
       souvenir(S3, { title: "Ailleurs", links: [{ kind: "item", id: FILM_ID }] }),
     ]);
     const view = createLinkView({
@@ -239,7 +268,10 @@ describe("createLinkView", () => {
   });
 
   it("resolves one entity, null when deleted or of a kind it cannot resolve", async () => {
-    const items = storeOf([book(), { ...book({ id: FILM_ID }), deletedAt: "2026-11-05T10:00:00.000Z" }]);
+    const items = storeOf([
+      book(),
+      { ...book({ id: FILM_ID }), deletedAt: "2026-11-05T10:00:00.000Z" },
+    ]);
     const view = createLinkView({
       sources: [],
       resolvers: { item: resolverFrom(items.get, itemSummary) },
