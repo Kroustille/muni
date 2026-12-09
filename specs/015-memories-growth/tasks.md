@@ -62,13 +62,13 @@
 
 **Goal**: FR-007–FR-010. **Independent test**: quickstart § US2.
 
-- [ ] T1530 [P] [US2] Unit tests `DomainEventsQuery` delegates to all 011 contributors with range + domain filter in `tests/unit/memories-growth/domain-events.test.ts`
-- [ ] T1531 [US2] Implement `src/application/memories-growth/domain-events.ts` (port impl over `src/application/recap/contributors`) (depends on T1530)
-- [ ] T1532 [P] [US2] Unit tests timeline month projection: grouping by day, intra-day ordering, filters, deleted/un-completed items disappear, `hasEarlier` in `tests/unit/memories-growth/timeline.test.ts`
-- [ ] T1533 [US2] Implement `src/application/memories-growth/timeline.ts` per [contracts/timeline-and-progress.md](contracts/timeline-and-progress.md) (depends on T1531, T1532)
-- [ ] T1534 [US2] Fil de vie UI `src/components/memories/timeline-view.tsx`: month sections, infinite scroll to earlier months, domain colour chip per entry (reuse récap legend colours), entry → source link
-- [ ] T1535 [US2] Domain filter (remembered in `timeline_filter`) and month/year jump (`/souvenirs?month=YYYY-MM`) `src/components/memories/timeline-filters.tsx`
-- [ ] T1536 [US2] E2E `tests/e2e/memories-timeline.spec.ts`: souvenir + finished book on different days in order; filter to Souvenirs only; un-mark book read → entry disappears
+- [x] T1530 [P] [US2] Unit tests `DomainEventsQuery` delegates to all 011 contributors with range + domain filter in `tests/unit/memories-growth/domain-events.test.ts`
+- [x] T1531 [US2] Implement `src/application/memories-growth/domain-events.ts` (port impl over `src/application/recap/contributors`) (depends on T1530)
+- [x] T1532 [P] [US2] Unit tests timeline month projection: grouping by day, intra-day ordering, filters, deleted/un-completed items disappear, `hasEarlier` in `tests/unit/memories-growth/timeline.test.ts`
+- [x] T1533 [US2] Implement `src/application/memories-growth/timeline.ts` per [contracts/timeline-and-progress.md](contracts/timeline-and-progress.md) (depends on T1531, T1532)
+- [x] T1534 [US2] Fil de vie UI `src/components/memories/timeline-view.tsx`: month sections, infinite scroll to earlier months, domain colour chip per entry (reuse récap legend colours), entry → source link
+- [x] T1535 [US2] Domain filter (remembered in `timeline_filter`) and month/year jump (`/souvenirs?month=YYYY-MM`) `src/components/memories/timeline-filters.tsx`
+- [x] T1536 [US2] E2E `tests/e2e/memories-timeline.spec.ts`: souvenir + finished book on different days in order; filter to Souvenirs only; un-mark book read → entry disappears
 
 ---
 
@@ -93,11 +93,11 @@
 
 **Goal**: FR-011–FR-012. **Independent test**: quickstart § US4.
 
-- [ ] T1550 [P] [US4] Unit tests `listOnThisDay` (prior years only, max 3, year desc, favourites first, 29 Feb → 28 Feb in non-leap years) in `tests/unit/memories-growth/on-this-day.test.ts`
-- [ ] T1551 [US4] Implement `src/application/memories-growth/on-this-day.ts` + local stores access (depends on T1550)
-- [ ] T1552 [US4] Accueil card `src/components/memories/on-this-day-card.tsx` (`data-testid="on-this-day-card"`) above suggestions; « Masquer pour aujourd'hui »
-- [ ] T1553 [US4] Settings toggle « Afficher Ce jour-là » in `src/app/(app)/settings/page.tsx` (`memories_prefs`)
-- [ ] T1554 [US4] E2E `tests/e2e/memories-on-this-day.spec.ts`: souvenir backdated one year → card shows « Il y a 1 an » → dismiss stays hidden after reload → toggle off hides it
+- [x] T1550 [P] [US4] Unit tests `listOnThisDay` (prior years only, max 3, year desc, favourites first, 29 Feb → 28 Feb in non-leap years) in `tests/unit/memories-growth/on-this-day.test.ts`
+- [x] T1551 [US4] Implement `src/application/memories-growth/on-this-day.ts` + local stores access (depends on T1550)
+- [x] T1552 [US4] Accueil card `src/components/memories/on-this-day-card.tsx` (`data-testid="on-this-day-card"`) above suggestions; « Masquer pour aujourd'hui » — 016: exported `OnThisDayCard`, placed by the Aujourd'hui slot (not mounted here)
+- [x] T1553 [US4] Settings toggle « Afficher Ce jour-là » in `src/app/(app)/settings/page.tsx` (`memories_prefs`)
+- [ ] T1554 [US4] E2E `tests/e2e/memories-on-this-day.spec.ts`: souvenir backdated one year → card shows « Il y a 1 an » → dismiss stays hidden after reload → toggle off hides it — written; Réglages switch scenario live, card scenario `test.fixme` until `<OnThisDayCard />` is mounted on Aujourd'hui
 
 ---
 
