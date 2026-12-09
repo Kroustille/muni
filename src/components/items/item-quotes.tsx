@@ -176,7 +176,7 @@ export function ItemQuotes({ item }: { item: Item }) {
       <Button
         variant="quiet"
         size="sm"
-        className="self-start"
+        className="-ml-3 self-start"
         onClick={() => open("new")}
         data-testid="detail-add-quote"
       >
