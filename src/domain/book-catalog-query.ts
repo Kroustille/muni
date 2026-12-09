@@ -1,18 +1,13 @@
 import { isValidIsbn, normalizeIsbn } from "@/domain/isbn";
 import { normalizeText } from "@/domain/text";
 
-const FRENCH_ARTICLE_PREFIX =
-  /^(?:de la |de l'|l'|la |le |les |un |une |des |du |d')\s*/iu;
-
-/** Collapse whitespace and strip leading French articles for Open Library title search. */
+/**
+ * Title search text as the user typed it, minus stray whitespace, with the typographic
+ * apostrophe (’) typed as a plain one. Leading articles stay: stripping them never helped
+ * and made Open Library rank the right work lower or miss it (« Les Possibles »).
+ */
 export function prepareBookCatalogTitleSearchQuery(query: string): string {
-  let text = query.trim().replace(/\s+/g, " ");
-  while (true) {
-    const stripped = text.replace(FRENCH_ARTICLE_PREFIX, "");
-    if (stripped === text) break;
-    text = stripped.trim();
-  }
-  return text;
+  return query.trim().replace(/\s+/g, " ").replace(/’/g, "'");
 }
 
 export type ParsedBookCatalogSearchQuery =
@@ -30,13 +25,13 @@ export function parseBookCatalogSearchQuery(raw: string): ParsedBookCatalogSearc
 /**
  * Bump when the cached search payload changes meaning, so stale entries are skipped
  * instead of migrated. v2: v1 entries hold empty lists cached while Open Library
- * search.json silently stopped returning `isbn` without `fields=`.
+ * search.json silently stopped returning `isbn` without `fields=`. v3: hits show the best
+ * French edition's title and ISBN, and queries keep their leading article.
  */
-const SEARCH_CACHE_NAMESPACE = "search:v2";
+const SEARCH_CACHE_NAMESPACE = "search:v3";
 
-export function bookCatalogSearchCacheKey(query: string, limit: number): string {
-  const parsed = parseBookCatalogSearchQuery(query);
-  const normalized =
-    parsed.kind === "isbn" ? parsed.isbn : normalizeText(parsed.searchText);
+/** Cache key for a title search: accent-, case-, whitespace- and apostrophe-insensitive. */
+export function bookCatalogSearchCacheKey(searchText: string, limit: number): string {
+  const normalized = normalizeText(prepareBookCatalogTitleSearchQuery(searchText));
   return `${SEARCH_CACHE_NAMESPACE}:${normalized}:${limit}`;
 }

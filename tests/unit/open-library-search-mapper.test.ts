@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   mapSearchResponseToHits,
   OPEN_LIBRARY_SEARCH_FIELDS,
+  type OpenLibrarySearchDoc,
 } from "@/adapters/open-library/open-library-search-mapper";
 
 describe("mapSearchResponseToHits", () => {
@@ -93,17 +94,156 @@ describe("mapSearchResponseToHits", () => {
   });
 });
 
-describe("OPEN_LIBRARY_SEARCH_FIELDS", () => {
-  it("lists every search.json field the mapper reads", () => {
-    expect(OPEN_LIBRARY_SEARCH_FIELDS).toEqual(
-      expect.arrayContaining([
-        "key",
-        "title",
-        "author_name",
-        "isbn",
-        "first_publish_year",
-        "publisher",
-      ]),
+describe("mapSearchResponseToHits — best French edition (lang=fr)", () => {
+  /** Shape of search.json docs with lang=fr and the editions sub-document (observed live, Dec 2026). */
+  function crawdadsDoc(editions?: OpenLibrarySearchDoc["editions"]): OpenLibrarySearchDoc {
+    return {
+      key: "/works/OL18766691W",
+      title: "Where the Crawdads Sing",
+      author_name: ["Delia Owens"],
+      isbn: ["9780735219090", "9783453424012", "9782021412864"],
+      first_publish_year: 2018,
+      publisher: ["G.P. Putnam's Sons"],
+      editions,
+    };
+  }
+
+  it("shows the French edition's title, ISBN and publisher", () => {
+    const [hit] = mapSearchResponseToHits(
+      {
+        docs: [
+          crawdadsDoc({
+            numFound: 44,
+            start: 0,
+            numFoundExact: true,
+            docs: [
+              {
+                title: "Là où chantent les ecrevisses",
+                publisher: ["de Noyelles"],
+                isbn: ["9782298166569", "2298166560"],
+              },
+            ],
+          }),
+        ],
+      },
+      10,
     );
+    expect(hit).toEqual({
+      isbn: "9782298166569",
+      title: "Là où chantent les ecrevisses",
+      author: "Delia Owens",
+      publicationYear: 2018,
+      publisher: "de Noyelles",
+      workId: "OL18766691W",
+    });
+  });
+
+  it("keeps the work title when the edition title only differs by case or accents", () => {
+    const [hit] = mapSearchResponseToHits(
+      {
+        docs: [
+          {
+            key: "/works/OL1W",
+            title: "Bonjour tristesse",
+            isbn: ["9782266344258"],
+            editions: { docs: [{ title: "bonjour tristesse", isbn: ["9782266038232"] }] },
+          },
+        ],
+      },
+      10,
+    );
+    expect(hit?.title).toBe("Bonjour tristesse");
+    expect(hit?.isbn).toBe("9782266038232");
+  });
+
+  it("falls back to the work ISBN and publisher when the edition has no valid ISBN", () => {
+    const [hit] = mapSearchResponseToHits(
+      {
+        docs: [crawdadsDoc({ docs: [{ title: "Là où chantent les écrevisses", isbn: ["bad"] }] })],
+      },
+      10,
+    );
+    expect(hit?.title).toBe("Là où chantent les écrevisses");
+    expect(hit?.isbn).toBe("9782021412864");
+    expect(hit?.publisher).toBe("G.P. Putnam's Sons");
+  });
+
+  it("prefers a French-language group ISBN of the work over a foreign one of the edition", () => {
+    // Live: « Le petit prince » best edition is a Dutch school edition (978-90…).
+    const [hit] = mapSearchResponseToHits(
+      {
+        docs: [
+          {
+            key: "/works/OL10263W",
+            title: "Le Petit Prince",
+            isbn: ["9780156012195", "9782374950143"],
+            publisher: ["Gallimard"],
+            editions: {
+              docs: [{ title: "Le petit prince", isbn: ["9789001708528"], publisher: ["Wolters"] }],
+            },
+          },
+        ],
+      },
+      10,
+    );
+    expect(hit?.isbn).toBe("9782374950143");
+    expect(hit?.publisher).toBe("Gallimard");
+  });
+
+  it("keeps the edition's foreign ISBN when the work has no French-language group ISBN either", () => {
+    const [hit] = mapSearchResponseToHits(
+      {
+        docs: [
+          {
+            title: "Blacksad",
+            isbn: ["9788498143584", "9781595823939"],
+            editions: { docs: [{ title: "Blacksad", isbn: ["9781595823939"] }] },
+          },
+        ],
+      },
+      10,
+    );
+    expect(hit?.isbn).toBe("9781595823939");
+  });
+
+  it("falls back to the work title and ISBN without an edition or with a blank edition title", () => {
+    for (const editions of [undefined, { docs: [] }, { docs: [{ title: "  " }] }]) {
+      const [hit] = mapSearchResponseToHits({ docs: [crawdadsDoc(editions)] }, 10);
+      expect(hit?.title).toBe("Where the Crawdads Sing");
+      expect(hit?.isbn).toBe("9782021412864");
+    }
+  });
+
+  it("keeps a doc whose only ISBN comes from its edition", () => {
+    const [hit] = mapSearchResponseToHits(
+      {
+        docs: [
+          {
+            key: "/works/OL2W",
+            title: "L'étranger",
+            editions: { docs: [{ title: "L'étranger", isbn: ["2070360024"] }] },
+          },
+        ],
+      },
+      10,
+    );
+    expect(hit?.isbn).toBe("9782070360024");
+  });
+});
+
+describe("OPEN_LIBRARY_SEARCH_FIELDS", () => {
+  it("lists every search.json field the mapper reads, including the best edition's", () => {
+    expect(OPEN_LIBRARY_SEARCH_FIELDS).toEqual([
+      "key",
+      "title",
+      "author_name",
+      "isbn",
+      "first_publish_year",
+      "publisher",
+      "editions",
+      "editions.title",
+      "editions.isbn",
+      "editions.publisher",
+    ]);
   });
 });

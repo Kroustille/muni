@@ -31,14 +31,44 @@ const DEFAULT_SEARCH_FIELDS = [
   "has_fulltext",
 ];
 
-type FullSearchDoc = OpenLibrarySearchDoc & Record<string, unknown>;
+/** Edition fields returned for `fields=editions` without `editions.*` sub-fields (observed live). */
+const DEFAULT_EDITION_FIELDS = ["key", "title", "publisher", "isbn"];
 
-function project(doc: FullSearchDoc, fields: string[]): Record<string, unknown> {
+type FullEditionDoc = Record<string, unknown>;
+type FullSearchDoc = Omit<OpenLibrarySearchDoc, "editions"> &
+  Record<string, unknown> & { editions?: { docs: FullEditionDoc[] } };
+
+function project(doc: Record<string, unknown>, fields: string[]): Record<string, unknown> {
   if (fields.includes("*")) return { ...doc };
   return Object.fromEntries(Object.entries(doc).filter(([key]) => fields.includes(key)));
 }
 
-/** Mimics Open Library search.json: honours `limit` and only returns the requested `fields`. */
+/**
+ * The `editions` sub-document: only present when `fields` names `editions` (sub-fields alone
+ * return nothing), restricted to the requested `editions.*` sub-fields when there are some.
+ */
+function projectEditions(doc: FullSearchDoc, fields: string[]) {
+  if (!doc.editions || !fields.includes("editions")) return {};
+  const requested = fields
+    .filter((field) => field.startsWith("editions."))
+    .map((field) => field.slice("editions.".length));
+  const editionFields = requested.length > 0 ? requested : DEFAULT_EDITION_FIELDS;
+  const docs = doc.editions.docs;
+  return {
+    editions: {
+      numFound: docs.length,
+      start: 0,
+      numFoundExact: true,
+      docs: docs.slice(0, 1).map((edition) => project(edition, editionFields)),
+    },
+  };
+}
+
+/**
+ * Mimics Open Library search.json: honours `limit` and only returns the requested `fields`.
+ * With `lang=fr` the real API puts the best French edition first in `editions.docs`; test
+ * docs list that edition first.
+ */
 function openLibrarySearchResponse(url: string, docs: FullSearchDoc[]): Response {
   const params = new URL(url).searchParams;
   const requested = params.get("fields");
@@ -46,7 +76,18 @@ function openLibrarySearchResponse(url: string, docs: FullSearchDoc[]): Response
   const limit = Number(params.get("limit") ?? "100");
   return jsonResponse({
     numFound: docs.length,
-    docs: docs.slice(0, limit).map((doc) => project(doc, fields)),
+    start: 0,
+    numFoundExact: true,
+    docs: docs.slice(0, limit).map((doc) => {
+      const { editions: _editions, ...work } = doc;
+      return {
+        ...project(
+          work,
+          fields.filter((field) => field !== "editions"),
+        ),
+        ...projectEditions(doc, fields),
+      };
+    }),
   });
 }
 
@@ -307,8 +348,51 @@ describe("Open Library BookCatalogLookup adapter", () => {
           "isbn",
           "first_publish_year",
           "publisher",
+          "editions",
+          "editions.title",
+          "editions.isbn",
+          "editions.publisher",
         ]),
       );
+    });
+
+    it("asks for French editions and shows the best one's title and ISBN", async () => {
+      const crawdads: FullSearchDoc = {
+        key: "/works/OL18766691W",
+        title: "Where the Crawdads Sing",
+        author_name: ["Delia Owens"],
+        isbn: ["9780735219090", "9783453424012"],
+        first_publish_year: 2018,
+        publisher: ["G.P. Putnam's Sons"],
+        language: ["eng", "fre", "ger"],
+        editions: {
+          docs: [
+            {
+              key: "/books/OL47449438M",
+              title: "Là où chantent les ecrevisses",
+              language: ["fre"],
+              publisher: ["de Noyelles"],
+              isbn: ["9782298166569", "2298166560"],
+            },
+          ],
+        },
+      };
+      const fetch = vi.fn(async (input: RequestInfo | URL) =>
+        openLibrarySearchResponse(urlOf(input), [crawdads]),
+      );
+      const lookup = createOpenLibraryBookCatalogLookup({ fetch, apiBase: API_BASE });
+
+      await expect(lookup.searchByTitle("Là où chantent les écrevisses")).resolves.toEqual([
+        {
+          isbn: "9782298166569",
+          title: "Là où chantent les ecrevisses",
+          author: "Delia Owens",
+          publicationYear: 2018,
+          publisher: "de Noyelles",
+          workId: "OL18766691W",
+        },
+      ]);
+      expect(new URL(urlOf(fetch.mock.calls[0]![0])).searchParams.get("lang")).toBe("fr");
     });
 
     it("requests 40 docs and applies the caller limit after dropping docs without ISBN", async () => {
@@ -363,13 +447,13 @@ describe("Open Library BookCatalogLookup adapter", () => {
       expect(fetch).toHaveBeenCalledTimes(2);
     });
 
-    it("ignores empty results cached under the pre-v2 key", async () => {
+    it("ignores results cached under the v2 key, from before French editions", async () => {
       const now = new Date("2026-06-01T00:00:00.000Z");
       const cache = new InMemoryCatalogCacheRepository();
       await cache.upsert({
         provider: "open_library",
-        cacheKey: "search:petit prince:20",
-        payload: [],
+        cacheKey: "search:v2:petit prince:20",
+        payload: [{ isbn: "9780547338026", title: "The Little Prince" }],
         fetchedAt: now,
       });
       const fetch = vi.fn(async (input: RequestInfo | URL) =>
@@ -386,16 +470,22 @@ describe("Open Library BookCatalogLookup adapter", () => {
       expect(fetch).toHaveBeenCalledTimes(1);
     });
 
-    it("strips French articles from title search requests", async () => {
-      const fetch = vi.fn(async (input: RequestInfo | URL) => {
-        const url = urlOf(input);
-        expect(url).toContain(encodeURIComponent("Petit Prince"));
-        expect(url).not.toContain(encodeURIComponent("Le Petit Prince"));
-        return jsonResponse({ docs: [] });
-      });
+    it("sends the title query as given, leading article included", async () => {
+      const fetch = vi.fn(async (input: RequestInfo | URL) =>
+        openLibrarySearchResponse(urlOf(input), []),
+      );
       const lookup = createOpenLibraryBookCatalogLookup({ fetch, apiBase: API_BASE });
-      await lookup.searchByTitle("Le Petit Prince");
-      expect(fetch).toHaveBeenCalledTimes(1);
+
+      await lookup.searchByTitle("  Le Petit Prince ");
+
+      expect(new URL(urlOf(fetch.mock.calls[0]![0])).searchParams.get("q")).toBe("Le Petit Prince");
+    });
+
+    it("returns nothing for a blank query without calling Open Library", async () => {
+      const fetch = vi.fn();
+      const lookup = createOpenLibraryBookCatalogLookup({ fetch, apiBase: API_BASE });
+      await expect(lookup.searchByTitle("   ")).resolves.toEqual([]);
+      expect(fetch).not.toHaveBeenCalled();
     });
   });
 

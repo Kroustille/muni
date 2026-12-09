@@ -7,10 +7,7 @@ import {
 import type { CatalogCacheRepository } from "@/application/ports/catalog-cache-repository";
 
 import { normalizeOpenLibraryWorkKey } from "@/domain/open-library-work";
-import {
-  bookCatalogSearchCacheKey,
-  prepareBookCatalogTitleSearchQuery,
-} from "@/domain/book-catalog-query";
+import { bookCatalogSearchCacheKey } from "@/domain/book-catalog-query";
 import { isbn13ToIsbn10 } from "@/domain/isbn";
 
 import {
@@ -231,10 +228,9 @@ export function createOpenLibraryBookCatalogLookup(
       return hit;
     },
 
+    /** `query` is the search text prepared by the use case (prepareBookCatalogTitleSearchQuery). */
     async searchByTitle(query: string, limit = MAX_SEARCH_RESULTS): Promise<BookCatalogHit[]> {
-      const trimmed = query.trim();
-      if (trimmed === "") return [];
-      const searchQuery = prepareBookCatalogTitleSearchQuery(trimmed);
+      const searchQuery = query.trim();
       if (searchQuery === "") return [];
       const capped = Math.min(Math.max(1, limit), MAX_SEARCH_RESULTS);
       const now = deps.now?.() ?? new Date();
@@ -247,8 +243,10 @@ export function createOpenLibraryBookCatalogLookup(
       }
 
       // search.json leaves out `isbn` unless `fields=` asks for it (and we drop ISBN-less docs).
+      // With `lang=fr`, `editions.docs[0]` is the work's best French edition: its title and
+      // ISBN are shown instead of the work's (often original-language) title.
       const searchUrl =
-        `${apiBase}/search.json?q=${encodeURIComponent(searchQuery)}` +
+        `${apiBase}/search.json?q=${encodeURIComponent(searchQuery)}&lang=fr` +
         `&fields=${OPEN_LIBRARY_SEARCH_FIELDS.join(",")}&limit=${SEARCH_FETCH_LIMIT}`;
       const result = await fetchJson<OpenLibrarySearchResponse>(fetchFn, searchUrl, timeoutMs);
       if (!result.ok) {

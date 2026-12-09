@@ -15,14 +15,21 @@ describe("searchBooks use case", () => {
     expect(catalog.searchByTitle).not.toHaveBeenCalled();
   });
 
-  it("delegates trimmed title queries to the catalog port", async () => {
+  it("delegates trimmed title queries to the catalog port, articles included", async () => {
     vi.mocked(catalog.searchByTitle).mockResolvedValue([
       { isbn: "9782070368228", title: "Le Petit Prince" },
     ]);
     const searchBooks = createSearchBooks({ catalog });
-    await expect(searchBooks("  le petit prince ", 5)).resolves.toHaveLength(1);
-    expect(catalog.searchByTitle).toHaveBeenCalledWith("petit prince", 5);
+    await expect(searchBooks("  le   petit prince ", 5)).resolves.toHaveLength(1);
+    expect(catalog.searchByTitle).toHaveBeenCalledWith("le petit prince", 5);
     expect(catalog.lookupByIsbn).not.toHaveBeenCalled();
+  });
+
+  it("sends a typographic apostrophe as a plain one", async () => {
+    vi.mocked(catalog.searchByTitle).mockResolvedValue([]);
+    const searchBooks = createSearchBooks({ catalog });
+    await searchBooks("L’Étranger");
+    expect(catalog.searchByTitle).toHaveBeenLastCalledWith("L'Étranger", undefined);
   });
 
   it("uses lookupByIsbn when the query is a valid ISBN", async () => {
