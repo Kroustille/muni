@@ -5,7 +5,7 @@ import { assignBooksToSeries } from "@/application/books/assign-series-bulk";
 import { collectLibrarySeriesNames } from "@/application/books/book-library-filters";
 import { assignMoviesToFranchise } from "@/application/movies/assign-franchise-bulk";
 import { collectLibraryFranchiseNames } from "@/application/movies/movie-library-filters";
-import { getItemUseCases } from "@/composition/client";
+import { getItemUseCases, withoutCelebrations } from "@/composition/client";
 import { BulkSagaSheet } from "@/components/lists/bulk-saga-sheet";
 import { BulkSeriesSheet } from "@/components/lists/bulk-series-sheet";
 import { ListSelectionBar } from "@/components/lists/ListSelectionBar";
@@ -22,7 +22,10 @@ export type ListBulkProps = {
   onDone: () => void;
 };
 
-/** Bulk selection (007): delete, assign books to a series, films to a saga. */
+/**
+ * Bulk selection (007): delete, assign books to a series, films to a saga. Bulk writes never
+ * celebrate (016 FR-045).
+ */
 export function ListBulk({ itemType, items, selectedIds, onDelete, onDone }: ListBulkProps) {
   const [seriesOpen, setSeriesOpen] = useState(false);
   const [sagaOpen, setSagaOpen] = useState(false);
@@ -59,12 +62,14 @@ export function ListBulk({ itemType, items, selectedIds, onDelete, onDone }: Lis
               seriesPosition,
             });
             const useCases = await getItemUseCases();
-            for (const patch of patches) {
-              await useCases.updateItem(patch.id, {
-                seriesName: patch.seriesName,
-                seriesPosition: patch.seriesPosition,
-              });
-            }
+            await withoutCelebrations(async () => {
+              for (const patch of patches) {
+                await useCases.updateItem(patch.id, {
+                  seriesName: patch.seriesName,
+                  seriesPosition: patch.seriesPosition,
+                });
+              }
+            });
             onDone();
           }}
         />
@@ -82,13 +87,15 @@ export function ListBulk({ itemType, items, selectedIds, onDelete, onDone }: Lis
               franchiseOrder,
             });
             const useCases = await getItemUseCases();
-            for (const patch of patches) {
-              await useCases.updateItem(patch.id, {
-                franchiseName: patch.franchiseName,
-                franchiseOrder: patch.franchiseOrder,
-                franchiseId: patch.franchiseId,
-              });
-            }
+            await withoutCelebrations(async () => {
+              for (const patch of patches) {
+                await useCases.updateItem(patch.id, {
+                  franchiseName: patch.franchiseName,
+                  franchiseOrder: patch.franchiseOrder,
+                  franchiseId: patch.franchiseId,
+                });
+              }
+            });
             onDone();
           }}
         />

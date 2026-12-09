@@ -17,6 +17,7 @@ import { wireClientPlantsGardenSync } from "./client-plants-garden-sync";
 import { wireClientMemoriesGrowthSync } from "./client-memories-growth-sync";
 import { souvenirLinkActionsFrom } from "../application/links/souvenir-link-actions";
 import { wireClientLinks, type ClientLinksBundle } from "./client-links";
+import { runWithoutCelebrations, wireClientCelebrations } from "./client-celebrations";
 import type { CookbookUseCases } from "../application/cookbooks/cookbook-use-cases";
 import { runSyncEngines, type PausableSyncEngine } from "./sync-run";
 import type { FitnessScheduleUseCases } from "../application/fitness/schedule";
@@ -284,7 +285,12 @@ function buildClientContext(): Promise<ClientContext> {
       }
     });
 
-    const itemUseCases = wrapLocalWrites(itemUseCasesWithCookbooks, notifyLocalWrite);
+    // 016 US8: local single-item status writes celebrate; sync keeps the unwrapped use cases.
+    const itemUseCases = wireClientCelebrations({
+      items: wrapLocalWrites(itemUseCasesWithCookbooks, notifyLocalWrite),
+      repository,
+      now: nowMs,
+    });
     const { bookQuoteUseCases, movieQuoteUseCases } = quoteSync;
     const {
       sessionTemplateUseCases: fitnessSessionTemplateUseCases,
@@ -522,6 +528,13 @@ export function resolveSouvenirLinks(
 
 export function getQuickAddUseCases(): Promise<QuickAddUseCases> {
   return getClientContext().then((ctx) => ctx.quickAddUseCases);
+}
+
+export { getCelebrationQueue } from "./client-celebrations";
+
+/** Runs a bulk action (007): none of its writes celebrates (016 FR-045). */
+export function withoutCelebrations<T>(task: () => Promise<T>): Promise<T> {
+  return getClientContext().then(() => runWithoutCelebrations(task));
 }
 
 export function getClientLinks(): Promise<ClientLinksBundle> {

@@ -1,0 +1,192 @@
+import { countBooksFinishedInYear } from "@/application/books/reading-insights";
+import { countMoviesFinishedInYear } from "@/application/movies/watch-insights";
+import type {
+  GoalProgressEvents,
+  GoalReached,
+  Unsubscribe,
+} from "@/application/ports/celebrations";
+import { DEFAULT_ACTIVITY_TIMEZONE, toLocalDateKey } from "@/application/shared/activity-days";
+import type { Item } from "@/domain/item";
+import type { Celebration, CelebrationKind, CelebrationLine } from "./celebration";
+import type { CelebrationQueue } from "./celebration-queue";
+
+export type ItemCelebrationKind = Exclude<CelebrationKind, "goal_reached">;
+
+/**
+ * Where a write comes from. Only a local, single-item action celebrates; a bulk action (007)
+ * or a change received through sync never does (016 FR-045).
+ */
+export type WriteOrigin = "local" | "bulk" | "sync";
+
+/** The celebrated « done » state an item is in: book read, film watched, series finished. */
+export function doneKindOf(item: Item | undefined): ItemCelebrationKind | null {
+  if (item === undefined || item.deletedAt !== null) return null;
+  if (item.type === "book" && item.status === "read") return "book_read";
+  if (item.type === "movie" && item.status === "watched") {
+    return item.mediaKind === "series" ? "series_finished" : "film_watched";
+  }
+  return null;
+}
+
+export function itemCelebrationKey(kind: ItemCelebrationKind, itemId: string): string {
+  return `${kind}:${itemId}`;
+}
+
+export type ItemChange =
+  | { type: "celebrate"; kind: ItemCelebrationKind; key: string; item: Item }
+  | { type: "retract"; key: string };
+
+/**
+ * What one write means for celebrations: the item entered a done state (celebrate), left it
+ * (undo, status changed back, deletion: retract), or neither.
+ */
+export function itemChange(before: Item | undefined, after: Item | undefined): ItemChange | null {
+  const was = doneKindOf(before);
+  const now = doneKindOf(after);
+  if (after !== undefined && now !== null && now !== was) {
+    return { type: "celebrate", kind: now, key: itemCelebrationKey(now, after.id), item: after };
+  }
+  if (before !== undefined && was !== null && now !== was) {
+    return { type: "retract", key: itemCelebrationKey(was, before.id) };
+  }
+  return null;
+}
+
+/** Year goals of 002 (reading) and 003 (watching), read from the device store. */
+export type YearGoalsPort = {
+  /** Target of the year's goal for this domain, or null when none is set. */
+  targetFor(domain: "book" | "movie", year: number): Promise<number | null>;
+  listItems(type: "book" | "movie"): Promise<Item[]>;
+};
+
+/**
+ * The extra line under a book/film/series celebration when the year has a goal: « Ton 18e livre
+ * de l'année. », or « Objectif atteint : 20 livres en 2026. » on the very item that reaches it.
+ * Null without a goal, or when the item's finish date does not fall in this year.
+ */
+export async function yearLineFor(
+  kind: ItemCelebrationKind,
+  item: Item,
+  goals: YearGoalsPort,
+  nowMs: number,
+  timeZone: string = DEFAULT_ACTIVITY_TIMEZONE,
+): Promise<CelebrationLine | null> {
+  if (!Number.isFinite(nowMs)) return null;
+  const dateKey = toLocalDateKey(new Date(nowMs).toISOString(), timeZone);
+  if (dateKey === null) return null;
+  const year = Number(dateKey.slice(0, 4));
+  const domain = kind === "book_read" ? "book" : "movie";
+  const count = domain === "book" ? countBooksFinishedInYear : countMoviesFinishedInYear;
+  if (count([item], year, timeZone) === 0) return null;
+
+  const target = await goals.targetFor(domain, year);
+  if (target === null) return null;
+  const items = [...(await goals.listItems(domain)).filter((other) => other.id !== item.id), item];
+  const total = count(items, year, timeZone);
+  if (total === target) return { kind: "year_goal_reached", domain, target, year };
+  if (domain === "book") return { kind: "year_count", domain: "book", count: total };
+
+  const series = item.mediaKind === "series";
+  const sameKind = items.filter((other) => (other.mediaKind === "series") === series);
+  return {
+    kind: "year_count",
+    domain: series ? "series" : "film",
+    count: count(sameKind, year, timeZone),
+  };
+}
+
+/** A 015 goal reached through a local action (one celebration per goal period). */
+export function goalCelebration(event: GoalReached): Celebration {
+  return {
+    key: `goal_reached:${event.goalId}:${event.periodKey}`,
+    kind: "goal_reached",
+    title: event.title,
+    target: { kind: "goal", id: event.goalId },
+    line: null,
+  };
+}
+
+export type CelebrationTriggers = {
+  /** A write changed one item from `before` to `after` (undefined once deleted). */
+  itemWritten(
+    before: Item | undefined,
+    after: Item | undefined,
+    origin: WriteOrigin,
+  ): Promise<void>;
+  /** 015 goal progress (US3): a goal target was reached. */
+  goalReached(event: GoalReached): Promise<void>;
+};
+
+export type CelebrationTriggersDeps = {
+  queue: CelebrationQueue;
+  /** Year goals for the extra line; without them celebrations have one line. */
+  yearGoals?: YearGoalsPort;
+  now: () => number;
+  timeZone?: string;
+};
+
+/**
+ * Turns local single-item transitions into queued celebrations (research R14). Triggers run in
+ * the order they arrive, so an undo always lands after the celebration it retracts.
+ */
+export function createCelebrationTriggers({
+  queue,
+  yearGoals,
+  now,
+  timeZone = DEFAULT_ACTIVITY_TIMEZONE,
+}: CelebrationTriggersDeps): CelebrationTriggers {
+  let chain: Promise<void> = Promise.resolve();
+  const inOrder = (task: () => Promise<void> | void): Promise<void> => {
+    const run = chain.then(task).catch(() => undefined);
+    chain = run;
+    return run;
+  };
+
+  async function lineFor(kind: ItemCelebrationKind, item: Item): Promise<CelebrationLine | null> {
+    if (yearGoals === undefined) return null;
+    try {
+      return await yearLineFor(kind, item, yearGoals, now(), timeZone);
+    } catch {
+      return null;
+    }
+  }
+
+  return {
+    itemWritten(before, after, origin) {
+      const change = itemChange(before, after);
+      if (change === null) return Promise.resolve();
+      if (change.type === "retract") return inOrder(() => queue.retract(change.key));
+      if (origin !== "local") return Promise.resolve();
+      return inOrder(async () => {
+        const line = await lineFor(change.kind, change.item);
+        queue.push({
+          key: change.key,
+          kind: change.kind,
+          title: change.item.title,
+          target: { kind: "item", id: change.item.id },
+          line,
+        });
+      });
+    },
+
+    goalReached(event) {
+      if (event.origin !== "local") return Promise.resolve();
+      return inOrder(() => {
+        queue.push(goalCelebration(event));
+      });
+    },
+  };
+}
+
+/**
+ * Connects 015 goal progress to the celebrations once it exists. Not wired yet: 015 Objectifs
+ * (US3) is not built, so nothing emits goal-reached events today.
+ */
+export function connectGoalCelebrations(
+  events: GoalProgressEvents,
+  triggers: CelebrationTriggers,
+): Unsubscribe {
+  return events.onGoalReached((event) => {
+    void triggers.goalReached(event);
+  });
+}

@@ -1,0 +1,111 @@
+"use client";
+
+import { Feather, X } from "lucide-react";
+import Link from "next/link";
+import { useEffect, useState, useSyncExternalStore, type FocusEvent } from "react";
+import type { Celebration } from "@/application/celebrations/celebration";
+import { getCelebrationQueue } from "@/composition/client";
+import {
+  celebrationHref,
+  celebrationLine,
+  celebrationTitle,
+} from "@/components/celebration/celebration-copy";
+import { IconButton } from "@/components/ui/IconButton";
+import { openSheetCount, subscribeSheetStack } from "@/components/ui/sheet-stack";
+import { useUndoDelete } from "@/components/UndoToast";
+import { t } from "@/i18n";
+
+/** Matches the fade-out transition (`--motion-duration-fast`). */
+const LEAVE_MS = 150;
+
+const noCelebration = () => null;
+const anySheetOpen = () => openSheetCount() > 0;
+const noSheetOnServer = () => false;
+
+/** Keeps the last celebration on screen while it fades out. */
+function useLeaving(current: Celebration | null): { shown: Celebration | null; leaving: boolean } {
+  const [last, setLast] = useState<Celebration | null>(current);
+  useEffect(() => {
+    if (current !== null) {
+      setLast(current);
+      return;
+    }
+    const timer = setTimeout(() => setLast(null), LEAVE_MS);
+    return () => clearTimeout(timer);
+  }, [current]);
+  const shown = current ?? last;
+  return { shown, leaving: current === null && shown !== null };
+}
+
+/**
+ * Discreet celebration toast (016 FR-045, ui-routes « Celebration toast »), mounted once in
+ * AppShell. Aube ground, plume icon, one sentence and an optional year line; 4 s, polite live
+ * region, never takes focus. Waits while an undo toast or a sheet is open (one toast at a time),
+ * pauses while hovered or focused, and a tap opens the book, film or series.
+ */
+export function CelebrationToast() {
+  const queue = getCelebrationQueue();
+  const current = useSyncExternalStore(queue.subscribe, queue.current, noCelebration);
+  const sheetOpen = useSyncExternalStore(subscribeSheetStack, anySheetOpen, noSheetOnServer);
+  const { toastVisible: undoToastVisible } = useUndoDelete();
+  const { shown, leaving } = useLeaving(current);
+
+  useEffect(() => {
+    queue.setBlocked(undoToastVisible || sheetOpen);
+  }, [queue, undoToastVisible, sheetOpen]);
+
+  const resumeUnlessInside = (event: FocusEvent<HTMLDivElement>) => {
+    if (!event.currentTarget.contains(event.relatedTarget as Node | null)) queue.resume();
+  };
+
+  const line = shown === null ? null : celebrationLine(shown.line);
+
+  return (
+    <div className="pointer-events-none fixed inset-x-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-50 mx-auto flex max-w-md justify-center md:inset-x-auto md:right-6 md:bottom-6 md:w-[24rem] md:max-w-none">
+      <div
+        data-testid={shown === null ? undefined : "celebration-toast"}
+        data-state={shown === null ? undefined : leaving ? "leaving" : "shown"}
+        className={
+          shown === null
+            ? "w-full"
+            : "celebration-toast pointer-events-auto flex w-full items-center gap-1 rounded-[1.125rem] border border-[color-mix(in_srgb,var(--aube)_40%,var(--trait))] bg-[linear-gradient(160deg,var(--aube-pale),var(--carte)_75%)] py-1.5 pr-1 pl-3 text-encre shadow-carte"
+        }
+        onPointerEnter={queue.pause}
+        onPointerLeave={queue.resume}
+        onFocus={queue.pause}
+        onBlur={resumeUnlessInside}
+      >
+        {/* Always mounted, so screen readers hear each celebration as it arrives. */}
+        <div role="status" aria-live="polite" aria-atomic="true" className="min-w-0 flex-1">
+          {shown === null ? null : (
+            <Link
+              href={celebrationHref(shown)}
+              onClick={queue.dismiss}
+              className="flex min-h-11 items-center gap-3 rounded-control py-1"
+            >
+              <span
+                aria-hidden
+                className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-carte text-aube-texte"
+              >
+                <Feather className="size-5" strokeWidth={2} />
+              </span>
+              <span className="flex min-w-0 flex-col">
+                <span className="font-display leading-snug font-bold">
+                  {celebrationTitle(shown)}
+                </span>
+                {line === null ? null : <span className="text-sm text-sourdine">{line}</span>}
+              </span>
+            </Link>
+          )}
+        </div>
+        {shown === null ? null : (
+          <IconButton
+            label={t("celebration.dismiss")}
+            icon={<X className="size-5" strokeWidth={2} />}
+            onClick={queue.dismiss}
+          />
+        )}
+      </div>
+    </div>
+  );
+}

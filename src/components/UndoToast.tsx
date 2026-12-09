@@ -39,6 +39,8 @@ type UndoDeleteContextValue = {
   isPendingUndo: (itemId: string) => boolean;
   /** Same single toast slot for any reversible change (e.g. a list status swipe). */
   showUndo: (options: ShowUndoOptions) => void;
+  /** An undo toast is on screen (celebrations wait for it: one toast at a time). */
+  toastVisible: boolean;
 };
 
 const UndoDeleteContext = createContext<UndoDeleteContextValue | null>(null);
@@ -127,6 +129,7 @@ export function UndoDeleteProvider({ children }: { children: ReactNode }) {
       isPendingUndo: (itemId: string) =>
         pending?.kind === "items" ? (pending.ids.includes(itemId) ?? false) : false,
       showUndo,
+      toastVisible: pending !== null,
     }),
     [deleteFitnessTemplateWithUndo, deleteManyWithUndo, deleteWithUndo, pending, showUndo],
   );
