@@ -138,12 +138,25 @@ Other Books rows (religious corpora, Harry Potter trivia APIs, KDP niche tools) 
 | Priority | Provider | Role |
 |----------|----------|------|
 | **Primary** | Open Library | ISBN + title; 24h server cache |
-| **Fallback P2** | Google Books (public-apis Books) | Chained server lookup after OL miss; map to `BookCatalogHit` |
+| **Fallback P2 (ISBN)** | **BnF SRU** (2026-12-09, see below) | Keyless; chained after an OL ISBN miss; map to `BookCatalogHit` |
+| **Optional (future)** | Google Books with an API key | Only if OL + BnF still miss; keyless calls get 429 (quota 0) |
 | **Fallback P3 (optional)** | ISBNdb (outside public-apis index) | ISBN-only backfill for scan flow if product accepts paid key |
 | **Always** | Manual add | Offline; title-only OK (B8) |
 
 **P1 (search quality, no new provider)**: Query normalization (accents, articles); ISBN-13 retry; merge heuristics; empty → manual (B10).
 
-**P2 (implementation)**: Single search UI; `BookCatalogLookup` chain OL → Google Books; optional `googleVolumeId` on item for refresh. Keys in env only (`GOOGLE_BOOKS_API_KEY`).
+**P2 (implementation)**: Single search UI; `BookCatalogLookup` chain OL → Google Books; optional `googleVolumeId` on item for refresh. Keys in env only (`GOOGLE_BOOKS_API_KEY`). *Superseded 2026-12-09: the chain is OL → BnF SRU (below); article stripping was dropped.*
 
 **FR**: [spec.md](spec.md) § Catalog search improvements (2026-10-28).
+
+### Update 2026-12-09 — BnF SRU for ISBN misses, title search tuning
+
+Live probe: 45 French books, 70 French ISBNs (prix, romans, poches, translations, BD, essais, classiques).
+
+- **Decision**: **BnF catalogue SRU API** (`https://catalogue.bnf.fr/api/SRU`, `bib.isbn adj "<isbn>"`, ISBN-13 then ISBN-10) as the **keyless secondary ISBN provider**, chained after Open Library (`createChainedBookCatalogLookup`, adapter `src/adapters/bnf/`). Cached under provider `bnf` (24 h); misses are not cached.
+- **Rationale**: Open Library 404s on 18/70 French ISBNs (mostly poches: Livre de poche, J'ai lu, Points); BnF found 70/70 (~170 ms p50; 6 older records only by ISBN-10). BnF is the legal-deposit catalogue, so French editions land there. Google Books without a key answers 429 (quota 0) to every request; a keyed Google Books stays an optional future fallback.
+- **Record format**: `recordSchema=unimarcXchange` (UNIMARC; the API has no `unimarc` schema name) rather than Dublin Core: title proper, other title information and statement of responsibility are separate subfields, authors carry relator codes (070 author, 440 illustrator, 730 translator…), imprint and extent are structured. Parsed by a small in-repo XML reader (no dependency).
+- **Mapping**: title = 200$a (+ part, + real subtitle; genre words such as « roman » go to genres); authors = roles 070/690 (+ 440 for comics); translators, prefacers… only when nobody else is named; no cover; synopsis only from 330.
+- **Errors**: "not found" only when both providers answered "not found"; when one failed and neither found the book, the lookup fails (502) so the user can retry.
+- **Title search**: leading articles are no longer stripped (stripping lost « Les Possibles » and ranked « Le Consentement » 12th); `lang=fr` + the `editions` sub-document return the best French edition, whose title and ISBN are shown (« Là où chantent les écrevisses », not « Where the Crawdads Sing »).
+- **Measured** (same set, through the use cases, no cache): ISBN hits 52/70 → 70/70 (18 via BnF, p50 ~640 ms, like an Open Library hit); title search right work found 40 → 41/45, top-1 35 → 37, French title 34/40 → 41/41, French ISBN 38/40 → 40/41. Cost: the `editions` sub-document adds ~0.65 s p50 (~1.9 s p90) per uncached search request.

@@ -179,7 +179,7 @@ User opens stats (per month, tags/genres, authors, pages) and an optional year-i
 | Topic | Decision |
 |--------|----------|
 | **Primary provider** | **Open Library** (unchanged) — server proxy, cache, no client keys |
-| **Fallback provider (P2)** | **Google Books API** when OL returns no acceptable hit on title or ISBN lookup — server-side key only; same preview/merge UX |
+| **Fallback provider (P2)** | ~~Google Books API~~ → **BnF catalogue SRU** (2026-12-09): keyless, ISBN lookups only, after an Open Library miss; same preview/merge UX ([research.md §17](research.md)) |
 | **public-apis repo** | **Research index only** — discover provider URLs in Books/Video categories; **not** a runtime dependency |
 | **Offline** | Manual add unchanged; no offline catalog queue (X3) |
 | **Phasing** | **P1** search normalization + empty-state manual path; **P2** fallback adapter chain |
@@ -192,7 +192,7 @@ User opens stats (per month, tags/genres, authors, pages) and an optional year-i
 
 - **FR-CAT01**: Title and ISBN catalog search MUST remain a **single** French UI entry point; results MUST still require user preview before save (Phase A rules).
 - **FR-CAT02**: When the primary provider returns **no** results, the app MUST offer **manual add** with clear copy (existing B10) without blocking the user.
-- **FR-CAT03 (P2)**: Server-side lookup MAY chain a **secondary provider** (Google Books) before declaring not found; merged hits MUST map to the same preview fields as Open Library.
+- **FR-CAT03 (P2)**: Server-side **ISBN** lookup MUST chain a **secondary provider** — the keyless **BnF catalogue SRU API** — before declaring not found; its hits MUST map to the same preview fields as Open Library. "Not found" only when both providers answered so; a provider failure without a hit surfaces as a provider error. Title search stays Open Library only. Google Books (API key) MAY be added later as a further fallback.
 - **FR-CAT04**: All catalog HTTP calls MUST stay **server-side** (X2); API keys MUST NOT ship to the client.
 - **FR-CAT05**: Cached responses MUST respect TTL and provider attribution in server logs only (no user-visible provider branding required).
 

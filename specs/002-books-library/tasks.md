@@ -271,11 +271,18 @@
 ## Phase 18: Catalog search quality & fallback (2026-10-28)
 
 - [x] T343 [P1] Unit tests chained lookup OL → empty → fallback stub in `tests/unit/open-library-fallback-chain.test.ts`
-- [x] T344 [P1] Improve title/ISBN query normalization in Open Library adapter + search use case
-- [ ] T345 [P2] Implement optional **Google Books** server adapter + env `GOOGLE_BOOKS_API_KEY`; chain in composition (depends on T343)
-- [ ] T346 [P2] Integration test fallback route with mocked Google response in `tests/integration/books-catalog-routes.test.ts`
+- [x] T344 [P1] Improve title/ISBN query normalization in Open Library adapter + search use case (article stripping dropped in T352)
+- [ ] T345 [P3] *(optional, deferred 2026-12-09)* **Google Books** server adapter + env `GOOGLE_BOOKS_API_KEY` — only with a key (keyless calls get 429); BnF (T349) now covers French ISBN misses
+- [x] T346 [P2] Integration test fallback route with mocked provider responses (OL 404 → BnF hit / miss / 503) in `tests/integration/books-lookup-route.test.ts`
 - [x] T347 [P1] E2e: empty OL fixture shows manual-add path without nested-form regression (cross-ref 001 T114)
-- [ ] T348 [P3] Spike **ISBNdb** adapter (commercial key) for ISBN-only scan misses — document ToS/cost; only if OL+Google insufficient (research.md §17; not in public-apis index)
+- [ ] T348 [P3] Spike **ISBNdb** adapter (commercial key) for ISBN-only scan misses — document ToS/cost; only if OL+BnF insufficient (research.md §17; not in public-apis index)
+
+**BnF SRU fallback & title search tuning (2026-12-09, research.md §17 update)**
+
+- [x] T349 [P2] BnF SRU adapter in `src/adapters/bnf/` (XML reader, UNIMARC reader, record mapper, ISBN-13 then ISBN-10, `bnf` cache provider, misses not cached) + tests with trimmed real responses in `tests/fixtures/bnf/`
+- [x] T350 [P2] Chain Open Library → BnF for ISBN lookups in `src/composition/server.ts`; "not found" only when both providers say so, errors tested in `tests/unit/open-library-fallback-chain.test.ts`
+- [x] T351 [P1] Open Library title search: `lang=fr` + `editions` sub-document; show the best French edition's title, ISBN and publisher, unless only the work has a 978-2/979-10 ISBN (cache namespace `search:v3`)
+- [x] T352 [P1] Title search keeps leading articles (only whitespace and ’ normalized), prepared once in the search use case
 
 ---
 
