@@ -22,6 +22,12 @@ const linked = (page: Page) => page.getByTestId("detail-linked");
 const souvenirSheet = (page: Page) => page.getByTestId("souvenir-sheet");
 const picker = (page: Page) => page.getByTestId("link-picker");
 
+/** Signs in and waits for the service worker, so later reloads do not race its activation. */
+async function signInReady(page: Page): Promise<void> {
+  await signIn(page);
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
+}
+
 async function openBook(page: Page, title: string): Promise<void> {
   await openList(page, "books");
   await openItem(page, title);
@@ -52,7 +58,7 @@ test.describe("item detail at 390×844", () => {
   test("SC-012: a read book with notes and quotes keeps its hero in the first viewport; a star tap saves", async ({
     page,
   }) => {
-    await signIn(page);
+    await signInReady(page);
     const title = "L'Anomalie";
     await addItem(page, "book", title);
     await openBook(page, title);
@@ -100,7 +106,7 @@ test.describe("item detail at 390×844", () => {
   });
 
   test("status and pages read save from read mode, offline included", async ({ page, context }) => {
-    await signIn(page);
+    await signInReady(page);
     const title = "Veiller sur elle";
     await addItem(page, "book", title);
     await openBook(page, title);
@@ -119,15 +125,18 @@ test.describe("item detail at 390×844", () => {
     await expect(statusChip(page)).toContainText("p. 212");
     await context.setOffline(false);
 
-    await page.reload();
-    await expect(statusChip(page)).toContainText("p. 212");
+    // Back online the app may reload itself once (dev HMR reconnect); retry until it settles.
+    await expect(async () => {
+      await page.reload();
+      await expect(statusChip(page)).toContainText("p. 212", { timeout: 3_000 });
+    }).toPass({ timeout: 20_000 });
     await expect(page).not.toHaveURL(/[?&]edit=1/);
   });
 
   test("Modifier opens ?edit=1 without the bottom bar; Enregistrer returns to read mode", async ({
     page,
   }) => {
-    await signIn(page);
+    await signInReady(page);
     const title = "Yoga";
     await addItem(page, "book", title);
     await openBook(page, title);
@@ -145,7 +154,7 @@ test.describe("item detail at 390×844", () => {
   });
 
   test("leaving unsaved edits asks « Abandonner les modifications ? »", async ({ page }) => {
-    await signIn(page);
+    await signInReady(page);
     const title = "Les Années";
     await addItem(page, "book", title);
     await openBook(page, title);
@@ -183,13 +192,14 @@ test.describe("item detail at 390×844", () => {
   });
 
   test("Supprimer at the bottom is quiet and undoable", async ({ page }) => {
-    await signIn(page);
+    await signInReady(page);
     const title = "Le Mage du Kremlin";
     await addItem(page, "book", title);
     await openBook(page, title);
 
     const remove = page.getByTestId("detail-delete");
-    await expect(remove).not.toHaveClass(/erreur|danger|bg-/);
+    await expect(remove).toHaveClass(/text-sourdine/);
+    await expect(remove).not.toHaveClass(/erreur|danger|(^|\s)bg-/);
     await remove.click();
     await expect(page).toHaveURL(/\/lists\/books$/);
     await expect(page.getByText(selectors.itemDeleted)).toBeVisible();
@@ -202,10 +212,10 @@ test.describe("item detail Liés", () => {
   test("Créer un souvenir is prefilled with the book; Relier à… links and unlinks souvenirs", async ({
     page,
   }) => {
-    await signIn(page);
-    await addSouvenir(page, "Club de lecture", "On a parlé de la fin pendant deux heures.");
+    await signInReady(page);
     const title = "La Vie devant soi";
     await addItem(page, "book", title);
+    await addSouvenir(page, "Club de lecture", "On a parlé de la fin pendant deux heures.");
     await openBook(page, title);
     await expect(linked(page).getByTestId("linked-row")).toHaveCount(0);
 
@@ -252,7 +262,7 @@ test.describe("item detail Liés", () => {
   test("a souvenir links to the book through the shared picker and shows up in its Liés", async ({
     page,
   }) => {
-    await signIn(page);
+    await signInReady(page);
     const title = "Le Comte de Monte-Cristo";
     await addItem(page, "book", title);
     await addSouvenir(page, "Vacances à Marseille", "Lu sur la plage du Prophète.");
