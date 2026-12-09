@@ -1,0 +1,190 @@
+import { expect, test, type Browser, type Page } from "@playwright/test";
+
+import { signIn, t } from "./list-helpers";
+
+/**
+ * 015 US1 (T1528): capture and browse souvenirs, offline first. Writes land in IndexedDB and
+ * the UI never waits for the network; routes are only changed while online (015 e2e rules).
+ */
+
+const SYNC_WITHIN_MS = 15_000;
+
+const sheet = (page: Page) => page.getByTestId("souvenir-sheet");
+const cards = (page: Page) => page.getByTestId("souvenir-card");
+const card = (page: Page, title: string) => cards(page).filter({ hasText: title });
+
+/** Signs in and waits for the service worker, so later reloads do not race its activation. */
+async function signInReady(page: Page): Promise<void> {
+  await signIn(page);
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
+}
+
+async function openListTab(page: Page): Promise<void> {
+  await page.goto("/souvenirs/liste");
+  await expect(page.getByRole("heading", { name: t("memories.title"), level: 1 })).toBeVisible();
+}
+
+async function openCreateSheet(page: Page): Promise<void> {
+  await page.locator("[data-testid=souvenir-add]:visible").click();
+  await expect(sheet(page)).toBeVisible();
+  await expect(sheet(page).getByRole("heading", { name: t("memories.sheet.new") })).toBeVisible();
+}
+
+type SouvenirFields = {
+  title: string;
+  date?: string;
+  mood?: string;
+  place?: string;
+  body?: string;
+  favourite?: boolean;
+};
+
+async function fillSheet(page: Page, fields: Partial<SouvenirFields>): Promise<void> {
+  const form = sheet(page);
+  if (fields.title !== undefined) {
+    await form.getByLabel(t("field.title"), { exact: true }).fill(fields.title);
+  }
+  if (fields.date) await form.getByLabel(t("memories.field.date")).fill(fields.date);
+  if (fields.mood) await form.getByRole("button", { name: fields.mood, exact: true }).click();
+  if (fields.place) await form.getByLabel(t("memories.field.place")).fill(fields.place);
+  if (fields.body) await form.getByLabel(t("memories.field.body")).fill(fields.body);
+  if (fields.favourite) await form.getByTestId("souvenir-favourite-toggle").click();
+}
+
+/** Submits and waits for the sheet to close: it closes only after the local write. */
+async function submitSheet(page: Page): Promise<void> {
+  await sheet(page).getByTestId("souvenir-submit").click();
+  await expect(sheet(page)).toHaveCount(0);
+}
+
+async function addSouvenir(page: Page, fields: SouvenirFields): Promise<void> {
+  await openCreateSheet(page);
+  await fillSheet(page, fields);
+  await submitSheet(page);
+  await expect(card(page, fields.title)).toBeVisible();
+}
+
+async function openSecondDevice(browser: Browser, signedIn: Page): Promise<Page> {
+  const context = await browser.newContext({ storageState: await signedIn.context().storageState() });
+  return context.newPage();
+}
+
+test.describe("Souvenirs", () => {
+  test("captures souvenirs offline, newest first, and keeps them after reload", async ({
+    page,
+    browser,
+  }) => {
+    await signInReady(page);
+    await openListTab(page);
+    await expect(page.getByTestId("memories-list-empty")).toHaveText(t("memories.list.empty"));
+
+    await page.context().setOffline(true);
+
+    // A title made only of spaces is refused and nothing is saved (US1 AS5).
+    await openCreateSheet(page);
+    await fillSheet(page, { title: "    " });
+    await sheet(page).getByTestId("souvenir-submit").click();
+    await expect(sheet(page).getByRole("alert")).toHaveText(t("validation.titleRequired"));
+    await sheet(page).getByRole("button", { name: t("action.close") }).click();
+    await expect(sheet(page)).toHaveCount(0);
+    await expect(cards(page)).toHaveCount(0);
+
+    // A backdated souvenir with every field (US1 AS2).
+    await addSouvenir(page, {
+      title: "Week-end à Biarritz",
+      date: "2024-06-01",
+      mood: t("books.mood.joyeux"),
+      place: "Biarritz",
+      body: "On a ri toute l'après-midi.",
+      favourite: true,
+    });
+    const biarritz = card(page, "Week-end à Biarritz");
+    await expect(biarritz.getByTestId("souvenir-date")).toHaveText("1er juin 2024");
+    await expect(biarritz.getByTestId("souvenir-mood")).toHaveText(t("books.mood.joyeux"));
+    await expect(biarritz.getByTestId("souvenir-place")).toHaveText("Biarritz");
+    await expect(biarritz.getByTestId("souvenir-body")).toHaveText("On a ri toute l'après-midi.");
+    await expect(biarritz.getByTestId("souvenir-favourite")).toBeVisible();
+
+    // A title-only souvenir is dated today and lands on top (US1 AS1, AS4).
+    await addSouvenir(page, { title: "Concert au Zénith" });
+    const concert = card(page, "Concert au Zénith");
+    await expect(concert.getByTestId("souvenir-date")).toHaveText("Aujourd'hui");
+    await expect(cards(page).first()).toContainText("Concert au Zénith");
+    await expect(page.getByTestId("souvenir-count")).toHaveText("2 souvenirs");
+
+    // Favourites filter.
+    await page.getByTestId("souvenir-filter-favourites").click();
+    await expect(cards(page)).toHaveCount(1);
+    await expect(cards(page).first()).toContainText("Week-end à Biarritz");
+    await page.getByTestId("souvenir-filter-favourites").click();
+    await expect(cards(page)).toHaveCount(2);
+
+    // Still offline: the cached shell reloads and IndexedDB still has both.
+    await page.reload();
+    await expect(cards(page)).toHaveCount(2);
+    await expect(cards(page).nth(0)).toContainText("Concert au Zénith");
+    await expect(cards(page).nth(1)).toContainText("Week-end à Biarritz");
+    await page.context().setOffline(false);
+
+    // Synced in the background: a second device sees both.
+    const other = await openSecondDevice(browser, page);
+    await expect(async () => {
+      await openListTab(other);
+      await expect(cards(other)).toHaveCount(2, { timeout: 1_000 });
+    }).toPass({ timeout: SYNC_WITHIN_MS });
+    await other.context().close();
+  });
+
+  test("edits and deletes a souvenir offline, with undo", async ({ page }) => {
+    await signInReady(page);
+    await openListTab(page);
+    await addSouvenir(page, { title: "Pique-nique" });
+
+    // Open the detail as a document once online, so the service worker can serve it offline.
+    const href = await card(page, "Pique-nique").getAttribute("href");
+    expect(href).toMatch(/^\/souvenirs\/[0-9a-f-]{36}$/);
+    await page.goto(href!);
+    await expect(page.getByRole("heading", { name: "Pique-nique", level: 1 })).toBeVisible();
+
+    await page.context().setOffline(true);
+
+    // Edit in the sheet; the read view updates and says it is saved.
+    await page.getByTestId("souvenir-edit").click();
+    await expect(sheet(page).getByRole("heading", { name: t("memories.sheet.edit") })).toBeVisible();
+    await fillSheet(page, {
+      title: "Pique-nique au parc",
+      mood: t("books.mood.apaisant"),
+      body: "Du soleil et des cerises.",
+    });
+    await submitSheet(page);
+    await expect(page.getByTestId("souvenir-save-status")).toHaveText(t("memories.saved"));
+    await expect(page.getByRole("heading", { name: "Pique-nique au parc", level: 1 })).toBeVisible();
+    await expect(page.getByTestId("souvenir-mood")).toHaveText(t("books.mood.apaisant"));
+    await expect(page.getByTestId("souvenir-body")).toHaveText("Du soleil et des cerises.");
+
+    // Delete, then undo from the toast.
+    await page.getByTestId("souvenir-delete").click();
+    await expect(page.getByRole("status").filter({ hasText: t("memories.deleted") })).toBeVisible();
+    await expect(page.getByTestId("souvenir-gone")).toBeVisible();
+    await page.getByTestId("souvenir-undo").click();
+    await expect(page.getByRole("heading", { name: "Pique-nique au parc", level: 1 })).toBeVisible();
+
+    // Reload, still offline: the edit is in IndexedDB.
+    await page.reload();
+    await expect(page.getByRole("heading", { name: "Pique-nique au parc", level: 1 })).toBeVisible();
+    await expect(page.getByTestId("souvenir-mood")).toHaveText(t("books.mood.apaisant"));
+
+    // Delete for good: once the undo window has passed, it stays deleted after a reload.
+    await page.getByTestId("souvenir-delete").click();
+    await expect(page.getByTestId("souvenir-undo")).toBeVisible();
+    await expect(page.getByTestId("souvenir-undo")).toHaveCount(0, { timeout: 10_000 });
+    await expect(page.getByTestId("souvenir-gone")).toHaveText(t("memories.detail.notFound"));
+    await page.reload();
+    await expect(page.getByTestId("souvenir-gone")).toHaveText(t("memories.detail.notFound"));
+
+    await page.context().setOffline(false);
+    await openListTab(page);
+    await expect(page.getByTestId("memories-list-empty")).toBeVisible();
+    await expect(cards(page)).toHaveCount(0);
+  });
+});

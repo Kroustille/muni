@@ -89,6 +89,14 @@ export type SouvenirUseCases = {
   subscribe(listener: () => void): Unsubscribe;
 };
 
+/** Calendar day (`YYYY-MM-DD`) of `nowMs` in `timeZone` — the souvenir notion of "today". */
+export function souvenirCalendarDay(
+  nowMs: number = Date.now(),
+  timeZone: string = DEFAULT_ACTIVITY_TIMEZONE,
+): string {
+  return toLocalDateKey(new Date(nowMs).toISOString(), timeZone)!;
+}
+
 /** Newest first: by calendar day, then by creation instant, then by id for a stable order. */
 export function compareSouvenirsNewestFirst(a: Souvenir, b: Souvenir): number {
   if (a.occurredOn !== b.occurredOn) return a.occurredOn < b.occurredOn ? 1 : -1;
@@ -156,7 +164,7 @@ export function createSouvenirUseCases(deps: SouvenirUseCasesDeps): SouvenirUseC
   const hlc = createFitnessHlc(deps.meta, deps.idGenerator, deps.now);
   const timeZone = deps.timeZone ?? DEFAULT_ACTIVITY_TIMEZONE;
 
-  const today = (): string => toLocalDateKey(new Date(deps.now()).toISOString(), timeZone)!;
+  const today = (): string => souvenirCalendarDay(deps.now(), timeZone);
 
   async function checkLinkTargets(links: readonly SouvenirLink[]): Promise<void> {
     const lookup = deps.linkTargets;
