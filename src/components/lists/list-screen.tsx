@@ -313,7 +313,11 @@ export function ListScreen({ itemType }: ListScreenProps) {
             className="sticky top-4 min-h-[16rem] rounded-card border border-trait bg-carte"
             aria-label={t("item.detailPanel")}
           >
-            <ItemDetailPanel itemId={panelId} onUpdated={refresh} />
+            <ItemDetailPanel
+              itemId={panelId}
+              onUpdated={refresh}
+              onDeleted={() => setPanelId(null)}
+            />
           </aside>
         ) : null}
       </div>
