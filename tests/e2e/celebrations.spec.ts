@@ -131,7 +131,9 @@ test("a swipe celebrates once its undo toast is gone; Annuler means no celebrati
   await expectNoCelebrationFor(page, UNDO_MS + 1_000);
 
   await swipeRow(row(page, "Chanson douce"), "right");
-  await expect(page.getByRole("status").filter({ hasText: "« Chanson douce » : Lu" })).toBeVisible();
+  await expect(
+    page.getByRole("status").filter({ hasText: "« Chanson douce » : Lu" }),
+  ).toBeVisible();
   await expect(toast(page)).toHaveCount(0);
   await expect(toast(page)).toContainText(bookRead("Chanson douce"), { timeout: UNDO_MS + 2_000 });
 });
