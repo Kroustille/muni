@@ -159,7 +159,7 @@ export function ItemQuotes({ item }: { item: Item }) {
             {quotes.map((quote) => (
               <li key={quote.id} className="flex items-start gap-2">
                 <figure
-                  className="min-w-0 flex-1 border-l-[3px] py-0.5 pl-3"
+                  className="min-w-0 flex-1 border-l-3 py-0.5 pl-3"
                   style={{ borderColor: color }}
                 >
                   <blockquote className="font-voice text-[1.0625rem] leading-[1.45] whitespace-pre-wrap">

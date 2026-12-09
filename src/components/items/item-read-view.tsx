@@ -325,7 +325,7 @@ function Impressions({ item, onEdit }: { item: Item; onEdit: () => void }) {
         {t(keys.title)}
       </h2>
       <p
-        className="border-l-[3px] py-0.5 pl-3 font-voice text-[1.0625rem] leading-[1.45] whitespace-pre-wrap"
+        className="border-l-3 py-0.5 pl-3 font-voice text-[1.0625rem] leading-[1.45] whitespace-pre-wrap"
         style={{ borderColor: domainColor(itemDomain(item)) }}
       >
         {notes}
