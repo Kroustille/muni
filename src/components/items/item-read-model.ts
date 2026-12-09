@@ -1,4 +1,5 @@
 import { normalizePagesReadForStatus } from "@/application/books/book-pause-lending";
+import { coverPathFor } from "@/application/covers/cover-path";
 import {
   allowedMovieStatuses,
   defaultWatchedAtForStatus,
@@ -24,13 +25,9 @@ export function itemDomain(item: Pick<Item, "type">): DomainId {
   return LIST_TYPE_VISUAL[item.type].domain;
 }
 
-/**
- * Cover / poster URL for the detail hero. Covers (016 US5) land separately: replace the body
- * with `return coverPathForItem(item, "m");` from `@/application/covers/cover-path` once merged.
- */
+/** Cover / poster URL for the detail hero (016 US5); null keeps the placeholder, no request. */
 export function itemCoverSrc(item: Item): string | null {
-  void item;
-  return null;
+  return coverPathFor(item, "m");
 }
 
 /** « Hervé Le Tellier · 2020 », « Justine Triet · 2023 », « Daft Punk · Discovery · 2001 ». */

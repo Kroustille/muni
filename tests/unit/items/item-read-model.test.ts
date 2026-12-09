@@ -189,8 +189,12 @@ describe("informationRows", () => {
 });
 
 describe("misc", () => {
-  it("has no cover source until covers are wired", () => {
+  it("asks the covers route for a size m cover only when the item has a catalog id", () => {
     expect(itemCoverSrc(make({ type: "book" }))).toBeNull();
+    expect(itemCoverSrc(make({ type: "recipe" }))).toBeNull();
+    const src = itemCoverSrc(make({ type: "book" }, { isbn: "9782072895098" }));
+    expect(src).toMatch(/^\/api\/covers\/book\?/);
+    expect(src).toContain("size=m");
   });
 
   it("names the user's own words per type", () => {
