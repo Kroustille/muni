@@ -121,13 +121,6 @@ export async function startListSelection(page: Page): Promise<void> {
   await expect(page.getByRole("button", { name: fr["list.selection.done"] })).toBeVisible();
 }
 
-/** The list's catalogue search (books, films, music) moved into the header « ⋯ » menu. */
-export async function openListCatalog(page: Page): Promise<void> {
-  await page.getByTestId("list-menu").click();
-  await page.getByTestId("list-menu-catalog").click();
-  await expect(page.getByTestId("list-menu-sheet")).toHaveCount(0);
-}
-
 /** Opens the « Filtres » sheet and returns it. */
 export async function openFilters(page: Page): Promise<Locator> {
   await page.getByTestId("list-filters").click();

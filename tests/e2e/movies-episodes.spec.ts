@@ -1,8 +1,16 @@
 import { expect, test } from "@playwright/test";
 
 import fr from "../../src/i18n/fr.json";
-import { listPath, locators, openItem, signIn } from "./list-helpers";
-import { openListCatalog } from "./list-row-helpers";
+import {
+  closeQuickAdd,
+  fillQuickAdd,
+  listPath,
+  openItem,
+  openQuickAdd,
+  quickAdd,
+  quickAddAddButton,
+  signIn,
+} from "./list-helpers";
 
 // Serwist routes /api/* through the service worker, which bypasses page.route mocks.
 test.use({ serviceWorkers: "block" });
@@ -48,11 +56,13 @@ test.describe("movie episode progress smoke", () => {
 
     await signIn(page);
     await page.goto(listPath("movies"));
-    await openListCatalog(page);
-    await page.getByLabel("Titre du film ou de la série").fill("Série");
-    await page.getByRole("button", { name: "Rechercher", exact: true }).click();
-    await page.getByRole("button", { name: "Série Fixture" }).click();
-    await page.getByRole("button", { name: "Enregistrer" }).click();
+    // Catalogue search lives in quick-add (016 US3).
+    await openQuickAdd(page, "movie");
+    await fillQuickAdd(page, "Série");
+    const row = quickAdd.catalogRows(page, "movie").filter({ hasText: "Série Fixture" });
+    await quickAddAddButton(row).click();
+    await expect(row).toHaveAttribute("data-state", "added");
+    await closeQuickAdd(page);
     await openItem(page, "Série Fixture");
 
     await expect(page.getByRole("heading", { name: t("movies.episodes.title") })).toBeVisible();

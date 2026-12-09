@@ -1,6 +1,6 @@
 "use client";
 
-import { ChartColumn, Ellipsis, ListChecks, Search } from "lucide-react";
+import { ChartColumn, Ellipsis, ListChecks } from "lucide-react";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { ListQuickAddButton } from "@/components/quick-add/list-quick-add-button";
@@ -18,8 +18,6 @@ export type ListHeaderProps = {
   selectionMode: boolean;
   onStartSelection: () => void;
   onEndSelection: () => void;
-  /** Opens the list's catalog search; omitted for lists without a catalog. */
-  onOpenCatalog?: () => void;
 };
 
 const MENU_ROW =
@@ -34,8 +32,8 @@ function MenuIcon({ children }: { children: ReactNode }) {
 }
 
 /**
- * List title with its count, « Ajouter » and the « ⋯ » menu (Sélectionner, Statistiques,
- * catalog search). While selecting, the menu gives way to « Terminer ».
+ * List title with its count, « Ajouter » and the « ⋯ » menu (Sélectionner, Statistiques).
+ * Catalogue search lives in quick-add. While selecting, the menu gives way to « Terminer ».
  */
 export function ListHeader({
   itemType,
@@ -43,7 +41,6 @@ export function ListHeader({
   selectionMode,
   onStartSelection,
   onEndSelection,
-  onOpenCatalog,
 }: ListHeaderProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const title = t(LIST_TITLE_KEY[itemType]);
@@ -97,24 +94,6 @@ export function ListHeader({
               {t("list.selection.toggle")}
             </button>
           </li>
-          {onOpenCatalog ? (
-            <li>
-              <button
-                type="button"
-                className={MENU_ROW}
-                data-testid="list-menu-catalog"
-                onClick={() => {
-                  setMenuOpen(false);
-                  onOpenCatalog();
-                }}
-              >
-                <MenuIcon>
-                  <Search className="size-5" strokeWidth={1.75} />
-                </MenuIcon>
-                {t("list.menu.catalog")}
-              </button>
-            </li>
-          ) : null}
           {statsHref ? (
             <li>
               <Link href={statsHref} className={MENU_ROW} data-testid="list-menu-stats">

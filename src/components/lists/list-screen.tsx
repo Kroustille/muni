@@ -19,7 +19,6 @@ import { BookRecommendations } from "@/components/books/book-recommendations";
 import { ItemDetailPanel } from "@/components/items/ItemDetailPanel";
 import { FiltersSheet } from "@/components/lists/filters-sheet";
 import { ListBulk } from "@/components/lists/list-bulk";
-import { ListCatalog, hasListCatalog } from "@/components/lists/list-catalog";
 import { ListEmptyState } from "@/components/lists/ListEmptyState";
 import { ListGroups } from "@/components/lists/list-groups";
 import { ListHeader } from "@/components/lists/list-header";
@@ -104,7 +103,6 @@ export function ListScreen({ itemType }: ListScreenProps) {
   const [selectedIds, setSelectedIds] = useState<ReadonlySet<string>>(() => new Set());
   const [panelId, setPanelId] = useState<string | null>(null);
   const [actionItem, setActionItem] = useState<Item | null>(null);
-  const [catalogOpen, setCatalogOpen] = useState(false);
   const [todayKey] = useState(() => localTodayKey());
   const [timeZone] = useState(deviceTimeZone);
 
@@ -287,7 +285,6 @@ export function ListScreen({ itemType }: ListScreenProps) {
               setSelectionMode(true);
             }}
             onEndSelection={exitSelection}
-            onOpenCatalog={hasListCatalog(itemType) ? () => setCatalogOpen(true) : undefined}
           />
           <ListTabs itemType={itemType} value={tab} onChange={selectTab} />
           <ListTools
@@ -346,12 +343,6 @@ export function ListScreen({ itemType }: ListScreenProps) {
           onDone={exitSelection}
         />
       ) : null}
-      <ListCatalog
-        itemType={itemType}
-        open={catalogOpen}
-        onOpenChange={setCatalogOpen}
-        onSaved={refresh}
-      />
     </main>
   );
 }
