@@ -10,3 +10,8 @@ export function starStates(rating: number | null): StarState[] {
     pressed: rating === value,
   }));
 }
+
+/** Tapping a star sets that rating; tapping the current rating again clears it. */
+export function nextRating(current: number | null, tapped: number): number | null {
+  return current === tapped ? null : tapped;
+}

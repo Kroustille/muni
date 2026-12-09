@@ -14,6 +14,7 @@ import { getItemUseCases, getReadingSettingsUseCases } from "@/composition/clien
 import type { Item } from "@/domain/item";
 import { Button } from "@/components/ui/Button";
 import { TextField } from "@/components/ui/TextField";
+import { displayDate } from "@/components/format-date";
 import { t, tPlural } from "@/i18n";
 
 const MONTH_KEYS = [
@@ -121,8 +122,9 @@ export default function BookInsightsPage() {
           {heatmap.map((cell) => (
             <span
               key={cell.date}
-              title={cell.date}
-              className={`h-3 w-3 rounded-sm ${cell.active ? "bg-accent" : "bg-surface border border-border"}`}
+              title={displayDate(cell.date)}
+              data-active={cell.active ? "true" : undefined}
+              className={`h-3 w-3 rounded-sm ${cell.active ? "bg-aube-vif" : "bg-surface border border-border"}`}
             />
           ))}
         </div>

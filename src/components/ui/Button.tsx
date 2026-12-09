@@ -7,7 +7,10 @@ export type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   fullWidth?: boolean;
 };
 
-/** Primary = aube fill (one per screen), secondary = outlined card, ghost = plume text, danger = real errors only. */
+/**
+ * Primary = aube fill (one per screen), secondary = outlined card, quiet = plume text,
+ * danger = confirmations of irreversible actions only. data-variant lets e2e count primaries.
+ */
 export function Button({
   variant = "primary",
   size = "md",
@@ -19,6 +22,7 @@ export function Button({
   return (
     <button
       type={type}
+      data-variant={variant}
       className={buttonClasses({ variant, size, fullWidth, className })}
       {...rest}
     />

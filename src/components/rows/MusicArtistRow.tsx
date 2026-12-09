@@ -10,7 +10,7 @@ import { ListRowTitle } from "./ListRowTitle";
 
 export type MusicArtistRowProps = {
   item: Item & { type: "music_artist" };
-  onRatingChange: (rating: number) => void;
+  onRatingChange: (rating: number | null) => void;
   onSelect?: (id: string) => void;
   selected?: boolean;
   selectionMode?: boolean;

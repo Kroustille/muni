@@ -14,7 +14,9 @@
 /*
  * "Aube" identity (016). Encre (raven blue-black) for structure, one warm light (aube) for
  * actions and joy, plume (feather sheen) for selection and links. Domain colours stay small:
- * icons, tabs, cover spines — never large fills.
+ * icons, tabs, cover spines — never large fills. aube-vif, aube-texte, controle and erreur are the
+ * AA companions of the approved palette (docs/design-specification.md § 3.1); sur-domaine is the
+ * text colour on livre/film/musique/sport cover placeholders.
  * Light is the default on :root; dark comes from .dark (ThemeProvider) or the system setting.
  */
 :root,
@@ -34,8 +36,13 @@
   --plume: #4c42d6;
   --plume-pale: #e7e5fb;
   --sur-aube: #1b1310;
-  --alerte: #c2362b;
+  --aube-vif: #e25a24;
+  --aube-texte: #b5461a;
+  --controle: #8e8aa3;
+  --erreur: #b42318;
+  --erreur-pale: #fdecea;
   --succes: #2e7d32;
+  --sur-domaine: #ffffff;
 
   --livre: #c2456b;
   --film: #3d6fe0;
@@ -62,8 +69,13 @@
   --plume: #a69dff;
   --plume-pale: #26244a;
   --sur-aube: #1b1310;
-  --alerte: #ff8a7a;
+  --aube-vif: #ff8e5e;
+  --aube-texte: #ff8e5e;
+  --controle: #6f6c86;
+  --erreur: #ff8a80;
+  --erreur-pale: #3a1a1a;
   --succes: #7bd88f;
+  --sur-domaine: #1b1310;
 
   --livre: #e77a9a;
   --film: #7fa0ff;
@@ -91,8 +103,13 @@
     --plume: #a69dff;
     --plume-pale: #26244a;
     --sur-aube: #1b1310;
-    --alerte: #ff8a7a;
+    --aube-vif: #ff8e5e;
+    --aube-texte: #ff8e5e;
+    --controle: #6f6c86;
+    --erreur: #ff8a80;
+    --erreur-pale: #3a1a1a;
     --succes: #7bd88f;
+    --sur-domaine: #1b1310;
 
     --livre: #e77a9a;
     --film: #7fa0ff;
@@ -120,6 +137,11 @@
   --color-plume: var(--plume);
   --color-plume-pale: var(--plume-pale);
   --color-sur-aube: var(--sur-aube);
+  --color-aube-vif: var(--aube-vif);
+  --color-aube-texte: var(--aube-texte);
+  --color-controle: var(--controle);
+  --color-erreur: var(--erreur);
+  --color-erreur-pale: var(--erreur-pale);
 
   /* Domain identity */
   --color-livre: var(--livre);
@@ -141,16 +163,16 @@
   --color-accent-foreground: var(--sur-aube);
   --color-primary: var(--aube);
   --color-primary-foreground: var(--sur-aube);
-  --color-danger: var(--alerte);
-  --color-destructive: var(--alerte);
+  --color-danger: var(--erreur);
+  --color-destructive: var(--erreur);
   --color-success: var(--succes);
   --color-ring: var(--plume);
 
   /* Type: Gabarito for titles and numbers, Figtree for the interface. Newsreader italic
      ("the user's own words") is the font-voice utility below. */
-  --font-sans: var(--font-texte), system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-display: var(--font-titre), var(--font-texte), system-ui, sans-serif;
-  --font-serif: var(--font-titre), var(--font-texte), system-ui, sans-serif;
+  --font-sans: var(--f-texte), system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: var(--f-titre), var(--f-texte), system-ui, sans-serif;
+  --font-serif: var(--f-titre), var(--f-texte), system-ui, sans-serif;
 
   /* Shape */
   --radius-control: 0.75rem;
@@ -167,16 +189,16 @@
 
 /* Newsreader italic: always means "you wrote this" (souvenirs, notes, quotes). */
 @utility font-voice {
-  font-family: var(--font-voix), Georgia, "Times New Roman", serif;
+  font-family: var(--f-voix), Georgia, "Times New Roman", serif;
   font-style: italic;
 }
 
 /* Small uppercase section label ("surtitre"). */
 @utility surtitre {
   font-size: 0.75rem;
-  font-weight: 600;
+  font-weight: 700;
   line-height: 1;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.07em;
   text-transform: uppercase;
   color: var(--sourdine);
 }
@@ -201,19 +223,22 @@ body {
   h2,
   h3 {
     font-family: var(--font-display);
-    line-height: 1.15;
+    line-height: 1.25;
     text-wrap: balance;
   }
 
+  /* Screen title: Gabarito 800, 26/1.1, −0.02em. */
   h1 {
-    font-size: 1.75rem;
+    font-size: 1.625rem;
     font-weight: 800;
+    line-height: 1.1;
     letter-spacing: -0.02em;
   }
 
+  /* Card and section titles: Gabarito 700, 18/1.25 by default. */
   h2 {
+    font-size: 1.125rem;
     font-weight: 700;
-    letter-spacing: -0.01em;
   }
 
   h3 {
@@ -239,7 +264,7 @@ body {
   }
 
   :focus-visible {
-    outline: 3px solid var(--plume);
+    outline: 2px solid var(--plume);
     outline-offset: 2px;
   }
 

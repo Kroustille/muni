@@ -1,24 +1,19 @@
 import type { DomainId } from "@/components/list-type-visual";
 import { coverPlaceholderStyle } from "@/components/ui/cover-style";
 
-type CoverSize = "sm" | "md" | "lg";
+/** s: rows, results and cards (34×51); m: detail hero (92×138). Always 2:3. */
+type CoverSize = "s" | "m";
 
 const SIZE: Record<CoverSize, { box: string; pad: string; text: string; spine: string }> = {
-  sm: {
-    box: "h-14 w-10 rounded-[5px]",
+  s: {
+    box: "h-[51px] w-[34px] rounded-[4px]",
     pad: "p-1",
     text: "text-[0.5rem] line-clamp-4",
     spine: "shadow-[inset_-3px_0_0_rgb(0_0_0/0.15)]",
   },
-  md: {
-    box: "h-20 w-14 rounded-md",
-    pad: "p-1.5",
-    text: "text-[0.65rem] line-clamp-5",
-    spine: "shadow-[inset_-4px_0_0_rgb(0_0_0/0.15)]",
-  },
-  lg: {
-    box: "h-36 w-24 rounded-lg",
-    pad: "p-2.5",
+  m: {
+    box: "h-[138px] w-[92px] rounded-lg",
+    pad: "p-2",
     text: "text-sm line-clamp-6",
     spine: "shadow-[inset_-5px_0_0_rgb(0_0_0/0.15)]",
   },
@@ -40,7 +35,7 @@ export function Cover({
   title,
   domain,
   src,
-  size = "sm",
+  size = "s",
   decorative = true,
   className = "",
 }: CoverProps) {

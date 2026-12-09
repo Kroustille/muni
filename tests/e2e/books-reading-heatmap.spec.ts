@@ -25,6 +25,8 @@ test.describe("book reading heatmap", () => {
 
     await page.goto("/books/insights");
     await expect(page.getByTestId("reading-heatmap")).toBeVisible();
-    await expect(page.getByTestId("reading-heatmap").locator(".bg-accent").first()).toBeVisible();
+    await expect(
+      page.getByTestId("reading-heatmap").locator("[data-active=true]").first(),
+    ).toBeVisible();
   });
 });

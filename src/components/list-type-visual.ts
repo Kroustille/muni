@@ -1,15 +1,15 @@
 import type { LucideIcon } from "lucide-react";
 import {
-  BookHeart,
   BookOpen,
+  Clapperboard,
+  CookingPot,
   Dumbbell,
-  Film,
+  Feather,
+  Guitar,
   Leaf,
   Mic2,
-  Music2,
-  Guitar,
-  ShoppingCart,
-  UtensilsCrossed,
+  Music,
+  ShoppingBasket,
 } from "lucide-react";
 import type { ItemType } from "@/domain/item";
 
@@ -67,12 +67,14 @@ function visual(domain: DomainId, icon: LucideIcon): DomainVisual {
 export type ListTypeVisual = DomainVisual;
 
 export const LIST_TYPE_VISUAL: Record<ItemType, ListTypeVisual> = {
-  shopping: visual("shopping", ShoppingCart),
+  shopping: visual("shopping", ShoppingBasket),
   book: visual("book", BookOpen),
-  movie: visual("movie", Film),
-  recipe: visual("recipe", UtensilsCrossed),
+  movie: visual("movie", Clapperboard),
+  recipe: visual("recipe", CookingPot),
+  // Design spec § 3.2 gives the music domain one icon; artists keep a microphone so the two
+  // music lists stay distinguishable side by side.
   music_artist: visual("music", Mic2),
-  music_track: visual("music", Music2),
+  music_track: visual("music", Music),
 };
 
 /** Domains that are not item lists (hubs reached from "Plus" and the bottom nav). */
@@ -80,5 +82,5 @@ export const FEATURE_VISUAL = {
   plants: visual("plants", Leaf),
   fitness: visual("fitness", Dumbbell),
   musicPractice: visual("musicPractice", Guitar),
-  souvenirs: visual("souvenirs", BookHeart),
+  souvenirs: visual("souvenirs", Feather),
 } as const satisfies Record<string, DomainVisual>;

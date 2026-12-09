@@ -12,6 +12,7 @@ import { buildMovieYearInReview, computeMovieStats } from "@/application/movies/
 import { DEFAULT_WATCH_TIMEZONE } from "@/application/movies/watch-activity";
 import { getItemUseCases } from "@/composition/client";
 import type { Item } from "@/domain/item";
+import { displayDate } from "@/components/format-date";
 import { t, tPlural } from "@/i18n";
 
 export default function MovieInsightsPage() {
@@ -75,8 +76,9 @@ export default function MovieInsightsPage() {
           {heatmap.map((cell) => (
             <span
               key={cell.date}
-              title={cell.date}
-              className={`h-3 w-3 rounded-sm ${cell.active ? "bg-accent" : "bg-surface border border-border"}`}
+              title={displayDate(cell.date)}
+              data-active={cell.active ? "true" : undefined}
+              className={`h-3 w-3 rounded-sm ${cell.active ? "bg-aube-vif" : "bg-surface border border-border"}`}
             />
           ))}
         </div>

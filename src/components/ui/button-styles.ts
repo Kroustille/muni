@@ -1,6 +1,6 @@
 /** Class recipes for buttons (016 "Aube"). Shared by <Button>, <IconButton> and links styled as buttons. */
 
-export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
+export type ButtonVariant = "primary" | "secondary" | "quiet" | "danger";
 export type ButtonSize = "sm" | "md" | "lg";
 
 const BASE =
@@ -9,7 +9,7 @@ const BASE =
 const VARIANT: Record<ButtonVariant, string> = {
   primary: "bg-aube text-sur-aube hover:brightness-95 active:brightness-90",
   secondary: "border border-trait bg-carte text-encre hover:border-sourdine",
-  ghost: "bg-transparent text-plume hover:bg-plume-pale",
+  quiet: "bg-transparent text-plume hover:bg-plume-pale",
   danger: "bg-danger text-surface hover:brightness-95 active:brightness-90",
 };
 
@@ -41,12 +41,12 @@ export function buttonClasses({
 const ICON_VARIANT: Record<ButtonVariant, string> = {
   primary: VARIANT.primary,
   secondary: VARIANT.secondary,
-  ghost: "bg-transparent text-sourdine hover:bg-brume hover:text-encre",
+  quiet: "bg-transparent text-sourdine hover:bg-brume hover:text-encre",
   danger: "bg-transparent text-danger hover:bg-brume",
 };
 
 export function iconButtonClasses({
-  variant = "ghost",
+  variant = "quiet",
   className = "",
 }: Pick<ButtonStyleOptions, "variant" | "className">): string {
   return [

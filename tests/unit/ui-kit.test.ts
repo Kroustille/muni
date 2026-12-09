@@ -12,7 +12,7 @@ import {
   popSheet,
   pushSheet,
 } from "@/components/ui/sheet-stack";
-import { starStates } from "@/components/ui/stars-logic";
+import { nextRating, starStates } from "@/components/ui/stars-logic";
 import { MOBILE_MEDIA_QUERY, SCANNER_MEDIA_QUERY } from "@/components/use-is-mobile";
 
 describe("Button styles", () => {
@@ -22,11 +22,11 @@ describe("Button styles", () => {
     expect(cls).toContain("text-sur-aube");
   });
 
-  it("styles secondary, ghost and danger from tokens", () => {
+  it("styles secondary, quiet and danger from tokens", () => {
     expect(buttonClasses({ variant: "secondary" })).toMatch(
       /bg-carte.*border-trait|border-trait.*bg-carte/,
     );
-    expect(buttonClasses({ variant: "ghost" })).toContain("text-plume");
+    expect(buttonClasses({ variant: "quiet" })).toContain("text-plume");
     expect(buttonClasses({ variant: "danger" })).toContain("bg-danger");
   });
 
@@ -63,10 +63,17 @@ describe("Chip styles", () => {
 });
 
 describe("Cover placeholder", () => {
-  it("paints the domain colour, darkened for legible white text", () => {
-    const style = coverPlaceholderStyle("book");
-    expect(style.backgroundColor).toContain("var(--livre)");
-    expect(style.color).toBe("#ffffff");
+  it("fills with the domain colour and picks the title colour per domain", () => {
+    expect(coverPlaceholderStyle("book")).toEqual({
+      backgroundColor: "var(--livre)",
+      color: "var(--sur-domaine)",
+    });
+    for (const domain of ["movie", "music", "fitness"] as const) {
+      expect(coverPlaceholderStyle(domain).color).toBe("var(--sur-domaine)");
+    }
+    for (const domain of ["recipe", "shopping", "plants", "souvenirs"] as const) {
+      expect(coverPlaceholderStyle(domain).color).toBe("var(--sur-aube)");
+    }
   });
 });
 
@@ -157,6 +164,12 @@ describe("stars", () => {
 
   it("shows five empty stars without a rating", () => {
     expect(starStates(null).every((s) => !s.filled && !s.pressed)).toBe(true);
+  });
+
+  it("sets the tapped rating and clears it when the current value is tapped again", () => {
+    expect(nextRating(null, 4)).toBe(4);
+    expect(nextRating(2, 4)).toBe(4);
+    expect(nextRating(4, 4)).toBeNull();
   });
 });
 

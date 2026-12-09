@@ -16,6 +16,6 @@ test.describe("movie watch heatmap", () => {
     await page.goto("/movies/insights");
     const heatmap = page.getByTestId("watch-heatmap");
     await expect(heatmap).toBeVisible();
-    await expect(heatmap.locator(".bg-accent").first()).toBeVisible();
+    await expect(heatmap.locator("[data-active=true]").first()).toBeVisible();
   });
 });

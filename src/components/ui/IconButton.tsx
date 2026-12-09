@@ -15,7 +15,7 @@ export type IconButtonProps = Omit<
 export function IconButton({
   label,
   icon,
-  variant = "ghost",
+  variant = "quiet",
   className = "",
   type = "button",
   ...rest
@@ -25,6 +25,7 @@ export function IconButton({
       type={type}
       aria-label={label}
       title={label}
+      data-variant={variant}
       className={iconButtonClasses({ variant, className })}
       {...rest}
     >

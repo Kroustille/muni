@@ -9,14 +9,14 @@ import "./globals.css";
 /** Titles and numbers: round, warm. */
 const gabarito = Gabarito({
   subsets: ["latin", "latin-ext"],
-  variable: "--font-titre",
+  variable: "--f-titre",
   display: "swap",
 });
 
 /** Interface and lists: crisp, very legible. */
 const figtree = Figtree({
   subsets: ["latin", "latin-ext"],
-  variable: "--font-texte",
+  variable: "--f-texte",
   display: "swap",
 });
 
@@ -25,7 +25,7 @@ const newsreader = Newsreader({
   subsets: ["latin", "latin-ext"],
   style: ["italic"],
   axes: ["opsz"],
-  variable: "--font-voix",
+  variable: "--f-voix",
   display: "swap",
 });
 

@@ -18,7 +18,7 @@ import { ListRowTitle } from "./ListRowTitle";
 export type BookMovieRowProps = {
   item: Item & ({ type: "book" } | { type: "movie" } | { type: "music_track" });
   onStatusChange: (status: BookStatus | MovieStatus | MusicTrackStatus) => void;
-  onRatingChange: (rating: number) => void;
+  onRatingChange: (rating: number | null) => void;
   onSelect?: (id: string) => void;
   selected?: boolean;
   shellAs?: "li" | "div";

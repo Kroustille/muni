@@ -61,6 +61,13 @@ const PALETTE = [
   "--plume",
   "--plume-pale",
   "--sur-aube",
+  "--aube-vif",
+  "--aube-texte",
+  "--controle",
+  "--erreur",
+  "--erreur-pale",
+  "--succes",
+  "--sur-domaine",
   "--livre",
   "--film",
   "--musique",
@@ -69,6 +76,31 @@ const PALETTE = [
   "--plante",
   "--sport",
   "--souvenir",
+];
+
+/** Foreground, background, minimum ratio: text needs 4.5, non-text UI and graphics need 3. */
+const CONTRAST_PAIRS: readonly (readonly [string, string, number])[] = [
+  ["--encre", "--brume", 4.5],
+  ["--encre", "--carte", 4.5],
+  ["--encre", "--aube-pale", 4.5],
+  ["--sourdine", "--brume", 4.5],
+  ["--sourdine", "--carte", 4.5],
+  ["--sourdine", "--aube-pale", 4.5],
+  ["--sur-aube", "--aube", 4.5],
+  ["--aube-texte", "--carte", 4.5],
+  ["--aube-texte", "--aube-pale", 4.5],
+  ["--plume", "--carte", 4.5],
+  ["--plume", "--brume", 4.5],
+  ["--plume", "--plume-pale", 4.5],
+  ["--carte", "--encre", 4.5],
+  ["--erreur", "--carte", 4.5],
+  ["--erreur", "--erreur-pale", 4.5],
+  ["--aube-vif", "--carte", 3],
+  ["--aube-vif", "--brume", 3],
+  ["--aube-vif", "--aube-pale", 3],
+  ["--controle", "--carte", 3],
+  ["--controle", "--brume", 3],
+  ["--succes", "--carte", 3],
 ];
 
 describe("Aube design tokens (016)", () => {
@@ -82,6 +114,14 @@ describe("Aube design tokens (016)", () => {
     expect(dark["--plume"]).toBe("#a69dff");
   });
 
+  it("uses the design specification contrast companions", () => {
+    expect(light["--aube-vif"]).toBe("#e25a24");
+    expect(light["--aube-texte"]).toBe("#b5461a");
+    expect(light["--controle"]).toBe("#8e8aa3");
+    expect(light["--erreur"]).toBe("#b42318");
+    expect(dark["--erreur"]).toBe("#ff8a80");
+  });
+
   it("defines every palette colour in light, dark and system-dark", () => {
     for (const token of PALETTE) {
       expect(light[token], `light ${token}`).toMatch(/^#[0-9a-f]{6}$/);
@@ -90,41 +130,34 @@ describe("Aube design tokens (016)", () => {
     }
   });
 
-  it("keeps body text, secondary text, links and actions readable in both themes", () => {
-    for (const [name, t] of [
+  it.each(["light", "dark"] as const)(
+    "meets the design specification § 3.3 contrast pairs in %s",
+    (name) => {
+      const tokens = name === "light" ? light : dark;
+      const failures = CONTRAST_PAIRS.filter(
+        ([fg, bg, min]) => contrast(tokens[fg]!, tokens[bg]!) < min,
+      ).map(([fg, bg, min]) => `${fg} on ${bg} < ${min}`);
+      expect(failures).toEqual([]);
+    },
+  );
+
+  it("colours cover placeholder titles per domain and theme", () => {
+    for (const [name, tokens] of [
       ["light", light],
       ["dark", dark],
     ] as const) {
-      expect(contrast(t["--encre"]!, t["--brume"]!), `${name} encre/brume`).toBeGreaterThanOrEqual(
-        7,
-      );
-      expect(
-        contrast(t["--sourdine"]!, t["--carte"]!),
-        `${name} sourdine/carte`,
-      ).toBeGreaterThanOrEqual(4.5);
-      expect(
-        contrast(t["--sourdine"]!, t["--brume"]!),
-        `${name} sourdine/brume`,
-      ).toBeGreaterThanOrEqual(4.5);
-      expect(contrast(t["--plume"]!, t["--carte"]!), `${name} plume/carte`).toBeGreaterThanOrEqual(
-        4.5,
-      );
-      expect(
-        contrast(t["--plume"]!, t["--plume-pale"]!),
-        `${name} plume/plume-pale`,
-      ).toBeGreaterThanOrEqual(4.5);
-      expect(
-        contrast(t["--sur-aube"]!, t["--aube"]!),
-        `${name} sur-aube/aube`,
-      ).toBeGreaterThanOrEqual(4.5);
-      expect(
-        contrast(t["--alerte"]!, t["--carte"]!),
-        `${name} alerte/carte`,
-      ).toBeGreaterThanOrEqual(4.5);
-      expect(
-        contrast(t["--succes"]!, t["--carte"]!),
-        `${name} succes/carte`,
-      ).toBeGreaterThanOrEqual(3);
+      for (const domain of ["--livre", "--film", "--musique", "--sport"]) {
+        expect(
+          contrast(tokens["--sur-domaine"]!, tokens[domain]!),
+          `${name} sur-domaine on ${domain}`,
+        ).toBeGreaterThanOrEqual(3);
+      }
+      for (const domain of ["--recette", "--courses", "--plante", "--souvenir"]) {
+        expect(
+          contrast(tokens["--sur-aube"]!, tokens[domain]!),
+          `${name} sur-aube on ${domain}`,
+        ).toBeGreaterThanOrEqual(3);
+      }
     }
   });
 
