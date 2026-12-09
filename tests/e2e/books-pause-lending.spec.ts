@@ -38,6 +38,8 @@ test.describe("book pause and lending", () => {
     await expect(page.getByLabel(t("books.loan.to"))).toHaveValue("Alex");
 
     await page.getByRole("button", { name: t("books.loan.return") }).click();
+    await expect(page.getByRole("button", { name: t("books.loan.return") })).toHaveCount(0);
+    await expect(page.getByLabel(t("books.loan.to"))).toHaveValue("");
     await page.reload();
     await expect(page.getByLabel(t("books.loan.to"))).toHaveValue("");
 
@@ -45,6 +47,6 @@ test.describe("book pause and lending", () => {
     await saveItem(page);
     await page.reload();
     await expect(page.getByTestId("detail-status-chip")).toContainText(selectors.statusReading);
-    await expect(page.getByTestId("detail-information")).not.toContainText("Alex");
+    await expect(page.getByRole("main")).not.toContainText("Alex");
   });
 });
