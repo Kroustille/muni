@@ -12,13 +12,18 @@ function capitalized(text: string): string {
  */
 export function TodayGreeting({ greeting }: { greeting: Greeting | null }) {
   return (
-    <header data-testid="today-greeting" className="flex min-h-[3.25rem] flex-col justify-end gap-0.5">
+    <header
+      data-testid="today-greeting"
+      className="flex min-h-[3.25rem] flex-col justify-end gap-0.5"
+    >
       {greeting ? (
         <>
           <p className="text-[0.8125rem] font-medium text-sourdine">
             {capitalized(formatWeekdayDateFr(greeting.dateKey))}
           </p>
-          <h1>{t(greeting.part === "morning" ? "today.greeting.morning" : "today.greeting.evening")}</h1>
+          <h1>
+            {t(greeting.part === "morning" ? "today.greeting.morning" : "today.greeting.evening")}
+          </h1>
         </>
       ) : null}
     </header>

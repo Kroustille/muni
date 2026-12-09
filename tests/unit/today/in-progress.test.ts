@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { IN_PROGRESS_LIMIT, lastTouchedMs, selectInProgress } from "@/application/today/in-progress";
+import {
+  IN_PROGRESS_LIMIT,
+  lastTouchedMs,
+  selectInProgress,
+} from "@/application/today/in-progress";
 import { formatHlc } from "@/domain/clock";
 import { updateItem, type Item } from "@/domain/item";
 import { makeItem } from "../../helpers/item-repository.contract";

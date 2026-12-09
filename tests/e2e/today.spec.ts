@@ -141,7 +141,10 @@ test("Une idée shows one idea; « Plus tard » brings the other, then the block
   await page.reload();
   await expect(page.getByTestId("today-idea-subject")).toHaveText(other);
 
-  await page.getByTestId("today-idea").getByRole("button", { name: t("today.idea.later") }).click();
+  await page
+    .getByTestId("today-idea")
+    .getByRole("button", { name: t("today.idea.later") })
+    .click();
   await expect(page.getByTestId("today-idea")).toHaveCount(0);
 });
 
@@ -178,9 +181,18 @@ test("SC-010: every block in under 1 s offline with 1 000 items and 200 souvenir
           { status: STALE_ISO },
         );
       case 1:
-        return buildItem({ type: "movie", title: `Film ${index}`, status: "to_watch", mediaKind: "film" });
+        return buildItem({
+          type: "movie",
+          title: `Film ${index}`,
+          status: "to_watch",
+          mediaKind: "film",
+        });
       case 2:
-        return buildItem({ type: "recipe", title: `Recette ${index}`, cookedDates: ["2025-03-02"] });
+        return buildItem({
+          type: "recipe",
+          title: `Recette ${index}`,
+          cookedDates: ["2025-03-02"],
+        });
       default:
         return buildItem({ type: "shopping", title: `Article ${index}` });
     }

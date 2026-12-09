@@ -24,8 +24,7 @@ function line(domainId: RecapDomainId, extra: Partial<RecapAchievement> = {}): R
   };
 }
 
-const times = (count: number, make: () => RecapAchievement) =>
-  Array.from({ length: count }, make);
+const times = (count: number, make: () => RecapAchievement) => Array.from({ length: count }, make);
 
 describe("buildWeekSentence (016 US7 scenario 3, FR-042)", () => {
   it("is null when nothing happened this week (no « 0 » sentence)", () => {

@@ -2,7 +2,11 @@ import { describe, expect, it, vi } from "vitest";
 
 import { emptyMusicPracticeRecapRepository } from "@/application/ports/music-practice-recap-repository";
 import { emptyPlantsRecapRepository } from "@/application/ports/plants-recap-repository";
-import { createTodayUseCases, snapshotItemQuery, type TodayDeps } from "@/application/today/today-use-cases";
+import {
+  createTodayUseCases,
+  snapshotItemQuery,
+  type TodayDeps,
+} from "@/application/today/today-use-cases";
 import type { BookQuote } from "@/domain/book-quote";
 import { updateItem, type Item } from "@/domain/item";
 import { InMemoryBookQuoteRepository } from "../../helpers/in-memory-book-quote-repository";
@@ -69,7 +73,11 @@ describe("createTodayUseCases().load", () => {
     const finished = updateItem(makeItem({ type: "book", status: "read" }), {
       fieldsUpdatedAt: { status: "2026-12-07T09:00:00.000Z" },
     });
-    const { useCases, bookQuotes, listSouvenirs, query } = await setup([reading, watched, finished]);
+    const { useCases, bookQuotes, listSouvenirs, query } = await setup([
+      reading,
+      watched,
+      finished,
+    ]);
     const saved: BookQuote = {
       id: "00000000-0000-4000-8000-0000000000c1",
       bookItemId: reading.id,

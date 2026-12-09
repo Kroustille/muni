@@ -56,7 +56,11 @@ describe("quoteCandidates", () => {
     deletedAt: "2026-12-01T10:00:00.000Z",
   });
 
-  const bookQuote = (id: string, bookItemId: string, extra: Partial<BookQuote> = {}): BookQuote => ({
+  const bookQuote = (
+    id: string,
+    bookItemId: string,
+    extra: Partial<BookQuote> = {},
+  ): BookQuote => ({
     id,
     bookItemId,
     text: "On ne voit bien qu'avec le cœur.",

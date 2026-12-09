@@ -44,7 +44,13 @@ function bookCard(item: Item): InProgressBookCard {
     pagesRead !== null && pageCount !== null
       ? Math.min(100, Math.max(0, Math.round((pagesRead / pageCount) * 100)))
       : null;
-  return { kind: "book", item, pagesRead, pageCount: pagesRead === null ? null : pageCount, percent };
+  return {
+    kind: "book",
+    item,
+    pagesRead,
+    pageCount: pagesRead === null ? null : pageCount,
+    percent,
+  };
 }
 
 function seriesCard(item: Item): InProgressSeriesCard {
@@ -81,7 +87,9 @@ export function selectInProgress(
     if (card !== null) cards.push({ card, touched: lastTouchedMs(item) });
   }
   return cards
-    .sort((a, b) => b.touched - a.touched || a.card.item.title.localeCompare(b.card.item.title, "fr"))
+    .sort(
+      (a, b) => b.touched - a.touched || a.card.item.title.localeCompare(b.card.item.title, "fr"),
+    )
     .slice(0, Math.max(0, limit))
     .map(({ card }) => card);
 }

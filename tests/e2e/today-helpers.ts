@@ -115,9 +115,18 @@ export function todayFixtures() {
     nextEpisodeKey: "S2E3",
   });
   const watched = ["Anatomie d'une chute", "Le Règne animal"].map((title) =>
-    buildItem({ type: "movie", title, status: "watched", mediaKind: "film", watchedAt: parisDateKey() }),
+    buildItem({
+      type: "movie",
+      title,
+      status: "watched",
+      mediaKind: "film",
+      watchedAt: parisDateKey(),
+    }),
   );
-  const finished = buildItem({ type: "book", title: "L'Anomalie", status: "read" }, { status: now });
+  const finished = buildItem(
+    { type: "book", title: "L'Anomalie", status: "read" },
+    { status: now },
+  );
   const staleBook = buildItem(
     { type: "book", title: "Livre qui attend", status: "to_read", createdAt: STALE_ISO },
     { status: STALE_ISO },
