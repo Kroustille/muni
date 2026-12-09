@@ -9,11 +9,10 @@ import {
   applySouvenirSelection,
   toSouvenirLink,
 } from "@/application/links/souvenir-link-actions";
-import type { DomainId } from "@/components/list-type-visual";
+import { SouvenirSheet } from "@/components/memories/souvenir-sheet";
 import { Button } from "@/components/ui/Button";
 import { cardClasses } from "@/components/ui/Card";
 import { t } from "@/i18n";
-import { CreateSouvenirSheet } from "./create-souvenir-sheet";
 import { LinkPicker } from "./link-picker";
 import { hrefForRef, LINKED_KIND_LABEL } from "./link-visual";
 import { LinkedRowContent } from "./linked-row";
@@ -22,9 +21,6 @@ import { useLinked } from "./use-linked";
 export type LinkedSectionProps = {
   /** The entity whose links are shown (an item, a workout, a plant…). */
   target: EntityRef;
-  /** Its title, to prefill « Créer un souvenir ». */
-  targetTitle: string;
-  targetDomain?: DomainId;
   testId?: string;
 };
 
@@ -50,22 +46,18 @@ function LinkedRow({ entry }: { entry: LinkedEntry }) {
  * « Liés » card (016 FR-035; fulfils 015 T1526): links in both directions, « Relier à… » and
  * « Créer un souvenir ». Hidden when nothing is linked and no action is available.
  */
-export function LinkedSection({
-  target,
-  targetTitle,
-  targetDomain,
-  testId = "detail-linked",
-}: LinkedSectionProps) {
+export function LinkedSection({ target, testId = "detail-linked" }: LinkedSectionProps) {
   const { groups, actions } = useLinked(target);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
   const titleId = useId();
   const souvenirLink = toSouvenirLink(target);
+  // Souvenirs can link to this kind: « Créer un souvenir » (015 sheet) and, with a writer, « Relier à… ».
+  const canCreate = souvenirLink !== null;
   const writer = actions !== null && souvenirLink !== null ? { actions, link: souvenirLink } : null;
-  const canWrite = writer !== null;
 
   if (groups === null) return null;
-  if (groups.length === 0 && !canWrite) return null;
+  if (groups.length === 0 && !canCreate) return null;
 
   // Souvenirs linking here are the picker's starting selection (links live on the souvenir).
   const linkedSouvenirs: LinkCandidate[] = groups
@@ -100,21 +92,24 @@ export function LinkedSection({
           </ul>
         </div>
       ))}
-      {canWrite ? (
+      {canCreate ? (
         <div className="flex flex-wrap gap-x-2 border-t border-trait pt-1">
+          {writer !== null ? (
+            <Button
+              variant="quiet"
+              size="sm"
+              className="-ml-3"
+              onClick={() => setPickerOpen(true)}
+              data-testid="detail-link-picker"
+            >
+              <Plus className="size-4" strokeWidth={2} aria-hidden />
+              {t("links.link")}
+            </Button>
+          ) : null}
           <Button
             variant="quiet"
             size="sm"
-            className="-ml-3"
-            onClick={() => setPickerOpen(true)}
-            data-testid="detail-link-picker"
-          >
-            <Plus className="size-4" strokeWidth={2} aria-hidden />
-            {t("links.link")}
-          </Button>
-          <Button
-            variant="quiet"
-            size="sm"
+            className={writer === null ? "-ml-3" : undefined}
             onClick={() => setCreateOpen(true)}
             data-testid="detail-create-souvenir"
           >
@@ -124,31 +119,27 @@ export function LinkedSection({
         </div>
       ) : null}
       {writer !== null ? (
-        <>
-          <LinkPicker
-            open={pickerOpen}
-            onClose={() => setPickerOpen(false)}
-            kinds={["souvenir"]}
-            initialSelection={linkedSouvenirs}
-            onDone={(selection) =>
-              applySouvenirSelection(
-                writer.actions,
-                target,
-                linkedSouvenirs.map((candidate) => candidate.ref.id),
-                selection.map((candidate) => candidate.ref.id),
-              )
-            }
-          />
-          <CreateSouvenirSheet
-            open={createOpen}
-            onClose={() => setCreateOpen(false)}
-            targetTitle={targetTitle}
-            targetDomain={targetDomain}
-            onCreate={async ({ title, occurredOn }) => {
-              await writer.actions.createLinkedSouvenir({ title, occurredOn, links: [writer.link] });
-            }}
-          />
-        </>
+        <LinkPicker
+          open={pickerOpen}
+          onClose={() => setPickerOpen(false)}
+          kinds={["souvenir"]}
+          initialSelection={linkedSouvenirs}
+          onDone={(selection) =>
+            applySouvenirSelection(
+              writer.actions,
+              target,
+              linkedSouvenirs.map((candidate) => candidate.ref.id),
+              selection.map((candidate) => candidate.ref.id),
+            )
+          }
+        />
+      ) : null}
+      {souvenirLink !== null ? (
+        <SouvenirSheet
+          open={createOpen}
+          onClose={() => setCreateOpen(false)}
+          prefill={{ links: [souvenirLink] }}
+        />
       ) : null}
     </section>
   );

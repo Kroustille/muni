@@ -18,7 +18,7 @@ import type { PlantUseCases } from "../application/plants-garden/plant-use-cases
 export type ClientLinksBundle = {
   linkView: LinkView;
   linkSearch: LinkSearch;
-  /** null until the 015 souvenir use cases are adapted to this port: the UI then hides the actions. */
+  /** null when no writer is wired: the UI then hides « Relier à… ». */
   souvenirLinkActions: SouvenirLinkActions | null;
 };
 

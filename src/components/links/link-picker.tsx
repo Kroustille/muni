@@ -56,6 +56,8 @@ export type LinkPickerProps = {
   onDone: (selection: LinkCandidate[]) => Promise<void> | void;
   /** Never offered (the entity itself). */
   exclude?: EntityRef;
+  /** Most targets the selection may hold (a souvenir stores at most 10 links). */
+  maxSelected?: number;
 };
 
 /** Shared « Relier à… » sheet (016 FR-035; fulfils 015 T1525): search the whole local library. */
@@ -64,12 +66,20 @@ export function LinkPicker(props: LinkPickerProps) {
   return <LinkPickerSheet {...props} />;
 }
 
-function LinkPickerSheet({ onClose, kinds, initialSelection, onDone, exclude }: LinkPickerProps) {
+function LinkPickerSheet({
+  onClose,
+  kinds,
+  initialSelection,
+  onDone,
+  exclude,
+  maxSelected,
+}: LinkPickerProps) {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<PickerFilter>("all");
   const [results, setResults] = useState<LinkCandidate[]>([]);
   const [selection, setSelection] = useState<LinkCandidate[]>(() => [...initialSelection]);
   const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
   const filters = useMemo(() => filtersFor(kinds), [kinds]);
   const kindsKey = kinds.join(",");
@@ -89,6 +99,7 @@ function LinkPickerSheet({ onClose, kinds, initialSelection, onDone, exclude }: 
   }, [query, kindsKey]);
 
   const selectedKeys = new Set(selection.map((candidate) => keyOf(candidate.ref)));
+  const full = maxSelected !== undefined && selection.length >= maxSelected;
   const visible = results.filter(
     (candidate) =>
       matchesFilter(candidate, filter) &&
@@ -108,9 +119,12 @@ function LinkPickerSheet({ onClose, kinds, initialSelection, onDone, exclude }: 
 
   const done = async () => {
     setBusy(true);
+    setFailed(false);
     try {
       await onDone(selection);
       onClose();
+    } catch {
+      setFailed(true);
     } finally {
       setBusy(false);
     }
@@ -124,9 +138,16 @@ function LinkPickerSheet({ onClose, kinds, initialSelection, onDone, exclude }: 
       testId="link-picker"
       initialFocusRef={searchRef}
       footer={
-        <Button fullWidth disabled={busy} onClick={() => void done()} data-testid="link-picker-done">
-          {t("links.picker.done")}
-        </Button>
+        <div className="flex flex-col gap-2">
+          {failed ? (
+            <p role="alert" className="text-sm text-erreur">
+              {t("links.picker.error")}
+            </p>
+          ) : null}
+          <Button fullWidth disabled={busy} onClick={() => void done()} data-testid="link-picker-done">
+            {t("links.picker.done")}
+          </Button>
+        </div>
       }
     >
       <div className="flex flex-col gap-3 pt-1">
@@ -166,6 +187,11 @@ function LinkPickerSheet({ onClose, kinds, initialSelection, onDone, exclude }: 
         {selection.length > 0 ? (
           <div className="flex flex-col gap-2">
             <h3 className="surtitre">{t("links.picker.selected")}</h3>
+            {full ? (
+              <p className="text-sm text-sourdine" data-testid="link-picker-full">
+                {t("links.picker.max").replace("{count}", String(maxSelected))}
+              </p>
+            ) : null}
             <ul className="flex flex-wrap gap-2">
               {selection.map((candidate) => (
                 <li key={keyOf(candidate.ref)}>
@@ -202,9 +228,10 @@ function LinkPickerSheet({ onClose, kinds, initialSelection, onDone, exclude }: 
                       <button
                         type="button"
                         aria-pressed={selected}
+                        disabled={full && !selected}
                         onClick={() => toggle(candidate)}
                         data-testid="link-picker-result"
-                        className="grid min-h-14 w-full grid-cols-[2.25rem_minmax(0,1fr)_1.5rem] items-center gap-3 py-2 text-left"
+                        className="grid min-h-14 w-full grid-cols-[2.25rem_minmax(0,1fr)_1.5rem] items-center gap-3 py-2 text-left disabled:opacity-50"
                       >
                         <LinkedRowContent kind={candidate.ref.kind} summary={candidate.summary} />
                         <span

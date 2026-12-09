@@ -65,7 +65,6 @@ export function ItemReadView({
   headingLevel = 1,
 }: ItemReadViewProps) {
   const ctx = readContext();
-  const domain = itemDomain(item);
 
   return (
     <div className="flex flex-col gap-6">
@@ -78,11 +77,7 @@ export function ItemReadView({
         <ItemEpisodes item={item} onSave={onSave} />
       ) : null}
       {item.type !== "shopping" ? (
-        <LinkedSection
-          target={{ kind: "item", id: item.id }}
-          targetTitle={item.title}
-          targetDomain={domain}
-        />
+        <LinkedSection target={{ kind: "item", id: item.id }} />
       ) : null}
       {item.synopsis ? <Synopsis text={item.synopsis} /> : null}
       <Informations item={item} ctx={ctx} />

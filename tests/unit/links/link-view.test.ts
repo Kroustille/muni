@@ -238,6 +238,17 @@ describe("createLinkView", () => {
     expect(groups[1]!.entries[0]!.summary?.title).toBe("Course");
   });
 
+  it("resolves one entity, null when deleted or of a kind it cannot resolve", async () => {
+    const items = storeOf([book(), { ...book({ id: FILM_ID }), deletedAt: "2026-11-05T10:00:00.000Z" }]);
+    const view = createLinkView({
+      sources: [],
+      resolvers: { item: resolverFrom(items.get, itemSummary) },
+    });
+    expect((await view.resolve(BOOK))?.title).toBe("L'Anomalie");
+    expect(await view.resolve({ kind: "item", id: FILM_ID })).toBeNull();
+    expect(await view.resolve({ kind: "plant", id: PLANT_ID })).toBeNull();
+  });
+
   it("skips kinds it cannot resolve yet (017 people and places before their stores exist)", async () => {
     const source: LinkEdgeSource = {
       edges: async () => [{ from: { kind: "person", id: "p1" }, to: BOOK }],

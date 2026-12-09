@@ -2,22 +2,31 @@ import type { SouvenirLink, SouvenirLinkKind } from "@/domain/memories-growth-sh
 import type { EntityRef } from "./link-view";
 
 /**
- * Write side of Liés for 015 souvenir links (« Relier à… », « Créer un souvenir »). Links are
- * stored on the souvenir, so these go through the 015 souvenir use cases (T1521): the
- * composition root adapts them to this port. Until it does, the UI hides both actions.
+ * Write side of Liés for 015 souvenir links (« Relier à… »). Links are stored on the souvenir, so
+ * these go through the 015 souvenir use cases (T1521), adapted by `souvenirLinkActionsFrom`.
+ * Without an implementation the UI hides the actions.
  */
 export type SouvenirLinkActions = {
   /** Adds `link` to the souvenir's links (no-op when already present). */
   linkSouvenir(souvenirId: string, link: SouvenirLink): Promise<void>;
   /** Removes `link` from the souvenir's links (no-op when absent). */
   unlinkSouvenir(souvenirId: string, link: SouvenirLink): Promise<void>;
-  /** Creates a souvenir already linked to `links`; returns its id. */
-  createLinkedSouvenir(input: {
-    title: string;
-    occurredOn: string;
-    links: SouvenirLink[];
-  }): Promise<{ id: string }>;
 };
+
+/** The 015 souvenir use cases seen through this port (they dedupe and validate the links). */
+export function souvenirLinkActionsFrom(useCases: {
+  addSouvenirLink(id: string, link: SouvenirLink): Promise<unknown>;
+  removeSouvenirLink(id: string, link: SouvenirLink): Promise<unknown>;
+}): SouvenirLinkActions {
+  return {
+    linkSouvenir: async (souvenirId, link) => {
+      await useCases.addSouvenirLink(souvenirId, link);
+    },
+    unlinkSouvenir: async (souvenirId, link) => {
+      await useCases.removeSouvenirLink(souvenirId, link);
+    },
+  };
+}
 
 const SOUVENIR_TARGET_KINDS: readonly string[] = [
   "item",

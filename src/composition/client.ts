@@ -15,6 +15,7 @@ import { wireClientSuggestions } from "./client-suggestions";
 import { wireClientMusicPracticeSync } from "./client-music-practice-sync";
 import { wireClientPlantsGardenSync } from "./client-plants-garden-sync";
 import { wireClientMemoriesGrowthSync } from "./client-memories-growth-sync";
+import { souvenirLinkActionsFrom } from "../application/links/souvenir-link-actions";
 import { wireClientLinks, type ClientLinksBundle } from "./client-links";
 import type { CookbookUseCases } from "../application/cookbooks/cookbook-use-cases";
 import { runSyncEngines, type PausableSyncEngine } from "./sync-run";
@@ -327,9 +328,7 @@ function buildClientContext(): Promise<ClientContext> {
       items: repository,
       plants: plantUseCases,
       workouts: fitnessWorkoutUseCases,
-      // 015 T1521: pass an adapter of the souvenir use cases here to enable « Relier à… » and
-      // « Créer un souvenir » on item detail (see SouvenirLinkActions).
-      souvenirLinkActions: null,
+      souvenirLinkActions: souvenirLinkActionsFrom(memoriesGrowthSync.souvenirUseCases),
     });
 
     const { suggestionsUseCases } = wireClientSuggestions({

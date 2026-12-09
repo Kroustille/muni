@@ -1,5 +1,6 @@
-import type { ReactNode } from "react";
+import { createElement, type ReactNode } from "react";
 
+import { SouvenirLinkPickerTrigger } from "@/components/links/souvenir-link-picker";
 import type { SouvenirLink } from "@/domain/souvenir";
 
 /**
@@ -9,9 +10,9 @@ import type { SouvenirLink } from "@/domain/souvenir";
  * The souvenir sheet and detail render whatever this slot returns next to the link chips; with
  * no picker wired they show (and let the user remove) existing links but offer no « Relier à… ».
  *
- * To connect it, set `SOUVENIR_LINK_PICKER` to a function rendering the shared picker's trigger
- * (a quiet « Relier à… » button opening its Sheet) that calls `onChange` with the new link set.
- * Souvenirs store at most 10 links and never a shopping item (the use cases enforce both).
+ * `SOUVENIR_LINK_PICKER` renders the shared picker's trigger (a quiet « Relier à… » button opening
+ * its Sheet) that calls `onChange` with the new link set. Souvenirs store at most 10 links and
+ * never a shopping item (the use cases enforce both; the picker caps the selection at 10).
  */
 export type SouvenirLinkPickerProps = {
   /** Links currently on the souvenir (or in the form). */
@@ -22,4 +23,6 @@ export type SouvenirLinkPickerProps = {
 
 export type SouvenirLinkPicker = (props: SouvenirLinkPickerProps) => ReactNode;
 
-export const SOUVENIR_LINK_PICKER: SouvenirLinkPicker | undefined = undefined;
+/** The shared 016 picker (`src/components/links/souvenir-link-picker.tsx`). */
+export const SOUVENIR_LINK_PICKER: SouvenirLinkPicker | undefined = (props) =>
+  createElement(SouvenirLinkPickerTrigger, props);

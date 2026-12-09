@@ -170,6 +170,8 @@ export type LinkViewDeps = {
 
 export type LinkView = {
   linkedTo(target: EntityRef): Promise<LinkedGroup[]>;
+  /** Summary of one entity; null when deleted, unknown or of a kind with no resolver. */
+  resolve(ref: EntityRef): Promise<LinkedSummary | null>;
   subscribe(listener: () => void): Unsubscribe;
 };
 
@@ -190,6 +192,10 @@ export function createLinkView({ sources, resolvers, watch = [] }: LinkViewDeps)
         ),
       );
       return groupLinkedEntries(entries);
+    },
+
+    async resolve(ref) {
+      return (await resolvers[ref.kind]?.(ref.id)) ?? null;
     },
 
     subscribe(listener) {

@@ -4,6 +4,7 @@ import { createLinkSearch } from "@/application/links/link-search";
 import {
   applySouvenirSelection,
   diffSelection,
+  souvenirLinkActionsFrom,
   toSouvenirLink,
 } from "@/application/links/souvenir-link-actions";
 import { newItem, type Item } from "@/domain/item";
@@ -112,5 +113,16 @@ describe("souvenir link actions helpers", () => {
     await expect(
       applySouvenirSelection(actions, { kind: "souvenir", id: "x" }, [], ["s1"]),
     ).rejects.toThrow(/cannot link/);
+  });
+
+  it("adapts the 015 souvenir use cases to the write port", async () => {
+    const calls: string[] = [];
+    const actions = souvenirLinkActionsFrom({
+      addSouvenirLink: async (souvenirId, link) => calls.push(`add ${souvenirId} ${link.id}`),
+      removeSouvenirLink: async (souvenirId, link) => calls.push(`remove ${souvenirId} ${link.id}`),
+    });
+    await expect(actions.linkSouvenir("s1", { kind: "item", id: "book" })).resolves.toBeUndefined();
+    await actions.unlinkSouvenir("s1", { kind: "item", id: "book" });
+    expect(calls).toEqual(["add s1 book", "remove s1 book"]);
   });
 });
