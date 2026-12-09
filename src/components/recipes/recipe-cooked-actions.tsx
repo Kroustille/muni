@@ -31,14 +31,14 @@ export function RecipeCookedActions({ itemId, onRecorded }: RecipeCookedActionsP
   }
 
   return (
-    <div className="flex flex-col gap-2 rounded-xl border border-border bg-surface p-3">
+    <div className="flex flex-col gap-2">
       <div className="flex flex-wrap gap-2">
-        <Button type="button" disabled={busy} onClick={() => void markCooked()}>
+        <Button type="button" variant="secondary" disabled={busy} onClick={() => void markCooked()}>
           {t("recipe.cooked.action")}
         </Button>
         <Button
           type="button"
-          variant="secondary"
+          variant="quiet"
           disabled={busy}
           onClick={() => setShowPicker((value) => !value)}
         >
@@ -55,6 +55,7 @@ export function RecipeCookedActions({ itemId, onRecorded }: RecipeCookedActionsP
           />
           <Button
             type="button"
+            variant="secondary"
             disabled={busy || date === ""}
             onClick={() => void markCooked(date)}
           >
@@ -62,7 +63,7 @@ export function RecipeCookedActions({ itemId, onRecorded }: RecipeCookedActionsP
           </Button>
         </div>
       ) : null}
-      {error ? <p className="text-sm text-red-600">{error}</p> : null}
+      {error ? <p role="alert" className="text-sm text-erreur">{error}</p> : null}
     </div>
   );
 }

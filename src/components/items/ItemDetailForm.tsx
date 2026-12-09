@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import type { Item, ItemPatch } from "@/domain/item";
 import {
   MusicArtistFields,
@@ -20,18 +20,15 @@ import {
 } from "@/components/items/BookDetailSections";
 import { MovieDetailSections } from "@/components/items/MovieDetailSections";
 import {
-  MovieDiscoveryFields,
   type MovieDiscoveryFieldValues,
   emptyMovieDiscoveryFieldValues,
   itemToMovieDiscoveryValues,
   movieDiscoveryValuesToPatch,
 } from "@/components/movies/movie-discovery-fields";
-import { RecipeCookedActions } from "@/components/recipes/recipe-cooked-actions";
 import { bookDiscoveryValuesToPatch } from "@/components/books/book-discovery-fields";
 import type { BookDiscoveryFieldValues } from "@/components/books/book-discovery-fields";
-import { Button } from "@/components/ui/Button";
-import { ExternalLinkActions } from "@/components/music/external-link-actions";
 import { t } from "@/i18n";
+import { FormSection } from "./form-section";
 import {
   type FieldValues,
   patchFromValues,
@@ -43,39 +40,65 @@ import { getCookbookUseCases, getItemUseCases } from "@/composition/client";
 
 export type ItemDetailFormProps = {
   item: Item;
+  /** Writes a patch; used by Enregistrer and by immediate sub-actions (loan return). */
   onSave: (patch: ItemPatch) => Promise<Item>;
-  onDelete?: () => void;
-  compact?: boolean;
+  /** Enregistrer succeeded with the stored item. */
+  onSaved?: (item: Item) => void;
+  /** The form differs (or no longer differs) from what is stored. */
+  onDirtyChange?: (dirty: boolean) => void;
+  /** id of the <form>, so the sticky edit bar can submit it from outside. */
+  formId?: string;
   onLibraryChange?: () => void;
   tagSuggestions?: readonly string[];
 };
 
+type Draft = {
+  values: FieldValues;
+  bookDiscovery: BookDiscoveryFieldValues;
+  movieDiscovery: MovieDiscoveryFieldValues;
+};
+
+function draftFromItem(item: Item): Draft {
+  return {
+    values: valuesFromItem(item),
+    bookDiscovery:
+      item.type === "book" ? itemToBookDiscoveryValues(item) : emptyBookDiscoveryFieldValues(),
+    movieDiscovery:
+      item.type === "movie" ? itemToMovieDiscoveryValues(item) : emptyMovieDiscoveryFieldValues(),
+  };
+}
+
+const serialize = (draft: Draft): string => JSON.stringify(draft);
+
+/** Edit mode body (016 US6): every field of the item, grouped under section labels. */
 export function ItemDetailForm({
   item,
   onSave,
-  onDelete,
-  compact,
+  onSaved,
+  onDirtyChange,
+  formId,
   onLibraryChange,
   tagSuggestions,
 }: ItemDetailFormProps) {
-  const [values, setValues] = useState<FieldValues>(() => valuesFromItem(item));
-  const [discoveryValues, setDiscoveryValues] = useState<BookDiscoveryFieldValues>(() =>
-    item.type === "book" ? itemToBookDiscoveryValues(item) : emptyBookDiscoveryFieldValues(),
-  );
-  const [movieDiscoveryValues, setMovieDiscoveryValues] = useState<MovieDiscoveryFieldValues>(() =>
-    item.type === "movie" ? itemToMovieDiscoveryValues(item) : emptyMovieDiscoveryFieldValues(),
-  );
+  const [draft, setDraft] = useState<Draft>(() => draftFromItem(item));
+  const baseline = useRef(serialize(draft));
   const [titleError, setTitleError] = useState<string | undefined>();
   const [pagesReadError, setPagesReadError] = useState<string | undefined>();
   const [loanError, setLoanError] = useState<string | undefined>();
   const [artistError, setArtistError] = useState<string | undefined>();
   const [saving, setSaving] = useState(false);
-  const [saved, setSaved] = useState(false);
-  const [movieItem, setMovieItem] = useState(item);
+  const { values } = draft;
+
+  const setValues = useCallback((next: FieldValues | ((current: FieldValues) => FieldValues)) => {
+    setDraft((current) => ({
+      ...current,
+      values: typeof next === "function" ? next(current.values) : next,
+    }));
+  }, []);
 
   useEffect(() => {
-    setMovieItem(item);
-  }, [item]);
+    onDirtyChange?.(serialize(draft) !== baseline.current);
+  }, [draft, onDirtyChange]);
 
   useEffect(() => {
     if (item.type !== "recipe" || item.cookbookId === null) return;
@@ -83,15 +106,22 @@ export function ItemDetailForm({
     void getCookbookUseCases().then(async (useCases) => {
       const cookbook = await useCases.getCookbook(item.cookbookId!);
       if (cancelled || cookbook === undefined) return;
-      setValues((current) => {
-        if ((current as RecipeFieldValues).cookbookQuery !== "") return current;
-        return {
-          ...(current as RecipeFieldValues),
-          cookbookQuery: cookbook.title,
-          cookbookAuthor: cookbook.author ?? "",
-          cookbookIsbn: cookbook.isbn ?? "",
-          sourceSectionOpen: true,
+      setDraft((current) => {
+        const recipe = current.values as RecipeFieldValues;
+        if (recipe.cookbookQuery !== "") return current;
+        const next = {
+          ...current,
+          values: {
+            ...recipe,
+            cookbookQuery: cookbook.title,
+            cookbookAuthor: cookbook.author ?? "",
+            cookbookIsbn: cookbook.isbn ?? "",
+            sourceSectionOpen: true,
+          },
         };
+        // Filling in the stored cookbook is not an edit.
+        baseline.current = serialize(next);
+        return next;
       });
     });
     return () => {
@@ -101,172 +131,136 @@ export function ItemDetailForm({
 
   const save = useCallback(async () => {
     const errors = validateFieldValues(item, values);
+    setTitleError(errors.titleError);
+    setPagesReadError(errors.pagesReadError);
+    setLoanError(errors.loanError);
+    setArtistError(errors.artistError);
     if (errors.titleError || errors.artistError || errors.pagesReadError || errors.loanError) {
-      setTitleError(errors.titleError);
-      setPagesReadError(errors.pagesReadError);
-      setLoanError(errors.loanError);
-      setArtistError(errors.artistError);
       return;
     }
     setSaving(true);
-    setSaved(false);
-    setTitleError(undefined);
-    setPagesReadError(undefined);
-    setLoanError(undefined);
-    setArtistError(undefined);
     try {
+      let updated: Item;
       if (item.type === "recipe") {
         const recipeValues = values as RecipeFieldValues;
         const useCases = await getItemUseCases();
-        const updated = await useCases.updateRecipe(
+        updated = await useCases.updateRecipe(
           item.id,
           recipeValuesToPatch(recipeValues),
           recipeSourcePayloadFromValues(recipeValues),
         );
-        setValues(valuesFromItem(updated) as RecipeFieldValues);
-        setSaved(true);
-        return;
+      } else {
+        const patch: ItemPatch = {
+          ...patchFromValues(item, values),
+          ...(item.type === "book" ? bookDiscoveryValuesToPatch(draft.bookDiscovery) : {}),
+          ...(item.type === "movie" ? movieDiscoveryValuesToPatch(draft.movieDiscovery) : {}),
+        };
+        updated = await onSave(patch);
       }
-      const patch =
-        item.type === "book"
-          ? { ...patchFromValues(item, values), ...bookDiscoveryValuesToPatch(discoveryValues) }
-          : item.type === "movie"
-            ? {
-                ...patchFromValues(item, values),
-                ...movieDiscoveryValuesToPatch(movieDiscoveryValues),
-              }
-            : patchFromValues(item, values);
-      const updated = await onSave(patch);
-      setValues(valuesFromItem(updated));
-      if (updated.type === "movie") {
-        setMovieItem(updated);
-        setMovieDiscoveryValues(itemToMovieDiscoveryValues(updated));
-      }
-      if (updated.type === "book") {
-        setDiscoveryValues(itemToBookDiscoveryValues(updated));
-      }
-      setSaved(true);
+      baseline.current = serialize(draft);
+      onDirtyChange?.(false);
+      onSaved?.(updated);
     } finally {
       setSaving(false);
     }
-  }, [item, onSave, values, discoveryValues, movieDiscoveryValues]);
+  }, [item, onSave, onSaved, onDirtyChange, values, draft]);
 
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
-    void save();
+    if (!saving) void save();
   };
 
+  const clearTitle = () => setTitleError(undefined);
+
   return (
-    <form
-      className={`flex flex-col ${compact ? "gap-4" : "gap-6"}`}
-      onSubmit={onSubmit}
-      onChange={() => setSaved(false)}
-    >
+    <form id={formId} className="flex flex-col gap-4" onSubmit={onSubmit} aria-busy={saving}>
       {item.type === "shopping" ? (
-        <ShoppingFields
-          values={values as ShoppingFieldValues}
-          onChange={(next) => {
-            setValues(next);
-            setTitleError(undefined);
-          }}
-          titleError={titleError}
-        />
+        <FormSection title={t("detail.section.essentials")}>
+          <ShoppingFields
+            values={values as ShoppingFieldValues}
+            onChange={(next) => {
+              setValues(next);
+              clearTitle();
+            }}
+            titleError={titleError}
+          />
+        </FormSection>
       ) : null}
       {item.type === "book" ? (
         <BookDetailSections
           item={item as Item & { type: "book" }}
           values={values}
-          discoveryValues={discoveryValues}
+          discoveryValues={draft.bookDiscovery}
           onValuesChange={setValues}
-          onDiscoveryChange={setDiscoveryValues}
+          onDiscoveryChange={(bookDiscovery) => setDraft((current) => ({ ...current, bookDiscovery }))}
           onSave={onSave}
           onLibraryChange={onLibraryChange}
+          onLoanReturned={(next) => {
+            baseline.current = serialize({ ...draft, values: next });
+            setValues(next);
+          }}
           tagSuggestions={tagSuggestions}
           titleError={titleError}
           pagesReadError={pagesReadError}
           loanError={loanError}
-          onClearTitleError={() => setTitleError(undefined)}
+          onClearTitleError={clearTitle}
           onClearPagesReadError={() => setPagesReadError(undefined)}
           onClearLoanError={() => setLoanError(undefined)}
         />
       ) : null}
       {item.type === "movie" ? (
-        <>
-          <MovieDetailSections
-            movieItem={movieItem as Item & { type: "movie" }}
-            values={values}
-            onValuesChange={setValues}
-            onMovieItemChange={setMovieItem}
-            onSave={onSave}
-            tagSuggestions={tagSuggestions}
-            titleError={titleError}
-            onClearTitleError={() => setTitleError(undefined)}
-          />
-          <MovieDiscoveryFields values={movieDiscoveryValues} onChange={setMovieDiscoveryValues} />
-        </>
+        <MovieDetailSections
+          movieItem={item as Item & { type: "movie" }}
+          values={values}
+          discoveryValues={draft.movieDiscovery}
+          onValuesChange={setValues}
+          onDiscoveryChange={(movieDiscovery) =>
+            setDraft((current) => ({ ...current, movieDiscovery }))
+          }
+          tagSuggestions={tagSuggestions}
+          titleError={titleError}
+          onClearTitleError={clearTitle}
+        />
       ) : null}
       {item.type === "recipe" ? (
-        <>
-          <RecipeCookedActions itemId={item.id} />
+        <FormSection title={t("detail.section.recipe")}>
           <RecipeFields
             values={values as RecipeFieldValues}
             onChange={(next) => {
               setValues(next);
-              setTitleError(undefined);
+              clearTitle();
             }}
             titleError={titleError}
             defaultSourceCollapsed={item.cookbookId === null}
           />
-        </>
+        </FormSection>
       ) : null}
       {item.type === "music_artist" ? (
-        <>
+        <FormSection title={t("detail.section.essentials")}>
           <MusicArtistFields
             values={values as MusicArtistFieldValues}
             onChange={(next) => {
               setValues(next);
-              setTitleError(undefined);
+              clearTitle();
             }}
             titleError={titleError}
           />
-          <ExternalLinkActions
-            spotifyUrl={(values as MusicArtistFieldValues).spotifyUrl}
-            soundcloudUrl={(values as MusicArtistFieldValues).soundcloudUrl}
-          />
-        </>
+        </FormSection>
       ) : null}
       {item.type === "music_track" ? (
-        <>
+        <FormSection title={t("detail.section.essentials")}>
           <MusicTrackFields
             values={values as MusicTrackFieldValues}
             onChange={(next) => {
               setValues(next);
-              setTitleError(undefined);
+              clearTitle();
               setArtistError(undefined);
             }}
             titleError={titleError}
             artistError={artistError}
           />
-          <ExternalLinkActions
-            spotifyUrl={(values as MusicTrackFieldValues).spotifyUrl}
-            soundcloudUrl={(values as MusicTrackFieldValues).soundcloudUrl}
-          />
-        </>
+        </FormSection>
       ) : null}
-
-      <div className="flex flex-col gap-2 sm:flex-row">
-        <Button type="submit" disabled={saving}>
-          {t("action.save")}
-        </Button>
-        {onDelete ? (
-          <Button type="button" variant="danger" onClick={onDelete}>
-            {t("action.delete")}
-          </Button>
-        ) : null}
-      </div>
-      <p role="status" className="min-h-5 text-sm text-muted" data-testid="item-save-status">
-        {saved ? t("item.saved") : null}
-      </p>
     </form>
   );
 }

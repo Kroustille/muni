@@ -20,7 +20,7 @@ export type BookDiscoveryFieldsProps = {
 };
 
 const moodOptions = [
-  { value: "", label: t("status.all") },
+  { value: "", label: t("field.unset") },
   ...BOOK_MOODS.map((value) => ({
     value,
     label: t(`books.mood.${value}` as MessageKey),
@@ -28,7 +28,7 @@ const moodOptions = [
 ];
 
 const paceOptions = [
-  { value: "", label: t("status.all") },
+  { value: "", label: t("field.unset") },
   ...BOOK_PACES.map((value) => ({
     value,
     label: t(`books.pace.${value}` as MessageKey),

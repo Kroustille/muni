@@ -4,6 +4,7 @@ import { Plus } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { BOTTOM_NAV_END, BOTTOM_NAV_START, type NavDestination } from "@/components/nav-config";
+import { useBottomNavHidden } from "@/components/nav-visibility";
 import { itemTypeFromPath } from "@/components/quick-add/item-type-from-path";
 import { useQuickAdd } from "@/components/quick-add/quick-add-context";
 import { t } from "@/i18n";
@@ -40,6 +41,9 @@ export function BottomNav() {
   const pathname = usePathname();
   const { openQuickAdd } = useQuickAdd();
   const presetType = itemTypeFromPath(pathname);
+  const hidden = useBottomNavHidden();
+
+  if (hidden) return null;
 
   return (
     <nav

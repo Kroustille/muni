@@ -1,64 +1,33 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import type { Item } from "@/domain/item";
-import { collectLibraryTags } from "@/application/books/book-library-filters";
-import { collectLibraryTags as collectMovieLibraryTags } from "@/application/movies/movie-library-filters";
-import { getItemUseCases } from "@/composition/client";
-import { ItemDetailForm } from "@/components/items/ItemDetailForm";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useUndoDelete } from "@/components/UndoToast";
+import { buttonClasses } from "@/components/ui/button-styles";
 import { t } from "@/i18n";
+import { ItemReadView } from "./item-read-view";
+import { useItem } from "./use-item";
 
 export type ItemDetailPanelProps = {
   itemId: string;
   onUpdated?: () => void;
+  /** After « Supprimer » (the undo toast is shown by the shell). */
+  onDeleted?: () => void;
 };
 
-export function ItemDetailPanel({ itemId, onUpdated }: ItemDetailPanelProps) {
-  const { deleteWithUndo, isPendingUndo } = useUndoDelete();
-  const [item, setItem] = useState<Item | null | undefined>(undefined);
-  const [tagSuggestions, setTagSuggestions] = useState<string[]>([]);
-
-  useEffect(() => {
-    let cancelled = false;
-    void getItemUseCases().then(async (useCases) => {
-      const next = await useCases.getItem(itemId);
-      if (cancelled) return;
-      if (next === undefined || (next.deletedAt !== null && !isPendingUndo(itemId))) {
-        setItem(null);
-        return;
-      }
-      setItem(next);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [itemId, isPendingUndo]);
-
-  useEffect(() => {
-    if (item?.type !== "book" && item?.type !== "movie") {
-      setTagSuggestions([]);
-      return;
-    }
-    let cancelled = false;
-    void getItemUseCases().then(async (useCases) => {
-      if (item?.type === "book") {
-        const books = await useCases.listItems("book");
-        if (!cancelled) setTagSuggestions(collectLibraryTags(books));
-        return;
-      }
-      if (item?.type === "movie") {
-        const movies = await useCases.listItems("movie");
-        if (!cancelled) setTagSuggestions(collectMovieLibraryTags(movies));
-      }
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [item?.type, item?.id]);
+/** Desktop list + detail split: the read view; « Modifier » opens the page in edit mode. */
+export function ItemDetailPanel({ itemId, onUpdated, onDeleted }: ItemDetailPanelProps) {
+  const { deleteWithUndo } = useUndoDelete();
+  const { item, save, reload } = useItem(itemId, onUpdated);
+  const router = useRouter();
+  const editHref = `/items/${itemId}?edit=1`;
 
   if (item === undefined) {
-    return <div className="p-4 text-sm text-muted" aria-busy="true">{t("action.loading")}</div>;
+    return (
+      <div className="p-4 text-sm text-muted" aria-busy="true">
+        {t("action.loading")}
+      </div>
+    );
   }
 
   if (item === null) {
@@ -67,27 +36,23 @@ export function ItemDetailPanel({ itemId, onUpdated }: ItemDetailPanelProps) {
 
   return (
     <div className="max-h-[calc(100vh-8rem)] overflow-y-auto p-4">
-      <h2 className="mb-4 text-lg">{item.title}</h2>
-      <ItemDetailForm
+      <div className="mb-2 flex justify-end">
+        <Link
+          href={editHref}
+          className={buttonClasses({ variant: "quiet", size: "sm" })}
+          data-testid="detail-edit"
+        >
+          {t("action.edit")}
+        </Link>
+      </div>
+      <ItemReadView
         key={item.id}
-        compact
         item={item}
-        tagSuggestions={tagSuggestions}
-        onSave={async (patch) => {
-          const useCases = await getItemUseCases();
-          const updated = await useCases.updateItem(itemId, patch);
-          setItem(updated);
-          onUpdated?.();
-          return updated;
-        }}
-        onLibraryChange={() => {
-          void getItemUseCases().then(async (useCases) => {
-            const next = await useCases.getItem(itemId);
-            if (next) setItem(next);
-            onUpdated?.();
-          });
-        }}
-        onDelete={() => void deleteWithUndo(itemId)}
+        headingLevel={2}
+        onSave={save}
+        onReload={() => void reload()}
+        onEdit={() => router.push(editHref)}
+        onDelete={() => void deleteWithUndo(itemId).then(() => onDeleted?.())}
       />
     </div>
   );

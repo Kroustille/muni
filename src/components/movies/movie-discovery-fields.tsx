@@ -34,7 +34,7 @@ export type MovieDiscoveryFieldsProps = {
 };
 
 const moodOptions = [
-  { value: "", label: t("status.all") },
+  { value: "", label: t("field.unset") },
   ...BOOK_MOODS.map((value) => ({
     value,
     label: t(`books.mood.${value}` as MessageKey),
@@ -42,7 +42,7 @@ const moodOptions = [
 ];
 
 const paceOptions = [
-  { value: "", label: t("status.all") },
+  { value: "", label: t("field.unset") },
   ...BOOK_PACES.map((value) => ({
     value,
     label: t(`books.pace.${value}` as MessageKey),
@@ -51,7 +51,7 @@ const paceOptions = [
 
 export function MovieDiscoveryFields({ values, onChange }: MovieDiscoveryFieldsProps) {
   return (
-    <div className="flex flex-col gap-4 border-t border-border pt-4">
+    <div className="flex flex-col gap-4">
       <Select
         label={t("movies.discovery.mood")}
         options={moodOptions}

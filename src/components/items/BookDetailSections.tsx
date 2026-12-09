@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import type { BookQuoteUseCases } from "@/application/books/book-quotes";
-import type { Item, ItemPatch } from "@/domain/item";
-import { BookFields, type BookFieldValues } from "@/components/fields";
+import { pagesReadApplicable } from "@/application/books/book-pause-lending";
+import { statusesFor, type BookStatus, type Item, type ItemPatch } from "@/domain/item";
+import type { BookFieldValues } from "@/components/fields";
+import { MultilineField } from "@/components/fields";
 import { BookEditionsSection } from "@/components/books/book-editions-section";
 import {
   BookDiscoveryFields,
@@ -11,17 +11,15 @@ import {
   itemToBookDiscoveryValues,
   type BookDiscoveryFieldValues,
 } from "@/components/books/book-discovery-fields";
-import { BookQuotesSection } from "@/components/books/book-quotes-section";
-import { getBookQuoteUseCases, getItemUseCases } from "@/composition/client";
+import { TagChipEditor } from "@/components/books/tag-chip-editor";
+import { RecommendedByInput } from "@/components/RecommendedByInput";
+import { StarRating } from "@/components/StarRating";
 import { Button } from "@/components/ui/Button";
+import { Select } from "@/components/ui/Select";
 import { TextField } from "@/components/ui/TextField";
-import { t } from "@/i18n";
-import {
-  bookLoanReturnPatch,
-  clearBookLoanInValues,
-  type FieldValues,
-  valuesFromItem,
-} from "./item-detail-shared";
+import { t, type MessageKey } from "@/i18n";
+import { FormSection } from "./form-section";
+import { bookLoanReturnPatch, clearBookLoanInValues, type FieldValues } from "./item-detail-shared";
 
 export type BookDetailSectionsProps = {
   item: Item & { type: "book" };
@@ -29,8 +27,12 @@ export type BookDetailSectionsProps = {
   discoveryValues: BookDiscoveryFieldValues;
   onValuesChange: (next: FieldValues) => void;
   onDiscoveryChange: (next: BookDiscoveryFieldValues) => void;
+  /** Immediate single-field write (loan return), outside the form's Enregistrer. */
   onSave: (patch: ItemPatch) => Promise<Item>;
+  /** Called after a write to another book (editions), so the page can re-read the item. */
   onLibraryChange?: () => void;
+  /** The loan return was saved: the form treats the cleared loan as its new baseline. */
+  onLoanReturned?: (next: FieldValues) => void;
   tagSuggestions?: readonly string[];
   titleError?: string;
   pagesReadError?: string;
@@ -40,6 +42,12 @@ export type BookDetailSectionsProps = {
   onClearLoanError: () => void;
 };
 
+const statusOptions = statusesFor("book").map((value) => ({
+  value,
+  label: t(`status.${value}` as MessageKey),
+}));
+
+/** Book edit form, grouped: L'essentiel · Ta lecture · Rangement · Prêt · Éditions. */
 export function BookDetailSections({
   item,
   values,
@@ -48,7 +56,8 @@ export function BookDetailSections({
   onDiscoveryChange,
   onSave,
   onLibraryChange,
-  tagSuggestions,
+  onLoanReturned,
+  tagSuggestions = [],
   titleError,
   pagesReadError,
   loanError,
@@ -56,34 +65,102 @@ export function BookDetailSections({
   onClearPagesReadError,
   onClearLoanError,
 }: BookDetailSectionsProps) {
-  const [bookQuoteUseCases, setBookQuoteUseCases] = useState<BookQuoteUseCases | null>(null);
-  const bookValues = values as BookFieldValues;
-
-  useEffect(() => {
-    void getBookQuoteUseCases().then(setBookQuoteUseCases);
-  }, []);
+  const book = values as BookFieldValues;
+  const change = (next: Partial<BookFieldValues>) => onValuesChange({ ...book, ...next });
 
   return (
     <>
-      <BookFields
-        values={bookValues}
-        pageCount={item.pageCount}
-        tagSuggestions={tagSuggestions}
-        onChange={(next) => {
-          onValuesChange(next);
-          onClearTitleError();
-          onClearPagesReadError();
-        }}
-        titleError={titleError}
-        pagesReadError={pagesReadError}
-      />
-      <section className="flex flex-col gap-4 border-t border-border pt-4">
-        <h2 className="text-base font-medium">{t("books.loan.title")}</h2>
+      <FormSection title={t("detail.section.essentials")}>
+        <TextField
+          label={t("field.title")}
+          value={book.title}
+          onChange={(event) => {
+            change({ title: event.target.value });
+            onClearTitleError();
+          }}
+          error={titleError}
+          autoComplete="off"
+        />
+        <TextField
+          label={t("field.author")}
+          value={book.author}
+          onChange={(event) => change({ author: event.target.value })}
+          autoComplete="off"
+        />
+      </FormSection>
+
+      <FormSection title={t("detail.section.reading")}>
+        <Select
+          label={t("field.status")}
+          options={statusOptions}
+          value={book.status}
+          onChange={(event) => {
+            const status = event.target.value as BookStatus;
+            change({ status, pagesRead: pagesReadApplicable(status) ? book.pagesRead : "" });
+            onClearPagesReadError();
+          }}
+        />
+        {pagesReadApplicable(book.status) ? (
+          <TextField
+            label={t("books.pagesRead")}
+            value={book.pagesRead}
+            onChange={(event) => {
+              change({ pagesRead: event.target.value });
+              onClearPagesReadError();
+            }}
+            error={pagesReadError}
+            inputMode="numeric"
+            autoComplete="off"
+          />
+        ) : null}
+        {book.status === "read" ? (
+          <div className="flex flex-col gap-1">
+            <span className="text-sm text-muted">{t("field.rating")}</span>
+            <StarRating value={book.rating} onChange={(rating) => change({ rating })} />
+          </div>
+        ) : null}
+        <MultilineField
+          label={t("field.notes")}
+          value={book.notes}
+          onChange={(event) => change({ notes: event.target.value })}
+          className="font-voice text-[1.0625rem]"
+        />
+      </FormSection>
+
+      <FormSection title={t("detail.section.shelving")}>
+        <TagChipEditor
+          tags={book.tags}
+          suggestions={tagSuggestions}
+          onChange={(tags) => change({ tags })}
+        />
+        <div className="grid grid-cols-[minmax(0,1fr)_6rem] gap-3">
+          <TextField
+            label={t("books.series.name")}
+            value={book.seriesName}
+            onChange={(event) => change({ seriesName: event.target.value })}
+            autoComplete="off"
+          />
+          <TextField
+            label={t("books.series.position")}
+            value={book.seriesPosition}
+            onChange={(event) => change({ seriesPosition: event.target.value })}
+            inputMode="numeric"
+            autoComplete="off"
+          />
+        </div>
+        <BookDiscoveryFields values={discoveryValues} onChange={onDiscoveryChange} />
+        <RecommendedByInput
+          value={book.recommendedBy}
+          onChange={(recommendedBy) => change({ recommendedBy })}
+        />
+      </FormSection>
+
+      <FormSection title={t("books.loan.title")}>
         <TextField
           label={t("books.loan.to")}
-          value={bookValues.loanedTo}
+          value={book.loanedTo}
           onChange={(event) => {
-            onValuesChange({ ...bookValues, loanedTo: event.target.value });
+            change({ loanedTo: event.target.value });
             onClearLoanError();
           }}
           error={loanError}
@@ -92,41 +169,30 @@ export function BookDetailSections({
         <TextField
           label={t("books.loan.since")}
           type="date"
-          value={bookValues.loanedAt}
+          value={book.loanedAt}
           onChange={(event) => {
-            onValuesChange({ ...bookValues, loanedAt: event.target.value });
+            change({ loanedAt: event.target.value });
             onClearLoanError();
           }}
           autoComplete="off"
         />
-        {bookValues.loanedTo.trim() !== "" ? (
+        {item.loanedTo !== null ? (
           <Button
             type="button"
             variant="secondary"
+            className="self-start"
             onClick={() => {
-              onValuesChange(clearBookLoanInValues(bookValues));
-              void onSave(bookLoanReturnPatch()).then((updated) => {
-                onValuesChange(valuesFromItem(updated));
-              });
+              const cleared = clearBookLoanInValues(book);
+              onValuesChange(cleared);
+              void onSave(bookLoanReturnPatch()).then(() => onLoanReturned?.(cleared));
             }}
           >
             {t("books.loan.return")}
           </Button>
         ) : null}
-      </section>
-      <BookEditionsSection
-        item={item}
-        onChanged={async () => {
-          const useCases = await getItemUseCases();
-          const refreshed = await useCases.getItem(item.id);
-          if (refreshed) onValuesChange(valuesFromItem(refreshed));
-          onLibraryChange?.();
-        }}
-      />
-      {bookQuoteUseCases !== null ? (
-        <BookQuotesSection bookItemId={item.id} useCases={bookQuoteUseCases} />
-      ) : null}
-      <BookDiscoveryFields values={discoveryValues} onChange={onDiscoveryChange} />
+      </FormSection>
+
+      <BookEditionsSection item={item} onChanged={onLibraryChange} />
     </>
   );
 }
