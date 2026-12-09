@@ -9,6 +9,7 @@ import { t } from "@/i18n";
 import { RecipeSourceSection } from "@/components/recipe/recipe-source-section";
 
 import { CookbookCombobox } from "./cookbook-combobox";
+import { recipeStepLabel } from "./labels";
 import { MultilineField } from "./multiline-field";
 
 export type RecipeFieldValues = {
@@ -247,7 +248,7 @@ export function RecipeFields({
           {values.steps.map((step, index) => (
             <MultilineField
               key={index}
-              label={`${t("field.steps")} ${index + 1}`}
+              label={recipeStepLabel(index)}
               value={step}
               onChange={(event) => updateStep(index, event.target.value)}
               rows={2}

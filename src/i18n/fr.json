@@ -33,6 +33,7 @@
   "field.quantity": "Quantité",
   "field.ingredients": "Ingrédients",
   "field.steps": "Étapes",
+  "field.stepNumber": "Étape {number}",
   "field.notes": "Notes",
   "action.add": "Ajouter",
   "action.save": "Enregistrer",
