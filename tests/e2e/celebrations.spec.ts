@@ -1,0 +1,212 @@
+import { expect, test, type Browser, type Page } from "@playwright/test";
+
+import {
+  addItem,
+  closeQuickAdd,
+  fillQuickAdd,
+  locators,
+  openItem,
+  openList,
+  openQuickAddType,
+  quickAdd,
+  readLocalItem,
+  selectors,
+  signIn,
+  t,
+  tapQuickAddManualRow,
+} from "./list-helpers";
+import { openListTab, row, seedItems, swipeRow } from "./list-row-helpers";
+
+/**
+ * 016 US8 (T1683): discreet celebrations. One toast per local single-item finish, gone after
+ * 4 s, never replayed in the session; nothing for changes received through sync; fade only
+ * with reduced motion. (The daily quote of T1683 belongs to the Aujourd'hui spec.)
+ */
+test.use({ viewport: { width: 390, height: 844 } });
+
+const VISIBLE_MS = 4_000;
+const UNDO_MS = 5_000;
+
+const toast = (page: Page) => page.getByTestId("celebration-toast");
+const bookRead = (title: string) => t("celebration.bookRead").replace("{title}", title);
+
+/** Signs in and waits for the service worker, so later reloads do not race its activation. */
+async function signInReady(page: Page): Promise<void> {
+  await signIn(page);
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
+}
+
+async function openBook(page: Page, title: string): Promise<void> {
+  await openList(page, "books");
+  await openItem(page, title);
+}
+
+/** Read-mode status tabs of the detail page (016 US6). */
+async function setDetailStatus(page: Page, label: string): Promise<void> {
+  await page.getByTestId("detail-status").getByRole("tab", { name: label }).click();
+  await expect(page.getByTestId("detail-status-chip")).toContainText(label.split(" ")[0]!);
+}
+
+/** Proves nothing shows up for a while (a celebration would appear within a few ms). */
+async function expectNoCelebrationFor(page: Page, ms = 1_500): Promise<void> {
+  const deadline = Date.now() + ms;
+  while (Date.now() < deadline) {
+    await expect(toast(page)).toHaveCount(0);
+    await page.waitForTimeout(250);
+  }
+}
+
+test("marking a book Lu from its detail: one calm toast, gone after 4 s, never replayed", async ({
+  page,
+}) => {
+  await signInReady(page);
+  await seedItems(page, [{ type: "book", title: "L'Anomalie", status: "to_read" }]);
+  await openBook(page, "L'Anomalie");
+
+  await setDetailStatus(page, selectors.statusRead);
+  await expect(toast(page)).toHaveCount(1);
+  const shownAt = Date.now();
+  await expect(page.getByRole("status").filter({ hasText: bookRead("L'Anomalie") })).toBeVisible();
+  await expect(toast(page)).toHaveAttribute("data-state", "shown");
+
+  // Polite and calm: no focus taken, fades and rises, above the bottom bar and its +.
+  await expect(toast(page).locator(":focus")).toHaveCount(0);
+  expect(await toast(page).evaluate((el) => getComputedStyle(el).animationName)).toBe(
+    "celebration-rise-in",
+  );
+  const toastBox = (await toast(page).boundingBox())!;
+  const navBox = (await page.getByRole("navigation", { name: t("nav.bottom") }).boundingBox())!;
+  expect(toastBox.y + toastBox.height).toBeLessThanOrEqual(navBox.y);
+
+  await expect(toast(page)).toHaveCount(0, { timeout: VISIBLE_MS + 2_000 });
+  const visibleFor = Date.now() - shownAt;
+  expect(visibleFor).toBeGreaterThan(VISIBLE_MS - 1_000);
+
+  await page.reload();
+  await expect(page.getByTestId("detail-title")).toHaveText("L'Anomalie");
+  await expectNoCelebrationFor(page);
+
+  // Same session: un-marking and marking again does not celebrate twice.
+  await setDetailStatus(page, selectors.statusReading);
+  await setDetailStatus(page, selectors.statusRead);
+  await expectNoCelebrationFor(page);
+});
+
+test("quick-add status choice: the toast waits for the sheet, then a tap opens the book", async ({
+  page,
+}) => {
+  await signInReady(page);
+  await openQuickAddType(page, "book");
+  await fillQuickAdd(page, "Jacaranda");
+  const added = await tapQuickAddManualRow(page);
+  await quickAdd.status(added, "read").click();
+  await expect(quickAdd.status(added, "read")).toHaveAttribute("aria-selected", "true");
+  await expectNoCelebrationFor(page, 1_000);
+
+  await closeQuickAdd(page);
+  await expect(toast(page)).toContainText(bookRead("Jacaranda"));
+  await toast(page).getByRole("link").click();
+  await expect(page).toHaveURL(/\/items\/[^/?]+$/);
+  await expect(page.getByTestId("detail-title")).toHaveText("Jacaranda");
+  await expect(toast(page)).toHaveCount(0);
+});
+
+test("a swipe celebrates once its undo toast is gone; Annuler means no celebration", async ({
+  page,
+}) => {
+  await signInReady(page);
+  await seedItems(page, [
+    { type: "book", title: "Dune", status: "reading" },
+    { type: "book", title: "Chanson douce", status: "reading" },
+  ]);
+  await page.goto("/lists/books");
+  await openListTab(page, "reading");
+
+  await swipeRow(row(page, "Dune"), "right");
+  const undo = page.getByRole("status").filter({ hasText: "« Dune » : Lu" });
+  await expect(undo).toBeVisible();
+  await expect(toast(page)).toHaveCount(0);
+  await page.getByRole("button", { name: t("action.cancel"), exact: true }).click();
+  await expect(row(page, "Dune")).toBeVisible();
+  await expectNoCelebrationFor(page, UNDO_MS + 1_000);
+
+  await swipeRow(row(page, "Chanson douce"), "right");
+  await expect(page.getByRole("status").filter({ hasText: "« Chanson douce » : Lu" })).toBeVisible();
+  await expect(toast(page)).toHaveCount(0);
+  await expect(toast(page)).toContainText(bookRead("Chanson douce"), { timeout: UNDO_MS + 2_000 });
+});
+
+async function openSecondDevice(browser: Browser, signedIn: Page): Promise<Page> {
+  const context = await browser.newContext({
+    storageState: await signedIn.context().storageState(),
+    viewport: { width: 390, height: 844 },
+  });
+  const page = await context.newPage();
+  await page.goto("/");
+  await expect(locators.quickAddButton(page)).toBeVisible();
+  return page;
+}
+
+test("a status received through sync never celebrates", async ({ page, browser }) => {
+  await signInReady(page);
+  await addItem(page, "book", "Veiller sur elle");
+  const other = await openSecondDevice(browser, page);
+  await expect(async () => {
+    await openList(other, "books");
+    await expect(locators.itemLink(other, "Veiller sur elle")).toBeVisible({ timeout: 2_000 });
+  }).toPass({ timeout: 20_000 });
+
+  // The other device finishes the book: a local action there, so it celebrates there.
+  await openItem(other, "Veiller sur elle");
+  await setDetailStatus(other, selectors.statusRead);
+  await expect(toast(other)).toContainText(bookRead("Veiller sur elle"));
+
+  // This device pulls the change: no celebration.
+  await page.goto("/lists/books");
+  await expect(async () => {
+    await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+    expect((await readLocalItem(page, "Veiller sur elle"))?.status).toBe("read");
+  }).toPass({ timeout: 20_000 });
+  await expectNoCelebrationFor(page, 2_000);
+  await other.context().close();
+});
+
+test("reduced motion: the toast fades without moving", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await signInReady(page);
+  await seedItems(page, [{ type: "book", title: "Le Consentement", status: "reading" }]);
+  await openBook(page, "Le Consentement");
+
+  await setDetailStatus(page, selectors.statusRead);
+  await expect(toast(page)).toHaveCount(1);
+  const motion = await toast(page).evaluate((el) => {
+    const style = getComputedStyle(el);
+    return { name: style.animationName, transform: style.transform };
+  });
+  expect(motion).toEqual({ name: "celebration-fade-in", transform: "none" });
+});
+
+test("the book that reaches the year's reading goal says so", async ({ page }) => {
+  await signInReady(page);
+  const year = new Date().getFullYear();
+  await seedItems(page, [
+    {
+      type: "book",
+      title: "Premier de l'année",
+      status: "read",
+      fieldsUpdatedAt: { read: new Date().toISOString() },
+    },
+    { type: "book", title: "Kiffe kiffe demain", status: "reading" },
+  ]);
+  await page.goto("/books/insights");
+  await page.getByLabel(t("books.insights.goal.target")).fill("2");
+  await page.getByRole("button", { name: selectors.actionSave, exact: true }).click();
+  await expect(page.getByText("1 / 2")).toBeVisible();
+
+  await openBook(page, "Kiffe kiffe demain");
+  await setDetailStatus(page, selectors.statusRead);
+  await expect(toast(page)).toContainText(bookRead("Kiffe kiffe demain"));
+  await expect(toast(page)).toContainText(
+    t("celebration.line.bookGoal_other").replace("{count}", "2").replace("{year}", String(year)),
+  );
+});
