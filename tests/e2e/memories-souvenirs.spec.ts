@@ -132,6 +132,15 @@ test.describe("Souvenirs", () => {
       await openListTab(other);
       await expect(cards(other)).toHaveCount(2, { timeout: 1_000 });
     }).toPass({ timeout: SYNC_WITHIN_MS });
+
+    // Global search finds souvenirs by place, accents ignored (FR-006).
+    await other.goto("/search");
+    await other.getByPlaceholder(t("search.placeholder")).fill("biarritz");
+    await other.getByPlaceholder(t("search.placeholder")).press("Enter");
+    const result = other.getByTestId("search-souvenirs").getByRole("listitem");
+    await expect(result).toHaveCount(1);
+    await expect(result).toContainText("Week-end à Biarritz");
+    await expect(result).toContainText(t("memories.search.kind"));
     await other.context().close();
   });
 

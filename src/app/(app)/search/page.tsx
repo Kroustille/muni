@@ -4,8 +4,9 @@ import { Search } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { useDebouncedSearch } from "@/components/use-debounced-search";
-import { getSearchUseCase } from "@/composition/client";
+import { getSearchUseCase, getSouvenirUseCases } from "@/composition/client";
 import type { Item, ItemType } from "@/domain/item";
+import type { Souvenir } from "@/domain/souvenir";
 import { t, type MessageKey } from "@/i18n";
 
 const TYPE_LABEL_KEY: Record<ItemType, MessageKey> = {
@@ -20,18 +21,23 @@ const TYPE_LABEL_KEY: Record<ItemType, MessageKey> = {
 export default function SearchPage() {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<Item[]>([]);
+  // 015 FR-006: souvenirs match by title and place.
+  const [souvenirs, setSouvenirs] = useState<Souvenir[]>([]);
   const [searched, setSearched] = useState(false);
 
   const runSearch = useCallback(async (): Promise<void> => {
     const trimmed = query.trim();
     if (trimmed.length === 0) {
       setResults([]);
+      setSouvenirs([]);
       setSearched(false);
       return;
     }
     const search = await getSearchUseCase();
     const next = await search.search(trimmed);
+    const nextSouvenirs = await (await getSouvenirUseCases()).searchSouvenirs(trimmed);
     setResults(next);
+    setSouvenirs(nextSouvenirs);
     setSearched(true);
   }, [query]);
 
@@ -40,6 +46,7 @@ export default function SearchPage() {
   useEffect(() => {
     if (query.trim() === "") {
       setResults([]);
+      setSouvenirs([]);
       setSearched(false);
     }
   }, [query]);
@@ -69,7 +76,7 @@ export default function SearchPage() {
           />
         </div>
       </form>
-      {searched && results.length === 0 ? (
+      {searched && results.length === 0 && souvenirs.length === 0 ? (
         <p className="text-muted">{t("search.empty")}</p>
       ) : null}
       {results.length > 0 ? (
@@ -83,6 +90,21 @@ export default function SearchPage() {
                 {item.title}
               </Link>
               <p className="text-sm text-muted">{t(TYPE_LABEL_KEY[item.type])}</p>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {souvenirs.length > 0 ? (
+        <ul className="mt-2 flex flex-col gap-2" data-testid="search-souvenirs">
+          {souvenirs.map((souvenir) => (
+            <li key={souvenir.id} className="rounded-xl border border-border bg-surface px-3 py-2">
+              <Link
+                href={`/souvenirs/${souvenir.id}`}
+                className="font-medium underline-offset-2 hover:underline"
+              >
+                {souvenir.title}
+              </Link>
+              <p className="text-sm text-muted">{t("memories.search.kind")}</p>
             </li>
           ))}
         </ul>

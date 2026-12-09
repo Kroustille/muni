@@ -638,6 +638,7 @@
   "memories.error.tooManyLinks": "Un souvenir peut être relié à 10 éléments au plus.",
   "memories.error.invalidLink": "Les courses ne se relient pas à un souvenir.",
   "memories.error.saveFailed": "Impossible d'enregistrer pour l'instant. Réessaie dans un instant.",
+  "memories.search.kind": "Souvenir",
   "progression.nav": "Progression",
   "progression.title": "Progression",
   "progression.tab.goals": "Objectifs",
