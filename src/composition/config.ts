@@ -38,6 +38,21 @@ const envSchema = z
     SMTP_FROM: z.string().min(1),
     GOOGLE_CLIENT_ID: optionalString,
     GOOGLE_CLIENT_SECRET: optionalString,
+    /** `fixture`: offline cover fetchers for e2e runs (016 covers). */
+    COVER_FETCHER: z
+      .enum(["live", "fixture", ""])
+      .optional()
+      .transform((value) => (value === "fixture" ? "fixture" : "live")),
+    COVER_CACHE_MAX_BYTES: optionalString.pipe(
+      z
+        .string()
+        .regex(/^[1-9]\d*$/, "must be a positive integer")
+        .transform(Number)
+        .optional(),
+    ),
+    COVER_FIXTURE_LATENCY_MS: optionalString.pipe(
+      z.string().regex(/^\d+$/, "must be an integer").transform(Number).optional(),
+    ),
   })
   .superRefine((env, ctx) => {
     if (env.GOOGLE_CLIENT_ID !== undefined && env.GOOGLE_CLIENT_SECRET === undefined) {
@@ -67,6 +82,13 @@ export interface ServerConfig {
     readonly from: string;
   };
   readonly google: { readonly clientId: string; readonly clientSecret: string } | undefined;
+  readonly covers: {
+    /** `live` (Open Library, Wikidata, Commons) or `fixture` (e2e, no network). */
+    readonly fetcher: "live" | "fixture";
+    /** `cover_cache` size cap; the resolver default (512 MB) when unset. */
+    readonly cacheMaxBytes: number | undefined;
+    readonly fixtureLatencyMs: number;
+  };
 }
 
 export function loadConfig(env: Record<string, string | undefined> = process.env): ServerConfig {
@@ -92,5 +114,10 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
       parsed.GOOGLE_CLIENT_ID !== undefined && parsed.GOOGLE_CLIENT_SECRET !== undefined
         ? { clientId: parsed.GOOGLE_CLIENT_ID, clientSecret: parsed.GOOGLE_CLIENT_SECRET }
         : undefined,
+    covers: {
+      fetcher: parsed.COVER_FETCHER,
+      cacheMaxBytes: parsed.COVER_CACHE_MAX_BYTES,
+      fixtureLatencyMs: parsed.COVER_FIXTURE_LATENCY_MS ?? 0,
+    },
   };
 }

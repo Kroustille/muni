@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   CATALOG_CACHE_TTL_MS,
+  catalogCacheTtlMs,
   isCatalogCacheFresh,
 } from "@/application/ports/catalog-cache-ttl";
 
@@ -25,6 +26,17 @@ describe("catalog cache TTL", () => {
 
     const older = new Date(t0.getTime() - CATALOG_CACHE_TTL_MS - 1);
     expect(isCatalogCacheFresh(older, t0)).toBe(false);
+  });
+
+  it("keeps the cover lookup providers 30 days and the others one day", () => {
+    const thirtyDays = 30 * CATALOG_CACHE_TTL_MS;
+    expect(catalogCacheTtlMs("openlibrary-cover")).toBe(thirtyDays);
+    expect(catalogCacheTtlMs("wikidata-poster")).toBe(thirtyDays);
+    expect(catalogCacheTtlMs("open_library")).toBe(CATALOG_CACHE_TTL_MS);
+    expect(catalogCacheTtlMs()).toBe(CATALOG_CACHE_TTL_MS);
+    const twoDaysOld = new Date(t0.getTime() - 2 * CATALOG_CACHE_TTL_MS);
+    expect(isCatalogCacheFresh(twoDaysOld, t0, "openlibrary-cover")).toBe(true);
+    expect(isCatalogCacheFresh(twoDaysOld, t0, "wikidata")).toBe(false);
   });
 });
 

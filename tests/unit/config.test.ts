@@ -89,4 +89,34 @@ describe("loadConfig", () => {
     expect(attempt).toThrow("DATABASE_URL");
     expect(attempt).toThrow("SMTP_FROM");
   });
+
+  it("reads the cover settings, live fetchers and the default cap when unset", () => {
+    expect(loadConfig(validEnv).covers).toEqual({
+      fetcher: "live",
+      cacheMaxBytes: undefined,
+      fixtureLatencyMs: 0,
+    });
+    expect(
+      loadConfig({
+        ...validEnv,
+        COVER_FETCHER: "fixture",
+        COVER_CACHE_MAX_BYTES: "1048576",
+        COVER_FIXTURE_LATENCY_MS: "500",
+      }).covers,
+    ).toEqual({ fetcher: "fixture", cacheMaxBytes: 1048576, fixtureLatencyMs: 500 });
+    expect(loadConfig({ ...validEnv, COVER_FETCHER: "", COVER_CACHE_MAX_BYTES: "" }).covers).toMatchObject({
+      fetcher: "live",
+      cacheMaxBytes: undefined,
+    });
+  });
+
+  it("rejects invalid cover settings", () => {
+    expect(() => loadConfig({ ...validEnv, COVER_FETCHER: "mock" })).toThrow("COVER_FETCHER");
+    expect(() => loadConfig({ ...validEnv, COVER_CACHE_MAX_BYTES: "0" })).toThrow(
+      "COVER_CACHE_MAX_BYTES",
+    );
+    expect(() => loadConfig({ ...validEnv, COVER_FIXTURE_LATENCY_MS: "-1" })).toThrow(
+      "COVER_FIXTURE_LATENCY_MS",
+    );
+  });
 });

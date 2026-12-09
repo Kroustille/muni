@@ -36,7 +36,7 @@ export function createPostgresCatalogCacheRepository(db: Kysely<DB>): CatalogCac
         .executeTakeFirst();
       if (!row) return null;
       const fetchedAt = new Date(row.fetched_at);
-      if (!isCatalogCacheFresh(fetchedAt, now)) {
+      if (!isCatalogCacheFresh(fetchedAt, now, provider)) {
         return null;
       }
       return rowPayload(row);

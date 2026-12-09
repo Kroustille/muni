@@ -3,7 +3,11 @@ export type CatalogCacheProvider =
   | "wikidata"
   | "musicbrainz"
   | "movie_streaming"
-  | "bnf";
+  | "bnf"
+  /** Open Library cover ids by ISBN / work (016 covers). */
+  | "openlibrary-cover"
+  /** Wikidata poster file names and IMDb → entity ids (016 covers). */
+  | "wikidata-poster";
 
 export interface CatalogCacheRecord {
   provider: CatalogCacheProvider;

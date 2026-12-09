@@ -21,6 +21,7 @@ import * as m0018PlantsGardenTables from "./0018_plants_garden_tables";
 import * as m0019FitnessSessionFirst from "./0019_fitness_session_first";
 import * as m0020FitnessScheduledSnapshots from "./0020_fitness_scheduled_snapshots";
 import * as m0021MemoriesGrowthTables from "./0021_memories_growth_tables";
+import * as m0022CoverCache from "./0022_cover_cache";
 
 const migrations: Record<string, Migration> = {
   "0001_auth": m0001Auth,
@@ -44,6 +45,7 @@ const migrations: Record<string, Migration> = {
   "0019_fitness_session_first": m0019FitnessSessionFirst,
   "0020_fitness_scheduled_snapshots": m0020FitnessScheduledSnapshots,
   "0021_memories_growth_tables": m0021MemoriesGrowthTables,
+  "0022_cover_cache": m0022CoverCache,
 };
 
 export const migrationProvider: MigrationProvider = {

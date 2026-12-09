@@ -77,6 +77,17 @@ export interface Cookbooks {
   user_id: string;
 }
 
+export interface CoverCache {
+  byte_size: number;
+  bytes: Buffer | null;
+  cache_key: string;
+  content_type: string | null;
+  etag: string | null;
+  fetched_at: Timestamp;
+  last_access_at: Timestamp;
+  status: string;
+}
+
 export interface DjSet {
   bpm_range: string | null;
   deleted_at: Timestamp | null;
@@ -467,6 +478,7 @@ export interface DB {
   book_quotes: BookQuotes;
   catalog_cache: CatalogCache;
   cookbooks: Cookbooks;
+  cover_cache: CoverCache;
   dj_set: DjSet;
   fitness_scheduled_session: FitnessScheduledSession;
   fitness_session_template: FitnessSessionTemplate;

@@ -15,6 +15,16 @@ import { createOpenLibraryBookCatalogLookup } from "@/adapters/open-library/book
 import { createBnfBookCatalogLookup } from "@/adapters/bnf/book-catalog-lookup";
 import { createMusicBrainzCatalogSearch } from "@/adapters/musicbrainz/music-catalog-search";
 import { createWikidataMovieCatalogSearch } from "@/adapters/wikidata/movie-catalog-search";
+import { createWikidataPosterFetcher } from "@/adapters/wikidata/poster-fetcher";
+import { createOpenLibraryCoverFetcher } from "@/adapters/open-library/cover-fetcher";
+import { createGuardedFetch } from "@/adapters/cover-http/guarded-fetch";
+import { createFixtureCoverFetchers } from "@/adapters/cover-fixture/fixture-cover-fetchers";
+import { createPostgresCoverStore } from "@/adapters/postgres/cover-store";
+import { createSha256Hex } from "@/adapters/node/sha256";
+import { createMissBudget } from "@/application/covers/miss-budget";
+import { createResolveCover, type ResolveCover } from "@/application/covers/resolve-cover";
+import type { CatalogCacheRepository } from "@/application/ports/catalog-cache-repository";
+import { isOpenLibraryCoverHost, isWikimediaCoverHost } from "@/domain/cover-image";
 import { createChainedBookCatalogLookup } from "@/application/books/chained-book-catalog-lookup";
 import { createLookupBook, type LookupBook } from "@/application/books/lookup-book";
 import { createSearchBooks, type SearchBooks } from "@/application/books/search-books";
@@ -107,6 +117,7 @@ export interface ServerContainer {
   readonly lookupMovieStreaming: (
     imdbId: string,
   ) => Promise<import("@/domain/item").StreamingProvider[]>;
+  readonly resolveCover: ResolveCover;
   readonly destroy: () => Promise<void>;
 }
 
@@ -230,8 +241,42 @@ export function createServerContainer(
     searchMusicArtists,
     searchMusicTracks,
     lookupMovieStreaming,
+    resolveCover: wireResolveCover(db, catalogCache, config.covers, now),
     destroy: () => pg.destroy(),
   };
+}
+
+/** 016 covers: Postgres cache, live (guarded) or fixture fetchers, per-user miss budget. */
+function wireResolveCover(
+  db: PostgresDatabase["db"],
+  catalogCache: CatalogCacheRepository,
+  covers: ServerConfig["covers"],
+  now: () => Date,
+): ResolveCover {
+  const fetchers =
+    covers.fetcher === "fixture"
+      ? createFixtureCoverFetchers({ latencyMs: covers.fixtureLatencyMs })
+      : {
+          // One guarded fetch per provider: each gets its own allowlist and 4-request limit.
+          books: createOpenLibraryCoverFetcher({
+            fetch: createGuardedFetch({ isAllowedHost: isOpenLibraryCoverHost }),
+            cache: catalogCache,
+            now,
+          }),
+          movies: createWikidataPosterFetcher({
+            fetch: createGuardedFetch({ isAllowedHost: isWikimediaCoverHost }),
+            cache: catalogCache,
+            now,
+          }),
+        };
+  return createResolveCover({
+    store: createPostgresCoverStore(db),
+    ...fetchers,
+    missBudget: createMissBudget({ now: () => now().getTime() }),
+    hash: createSha256Hex(),
+    now,
+    maxCacheBytes: covers.cacheMaxBytes,
+  });
 }
 
 function wireServerQuoteSync(

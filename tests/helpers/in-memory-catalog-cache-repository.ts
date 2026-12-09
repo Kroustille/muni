@@ -18,7 +18,7 @@ export class InMemoryCatalogCacheRepository implements CatalogCacheRepository {
     now: Date,
   ): Promise<unknown | null> {
     const row = this.rows.get(this.key(provider, cacheKey));
-    if (!row || !isCatalogCacheFresh(row.fetchedAt, now)) {
+    if (!row || !isCatalogCacheFresh(row.fetchedAt, now, provider)) {
       return null;
     }
     return row.payload;
