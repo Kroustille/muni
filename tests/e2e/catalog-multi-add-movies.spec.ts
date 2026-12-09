@@ -9,6 +9,7 @@ import {
   quickAddAddButton,
   signIn,
 } from "./list-helpers";
+import { openListTab } from "./list-row-helpers";
 
 // Serwist routes /api/* through the service worker, which bypasses page.route mocks.
 test.use({ serviceWorkers: "block" });
@@ -60,6 +61,8 @@ test.describe("catalog multi-add movies", () => {
     await expect(quickAdd.status(rows.nth(0), "watched")).toHaveAttribute("aria-selected", "true");
     await closeQuickAdd(page);
 
+    // « Vu » and « À voir » sit under different list tabs; « Tous » shows both.
+    await openListTab(page, "all");
     await expect(locators.itemLink(page, "Amélie").first()).toBeVisible();
     await expect(locators.itemLink(page, "Dix pour cent").first()).toBeVisible();
   });
