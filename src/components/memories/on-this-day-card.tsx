@@ -94,27 +94,23 @@ function MainEntry({
 }
 
 /**
- * Ce jour-là (015 US4, 016 Aujourd'hui block 4): up to three souvenirs or réalisations from
- * this day in previous years, the most loved first. Loads its own data and renders nothing
- * while loading, when there is nothing, when dismissed today or switched off in Réglages.
+ * The card itself (aube motif, « Ce jour-là · il y a 1 an », the first entry in full, the
+ * others as one-line links, « Masquer pour aujourd'hui »); nothing when `entries` is empty.
  */
-export function OnThisDayCard() {
-  const card = useOnThisDayCard();
-  const [hidden, setHidden] = useState(false);
+export function OnThisDayCardView({
+  entries,
+  resolvedLinks,
+  onDismiss,
+}: {
+  entries: readonly OnThisDayEntry[];
+  resolvedLinks: Map<string, ResolvedSouvenirLink>;
+  onDismiss: () => void;
+}) {
   const surtitleId = useId();
   const titleId = useId();
-  const entries = card?.entries ?? [];
   const main = entries[0];
-  const resolvedLinks = useResolvedLinks(main?.kind === "souvenir" ? main.links : []);
-
-  if (hidden || main === undefined) return null;
+  if (main === undefined) return null;
   const others = entries.slice(1);
-
-  async function dismiss() {
-    setHidden(true);
-    const useCases = await getOnThisDayUseCases();
-    await useCases.dismissForToday();
-  }
 
   return (
     <section
@@ -154,15 +150,31 @@ export function OnThisDayCard() {
         </div>
       ) : null}
       <div className="-mr-2 -mb-2 flex justify-end">
-        <Button
-          variant="quiet"
-          size="sm"
-          onClick={() => void dismiss()}
-          data-testid="on-this-day-dismiss"
-        >
+        <Button variant="quiet" size="sm" onClick={onDismiss} data-testid="on-this-day-dismiss">
           {t("memories.onThisDay.dismiss")}
         </Button>
       </div>
     </section>
   );
+}
+
+/**
+ * Ce jour-là (015 US4, 016 Aujourd'hui block 4): up to three souvenirs or réalisations from
+ * this day in previous years, the most loved first. Loads its own data and renders nothing
+ * while loading, when there is nothing, when dismissed today or switched off in Réglages.
+ */
+export function OnThisDayCard() {
+  const card = useOnThisDayCard();
+  const [hidden, setHidden] = useState(false);
+  const entries = card?.entries ?? [];
+  const main = entries[0];
+  const resolvedLinks = useResolvedLinks(main?.kind === "souvenir" ? main.links : []);
+  if (hidden) return null;
+
+  const dismiss = () => {
+    setHidden(true);
+    void getOnThisDayUseCases().then((useCases) => useCases.dismissForToday());
+  };
+
+  return <OnThisDayCardView entries={entries} resolvedLinks={resolvedLinks} onDismiss={dismiss} />;
 }
