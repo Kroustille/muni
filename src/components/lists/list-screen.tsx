@@ -108,15 +108,27 @@ export function ListScreen({ itemType }: ListScreenProps) {
   const [todayKey] = useState(() => localTodayKey());
   const [timeZone] = useState(deviceTimeZone);
 
+  // Tab picked for the user (nothing remembered yet) while the list was still empty, e.g. on a
+  // fresh device before the first sync: re-picked once when the first items arrive.
+  const [pickedWhileEmpty, setPickedWhileEmpty] = useState(false);
+
   // First load: the tab remembered on this device, else the first tab with items.
   useEffect(() => {
-    if (!loaded || tab !== null || !hasTabs) return;
-    setTab(defaultListTab(itemType, items, readRememberedTab(itemType)));
-  }, [hasTabs, itemType, items, loaded, tab]);
+    if (!loaded || !hasTabs) return;
+    if (tab === null) {
+      const remembered = readRememberedTab(itemType);
+      setTab(defaultListTab(itemType, items, remembered));
+      setPickedWhileEmpty(items.length === 0 && remembered === null);
+    } else if (pickedWhileEmpty && items.length > 0) {
+      setTab(defaultListTab(itemType, items, null));
+      setPickedWhileEmpty(false);
+    }
+  }, [hasTabs, itemType, items, loaded, pickedWhileEmpty, tab]);
 
   const selectTab = useCallback(
     (next: ListTabId) => {
       setTab(next);
+      setPickedWhileEmpty(false);
       rememberTab(itemType, next);
     },
     [itemType],

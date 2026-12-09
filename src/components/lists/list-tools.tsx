@@ -39,7 +39,7 @@ export function ListTools({
           placeholder={t(LIST_SEARCH_PLACEHOLDER_KEY[itemType])}
           autoComplete="off"
           enterKeyHint="search"
-          className="min-h-11 w-full rounded-control border border-controle bg-carte pr-3 pl-10 text-base text-encre placeholder:text-sourdine focus-visible:border-plume"
+          className="min-h-11 w-full rounded-control border border-controle bg-carte pr-3 pl-10 text-base text-encre placeholder:text-sm placeholder:text-sourdine focus-visible:border-plume"
         />
       </label>
       <button

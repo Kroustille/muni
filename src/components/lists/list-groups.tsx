@@ -33,7 +33,7 @@ function GroupHeading({
     .replace("{label}", t(key))
     .replace("{count}", String(group.items.length));
   return (
-    <div className="flex min-h-9 items-end justify-between gap-2 pt-3 pb-1">
+    <div className="flex min-h-9 items-center justify-between gap-2 pt-3 pb-1">
       <h2 id={id} className="surtitre font-sans">
         {label}
       </h2>
