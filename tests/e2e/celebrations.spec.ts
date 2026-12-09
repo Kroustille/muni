@@ -78,7 +78,10 @@ test("marking a book Lu from its detail: one calm toast, gone after 4 s, never r
   const navBox = (await page.getByRole("navigation", { name: t("nav.bottom") }).boundingBox())!;
   expect(toastBox.y + toastBox.height).toBeLessThanOrEqual(navBox.y);
 
-  await expect(toast(page)).toHaveCount(0, { timeout: VISIBLE_MS + 2_000 });
+  // (The « Premier livre lu » réalisation of 015 US5 follows it in the queue.)
+  await expect(toast(page).filter({ hasText: bookRead("L'Anomalie") })).toHaveCount(0, {
+    timeout: VISIBLE_MS + 2_000,
+  });
   const visibleFor = Date.now() - shownAt;
   expect(visibleFor).toBeGreaterThan(VISIBLE_MS - 1_000);
 
@@ -108,7 +111,7 @@ test("quick-add status choice: the toast waits for the sheet, then a tap opens t
   await toast(page).getByRole("link").click();
   await expect(page).toHaveURL(/\/items\/[^/?]+$/);
   await expect(page.getByTestId("detail-title")).toHaveText("Jacaranda");
-  await expect(toast(page)).toHaveCount(0);
+  await expect(toast(page).filter({ hasText: bookRead("Jacaranda") })).toHaveCount(0);
 });
 
 test("a swipe celebrates once its undo toast is gone; Annuler means no celebration", async ({

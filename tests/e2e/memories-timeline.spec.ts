@@ -68,14 +68,22 @@ test("Fil de vie: souvenirs and finished books in order, filter remembered, mont
   const souvenirDay = await parisDay(page, 40);
   await addSouvenir(page, souvenir, souvenirDay, "On a chanté à tue-tête.");
 
-  // Newest first: the book (this month), then the souvenir, loaded by scrolling.
+  // Newest first: today the two réalisations they earned (015 US5) then the book, then the
+  // souvenir, loaded by scrolling.
+  const firstBook = t("progression.achievement.rule.books_read_one");
+  const firstSouvenir = t("progression.achievement.rule.souvenirs_added_one");
   await openTimeline(page);
-  await expect(entries(page)).toHaveCount(2);
-  await expect(entries(page).nth(0)).toContainText(book);
+  await expect(entries(page)).toHaveCount(4);
+  await expect(entries(page).nth(0)).toContainText(firstBook);
+  await expect(entries(page).nth(1)).toContainText(firstSouvenir);
   await expect(entries(page).nth(0).getByTestId("timeline-entry-kind")).toHaveText(
+    t("memories.timeline.kind.achievement"),
+  );
+  await expect(entries(page).nth(2)).toContainText(book);
+  await expect(entries(page).nth(2).getByTestId("timeline-entry-kind")).toHaveText(
     t("memories.timeline.kind.book"),
   );
-  await expect(entries(page).nth(1)).toContainText(souvenir);
+  await expect(entries(page).nth(3)).toContainText(souvenir);
   await expect(entry(page, souvenir).getByTestId("timeline-souvenir-body")).toHaveText(
     "On a chanté à tue-tête.",
   );
@@ -117,12 +125,14 @@ test("Fil de vie: souvenirs and finished books in order, filter remembered, mont
   await expect(page).toHaveURL(/\/souvenirs$/);
   await expect(entry(page, book)).toBeVisible();
 
-  // An entry opens its source; marking the book unread removes its line.
+  // An entry opens its source; marking the book unread removes its line (its réalisation stays:
+  // réalisations are never taken away, 015 FR-021).
   await entry(page, book).getByTestId("timeline-entry-link").click();
   await expect(page).toHaveURL(/\/items\//);
   await setBookStatus(page, selectors.statusReading);
   await openTimeline(page);
   await expect(entry(page, souvenir)).toBeVisible();
   await expect(entry(page, book)).toHaveCount(0);
-  await expect(entries(page)).toHaveCount(1);
+  await expect(entry(page, firstBook)).toBeVisible();
+  await expect(entries(page)).toHaveCount(3);
 });
