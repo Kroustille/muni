@@ -1,6 +1,11 @@
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
 
+// Run the suite far east of UTC unless TZ is set explicitly (e.g. `TZ=UTC yarn test`), so
+// code that leaks the host zone into calendar days (PostgreSQL `date` read back as a local
+// Date, then `toISOString()`) fails here instead of passing on UTC CI runners.
+process.env.TZ ||= "Pacific/Auckland";
+
 export default defineConfig({
   resolve: {
     alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },

@@ -8,7 +8,7 @@ import {
   type LearningPieceWire,
 } from "@/domain/learning-piece";
 import type { DB, LearningPiece as LearningPieceRow } from "./db-types";
-import { toCalendarDate, toIso } from "./music-practice-row-utils";
+import { toIso } from "./music-practice-row-utils";
 
 type DbOrTrx = Kysely<DB> | Transaction<DB>;
 
@@ -19,8 +19,8 @@ function toDomain(row: Selectable<LearningPieceRow>): LearningPiece {
     instrument_id: row.instrument_id,
     status: row.status as LearningPieceWire["status"],
     linked_track_id: row.linked_track_id,
-    started_at: row.started_at === null ? null : toCalendarDate(row.started_at),
-    last_practiced_at: row.last_practiced_at === null ? null : toCalendarDate(row.last_practiced_at),
+    started_at: row.started_at,
+    last_practiced_at: row.last_practiced_at,
     notes: row.notes,
     deleted_at: row.deleted_at === null ? null : toIso(row.deleted_at),
     fields_updated_at: row.fields_updated_at as LearningPieceWire["fields_updated_at"],

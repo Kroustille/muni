@@ -1,10 +1,15 @@
 import { loadLocalEnv } from "./load-env";
 import { Kysely, PostgresDialect } from "kysely";
 import { Migrator } from "kysely/migration";
-import { Pool } from "pg";
+import { Pool, types } from "pg";
 import { migrationProvider } from "./migrations";
 
 loadLocalEnv();
+
+// Keep `date` as `YYYY-MM-DD` text, like the app pool (src/adapters/postgres/pg-types.ts,
+// which this separately compiled runner cannot import): a JS Date at local midnight
+// would shift the calendar day for any data migration that reads dates on a non-UTC host.
+types.setTypeParser(types.builtins.DATE, (value: string) => value);
 
 type Direction = "up" | "down";
 

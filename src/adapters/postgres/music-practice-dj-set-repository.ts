@@ -3,7 +3,7 @@ import type { Insertable, Kysely, Selectable, Transaction } from "kysely";
 import type { ServerMusicPracticeDjSetRepository } from "@/application/ports/music-practice-dj-set-repository";
 import { djSetToWire, wireToDjSet, type DjSet, type DjSetWire } from "@/domain/dj-set";
 import type { DB, DjSet as DjSetRow } from "./db-types";
-import { toCalendarDate, toIso, toJsonArray, toJsonColumn } from "./music-practice-row-utils";
+import { toIso, toJsonArray, toJsonColumn } from "./music-practice-row-utils";
 
 type DbOrTrx = Kysely<DB> | Transaction<DB>;
 
@@ -12,7 +12,7 @@ function toDomain(row: Selectable<DjSetRow>): DjSet {
     id: row.id,
     title: row.title,
     status: row.status as DjSetWire["status"],
-    performed_at: row.performed_at === null ? null : toCalendarDate(row.performed_at),
+    performed_at: row.performed_at,
     venue: row.venue,
     duration_minutes: row.duration_minutes,
     genre_style: row.genre_style,

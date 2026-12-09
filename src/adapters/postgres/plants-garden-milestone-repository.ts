@@ -15,23 +15,12 @@ function toIso(value: Date | string): string {
   return value instanceof Date ? value.toISOString() : new Date(value).toISOString();
 }
 
-function toCalendarDate(value: Date | string): string {
-  if (typeof value === "string" && /^\d{4}-\d{2}-\d{2}/.test(value)) {
-    return value.slice(0, 10);
-  }
-  const d = value instanceof Date ? value : new Date(value);
-  const yy = d.getUTCFullYear();
-  const mm = String(d.getUTCMonth() + 1).padStart(2, "0");
-  const dd = String(d.getUTCDate()).padStart(2, "0");
-  return `${yy}-${mm}-${dd}`;
-}
-
 function toDomain(row: Selectable<VegetableMilestoneRow>): VegetableMilestone {
   return wireToVegetableMilestone({
     id: row.id,
     culture_id: row.culture_id,
     milestone_type: row.milestone_type as VegetableMilestoneWire["milestone_type"],
-    occurred_at: toCalendarDate(row.occurred_at),
+    occurred_at: row.occurred_at,
     notes: row.notes,
     deleted_at: row.deleted_at === null ? null : toIso(row.deleted_at),
     fields_updated_at: row.fields_updated_at as VegetableMilestoneWire["fields_updated_at"],
@@ -86,7 +75,7 @@ function createRepo(db: DbOrTrx, inTransaction: boolean): ServerPlantsGardenMile
         .where("user_id", "=", userId)
         .where("culture_id", "=", cultureId)
         .where("milestone_type", "=", milestoneType)
-        .where("occurred_at", "=", new Date(`${day}T00:00:00.000Z`))
+        .where("occurred_at", "=", day)
         .where("deleted_at", "is", null);
       if (excludeId !== undefined) {
         query = query.where("id", "!=", excludeId);
@@ -137,8 +126,8 @@ function createRepo(db: DbOrTrx, inTransaction: boolean): ServerPlantsGardenMile
         .selectFrom("vegetable_milestone")
         .selectAll()
         .where("user_id", "=", userId)
-        .where("occurred_at", ">=", new Date(`${from}T00:00:00.000Z`))
-        .where("occurred_at", "<=", new Date(`${to}T00:00:00.000Z`))
+        .where("occurred_at", ">=", from)
+        .where("occurred_at", "<=", to)
         .where("deleted_at", "is", null)
         .execute();
       return rows.map(toDomain);

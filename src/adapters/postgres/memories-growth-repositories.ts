@@ -17,7 +17,8 @@ import { toJsonArray, toJsonColumn } from "./json-row-utils";
 
 /**
  * Generic Postgres repository for 015 entities. Wire keys equal column names
- * (snake_case), so rows map 1:1 apart from date/timestamp/jsonb conversions.
+ * (snake_case), so rows map 1:1 apart from timestamp/jsonb conversions (`date` columns are
+ * already `YYYY-MM-DD` text, see db/pg-types.ts).
  */
 
 type Row = Record<string, unknown>;
@@ -27,7 +28,6 @@ type DbOrTrx = Kysely<GenericDb> | Transaction<GenericDb>;
 type TableConfig<W> = {
   table: "souvenir" | "goal" | "goal_checkin" | "achievement";
   parse: (row: Row) => W;
-  dateColumns: readonly string[];
   timestampColumns: readonly string[];
   jsonArrayColumns: readonly string[];
 };
@@ -36,19 +36,10 @@ function toIso(value: unknown): string {
   return value instanceof Date ? value.toISOString() : new Date(String(value)).toISOString();
 }
 
-/** `date` columns come back as Date at UTC midnight (or a string) — keep the calendar day. */
-function toCalendarDate(value: unknown): string {
-  if (typeof value === "string" && /^\d{4}-\d{2}-\d{2}/.test(value)) return value.slice(0, 10);
-  const d = value instanceof Date ? value : new Date(String(value));
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
-}
-
 function rowToWire<W>(config: TableConfig<W>, row: Row): W {
   const { user_id, ...rest } = row;
   void user_id;
   const wire: Row = { ...rest };
-  for (const col of config.dateColumns) wire[col] = toCalendarDate(wire[col]);
   for (const col of config.timestampColumns) {
     if (wire[col] !== null && wire[col] !== undefined) wire[col] = toIso(wire[col]);
   }
@@ -136,7 +127,6 @@ const COMMON_TIMESTAMPS = ["created_at", "deleted_at"] as const;
 const souvenirConfig: TableConfig<SouvenirWire> = {
   table: "souvenir",
   parse: (row) => souvenirWireSchema.parse(row),
-  dateColumns: ["occurred_on"],
   timestampColumns: COMMON_TIMESTAMPS,
   jsonArrayColumns: ["links"],
 };
@@ -144,7 +134,6 @@ const souvenirConfig: TableConfig<SouvenirWire> = {
 const goalConfig: TableConfig<GoalWire> = {
   table: "goal",
   parse: (row) => goalWireSchema.parse(row),
-  dateColumns: ["start_date", "end_date"],
   timestampColumns: [...COMMON_TIMESTAMPS, "reflection_prompt_dismissed_at"],
   jsonArrayColumns: [],
 };
@@ -152,7 +141,6 @@ const goalConfig: TableConfig<GoalWire> = {
 const goalCheckinConfig: TableConfig<GoalCheckinWire> = {
   table: "goal_checkin",
   parse: (row) => goalCheckinWireSchema.parse(row),
-  dateColumns: ["occurred_on"],
   timestampColumns: COMMON_TIMESTAMPS,
   jsonArrayColumns: [],
 };
@@ -160,7 +148,6 @@ const goalCheckinConfig: TableConfig<GoalCheckinWire> = {
 const achievementConfig: TableConfig<AchievementWire> = {
   table: "achievement",
   parse: (row) => achievementWireSchema.parse(row),
-  dateColumns: ["earned_on"],
   timestampColumns: [...COMMON_TIMESTAMPS, "celebrated_at"],
   jsonArrayColumns: ["links"],
 };

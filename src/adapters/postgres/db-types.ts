@@ -33,7 +33,7 @@ export interface Achievement {
   celebrated_at: Timestamp | null;
   created_at: Timestamp;
   deleted_at: Timestamp | null;
-  earned_on: Timestamp;
+  earned_on: string;
   fields_updated_at: Json;
   id: string;
   links: Json;
@@ -87,7 +87,7 @@ export interface DjSet {
   id: string;
   mood: string | null;
   notes: string | null;
-  performed_at: Timestamp | null;
+  performed_at: string | null;
   server_updated_at: Timestamp;
   setlist: Json;
   status: string;
@@ -97,7 +97,7 @@ export interface DjSet {
 }
 
 export interface FitnessScheduledSession {
-  calendar_date: Timestamp;
+  calendar_date: string;
   deleted_at: Timestamp | null;
   fields_updated_at: Json;
   id: string;
@@ -121,7 +121,7 @@ export interface FitnessSessionTemplate {
 }
 
 export interface FitnessSkipRecord {
-  calendar_date: Timestamp;
+  calendar_date: string;
   deleted_at: Timestamp | null;
   fields_updated_at: Json;
   id: string;
@@ -145,7 +145,7 @@ export interface FitnessUserSettings {
 }
 
 export interface FitnessWorkoutLog {
-  calendar_date: Timestamp;
+  calendar_date: string;
   catalog_version: number;
   completed_at: Timestamp | null;
   deleted_at: Timestamp | null;
@@ -165,7 +165,7 @@ export interface FitnessWorkoutLog {
 export interface Goal {
   created_at: Timestamp;
   deleted_at: Timestamp | null;
-  end_date: Timestamp;
+  end_date: string;
   fields_updated_at: Json;
   id: string;
   metric: string | null;
@@ -173,7 +173,7 @@ export interface Goal {
   reflection: string | null;
   reflection_prompt_dismissed_at: Timestamp | null;
   server_updated_at: Timestamp;
-  start_date: Timestamp;
+  start_date: string;
   status: string;
   target_count: number | null;
   target_kind: string;
@@ -188,7 +188,7 @@ export interface GoalCheckin {
   goal_id: string;
   id: string;
   note: string | null;
-  occurred_on: Timestamp;
+  occurred_on: string;
   server_updated_at: Timestamp;
   user_id: string;
 }
@@ -215,7 +215,7 @@ export interface Items {
   imdb_id: string | null;
   ingredients: Json | null;
   isbn: string | null;
-  loaned_at: Timestamp | null;
+  loaned_at: string | null;
   loaned_to: string | null;
   media_kind: string | null;
   mood: string | null;
@@ -246,7 +246,7 @@ export interface Items {
   title: string;
   type: ItemType;
   user_id: string;
-  watched_at: Timestamp | null;
+  watched_at: string | null;
   work_id: string | null;
 }
 
@@ -255,11 +255,11 @@ export interface LearningPiece {
   fields_updated_at: Json;
   id: string;
   instrument_id: string | null;
-  last_practiced_at: Timestamp | null;
+  last_practiced_at: string | null;
   linked_track_id: string | null;
   notes: string | null;
   server_updated_at: Timestamp;
-  started_at: Timestamp | null;
+  started_at: string | null;
   status: string;
   title: string;
   user_id: string;
@@ -289,16 +289,16 @@ export interface MusicComposition {
   deleted_at: Timestamp | null;
   external_url: string | null;
   fields_updated_at: Json;
-  finished_at: Timestamp | null;
+  finished_at: string | null;
   genre_style: string | null;
   id: string;
-  last_worked_at: Timestamp | null;
+  last_worked_at: string | null;
   linked_track_ids: string[] | null;
   mood: string | null;
   notes: string | null;
   server_updated_at: Timestamp;
   session_notes: Json;
-  started_at: Timestamp | null;
+  started_at: string | null;
   status: string;
   tempo_bpm: number | null;
   title: string;
@@ -324,7 +324,7 @@ export interface PlantCareEvent {
   fields_updated_at: Json;
   id: string;
   notes: string | null;
-  occurred_at: Timestamp;
+  occurred_at: string;
   plant_id: string;
   seasonal_hint_id: string | null;
   server_updated_at: Timestamp;
@@ -373,7 +373,7 @@ export interface PracticeLog {
   learning_piece_id: string | null;
   notes: string | null;
   practice_kind: string;
-  practiced_at: Timestamp;
+  practiced_at: string;
   server_updated_at: Timestamp;
   user_id: string;
 }
@@ -415,7 +415,7 @@ export interface Souvenir {
   id: string;
   links: Json;
   mood: string | null;
-  occurred_on: Timestamp;
+  occurred_on: string;
   place: string | null;
   server_updated_at: Timestamp;
   title: string;
@@ -449,7 +449,7 @@ export interface VegetableMilestone {
   id: string;
   milestone_type: string;
   notes: string | null;
-  occurred_at: Timestamp;
+  occurred_at: string;
   server_updated_at: Timestamp;
   user_id: string;
 }

@@ -8,7 +8,7 @@ import {
   type MusicCompositionWire,
 } from "@/domain/music-composition";
 import type { DB, MusicComposition as MusicCompositionRow } from "./db-types";
-import { toCalendarDate, toIso, toJsonArray, toJsonColumn } from "./music-practice-row-utils";
+import { toIso, toJsonArray, toJsonColumn } from "./music-practice-row-utils";
 
 type DbOrTrx = Kysely<DB> | Transaction<DB>;
 
@@ -17,9 +17,9 @@ function toDomain(row: Selectable<MusicCompositionRow>): MusicComposition {
     id: row.id,
     title: row.title,
     status: row.status as MusicCompositionWire["status"],
-    started_at: row.started_at === null ? null : toCalendarDate(row.started_at),
-    finished_at: row.finished_at === null ? null : toCalendarDate(row.finished_at),
-    last_worked_at: row.last_worked_at === null ? null : toCalendarDate(row.last_worked_at),
+    started_at: row.started_at,
+    finished_at: row.finished_at,
+    last_worked_at: row.last_worked_at,
     genre_style: row.genre_style,
     tempo_bpm: row.tempo_bpm,
     mood: row.mood,

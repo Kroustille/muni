@@ -8,14 +8,14 @@ import {
   type PracticeLogWire,
 } from "@/domain/practice-log";
 import type { DB, PracticeLog as PracticeLogRow } from "./db-types";
-import { toCalendarDate, toIso, toJsonColumn, toUuidArray } from "./music-practice-row-utils";
+import { toIso, toJsonColumn, toUuidArray } from "./music-practice-row-utils";
 
 type DbOrTrx = Kysely<DB> | Transaction<DB>;
 
 function toDomain(row: Selectable<PracticeLogRow>): PracticeLog {
   return wireToPracticeLog({
     id: row.id,
-    practiced_at: toCalendarDate(row.practiced_at),
+    practiced_at: row.practiced_at,
     practice_kind: row.practice_kind as PracticeLogWire["practice_kind"],
     instrument_id: row.instrument_id,
     exercise_ids: toUuidArray(row.exercise_ids),
