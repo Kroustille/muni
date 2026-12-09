@@ -32,7 +32,7 @@ test.describe("music practice sync", () => {
     await contextB.close();
   });
 
-  test("nav entry Musique — pratique", async ({ page }) => {
+  test("nav entry Pratique musicale", async ({ page }) => {
     await signIn(page);
     await page.goto("/");
     await expect(page.getByRole("link", { name: t("musicPractice.nav") })).toBeVisible();

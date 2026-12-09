@@ -56,10 +56,11 @@ import {
   filterMoviesByDiscovery,
   type MovieDiscoveryFilter,
 } from "@/application/movies/discovery-filters";
-import { useIsMobile } from "@/components/use-is-mobile";
+import { useIsMobile, useShowsBookScanner } from "@/components/use-is-mobile";
 import { groupBooksByWork, type BookWorkGroup } from "@/application/books/work-grouping";
 import type { Item, ItemPatch, ItemStatus, ItemType } from "@/domain/item";
 import { updateItem as applyItemPatch } from "@/domain/item";
+import { buttonClasses } from "@/components/ui/button-styles";
 import { t, type MessageKey } from "@/i18n";
 
 export type ListRoute = "shopping" | "books" | "movies" | "recipes";
@@ -125,6 +126,7 @@ export function ListPageContent({
   movieLibraryUi = false,
 }: ListPageContentProps) {
   const isMobile = useIsMobile();
+  const showsScanner = useShowsBookScanner();
   const [items, setItems] = useState<Item[]>([]);
   const [statusFilter, setStatusFilter] = useState<StatusFilterValue>("all");
   const [listSort, setListSort] = useState<ListSort>(DEFAULT_LIST_SORT);
@@ -324,10 +326,10 @@ export function ListPageContent({
 
   return (
     <main
-      className={`mx-auto w-full p-4 pb-20 md:pb-4 ${desktopSplit ? "max-w-6xl" : "max-w-4xl"}`}
+      className={`mx-auto w-full p-4 ${desktopSplit ? "max-w-6xl" : "max-w-4xl"}`}
     >
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-[1.35rem]">{t(ROUTE_TITLE_KEY[route])}</h1>
+        <h1>{t(ROUTE_TITLE_KEY[route])}</h1>
         <div className="flex flex-wrap items-center gap-2">
           <Button
             type="button"
@@ -342,12 +344,12 @@ export function ListPageContent({
           <ListQuickAddButton itemType={itemType} />
           {route === "books" ? (
             <>
-              {isMobile ? <BookCatalogFlow onSaved={refreshList} showDefaultTrigger /> : null}
+              {showsScanner ? <BookCatalogFlow onSaved={refreshList} showDefaultTrigger /> : null}
               <BookTitleCatalogFlow onSaved={refreshList} />
               {bookLibraryUi ? (
                 <button
                   type="button"
-                  className="min-h-11 rounded-lg border border-border px-3 text-sm"
+                  className={buttonClasses({ variant: "secondary" })}
                   onClick={() => setDiscoveryOpen(true)}
                 >
                   {t("books.discovery.filters")}
@@ -361,7 +363,7 @@ export function ListPageContent({
               {movieLibraryUi ? (
                 <button
                   type="button"
-                  className="min-h-11 rounded-lg border border-border px-3 text-sm"
+                  className={buttonClasses({ variant: "secondary" })}
                   onClick={() => setMovieDiscoveryOpen(true)}
                 >
                   {t("movies.discovery.filters")}
@@ -511,7 +513,7 @@ export function ListPageContent({
                       {selectionMode ? (
                         <input
                           type="checkbox"
-                          className="mt-1 size-5 shrink-0 cursor-pointer accent-primary"
+                          className="mt-1 size-5 shrink-0 cursor-pointer accent-plume"
                           checked={selectedIds.has(item.id)}
                           onChange={() => toggleBulkSelected(item.id)}
                           aria-label={item.title}

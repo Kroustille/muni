@@ -72,7 +72,7 @@ function HomeListCard({
   count: number;
   itemType: ItemType;
 }) {
-  const { accentColor, icon: Icon } = LIST_TYPE_VISUAL[itemType];
+  const { accentColor, accentSoft, icon: Icon } = LIST_TYPE_VISUAL[itemType];
 
   return (
     <section
@@ -83,7 +83,7 @@ function HomeListCard({
       <Link href={href} className="flex flex-1 items-center gap-3 p-3">
         <div
           className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full"
-          style={{ backgroundColor: `${accentColor}1a` }}
+          style={{ backgroundColor: accentSoft }}
         >
           <Icon className="h-5 w-5" style={{ color: accentColor }} strokeWidth={1.5} aria-hidden />
         </div>
@@ -140,7 +140,7 @@ export default function HomePage() {
   const showEmpty = total === 0;
 
   return (
-    <main className="mx-auto w-full max-w-4xl p-4 pb-20 md:pb-4">
+    <main className="mx-auto w-full max-w-4xl p-4">
       <Link
         href="/search"
         className="mb-4 flex min-h-11 items-center gap-2 rounded-xl border border-border bg-surface px-3 py-2 text-muted"

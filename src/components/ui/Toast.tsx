@@ -10,7 +10,7 @@ export function Toast({ message, action }: ToastProps) {
     <div
       role="status"
       aria-live="polite"
-      className="fixed inset-x-4 bottom-20 z-50 mx-auto flex max-w-md items-center justify-between gap-3 rounded-lg border border-border bg-surface px-4 py-3 text-foreground shadow-lg"
+      className="fixed inset-x-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-50 mx-auto flex max-w-md items-center justify-between gap-3 rounded-card border border-trait bg-carte px-4 py-2 text-encre shadow-carte md:bottom-6"
     >
       <span>{message}</span>
       {action}

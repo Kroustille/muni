@@ -46,14 +46,14 @@ export default function MovieInsightsPage() {
   const review = useMemo(() => buildMovieYearInReview(movies, year), [movies, year]);
 
   if (loading) {
-    return <main className="p-4 pb-20" aria-busy="true" />;
+    return <main className="p-4" aria-busy="true" />;
   }
 
   return (
-    <main className="mx-auto flex max-w-3xl flex-col gap-8 p-4 pb-20">
+    <main className="mx-auto flex max-w-3xl flex-col gap-8 p-4">
       <div className="flex items-center justify-between gap-4">
-        <h1 className="text-2xl font-semibold">{t("movies.insights.stats")}</h1>
-        <Link href="/lists/movies" className="text-sm text-accent underline">
+        <h1>{t("movies.insights.stats")}</h1>
+        <Link href="/lists/movies" className="text-sm text-plume underline">
           {t("list.movies")}
         </Link>
       </div>

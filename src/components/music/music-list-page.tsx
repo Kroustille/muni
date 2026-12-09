@@ -201,10 +201,10 @@ export function MusicListPage({ kind }: MusicListPageProps) {
 
   return (
     <main
-      className={`mx-auto w-full p-4 pb-20 md:pb-4 ${desktopSplit ? "max-w-6xl" : "max-w-4xl"}`}
+      className={`mx-auto w-full p-4 ${desktopSplit ? "max-w-6xl" : "max-w-4xl"}`}
     >
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-xl font-semibold">{t(TITLE_KEY[kind])}</h1>
+        <h1>{t(TITLE_KEY[kind])}</h1>
         <div className="flex flex-wrap items-center gap-2">
           <Button
             type="button"

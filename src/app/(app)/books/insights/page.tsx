@@ -81,17 +81,17 @@ export default function BookInsightsPage() {
   }
 
   if (loading) {
-    return <main className="p-4 pb-20" aria-busy="true" />;
+    return <main className="p-4" aria-busy="true" />;
   }
 
   const goalTarget = savedTarget ?? (Number(targetCount) || 1);
   const progressLabel = `${finished} / ${goalTarget}`;
 
   return (
-    <main className="mx-auto flex max-w-3xl flex-col gap-8 p-4 pb-20">
+    <main className="mx-auto flex max-w-3xl flex-col gap-8 p-4">
       <div className="flex items-center justify-between gap-4">
-        <h1 className="text-2xl font-semibold">{t("books.insights.stats")}</h1>
-        <Link href="/lists/books" className="text-sm text-accent underline">
+        <h1>{t("books.insights.stats")}</h1>
+        <Link href="/lists/books" className="text-sm text-plume underline">
           {t("list.books")}
         </Link>
       </div>

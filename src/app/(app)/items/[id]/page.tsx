@@ -1,12 +1,16 @@
 "use client";
 
+import Link from "next/link";
+import { ChevronLeft } from "lucide-react";
 import { notFound, useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import type { Item } from "@/domain/item";
 import { collectLibraryTags as collectMovieLibraryTags } from "@/application/movies/movie-library-filters";
 import { getItemUseCases } from "@/composition/client";
 import { ItemDetailForm } from "@/components/items/ItemDetailForm";
+import { libraryEntryForItemType } from "@/components/nav-config";
 import { useUndoDelete } from "@/components/UndoToast";
+import { t } from "@/i18n";
 
 export default function ItemDetailPage() {
   const params = useParams();
@@ -54,15 +58,29 @@ export default function ItemDetailPage() {
   }
 
   if (item === undefined) {
-    return <main className="p-4 pb-20" aria-busy="true" />;
+    return <main className="p-4" aria-busy="true" />;
   }
 
   if (item === null) {
     notFound();
   }
 
+  const list = libraryEntryForItemType(item.type);
+  const listLabel = t(list.labelKey);
+
   return (
-    <main className="p-4 pb-20 md:pb-4">
+    <main className="mx-auto w-full max-w-3xl p-4">
+      <header className="mb-4 flex flex-col gap-1">
+        <Link
+          href={list.href}
+          aria-label={t("nav.backTo").replace("{destination}", listLabel)}
+          className="-ml-2 inline-flex min-h-11 w-fit items-center gap-1 rounded-control pr-3 pl-1 text-sm font-semibold text-plume hover:bg-plume-pale"
+        >
+          <ChevronLeft className="size-5" strokeWidth={2} aria-hidden />
+          {listLabel}
+        </Link>
+        <h1 className="break-words">{item.title}</h1>
+      </header>
       <ItemDetailForm
         key={item.id}
         item={item}

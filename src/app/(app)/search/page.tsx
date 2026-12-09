@@ -45,8 +45,8 @@ export default function SearchPage() {
   }, [query]);
 
   return (
-    <main className="mx-auto w-full max-w-xl p-4 pb-20 md:max-w-4xl md:pb-4">
-      <h1 className="mb-4 text-[1.35rem]">{t("nav.search")}</h1>
+    <main className="mx-auto w-full max-w-xl p-4 md:max-w-4xl">
+      <h1 className="mb-4">{t("nav.search")}</h1>
       <form
         className="mb-4"
         onSubmit={(event) => {

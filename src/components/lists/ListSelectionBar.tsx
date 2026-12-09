@@ -27,7 +27,7 @@ export function ListSelectionBar({
 
   return (
     <div
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-surface px-4 py-3 shadow-lg md:bottom-4 md:mx-auto md:max-w-3xl md:rounded-xl md:border"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-trait bg-carte px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-carte md:bottom-4 md:mx-auto md:max-w-3xl md:rounded-card md:border md:pb-3"
       role="toolbar"
       aria-label={t("list.selection.toolbar")}
     >

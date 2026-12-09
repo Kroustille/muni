@@ -5,7 +5,7 @@ import { useState } from "react";
 import { BookCatalogFlow } from "@/components/books/book-catalog-flow";
 import { Button } from "@/components/ui/Button";
 import { TextField } from "@/components/ui/TextField";
-import { useIsMobile } from "@/components/use-is-mobile";
+import { useShowsBookScanner } from "@/components/use-is-mobile";
 import { t } from "@/i18n";
 
 export type BookIsbnLookupProps = {
@@ -14,7 +14,7 @@ export type BookIsbnLookupProps = {
 
 /** Mobile manual ISBN + catalog lookup (reuses scan/preview flow). */
 export function BookIsbnLookup({ onSaved }: BookIsbnLookupProps) {
-  const isMobile = useIsMobile();
+  const isMobile = useShowsBookScanner();
   const [isbn, setIsbn] = useState("");
 
   if (!isMobile) return null;

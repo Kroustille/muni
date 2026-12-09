@@ -64,8 +64,8 @@ export function RecapPage() {
   }, [snapshot]);
 
   return (
-    <main className="mx-auto flex w-full max-w-4xl flex-col gap-6 p-4 pb-20 md:pb-4">
-      <h1 className="font-serif text-2xl font-semibold">{t("recap.title")}</h1>
+    <main className="mx-auto flex w-full max-w-4xl flex-col gap-6 p-4">
+      <h1>{t("recap.title")}</h1>
       {snapshot ? (
         <RecapActivityHeatmap days={snapshot.activityDays} viewportWindow={activityViewportWindow} />
       ) : null}
@@ -122,7 +122,7 @@ export function RecapHomeTeaser() {
           {tPlural("recap.homeTeaser.count", count)}
         </p>
       ) : null}
-      <Link href="/recap?period=week" className="mt-2 inline-block text-sm text-accent underline">
+      <Link href="/recap?period=week" className="mt-2 inline-block text-sm text-plume underline">
         {t("recap.homeTeaser.cta")}
       </Link>
     </section>

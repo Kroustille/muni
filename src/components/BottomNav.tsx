@@ -3,70 +3,65 @@
 import { Plus } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { PRIMARY_NAV } from "@/components/nav-config";
+import { BOTTOM_NAV_END, BOTTOM_NAV_START, type NavDestination } from "@/components/nav-config";
 import { itemTypeFromPath } from "@/components/quick-add/item-type-from-path";
 import { useQuickAdd } from "@/components/quick-add/quick-add-context";
 import { t } from "@/i18n";
 
+function NavSlot({ destination, pathname }: { destination: NavDestination; pathname: string }) {
+  const { href, labelKey, icon: Icon, match } = destination;
+  const active = match(pathname);
+  return (
+    <li className="flex h-full min-w-0">
+      <Link
+        href={href}
+        aria-current={active ? "page" : undefined}
+        className={`flex w-full min-w-0 flex-col items-center justify-center gap-0.5 text-[0.6875rem] font-semibold ${
+          active ? "text-encre" : "text-sourdine"
+        }`}
+      >
+        <span
+          className={`flex h-7 w-12 items-center justify-center rounded-full transition-colors duration-150 ${
+            active ? "bg-plume-pale text-plume" : ""
+          }`}
+        >
+          <Icon className="size-5" strokeWidth={active ? 2.2 : 1.8} aria-hidden />
+        </span>
+        <span className="max-w-full truncate px-0.5">{t(labelKey)}</span>
+      </Link>
+    </li>
+  );
+}
+
+/** Mobile tab bar: Aujourd'hui · Bibliothèque · (+) · Souvenirs · Plus, above the home indicator. */
 export function BottomNav() {
   const pathname = usePathname();
   const { openQuickAdd } = useQuickAdd();
   const presetType = itemTypeFromPath(pathname);
 
-  const beforeFab = PRIMARY_NAV.slice(0, 2);
-  const afterFab = PRIMARY_NAV.slice(2);
-
   return (
     <nav
       aria-label={t("nav.bottom")}
-      className="fixed inset-x-0 bottom-0 border-t border-border bg-surface md:hidden"
+      className="fixed inset-x-0 bottom-0 z-30 border-t border-trait bg-carte pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] md:hidden"
     >
-      <ul className="mx-auto flex max-w-xl items-stretch">
-        {beforeFab.map(({ href, labelKey, icon: Icon, match }) => {
-          const active = match(pathname);
-          return (
-            <li key={href} className="flex flex-1">
-              <Link
-                href={href}
-                aria-current={active ? "page" : undefined}
-                className={`flex min-h-12 w-full flex-col items-center justify-center gap-0.5 text-xs ${
-                  active ? "font-semibold text-accent" : "text-muted"
-                }`}
-              >
-                <Icon className="h-6 w-6" strokeWidth={1.5} aria-hidden />
-                <span>{t(labelKey)}</span>
-              </Link>
-            </li>
-          );
-        })}
-        <li className="flex flex-1 items-center justify-center">
+      <ul className="mx-auto grid h-16 max-w-xl grid-cols-5 items-stretch">
+        {BOTTOM_NAV_START.map((destination) => (
+          <NavSlot key={destination.href} destination={destination} pathname={pathname} />
+        ))}
+        <li className="flex items-center justify-center">
           <button
             type="button"
             data-testid="nav-quick-add"
             aria-label={t("nav.quickAdd")}
-            className="flex min-h-11 min-w-11 items-center justify-center rounded-full bg-accent text-accent-foreground shadow-lg"
+            className="flex size-12 items-center justify-center rounded-[0.95rem] bg-aube text-sur-aube shadow-aube transition-transform duration-150 active:scale-95"
             onClick={() => openQuickAdd(presetType ?? undefined)}
           >
-            <Plus className="h-7 w-7" strokeWidth={2} aria-hidden />
+            <Plus className="size-6" strokeWidth={2.4} aria-hidden />
           </button>
         </li>
-        {afterFab.map(({ href, labelKey, icon: Icon, match }) => {
-          const active = match(pathname);
-          return (
-            <li key={href} className="flex flex-1">
-              <Link
-                href={href}
-                aria-current={active ? "page" : undefined}
-                className={`flex min-h-12 w-full flex-col items-center justify-center gap-0.5 text-xs ${
-                  active ? "font-semibold text-accent" : "text-muted"
-                }`}
-              >
-                <Icon className="h-6 w-6" strokeWidth={1.5} aria-hidden />
-                <span>{t(labelKey)}</span>
-              </Link>
-            </li>
-          );
-        })}
+        {BOTTOM_NAV_END.map((destination) => (
+          <NavSlot key={destination.href} destination={destination} pathname={pathname} />
+        ))}
       </ul>
     </nav>
   );
