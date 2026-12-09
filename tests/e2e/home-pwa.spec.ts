@@ -1,28 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import fr from "../../src/i18n/fr.json";
-import {
-  addItem,
-  listTitle,
-  signIn,
-  t,
-  type ListRoute,
-} from "./list-helpers";
-
-const listRoutes: ListRoute[] = ["shopping", "books", "movies", "recipes"];
-
-const home = {
-  emptyState: (page: Page) => page.getByText(t("home.empty")),
-  recentRegion: (page: Page) => page.getByRole("region", { name: t("home.recent") }),
-  recentItems: (page: Page) => home.recentRegion(page).getByRole("listitem"),
-  listCard: (page: Page, type: ListRoute) =>
-    page.getByRole("region", { name: listTitle(type) }),
-};
-
-async function expectListCount(page: Page, type: ListRoute, count: number): Promise<void> {
-  const card = home.listCard(page, type);
-  await expect(card).toBeVisible();
-  await expect(card.getByText(String(count), { exact: true })).toBeVisible();
-}
+import { signIn, t } from "./list-helpers";
 
 async function bodyBackground(page: Page): Promise<string> {
   return page.evaluate(() => getComputedStyle(document.body).backgroundColor);
@@ -31,46 +9,6 @@ async function bodyBackground(page: Page): Promise<string> {
 test.beforeEach(async ({ request }) => {
   const mailpit = process.env.MAILPIT_URL ?? "http://localhost:8025";
   await request.delete(`${mailpit}/api/v1/messages`).catch(() => undefined);
-});
-
-test("shows the first-launch empty state with a zero count on each list card", async ({
-  page,
-}) => {
-  await signIn(page);
-  await expect(page).toHaveURL("/");
-
-  await expect(home.emptyState(page)).toBeVisible();
-  for (const type of listRoutes) {
-    await expectListCount(page, type, 0);
-  }
-  await expect(home.recentRegion(page)).toHaveCount(0);
-});
-
-test("shows per-list counts and recent items newest first on home", async ({ page }) => {
-  await signIn(page);
-  await addItem(page, "shopping", "Pain");
-  await addItem(page, "shopping", "Beurre");
-  await addItem(page, "book", "Les Misérables");
-  await addItem(page, "movie", "Le Fabuleux Destin d'Amélie Poulain");
-
-  await page.goto("/");
-  await expect(home.emptyState(page)).toHaveCount(0);
-
-  await expectListCount(page, "shopping", 2);
-  await expectListCount(page, "books", 1);
-  await expectListCount(page, "movies", 1);
-  await expectListCount(page, "recipes", 0);
-
-  const recent = home.recentItems(page);
-  await expect(recent).toHaveCount(4);
-  await expect(recent.nth(0)).toContainText("Le Fabuleux Destin d'Amélie Poulain");
-  await expect(recent.nth(0)).toContainText(t("type.movie"));
-  await expect(recent.nth(1)).toContainText("Les Misérables");
-  await expect(recent.nth(1)).toContainText(t("type.book"));
-  await expect(recent.nth(2)).toContainText("Beurre");
-  await expect(recent.nth(2)).toContainText(t("type.shopping"));
-  await expect(recent.nth(3)).toContainText("Pain");
-  await expect(recent.nth(3)).toContainText(t("type.shopping"));
 });
 
 /** Aube "brume" page ground (016), light and dark. */
@@ -133,12 +71,10 @@ test("registers a service worker that controls the app", async ({ page }) => {
   expect(controlled).toBe(true);
 });
 
-test("reloads the home screen offline after the shell is cached", async ({ page, context }) => {
+test("reloads Aujourd'hui offline after the shell is cached", async ({ page, context }) => {
   await signIn(page);
-  await addItem(page, "recipe", "Tarte tatin");
-  await page.goto("/");
-  await expect(home.recentItems(page).first()).toContainText("Tarte tatin");
-  await expect(home.recentItems(page).first()).toContainText(t("type.recipe"));
+  // The welcome card is read from IndexedDB: it showing offline proves the local read works.
+  await expect(page.getByTestId("today-welcome")).toBeVisible();
 
   await page.evaluate(() => navigator.serviceWorker.ready);
   await page.reload();
@@ -146,6 +82,8 @@ test("reloads the home screen offline after the shell is cached", async ({ page,
   await page.reload();
 
   await expect(page).toHaveURL("/");
-  await expect(home.recentItems(page).first()).toContainText("Tarte tatin");
+  await expect(page.getByTestId("today-greeting")).toBeVisible();
+  await expect(page.getByTestId("today-capture")).toBeVisible();
+  await expect(page.getByTestId("today-welcome")).toBeVisible();
   await expect(page.getByRole("link", { name: t("nav.settings") })).toBeVisible();
 });

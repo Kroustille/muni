@@ -174,10 +174,18 @@ export async function signIn(page: Page): Promise<void> {
   await expect(page).toHaveURL("/");
 }
 
+/** The typed list that shows items of `kind`. */
+export const listRouteOf: Record<ItemKind, ListRoute> = {
+  shopping: "shopping",
+  book: "books",
+  movie: "movies",
+  recipe: "recipes",
+};
+
 /**
  * Opens quick-add (+ slot or sidebar « Ajouter ») and selects the chip for `kind`. A typed list
- * shows only its own items, so a different kind is added from home (as before 016) to keep
- * the new item visible after the sheet closes.
+ * shows only its own items, so a different kind is added from its own list to keep the new
+ * item visible after the sheet closes (Aujourd'hui no longer lists items, 016 US7).
  */
 export async function openQuickAddType(page: Page, kind: ItemKind): Promise<void> {
   const presetByPath: Record<string, ItemKind> = {
@@ -188,7 +196,7 @@ export async function openQuickAddType(page: Page, kind: ItemKind): Promise<void
   };
   const preset = presetByPath[new URL(page.url()).pathname];
   if (preset !== undefined && preset !== kind) {
-    await page.goto("/");
+    await page.goto(listPath(listRouteOf[kind]));
   }
   await locators.quickAddButton(page).click();
   await expect(quickAdd.sheet(page)).toBeVisible();
@@ -238,6 +246,8 @@ export async function submitQuickAdd(page: Page): Promise<void> {
 }
 
 export async function addItem(page: Page, kind: ItemKind, title: string): Promise<void> {
+  // Aujourd'hui shows no item list (016 US7): add from the kind's list so the new row shows.
+  if (new URL(page.url()).pathname === "/") await page.goto(listPath(listRouteOf[kind]));
   await openQuickAddType(page, kind);
   await fillQuickAdd(page, title);
   await submitQuickAdd(page);

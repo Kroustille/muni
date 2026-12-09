@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { defaultRecapPeriod, localTodayDateKey } from "@/application/recap/period";
@@ -10,7 +9,7 @@ import { RecapActivityHeatmap } from "@/components/recap/recap-activity-heatmap"
 import { RecapDomainSections, RecapEmptyState } from "@/components/recap/recap-domain-sections";
 import { RecapPeriodControls } from "@/components/recap/recap-period-controls";
 import { useRecapHeatmapViewportWindow } from "@/components/recap/use-recap-heatmap-viewport-window";
-import { t, tPlural } from "@/i18n";
+import { t } from "@/i18n";
 
 function periodFromSearchParams(
   params: URLSearchParams,
@@ -81,50 +80,5 @@ export function RecapPage() {
         <RecapDomainSections sections={snapshot.sections} yearGranularity={showYearMonths} />
       )}
     </main>
-  );
-}
-
-export function RecapHomeTeaser() {
-  const [count, setCount] = useState<number | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    let unsubscribeItems: (() => void) | undefined;
-
-    const load = async () => {
-      const recap = await getRecapUseCases();
-      const period = defaultRecapPeriod();
-      const snapshot = await recap.buildSnapshot(period);
-      if (!cancelled) setCount(snapshot.totalCount);
-    };
-
-    void load().then(async () => {
-      const { getItemUseCases } = await import("@/composition/client");
-      const items = await getItemUseCases();
-      unsubscribeItems = items.subscribe(() => {
-        void load();
-      });
-    });
-
-    return () => {
-      cancelled = true;
-      unsubscribeItems?.();
-    };
-  }, []);
-
-  if (count == null) return null;
-
-  return (
-    <section className="mb-4 rounded-xl border border-border bg-surface p-4">
-      <h2 className="text-lg font-medium">{t("recap.homeTeaser.title")}</h2>
-      {count > 0 ? (
-        <p className="mt-1 text-sm text-muted">
-          {tPlural("recap.homeTeaser.count", count)}
-        </p>
-      ) : null}
-      <Link href="/recap?period=week" className="mt-2 inline-block text-sm text-plume underline">
-        {t("recap.homeTeaser.cta")}
-      </Link>
-    </section>
   );
 }

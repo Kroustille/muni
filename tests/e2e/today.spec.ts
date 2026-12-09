@@ -1,0 +1,217 @@
+import { expect, test, type Page } from "@playwright/test";
+
+import { greetingFor } from "../../src/application/today/greeting";
+import { formatWeekdayDateFr } from "../../src/i18n/format";
+import { addItem, closeQuickAdd, quickAdd, signIn, t } from "./list-helpers";
+import {
+  buildItem,
+  buildSouvenir,
+  parisDateKey,
+  seedLocal,
+  todayFixtures,
+  STALE_ISO,
+} from "./today-helpers";
+
+const TODAY_BLOCKS = [
+  "today-greeting",
+  "today-capture",
+  "today-welcome",
+  "on-this-day-card",
+  "today-in-progress",
+  "today-week",
+  "today-idea",
+  "today-quote",
+] as const;
+
+/** The Aujourd'hui blocks present on the page, in document order. */
+async function blockOrder(page: Page): Promise<string[]> {
+  return page.evaluate(
+    (ids) =>
+      Array.from(document.querySelectorAll<HTMLElement>("[data-testid]"))
+        .map((element) => element.dataset.testid ?? "")
+        .filter((id) => ids.includes(id)),
+    [...TODAY_BLOCKS] as string[],
+  );
+}
+
+test.beforeEach(async ({ request }) => {
+  const mailpit = process.env.MAILPIT_URL ?? "http://localhost:8025";
+  await request.delete(`${mailpit}/api/v1/messages`).catch(() => undefined);
+});
+
+test("a new account sees the greeting, the capture field and the welcome card only", async ({
+  page,
+}) => {
+  await signIn(page);
+
+  const greeting = greetingFor(Date.now());
+  const date = formatWeekdayDateFr(greeting.dateKey);
+  const header = page.getByTestId("today-greeting");
+  await expect(header).toContainText(date.charAt(0).toUpperCase() + date.slice(1));
+  await expect(header.getByRole("heading", { level: 1 })).toHaveText(
+    t(greeting.part === "morning" ? "today.greeting.morning" : "today.greeting.evening"),
+  );
+
+  await expect(page.getByTestId("today-welcome")).toContainText(t("today.welcome.text"));
+  expect(await blockOrder(page)).toEqual(["today-greeting", "today-capture", "today-welcome"]);
+  // No counters, no « derniers ajouts » (FR-041).
+  await expect(page.locator("main").getByRole("region", { name: t("list.books") })).toHaveCount(0);
+});
+
+test("welcome chips open quick-add on the matching chip", async ({ page }) => {
+  await signIn(page);
+  const chips = [
+    ["book", "book"],
+    ["movie", "movie"],
+    ["souvenir", "souvenir"],
+    ["shopping", "shopping"],
+  ] as const;
+  for (const [welcomeChip, quickAddChipId] of chips) {
+    await page.getByTestId(`today-welcome-chip-${welcomeChip}`).click();
+    await expect(quickAdd.sheet(page)).toBeVisible();
+    await expect(quickAdd.chip(page, quickAddChipId)).toHaveAttribute("aria-pressed", "true");
+    await closeQuickAdd(page);
+  }
+});
+
+test("shows En cours, Ta semaine, Une idée and the daily quote in order", async ({ page }) => {
+  await signIn(page);
+  const fixtures = todayFixtures();
+  await seedLocal(page, { items: fixtures.items, bookQuotes: [fixtures.quote] });
+  await page.reload();
+
+  await expect(page.getByTestId("today-quote")).toBeVisible();
+  expect(await blockOrder(page)).toEqual([
+    "today-greeting",
+    "today-capture",
+    "today-in-progress",
+    "today-week",
+    "today-idea",
+    "today-quote",
+  ]);
+
+  const inProgress = page.getByTestId("today-in-progress");
+  await expect(inProgress.getByRole("listitem")).toHaveCount(2);
+  await expect(inProgress.getByRole("link", { name: /Veiller sur elle/ })).toContainText(
+    "p. 212 sur 580",
+  );
+  await expect(inProgress.getByRole("link", { name: /Dix pour cent/ })).toContainText(
+    "S2 · épisode 3",
+  );
+
+  await expect(page.getByTestId("today-week")).toContainText(
+    "2 films vus et 1 livre terminé. Belle semaine.",
+  );
+  await expect(page.getByTestId("today-week").locator("strong")).toHaveText(["2 films", "1 livre"]);
+
+  // Daily quote (016 US8): the saved quote with its source, the same after a reload.
+  const quote = page.getByTestId("today-quote");
+  await expect(quote).toContainText("Il faut savoir veiller sur ce qui compte.");
+  await expect(quote).toContainText("Veiller sur elle");
+  await expect(quote).toContainText("p. 42");
+  await page.reload();
+  await expect(page.getByTestId("today-quote")).toContainText(
+    "Il faut savoir veiller sur ce qui compte.",
+  );
+
+  await inProgress.getByRole("link", { name: /Veiller sur elle/ }).click();
+  await expect(page).toHaveURL(new RegExp(`/items/${fixtures.reading.id}`));
+});
+
+test("Une idée shows one idea; « Plus tard » brings the other, then the block leaves", async ({
+  page,
+}) => {
+  await signIn(page);
+  const fixtures = todayFixtures();
+  await seedLocal(page, { items: fixtures.items });
+  await page.reload();
+
+  const idea = page.getByTestId("today-idea");
+  const subject = idea.getByTestId("today-idea-subject");
+  await expect(subject).toHaveCount(1);
+  const first = (await subject.textContent()) ?? "";
+  expect(fixtures.staleTitles).toContain(first);
+
+  await idea.getByRole("button", { name: t("today.idea.later") }).click();
+  const other = fixtures.staleTitles.find((title) => title !== first)!;
+  await expect(subject).toHaveText(other);
+
+  // Dismissed for today: still the other one after a reload.
+  await page.reload();
+  await expect(page.getByTestId("today-idea-subject")).toHaveText(other);
+
+  await page.getByTestId("today-idea").getByRole("button", { name: t("today.idea.later") }).click();
+  await expect(page.getByTestId("today-idea")).toHaveCount(0);
+});
+
+test("Ta semaine stays hidden in a week without activity, and so does the welcome card", async ({
+  page,
+}) => {
+  await signIn(page);
+  await addItem(page, "book", "Un livre à lire");
+  await page.goto("/");
+
+  await expect(page.getByTestId("today-greeting")).toBeVisible();
+  await expect(page.getByTestId("today-capture")).toBeVisible();
+  // Wait for the first local read (the welcome card would be gone by then for an empty account).
+  await page.waitForFunction(() => performance.getEntriesByName("muni:today-ready").length > 0);
+  await expect(page.getByTestId("today-week")).toHaveCount(0);
+  await expect(page.getByTestId("today-welcome")).toHaveCount(0);
+  await expect(page.getByTestId("today-in-progress")).toHaveCount(0);
+  await expect(page.getByTestId("today-quote")).toHaveCount(0);
+});
+
+test("SC-010: every block in under 1 s offline with 1 000 items and 200 souvenirs at 4× CPU", async ({
+  page,
+  context,
+}) => {
+  test.slow();
+  await signIn(page);
+
+  const fixtures = todayFixtures();
+  const bulk = Array.from({ length: 1000 - fixtures.items.length }, (_, index) => {
+    switch (index % 4) {
+      case 0:
+        return buildItem(
+          { type: "book", title: `Livre ${index}`, status: "read", createdAt: STALE_ISO },
+          { status: STALE_ISO },
+        );
+      case 1:
+        return buildItem({ type: "movie", title: `Film ${index}`, status: "to_watch", mediaKind: "film" });
+      case 2:
+        return buildItem({ type: "recipe", title: `Recette ${index}`, cookedDates: ["2025-03-02"] });
+      default:
+        return buildItem({ type: "shopping", title: `Article ${index}` });
+    }
+  });
+  const souvenirs = Array.from({ length: 200 }, (_, index) =>
+    buildSouvenir(`Souvenir ${index}`, parisDateKey(-7 * (index + 1))),
+  );
+  await seedLocal(page, {
+    items: [...fixtures.items, ...bulk],
+    bookQuotes: [fixtures.quote],
+    souvenirs,
+  });
+
+  // Cache the shell, then measure an offline open of Aujourd'hui on a throttled CPU.
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.reload();
+  await expect(page.getByTestId("today-quote")).toBeVisible();
+  await seedLocal(page, {}); // a fresh 014 snapshot is computed again in the measured load
+  await context.setOffline(true);
+  const cdp = await context.newCDPSession(page);
+  await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
+
+  await page.reload();
+  for (const id of ["today-in-progress", "today-week", "today-idea", "today-quote"]) {
+    await expect(page.getByTestId(id)).toBeVisible();
+  }
+  const readyAt = await page.evaluate(
+    () => performance.getEntriesByName("muni:today-ready")[0]?.startTime ?? Number.NaN,
+  );
+  await cdp.send("Emulation.setCPUThrottlingRate", { rate: 1 });
+  await context.setOffline(false);
+
+  test.info().annotations.push({ type: "today-ready-ms", description: String(Math.round(readyAt)) });
+  expect(readyAt).toBeLessThan(1000);
+});

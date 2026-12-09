@@ -20,9 +20,9 @@ describe("frPluralCategory", () => {
 
 describe("tPlural()", () => {
   it("picks _one / _other and fills {count}", () => {
-    expect(tPlural("fitness.homeCard.weekDone", 0)).toBe("0 séance cette semaine");
-    expect(tPlural("recap.homeTeaser.count", 1)).toBe("1 activité cette semaine");
-    expect(tPlural("recap.homeTeaser.count", 7)).toBe("7 activités cette semaine");
+    expect(tPlural("memories.list.count", 0)).toBe("0 souvenir");
+    expect(tPlural("recap.heatmap.eventCount", 1)).toBe("1 activité");
+    expect(tPlural("recap.heatmap.eventCount", 7)).toBe("7 activités");
     expect(tPlural("books.insights.streak", 1)).toBe("Série actuelle : 1 jour");
     expect(tPlural("books.insights.review.longestStreak", 3)).toBe("Plus longue série : 3 jours");
   });

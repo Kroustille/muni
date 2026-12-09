@@ -1,0 +1,127 @@
+import { randomUUID } from "node:crypto";
+import type { Page } from "@playwright/test";
+
+import { newItem, type Item, type NewItemInput } from "../../src/domain/item";
+import type { BookQuote } from "../../src/domain/book-quote";
+import type { Souvenir } from "../../src/domain/souvenir";
+
+/** Calendar day in Paris, `YYYY-MM-DD`, `offsetDays` from today. */
+export function parisDateKey(offsetDays = 0): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Europe/Paris",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date(Date.now() + offsetDays * 86_400_000));
+}
+
+/** A valid local item record (built by the domain), with optional field stamps. */
+export function buildItem(
+  input: Omit<NewItemInput, "id" | "createdAt"> & { createdAt?: string },
+  fieldsUpdatedAt: Record<string, string> = {},
+): Item {
+  const item = newItem({ id: randomUUID(), createdAt: new Date().toISOString(), ...input });
+  return { ...item, fieldsUpdatedAt };
+}
+
+export function buildBookQuote(bookItemId: string, text: string, page: number | null): BookQuote {
+  return {
+    id: randomUUID(),
+    bookItemId,
+    text,
+    page,
+    createdAt: new Date().toISOString(),
+    deletedAt: null,
+    fieldsUpdatedAt: {},
+  };
+}
+
+export function buildSouvenir(title: string, occurredOn: string): Souvenir {
+  return {
+    id: randomUUID(),
+    title,
+    occurredOn,
+    body: null,
+    mood: null,
+    place: null,
+    favourite: false,
+    links: [],
+    createdAt: new Date().toISOString(),
+    deletedAt: null,
+    fieldsUpdatedAt: {},
+  };
+}
+
+type LocalStore = "items" | "bookQuotes" | "souvenirs" | "activity_suggestion_snapshot";
+
+/**
+ * Writes rows straight into this device's IndexedDB (no outbox: they never sync) and drops
+ * today's 014 suggestion snapshot so the next visit recomputes it with the new rows.
+ */
+export async function seedLocal(
+  page: Page,
+  rows: Partial<Record<Exclude<LocalStore, "activity_suggestion_snapshot">, unknown[]>>,
+): Promise<void> {
+  await page.evaluate(async (byStore) => {
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open("muni");
+      request.onerror = () => reject(request.error);
+      request.onsuccess = () => resolve(request.result);
+    });
+    const stores = [...Object.keys(byStore), "activity_suggestion_snapshot"];
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(stores, "readwrite");
+      for (const [store, list] of Object.entries(byStore)) {
+        for (const row of list as unknown[]) tx.objectStore(store).put(row);
+      }
+      tx.objectStore("activity_suggestion_snapshot").clear();
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+  }, rows);
+}
+
+/** Old enough for 014 to suggest it again (« Commencer à lire », « Cuisiner »). */
+export const STALE_ISO = "2025-06-01T10:00:00.000Z";
+
+/**
+ * A full Aujourd'hui: a book being read (p. 212 sur 580) with a saved quote, a series in
+ * progress (S2 · épisode 3), three activities this week (2 films, 1 book) and two stale
+ * titles for « Une idée ».
+ */
+export function todayFixtures() {
+  const now = new Date().toISOString();
+  const reading = buildItem({
+    type: "book",
+    title: "Veiller sur elle",
+    author: "Jean-Baptiste Andrea",
+    status: "reading",
+    pagesRead: 212,
+    pageCount: 580,
+  });
+  const series = buildItem({
+    type: "movie",
+    title: "Dix pour cent",
+    status: "in_progress",
+    mediaKind: "series",
+    nextEpisodeKey: "S2E3",
+  });
+  const watched = ["Anatomie d'une chute", "Le Règne animal"].map((title) =>
+    buildItem({ type: "movie", title, status: "watched", mediaKind: "film", watchedAt: parisDateKey() }),
+  );
+  const finished = buildItem({ type: "book", title: "L'Anomalie", status: "read" }, { status: now });
+  const staleBook = buildItem(
+    { type: "book", title: "Livre qui attend", status: "to_read", createdAt: STALE_ISO },
+    { status: STALE_ISO },
+  );
+  const staleRecipe = buildItem({ type: "recipe", title: "Tarte tatin", createdAt: STALE_ISO });
+  const quote = buildBookQuote(reading.id, "Il faut savoir veiller sur ce qui compte.", 42);
+  return {
+    items: [reading, series, ...watched, finished, staleBook, staleRecipe],
+    quote,
+    reading,
+    series,
+    staleTitles: [staleBook.title, staleRecipe.title],
+  };
+}

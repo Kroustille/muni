@@ -2,7 +2,9 @@ import { expect, test, type Page } from "@playwright/test";
 import fr from "../../src/i18n/fr.json";
 import { addItem, signIn } from "./list-helpers";
 
-const suggestionsTitle = fr["suggestions.title"];
+const ideaCard = (page: Page) => page.getByTestId("today-idea");
+const ideaSubject = (page: Page) => ideaCard(page).getByTestId("today-idea-subject");
+const later = (page: Page) => ideaCard(page).getByRole("button", { name: fr["today.idea.later"] });
 
 async function seedStaleBookAndRecipe(page: Page): Promise<void> {
   await page.goto("/lists/books");
@@ -18,7 +20,7 @@ async function seedStaleBookAndRecipe(page: Page): Promise<void> {
       openReq.onsuccess = () => {
         const db = openReq.result;
         const tx = db.transaction(["items", "activity_suggestion_snapshot"], "readwrite");
-        // signIn lands on Accueil, which already computed today's (empty)
+        // signIn lands on Aujourd'hui, which already computed today's (empty)
         // snapshot; drop it so the next visit recomputes with the seeded items.
         tx.objectStore("activity_suggestion_snapshot").clear();
         const store = tx.objectStore("items");
@@ -57,70 +59,57 @@ async function seedStaleBookAndRecipe(page: Page): Promise<void> {
   });
 }
 
-test("shows two suggestions on Accueil when pool allows", async ({ page }) => {
+test("shows one of the two daily ideas on Aujourd'hui", async ({ page }) => {
   await signIn(page);
   await seedStaleBookAndRecipe(page);
   await page.goto("/");
 
-  const card = page.getByTestId("activity-suggestions-card");
-  await expect(card).toBeVisible({ timeout: 15_000 });
-  await expect(page.getByText(suggestionsTitle)).toBeVisible();
-  await expect(card.getByRole("listitem")).toHaveCount(2);
+  await expect(ideaCard(page)).toBeVisible({ timeout: 15_000 });
+  await expect(ideaCard(page)).toContainText(fr["today.idea.title"]);
+  await expect(ideaSubject(page)).toHaveCount(1);
+  expect(["Livre stale", "Recette stale"]).toContain(await ideaSubject(page).textContent());
 });
 
-test("keeps the same snapshot when revisiting Accueil same day", async ({ page }) => {
+test("keeps the same idea when revisiting Aujourd'hui the same day", async ({ page }) => {
   await signIn(page);
   await seedStaleBookAndRecipe(page);
   await page.goto("/");
-  await expect(page.getByTestId("activity-suggestions-card")).toBeVisible({ timeout: 15_000 });
-  const firstRows = page.getByTestId("activity-suggestions-card").locator("li p");
-  await expect(firstRows).toHaveCount(2);
-  const firstTitles = await firstRows.allTextContents();
+  await expect(ideaSubject(page)).toHaveCount(1, { timeout: 15_000 });
+  const first = await ideaSubject(page).textContent();
   await page.goto("/lists/books");
   await page.goto("/");
-  await expect(page.getByTestId("activity-suggestions-card").locator("li p")).toHaveText(
-    firstTitles,
-  );
+  await expect(ideaSubject(page)).toHaveText(first ?? "");
 });
 
-test("dismisses a row without backfill until refresh", async ({ page }) => {
+test("« Plus tard » dismisses the idea for today and the other stays after reload", async ({
+  page,
+}) => {
   await signIn(page);
   await seedStaleBookAndRecipe(page);
   await page.goto("/");
-  const card = page.getByTestId("activity-suggestions-card");
-  await expect(card).toBeVisible({ timeout: 15_000 });
+  await expect(ideaSubject(page)).toHaveCount(1, { timeout: 15_000 });
+  const first = await ideaSubject(page).textContent();
 
-  await page.getByRole("button", { name: fr["suggestions.action.dismiss"] }).first().click();
-  await expect(page.getByRole("button", { name: fr["suggestions.action.dismiss"] })).toHaveCount(1);
+  await later(page).click();
+  await expect(ideaSubject(page)).not.toHaveText(first ?? "");
+  const second = await ideaSubject(page).textContent();
   await page.reload();
-  await expect(page.getByRole("button", { name: fr["suggestions.action.dismiss"] })).toHaveCount(1);
+  await expect(ideaSubject(page)).toHaveText(second ?? "");
 });
 
-test("primary action navigates to item detail", async ({ page }) => {
+test("the idea's own action opens the item", async ({ page }) => {
   await signIn(page);
   await seedStaleBookAndRecipe(page);
   await page.goto("/");
-  await expect(page.getByTestId("activity-suggestions-card")).toBeVisible({ timeout: 15_000 });
-  await page
-    .getByTestId("activity-suggestions-card")
-    .getByRole("button", {
+  await expect(ideaCard(page)).toBeVisible({ timeout: 15_000 });
+  await ideaCard(page)
+    .getByRole("link", {
       name: new RegExp(
         ["open", "start", "cook", "train"]
           .map((key) => fr[`suggestions.action.${key}` as keyof typeof fr])
           .join("|"),
       ),
     })
-    .first()
     .click();
   await expect(page).toHaveURL(/\/items\//);
-});
-
-test("manual refresh recomputes while respecting dismissals", async ({ page }) => {
-  await signIn(page);
-  await seedStaleBookAndRecipe(page);
-  await page.goto("/");
-  await expect(page.getByTestId("activity-suggestions-card")).toBeVisible({ timeout: 15_000 });
-  await page.getByRole("button", { name: fr["suggestions.action.dismiss"] }).first().click();
-  await page.getByRole("button", { name: fr["suggestions.action.refresh"] }).click();
-  await expect(page.getByRole("button", { name: fr["suggestions.action.dismiss"] })).toHaveCount(1);
 });
