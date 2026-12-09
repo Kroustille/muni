@@ -36,6 +36,8 @@ export type RecapAchievement = {
   sortInstant: string;
   title: string;
   subtitle?: string;
+  /** i18n message key for the subtitle, translated by the UI (takes precedence over `subtitle`). */
+  subtitleKey?: string;
   musicLineKind?: RecapMusicLineKind;
   sourceItemId?: string;
   sourceWorkoutId?: string;
@@ -87,6 +89,27 @@ export const RECAP_SECTION_LABEL_FR: Record<RecapDomainId, string> = {
 export function compareAchievements(a: RecapAchievement, b: RecapAchievement): number {
   if (a.occurredOn !== b.occurredOn) return a.occurredOn < b.occurredOn ? 1 : -1;
   return a.title.localeCompare(b.title, "fr");
+}
+
+/** Stable identity of a recap line (React key): source ids plus what tells same-day lines apart. */
+export function recapAchievementKey(achievement: RecapAchievement): string {
+  return [
+    achievement.domainId,
+    achievement.occurredOn,
+    achievement.sourceItemId,
+    achievement.sourceWorkoutId,
+    achievement.sourceCompositionId,
+    achievement.sourceDjSetId,
+    achievement.sourcePracticeLogId,
+    achievement.sourcePlantCareEventId,
+    achievement.sourceVegetableMilestoneId,
+    achievement.musicLineKind,
+    achievement.subtitleKey,
+    achievement.subtitle,
+    achievement.title,
+  ]
+    .filter(Boolean)
+    .join(":");
 }
 
 export function orderDomainsPresent(domains: Iterable<RecapDomainId>): RecapDomainId[] {

@@ -32,15 +32,13 @@ export const moviesRecapContributor: DomainRecapContributor = {
     for (const item of items) {
       if (item.deletedAt != null || item.type !== "movie") continue;
 
+      // One finish line per film: `watchedAt` if set, else the status transition day.
       if (item.watchedAt) {
         pushIfInRange(achievements, range, item, item.watchedAt, item.watchedAt);
-      }
-
-      if (item.status === "watched") {
+      } else if (item.status === "watched") {
         const watchedStamp = item.fieldsUpdatedAt.watched ?? item.fieldsUpdatedAt.status;
-        if (watchedStamp) {
-          const day = fieldStampToLocalDateKey(watchedStamp, range.timeZone);
-          if (day == null) continue;
+        const day = watchedStamp ? fieldStampToLocalDateKey(watchedStamp, range.timeZone) : null;
+        if (watchedStamp && day != null) {
           pushIfInRange(
             achievements,
             range,

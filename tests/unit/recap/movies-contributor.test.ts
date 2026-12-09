@@ -26,6 +26,47 @@ describe("moviesRecapContributor", () => {
     expect(rows).toHaveLength(2);
   });
 
+  it("emits one line for a watched film that also has watchedAt (watchedAt wins)", async () => {
+    const deps = createRecapTestDeps();
+    const sameDay = updateItem(
+      makeItem({ type: "movie", status: "watched", title: "Les Misérables", watchedAt: "2026-12-09" }),
+      { fieldsUpdatedAt: { status: "2026-12-09T10:00:00.000Z", watchedAt: "2026-12-09T10:00:00.000Z" } },
+    );
+    const backdated = updateItem(
+      makeItem({ type: "movie", status: "watched", title: "Anatomie d'une chute", watchedAt: "2026-12-02" }),
+      { fieldsUpdatedAt: { status: "2026-12-09T10:00:00.000Z" } },
+    );
+    await deps.items.put(sameDay, { enqueue: false });
+    await deps.items.put(backdated, { enqueue: false });
+
+    const rows = await moviesRecapContributor.collectAchievements(deps, {
+      startDate: "2026-12-01",
+      endDate: "2026-12-31",
+      timeZone: "Europe/Paris",
+    });
+
+    expect(rows.map((row) => [row.title, row.occurredOn])).toEqual([
+      ["Les Misérables", "2026-12-09"],
+      ["Anatomie d'une chute", "2026-12-02"],
+    ]);
+  });
+
+  it("falls back to the status day when a watched film has no watchedAt", async () => {
+    const deps = createRecapTestDeps();
+    const film = updateItem(makeItem({ type: "movie", status: "watched" }), {
+      fieldsUpdatedAt: { status: "2026-12-09T10:00:00.000Z" },
+    });
+    await deps.items.put(film, { enqueue: false });
+
+    const rows = await moviesRecapContributor.collectAchievements(deps, {
+      startDate: "2026-12-01",
+      endDate: "2026-12-31",
+      timeZone: "Europe/Paris",
+    });
+
+    expect(rows.map((row) => row.occurredOn)).toEqual(["2026-12-09"]);
+  });
+
   it("handles HLC fieldsUpdatedAt.watched stamps", async () => {
     const deps = createRecapTestDeps();
     const wallMs = Date.UTC(2026, 3, 5, 18, 0, 0);

@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import type { RecapAchievement, RecapDomainId, RecapSection } from "@/domain/recap";
-import { monthLabelForAchievement } from "@/application/recap/period";
+import { recapAchievementKey, type RecapDomainId, type RecapSection } from "@/domain/recap";
 import { t, type MessageKey } from "@/i18n";
+import { recapLineSubtitle } from "./recap-line-subtitle";
 
 const SECTION_KEY: Record<RecapDomainId, MessageKey> = {
   book: "recap.section.book",
@@ -13,29 +13,6 @@ const SECTION_KEY: Record<RecapDomainId, MessageKey> = {
   fitness: "recap.section.fitness",
   plants: "recap.section.plants",
 };
-
-const MUSIC_LINE_KEY: Record<
-  NonNullable<RecapAchievement["musicLineKind"]>,
-  MessageKey
-> = {
-  listened: "recap.music.line.listened",
-  composition_finished: "recap.music.line.compositionFinished",
-  dj_performed: "recap.music.line.djPerformed",
-  practice_session: "recap.music.line.practiceSession",
-  improvisation: "recap.music.line.improvisation",
-};
-
-function lineSubtitle(achievement: RecapAchievement, showMonth: boolean): string {
-  const parts: string[] = [];
-  if (showMonth) parts.push(monthLabelForAchievement(achievement.occurredOn));
-  if (achievement.domainId === "music_track" && achievement.musicLineKind) {
-    parts.push(t(MUSIC_LINE_KEY[achievement.musicLineKind]));
-  } else if (achievement.subtitle) {
-    parts.push(achievement.subtitle);
-  }
-  parts.push(achievement.occurredOn);
-  return parts.filter(Boolean).join(" · ");
-}
 
 type RecapDomainSectionsProps = {
   sections: RecapSection[];
@@ -52,7 +29,7 @@ export function RecapDomainSections({ sections, yearGranularity }: RecapDomainSe
           </h2>
           <ul className="flex flex-col gap-2">
             {section.achievements.map((achievement) => {
-              const subtitle = lineSubtitle(achievement, yearGranularity);
+              const subtitle = recapLineSubtitle(achievement, yearGranularity);
               const content = (
                 <>
                   <span className="font-medium">{achievement.title}</span>
@@ -61,7 +38,7 @@ export function RecapDomainSections({ sections, yearGranularity }: RecapDomainSe
               );
               return (
                 <li
-                  key={achievementKey(achievement)}
+                  key={recapAchievementKey(achievement)}
                   className="rounded-xl border border-border bg-surface px-3 py-2"
                 >
                   {achievement.deepLinkHref ? (
@@ -79,23 +56,6 @@ export function RecapDomainSections({ sections, yearGranularity }: RecapDomainSe
       ))}
     </div>
   );
-}
-
-function achievementKey(achievement: RecapAchievement): string {
-  return [
-    achievement.domainId,
-    achievement.occurredOn,
-    achievement.sourceItemId,
-    achievement.sourceWorkoutId,
-    achievement.sourceCompositionId,
-    achievement.sourceDjSetId,
-    achievement.sourcePracticeLogId,
-    achievement.sourcePlantCareEventId,
-    achievement.sourceVegetableMilestoneId,
-    achievement.title,
-  ]
-    .filter(Boolean)
-    .join(":");
 }
 
 export function RecapEmptyState() {

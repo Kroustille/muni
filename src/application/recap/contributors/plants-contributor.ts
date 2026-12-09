@@ -19,7 +19,7 @@ export const plantsRecapContributor: DomainRecapContributor = {
         occurredOn: row.occurredAt,
         sortInstant: `${row.occurredAt}T12:00:00.000Z`,
         title: row.title,
-        subtitle: row.subtitleKey,
+        subtitleKey: row.subtitleKey,
         sourcePlantCareEventId: row.id,
       });
     }
@@ -32,7 +32,7 @@ export const plantsRecapContributor: DomainRecapContributor = {
         occurredOn: row.occurredAt,
         sortInstant: `${row.occurredAt}T12:00:00.000Z`,
         title: row.title,
-        subtitle: row.subtitleKey,
+        subtitleKey: row.subtitleKey,
         sourceVegetableMilestoneId: row.id,
       });
     }
