@@ -10,7 +10,7 @@ import { RecapActivityHeatmap } from "@/components/recap/recap-activity-heatmap"
 import { RecapDomainSections, RecapEmptyState } from "@/components/recap/recap-domain-sections";
 import { RecapPeriodControls } from "@/components/recap/recap-period-controls";
 import { useRecapHeatmapViewportWindow } from "@/components/recap/use-recap-heatmap-viewport-window";
-import { t } from "@/i18n";
+import { t, tPlural } from "@/i18n";
 
 function periodFromSearchParams(
   params: URLSearchParams,
@@ -119,7 +119,7 @@ export function RecapHomeTeaser() {
       <h2 className="text-lg font-medium">{t("recap.homeTeaser.title")}</h2>
       {count > 0 ? (
         <p className="mt-1 text-sm text-muted">
-          {t("recap.homeTeaser.count").replace("{count}", String(count))}
+          {tPlural("recap.homeTeaser.count", count)}
         </p>
       ) : null}
       <Link href="/recap?period=week" className="mt-2 inline-block text-sm text-accent underline">

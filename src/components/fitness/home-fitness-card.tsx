@@ -12,7 +12,7 @@ import { computeAdherenceStreak } from "@/application/fitness/adherence-streak";
 import { buildWeekAdherenceView } from "@/domain/fitness/adherence";
 import { defaultFitnessUserSettings } from "@/domain/fitness/workout-log";
 import { localCalendarDate, resolveTodayScheduledSessions } from "@/application/fitness/today";
-import { t } from "@/i18n";
+import { t, tPlural } from "@/i18n";
 
 export function HomeFitnessCard() {
   const [text, setText] = useState<string | null>(null);
@@ -40,9 +40,9 @@ export function HomeFitnessCard() {
         todayDate,
       );
       const next = todaySessions.find((s) => s.status === "todo")?.title;
-      const parts = [t("fitness.homeCard.weekDone").replace("{done}", String(week.completedCount))];
+      const parts = [tPlural("fitness.homeCard.weekDone", week.completedCount)];
       if (settings.adherenceTrackingEnabled && streak > 0) {
-        parts.push(t("fitness.homeCard.streak").replace("{count}", String(streak)));
+        parts.push(tPlural("fitness.homeCard.streak", streak));
       }
       if (next) parts.push(t("fitness.homeCard.next").replace("{title}", next));
       setText(parts.join(" · "));

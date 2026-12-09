@@ -12,7 +12,7 @@ import { buildMovieYearInReview, computeMovieStats } from "@/application/movies/
 import { DEFAULT_WATCH_TIMEZONE } from "@/application/movies/watch-activity";
 import { getItemUseCases } from "@/composition/client";
 import type { Item } from "@/domain/item";
-import { t } from "@/i18n";
+import { t, tPlural } from "@/i18n";
 
 export default function MovieInsightsPage() {
   const year = new Date().getFullYear();
@@ -59,13 +59,11 @@ export default function MovieInsightsPage() {
       </div>
 
       <p className="text-sm text-muted">
-        {t("movies.insights.finishedInYear")
-          .replace("{count}", String(finished))
-          .replace("{year}", String(year))}
+        {tPlural("movies.insights.finishedInYear", finished, { year })}
       </p>
 
       {streak > 0 ? (
-        <p className="text-sm">{t("movies.insights.streak").replace("{count}", String(streak))}</p>
+        <p className="text-sm">{tPlural("movies.insights.streak", streak)}</p>
       ) : null}
 
       <section className="flex flex-col gap-3">
@@ -86,12 +84,8 @@ export default function MovieInsightsPage() {
 
       <section className="flex flex-col gap-4" data-testid="movie-stats">
         <h2 className="text-lg font-medium">{t("movies.insights.stats")}</h2>
-        <p className="text-sm">
-          {t("movies.insights.review.summary").replace("{count}", String(review.moviesWatched))}
-        </p>
-        <p className="text-sm">
-          {t("movies.insights.review.maxStreak").replace("{count}", String(review.longestStreak))}
-        </p>
+        <p className="text-sm">{tPlural("movies.insights.review.summary", review.moviesWatched)}</p>
+        <p className="text-sm">{tPlural("movies.insights.review.maxStreak", review.longestStreak)}</p>
         {stats.tags[0] ? (
           <p className="text-sm">
             {t("movies.insights.popularTag").replace("{label}", stats.tags[0].label)}

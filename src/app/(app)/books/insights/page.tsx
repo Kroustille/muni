@@ -14,7 +14,7 @@ import { getItemUseCases, getReadingSettingsUseCases } from "@/composition/clien
 import type { Item } from "@/domain/item";
 import { Button } from "@/components/ui/Button";
 import { TextField } from "@/components/ui/TextField";
-import { t } from "@/i18n";
+import { t, tPlural } from "@/i18n";
 
 const MONTH_KEYS = [
   "books.insights.month.0",
@@ -109,7 +109,7 @@ export default function BookInsightsPage() {
       </section>
 
       {streak > 0 ? (
-        <p className="text-sm">{t("books.insights.streak").replace("{count}", String(streak))}</p>
+        <p className="text-sm">{tPlural("books.insights.streak", streak)}</p>
       ) : null}
 
       <section className="flex flex-col gap-3">
@@ -166,10 +166,7 @@ export default function BookInsightsPage() {
             {t("books.insights.review.pages").replace("{count}", String(review.pagesRead))}
           </p>
           <p className="text-sm">
-            {t("books.insights.review.longestStreak").replace(
-              "{count}",
-              String(review.longestStreak),
-            )}
+            {tPlural("books.insights.review.longestStreak", review.longestStreak)}
           </p>
           {review.topGenres.length > 0 ? (
             <p className="text-sm">
