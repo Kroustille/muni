@@ -97,14 +97,14 @@
 
 **Goal**: FR-027–FR-031. **Independent test**: spec US4.
 
-- [ ] T1647 [P] [US4] Unit tests `tests/unit/lists/list-view.test.ts`: tabs per type, groups (En cours / En pause, Récemment lus by finish month, Dans le panier), trailing indicator priority (progress > next episode > loan > stars), next status per type, default tab
-- [ ] T1648 [P] [US4] E2E `tests/e2e/lists-calm.spec.ts`: SC-003 (12 read books → ≥ 8 fully visible rows at 390×844), only title/tabs/tools above rows, « Filtres · n », swipe right + undo, swipe left + undo, long-press sheet, keyboard Actions button, tab remembered after reload
-- [ ] T1649 [US4] `src/application/lists/list-view.ts` (depends on T1647)
-- [ ] T1650 [US4] Split `src/components/lists/list-page-content.tsx` into `list-header.tsx` (title, count, « ⋯ » with Sélectionner/Statistiques), `list-tabs.tsx`, `list-tools.tsx`; remember the tab in `localStorage` (`muni-list-tab:{type}`, guarded)
-- [ ] T1651 [US4] `src/components/lists/filters-sheet.tsx` (sort/order, discovery filters, tags, séries/sagas, Prêtés), absorbing `ListSortFilter.tsx`, `StatusFilter.tsx` and the book/movie discovery sheets
-- [ ] T1652 [US4] Rows on `ListRow`: `src/components/rows/BookMovieRow.tsx`, `MusicArtistRow.tsx`, `ShoppingRow.tsx` and a generic row (recipes, tracks) with Cover `s`, indicator, swipe / long-press / Actions (depends on T1613, T1649)
-- [ ] T1653 [US4] Courses « Dans le panier » group with « Vider »; bulk selection (007) from the header menu, `ListSelectionBar.tsx` restyled
-- [ ] T1654 [US4] Fix e2e specs relying on status selects, sort selects or row delete buttons: lists, library-row-delete, library-list-local-search, library-bulk-*, books/movies-discovery-filters, movies-status-pause, books-pause-lending, books-work-grouping
+- [x] T1647 [P] [US4] Unit tests `tests/unit/lists/list-view.test.ts`: tabs per type, groups (En cours / En pause, Récemment lus by finish month, Dans le panier), trailing indicator priority (progress > next episode > loan > stars), next status per type, default tab
+- [x] T1648 [P] [US4] E2E `tests/e2e/lists-calm.spec.ts`: SC-003 (12 read books → ≥ 8 fully visible rows at 390×844), only title/tabs/tools above rows, « Filtres · n », swipe right + undo, swipe left + undo, long-press sheet, keyboard Actions button, tab remembered after reload
+- [x] T1649 [US4] `src/application/lists/list-view.ts` (depends on T1647)
+- [x] T1650 [US4] Split `src/components/lists/list-page-content.tsx` into `list-header.tsx` (title, count, « ⋯ » with Sélectionner/Statistiques), `list-tabs.tsx`, `list-tools.tsx`; remember the tab in `localStorage` (`muni-list-tab:{type}`, guarded)
+- [x] T1651 [US4] `src/components/lists/filters-sheet.tsx` (sort/order, discovery filters, tags, séries/sagas, Prêtés), absorbing `ListSortFilter.tsx`, `StatusFilter.tsx` and the book/movie discovery sheets
+- [x] T1652 [US4] Rows on `ListRow`: `src/components/rows/BookMovieRow.tsx`, `MusicArtistRow.tsx`, `ShoppingRow.tsx` and a generic row (recipes, tracks) with Cover `s`, indicator, swipe / long-press / Actions (depends on T1613, T1649)
+- [x] T1653 [US4] Courses « Dans le panier » group with « Vider »; bulk selection (007) from the header menu, `ListSelectionBar.tsx` restyled
+- [x] T1654 [US4] Fix e2e specs relying on status selects, sort selects or row delete buttons: lists, library-row-delete, library-list-local-search, library-bulk-*, books/movies-discovery-filters, movies-status-pause, books-pause-lending, books-work-grouping
 
 **Checkpoint — P1**: US1–US4 demoable; SC-001–SC-004 green.
 
