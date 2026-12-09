@@ -35,6 +35,42 @@ describe("mapSearchResponseToHits", () => {
     ]);
   });
 
+  it("carries the cover key of the shown edition, else of the work (016 covers)", () => {
+    const work = {
+      key: "/works/OL10263W",
+      title: "Le Petit Prince",
+      isbn: ["9782070368228"],
+      cover_i: 10708272,
+    };
+    const [fromWork] = mapSearchResponseToHits({ docs: [work] }, 10);
+    expect(fromWork?.coverKey).toBe("olcover:10708272");
+
+    const [fromEdition] = mapSearchResponseToHits(
+      {
+        docs: [
+          {
+            ...work,
+            editions: {
+              docs: [{ title: "Le Petit Prince", isbn: ["9782070612758"], cover_i: 2137711 }],
+            },
+          },
+        ],
+      },
+      10,
+    );
+    expect(fromEdition?.isbn).toBe("9782070612758");
+    expect(fromEdition?.coverKey).toBe("olcover:2137711");
+  });
+
+  it("leaves the cover key out without a usable cover id", () => {
+    const doc = { key: "/works/OL1W", title: "Sans couverture", isbn: ["9782070368228"] };
+    const hits = mapSearchResponseToHits(
+      { docs: [doc, { ...doc, cover_i: -1 }, { ...doc, cover_i: 1.5 }] },
+      10,
+    );
+    expect(hits.map((hit) => hit.coverKey)).toEqual([undefined, undefined, undefined]);
+  });
+
   it("skips docs without title or valid ISBN", () => {
     expect(
       mapSearchResponseToHits(
@@ -240,10 +276,12 @@ describe("OPEN_LIBRARY_SEARCH_FIELDS", () => {
       "isbn",
       "first_publish_year",
       "publisher",
+      "cover_i",
       "editions",
       "editions.title",
       "editions.isbn",
       "editions.publisher",
+      "editions.cover_i",
     ]);
   });
 });

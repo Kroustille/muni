@@ -159,6 +159,18 @@ describe("Open Library BookCatalogLookup adapter", () => {
     });
   });
 
+  it("gives an ISBN hit the cover key of its edition's first cover (016 covers)", async () => {
+    const fetch = vi.fn(async (input: RequestInfo | URL) =>
+      urlOf(input) === `${API_BASE}/isbn/${ISBN}.json`
+        ? jsonResponse({ title: "Le Petit Prince", covers: [-1, 2137711, 42] })
+        : new Response("missing", { status: 404 }),
+    );
+    const lookup = createOpenLibraryBookCatalogLookup({ fetch, apiBase: API_BASE });
+    await expect(lookup.lookupByIsbn(ISBN)).resolves.toMatchObject({
+      coverKey: "olcover:2137711",
+    });
+  });
+
   it("returns null when the edition has no title", async () => {
     const fetch = vi.fn(async () => jsonResponse({ publishers: ["X"] }));
     const lookup = createOpenLibraryBookCatalogLookup({ fetch, apiBase: API_BASE });
@@ -324,6 +336,7 @@ describe("Open Library BookCatalogLookup adapter", () => {
           publicationYear: 1943,
           publisher: "Gallimard",
           workId: "OL10263W",
+          coverKey: "olcover:10708272",
         },
       ]);
 
@@ -348,10 +361,12 @@ describe("Open Library BookCatalogLookup adapter", () => {
           "isbn",
           "first_publish_year",
           "publisher",
+          "cover_i",
           "editions",
           "editions.title",
           "editions.isbn",
           "editions.publisher",
+          "editions.cover_i",
         ]),
       );
     });

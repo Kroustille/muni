@@ -7,6 +7,8 @@ export type MovieSearchHit = {
   imdbId?: string;
   mediaKind: MediaKind;
   catalogRating?: number;
+  /** Poster lookup key for `coverPathFor`: `qid:{wikidataId}` (016 covers). */
+  coverKey?: string;
 };
 
 export type MovieCatalogDetail = MovieSearchHit & {

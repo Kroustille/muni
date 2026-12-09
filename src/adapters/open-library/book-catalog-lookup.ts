@@ -9,6 +9,7 @@ import type { CatalogCacheRepository } from "@/application/ports/catalog-cache-r
 import { normalizeOpenLibraryWorkKey } from "@/domain/open-library-work";
 import { bookCatalogSearchCacheKey } from "@/domain/book-catalog-query";
 import { isbn13ToIsbn10 } from "@/domain/isbn";
+import { bookCoverKeyToken, parseOlCoverId } from "@/domain/cover-key";
 
 import {
   mapSearchResponseToHits,
@@ -36,6 +37,8 @@ type OpenLibraryEdition = {
   authors?: { key: string }[];
   works?: { key: string }[];
   subjects?: string[];
+  /** Open Library cover ids of the edition. */
+  covers?: unknown[];
 };
 
 type OpenLibraryAuthor = {
@@ -216,6 +219,8 @@ export function createOpenLibraryBookCatalogLookup(
         const normalizedWorkId = normalizeOpenLibraryWorkKey(workKey);
         if (normalizedWorkId !== "") hit.workId = normalizedWorkId;
       }
+      const coverId = edition.covers?.map(parseOlCoverId).find((id) => id !== undefined);
+      if (coverId !== undefined) hit.coverKey = bookCoverKeyToken(coverId);
 
       // A partial hit is fine to show now but must not hide the full one for 24 h.
       if (deps.cache && !enrichmentFailed) {

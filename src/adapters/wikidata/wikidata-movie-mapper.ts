@@ -1,5 +1,6 @@
 import type { MediaKind } from "@/domain/item";
 import { parseReviewScoreOutOfTen } from "@/domain/catalog-rating";
+import { movieCoverKeyToken } from "@/domain/cover-key";
 import { isValidImdbId } from "@/domain/imdb";
 import type { MovieCatalogDetail, MovieSearchHit } from "@/application/ports/movie-catalog-search";
 
@@ -248,7 +249,12 @@ export function mapEntityToMovieHit(
   const title = readLabel(entity);
   if (!title) return null;
 
-  const hit: MovieSearchHit = { wikidataId, title, mediaKind };
+  const hit: MovieSearchHit = {
+    wikidataId,
+    title,
+    mediaKind,
+    coverKey: movieCoverKeyToken(wikidataId),
+  };
   const imdbId = readImdbId(entity);
   if (imdbId) hit.imdbId = imdbId;
   const releaseYear = readReleaseYear(entity);

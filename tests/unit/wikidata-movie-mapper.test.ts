@@ -36,8 +36,14 @@ describe("wikidata movie mapper", () => {
         releaseYear: 2001,
         catalogRating: 8.1,
         mediaKind: "film",
+        coverKey: "qid:Q484048",
       },
     ]);
+  });
+
+  it("gives every hit the poster key of its entity (016 covers)", () => {
+    const hits = mapEntitiesResponseToHits(live, ["Q20856802", "Q108839994"]);
+    expect(hits.map((hit) => hit.coverKey)).toEqual(["qid:Q20856802", "qid:Q108839994"]);
   });
 
   it("uses the multilingual (mul) label when the film has no French label", () => {

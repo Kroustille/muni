@@ -1,3 +1,4 @@
+import { bookCoverKeyToken, parseOlCoverId } from "@/domain/cover-key";
 import { isFrenchLanguageGroupIsbn, pickPreferredIsbn } from "@/domain/isbn";
 import { normalizeOpenLibraryWorkKey } from "@/domain/open-library-work";
 import { normalizeText } from "@/domain/text";
@@ -8,6 +9,8 @@ export type OpenLibrarySearchEditionDoc = {
   title?: string;
   isbn?: string[];
   publisher?: string[];
+  /** The edition's Open Library cover id. */
+  cover_i?: number;
 };
 
 export type OpenLibrarySearchDoc = {
@@ -18,6 +21,8 @@ export type OpenLibrarySearchDoc = {
   isbn?: string[];
   first_publish_year?: number;
   publisher?: string[];
+  /** The work's Open Library cover id (016 covers). */
+  cover_i?: number;
   /**
    * The work's editions that best match the query; with `lang=fr` the first one is the best
    * French edition when the work has one. Only the first edition is returned.
@@ -37,6 +42,7 @@ const SEARCH_DOC_FIELDS = [
   "isbn",
   "first_publish_year",
   "publisher",
+  "cover_i",
   "editions",
 ] as const satisfies readonly (keyof OpenLibrarySearchDoc)[];
 
@@ -44,6 +50,7 @@ const EDITION_FIELDS = [
   "title",
   "isbn",
   "publisher",
+  "cover_i",
 ] as const satisfies readonly (keyof OpenLibrarySearchEditionDoc)[];
 
 /**
@@ -118,6 +125,10 @@ export function mapSearchResponseToHits(
     if (publisher) hit.publisher = publisher;
     const workId = typeof doc.key === "string" ? normalizeOpenLibraryWorkKey(doc.key) : "";
     if (workId !== "") hit.workId = workId;
+    // The shown edition's cover when it has one, else the work's (served by /api/covers/book).
+    const coverId =
+      (fromEdition ? parseOlCoverId(edition?.cover_i) : undefined) ?? parseOlCoverId(doc.cover_i);
+    if (coverId !== undefined) hit.coverKey = bookCoverKeyToken(coverId);
     hits.push(hit);
   }
   return hits;

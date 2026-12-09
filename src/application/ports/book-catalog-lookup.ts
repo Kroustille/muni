@@ -9,6 +9,8 @@ export type BookCatalogHit = {
   pageCount?: number;
   /** Open Library work key (e.g. OL45804W); tasks refer to this as catalogWorkId. */
   workId?: string;
+  /** Cover lookup key for `coverPathFor`: `olcover:{Open Library cover id}` (016 covers). */
+  coverKey?: string;
 };
 
 export class CatalogLookupError extends Error {
