@@ -24,3 +24,5 @@ playwright/.cache/
 # local docker artifacts
 pgdata/
 .docker/
+.claude/worktrees/
+.claude/settings.local.json
