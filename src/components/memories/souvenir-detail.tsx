@@ -198,7 +198,7 @@ export function SouvenirDetail({
 
       {souvenir.body ? (
         <p
-          className="border-l-[3px] border-souvenir pl-3 font-voice text-[1.0625rem] leading-[1.45] break-words whitespace-pre-line"
+          className="border-l-3 border-souvenir pl-3 font-voice text-[1.0625rem] leading-[1.45] break-words whitespace-pre-line"
           data-testid="souvenir-body"
         >
           {souvenir.body}
