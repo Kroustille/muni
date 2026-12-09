@@ -416,7 +416,7 @@ function QuickAddPanel({ session, onClose }: { session: QuickAddSession; onClose
         <div
           role="group"
           aria-label={t("quickAdd.chips")}
-          className="-mx-4 flex gap-1.5 overflow-x-auto px-4 [scrollbar-width:none]"
+          className="-mx-4 flex gap-1.5 overflow-x-auto px-4 [scrollbar-width:none] md:mx-0 md:flex-wrap md:overflow-visible md:px-0"
         >
           {chips.map((option) => {
             const selected = option === activeChip;

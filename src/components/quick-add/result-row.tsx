@@ -90,7 +90,7 @@ export function ResultRow({
         <Link
           href={href}
           onClick={onNavigate}
-          className={`${grid} rounded-xl py-1.5 pr-2.5 pl-2 hover:bg-brume`}
+          className={`${grid} rounded-xl border border-transparent py-1.5 pr-2.5 pl-2 hover:bg-brume`}
         >
           <Leading leading={leading} title={title} />
           <Text title={title} meta={meta} />
