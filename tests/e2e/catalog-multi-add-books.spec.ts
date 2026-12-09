@@ -32,7 +32,11 @@ test.describe("catalog multi-add books", () => {
     );
     // No detail record: each add falls back to the search hit.
     await page.route("**/api/books/lookup*", (route) =>
-      route.fulfill({ status: 404, contentType: "application/json", body: '{"error":"not_found"}' }),
+      route.fulfill({
+        status: 404,
+        contentType: "application/json",
+        body: '{"error":"not_found"}',
+      }),
     );
 
     await signIn(page);

@@ -14,7 +14,13 @@ import {
 test.use({ serviceWorkers: "block" });
 
 const HITS = [
-  { wikidataId: "Q193048", title: "Amélie", releaseYear: 2001, imdbId: "tt0211915", mediaKind: "film" },
+  {
+    wikidataId: "Q193048",
+    title: "Amélie",
+    releaseYear: 2001,
+    imdbId: "tt0211915",
+    mediaKind: "film",
+  },
   { wikidataId: "Q23013776", title: "Dix pour cent", releaseYear: 2015, mediaKind: "series" },
 ];
 
@@ -30,7 +36,11 @@ test.describe("catalog multi-add movies", () => {
       }),
     );
     await page.route("**/api/movies/entity*", (route) =>
-      route.fulfill({ status: 404, contentType: "application/json", body: '{"error":"not_found"}' }),
+      route.fulfill({
+        status: 404,
+        contentType: "application/json",
+        body: '{"error":"not_found"}',
+      }),
     );
 
     await signIn(page);

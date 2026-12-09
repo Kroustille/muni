@@ -12,7 +12,11 @@ async function setCookbook(page: Page, query: string, option: string): Promise<v
 test("add recipe with cookbook source and page", async ({ page }) => {
   await signIn(page);
   await addItemAndComplete(page, "recipe", "Crêpes");
-  await setCookbook(page, "Grand Livre", fr["recipe.source.create"].replace("{query}", "Grand Livre"));
+  await setCookbook(
+    page,
+    "Grand Livre",
+    fr["recipe.source.create"].replace("{query}", "Grand Livre"),
+  );
   await page.getByLabel(fr["recipe.source.page"]).fill("42");
   await saveItem(page);
   await page.reload();

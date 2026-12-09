@@ -53,7 +53,9 @@ test.describe("movies catalog search ordering", () => {
     await slowRequest;
 
     await fillQuickAdd(page, "dune deuxième partie");
-    const result = quickAdd.catalogRows(page, "movie").filter({ hasText: "Dune : Deuxième partie" });
+    const result = quickAdd
+      .catalogRows(page, "movie")
+      .filter({ hasText: "Dune : Deuxième partie" });
     await expect(result).toBeVisible({ timeout: 10_000 });
 
     await slowHandled;

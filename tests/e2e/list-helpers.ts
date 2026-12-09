@@ -92,7 +92,8 @@ export const quickAdd = {
   input: (page: Page) => page.getByTestId("quick-add-input"),
   chip: (page: Page, chip: string) => page.getByTestId(`quick-add-chip-${chip}`),
   rows: (page: Page) => quickAdd.sheet(page).getByTestId("quick-add-result"),
-  manualRows: (page: Page) => quickAdd.sheet(page).locator("[data-testid=quick-add-result][data-manual]"),
+  manualRows: (page: Page) =>
+    quickAdd.sheet(page).locator("[data-testid=quick-add-result][data-manual]"),
   manualRow: (page: Page, kind: string) =>
     quickAdd.sheet(page).locator(`[data-testid=quick-add-result][data-manual="${kind}"]`),
   catalogRows: (page: Page, kind: string) =>
@@ -187,7 +188,10 @@ export async function fillQuickAdd(page: Page, title: string): Promise<void> {
 
 /** Closes the quick-add sheet with its « Fermer » button. */
 export async function closeQuickAdd(page: Page): Promise<void> {
-  await quickAdd.sheet(page).getByRole("button", { name: t("action.close"), exact: true }).click();
+  await quickAdd
+    .sheet(page)
+    .getByRole("button", { name: t("action.close"), exact: true })
+    .click();
   await expect(quickAdd.sheet(page)).toHaveCount(0);
 }
 

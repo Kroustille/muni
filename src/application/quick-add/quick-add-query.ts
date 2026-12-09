@@ -48,13 +48,7 @@ const ALL_CHIP_LIMITS: Record<CatalogKind, number> = {
 };
 
 export type ManualKind =
-  | "souvenir"
-  | "shopping"
-  | "book"
-  | "movie"
-  | "recipe"
-  | "music_artist"
-  | "music_track";
+  "souvenir" | "shopping" | "book" | "movie" | "recipe" | "music_artist" | "music_track";
 
 /** Order of the « Autre » rows under « Tout » (ui-routes contract). */
 const ALL_MANUAL_KINDS: readonly ManualKind[] = [
@@ -78,8 +72,7 @@ export type QuickAddSouvenirSummary = {
 };
 
 export type LocalMatch =
-  | { kind: "item"; item: Item }
-  | { kind: "souvenir"; souvenir: QuickAddSouvenirSummary };
+  { kind: "item"; item: Item } | { kind: "souvenir"; souvenir: QuickAddSouvenirSummary };
 
 export type CatalogHit =
   | { kind: "book"; key: string; hit: BookCatalogHit }
@@ -255,9 +248,7 @@ export function localMatches(
   }
 
   return ranked
-    .sort((a, b) =>
-      a.rank !== b.rank ? a.rank - b.rank : a.createdAt < b.createdAt ? 1 : -1,
-    )
+    .sort((a, b) => (a.rank !== b.rank ? a.rank - b.rank : a.createdAt < b.createdAt ? 1 : -1))
     .slice(0, Math.max(0, limit))
     .map((entry) => entry.match);
 }

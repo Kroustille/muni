@@ -17,7 +17,9 @@ const NOW = Date.parse("2026-12-09T23:30:00.000Z");
 const MBID_A = "0383dadf-2a4e-4d10-a46a-e9e041da8eb3";
 const MBID_T = "9a3c7c1f-3f7b-4c8e-9d1a-2b5e6f7a8b9c";
 
-function setup(options: { souvenirs?: QuickAddSouvenirPort; catalog?: Partial<QuickAddCatalogPort> } = {}) {
+function setup(
+  options: { souvenirs?: QuickAddSouvenirPort; catalog?: Partial<QuickAddCatalogPort> } = {},
+) {
   const repository = new InMemoryItemRepository();
   let counter = 0;
   const items = createItemUseCases({
@@ -92,7 +94,11 @@ describe("catalog adds", () => {
   });
 
   it("does not duplicate a book already in the library (same ISBN)", async () => {
-    const hit = { kind: "book" as const, key: "b", hit: { isbn: "9782070612758", title: "Le Petit Prince" } };
+    const hit = {
+      kind: "book" as const,
+      key: "b",
+      hit: { isbn: "9782070612758", title: "Le Petit Prince" },
+    };
     const first = await ctx.actions.addCatalogHit(hit);
     const second = await ctx.actions.addCatalogHit(hit);
     expect(second.id).toBe(first.id);
@@ -115,7 +121,13 @@ describe("catalog adds", () => {
     const added = await ctx.actions.addCatalogHit({
       kind: "movie",
       key: "movie:Q1",
-      hit: { wikidataId: "Q1", title: "Dix pour cent", mediaKind: "series", imdbId: "tt4299972", releaseYear: 2015 },
+      hit: {
+        wikidataId: "Q1",
+        title: "Dix pour cent",
+        mediaKind: "series",
+        imdbId: "tt4299972",
+        releaseYear: 2015,
+      },
     });
     expect(added).toMatchObject({ itemType: "movie", status: "to_watch", mediaKind: "series" });
     expect(statusChoicesFor(added)).toEqual(["to_watch", "in_progress", "watched"]);
@@ -148,7 +160,12 @@ describe("catalog adds", () => {
     const track = await ctx.actions.addCatalogHit({
       kind: "music_track",
       key: "track",
-      hit: { musicBrainzRecordingId: MBID_T, title: "Papaoutai", artist: "Stromae", releaseYear: 2013 },
+      hit: {
+        musicBrainzRecordingId: MBID_T,
+        title: "Papaoutai",
+        artist: "Stromae",
+        releaseYear: 2013,
+      },
     });
     expect(artist).toMatchObject({ itemType: "music_artist", status: null });
     expect(statusChoicesFor(artist)).toEqual([]);
@@ -189,8 +206,13 @@ describe("title-only adds", () => {
       QuickAddInputError,
     );
     const split = await ctx.actions.addManual("music_track", "Papaoutai - Stromae");
-    expect(await ctx.repository.get(split.id)).toMatchObject({ title: "Papaoutai", artist: "Stromae" });
-    const explicit = await ctx.actions.addManual("music_track", "Alors on danse", { artist: "Stromae" });
+    expect(await ctx.repository.get(split.id)).toMatchObject({
+      title: "Papaoutai",
+      artist: "Stromae",
+    });
+    const explicit = await ctx.actions.addManual("music_track", "Alors on danse", {
+      artist: "Stromae",
+    });
     expect(await ctx.repository.get(explicit.id)).toMatchObject({
       title: "Alors on danse",
       artist: "Stromae",
@@ -198,7 +220,9 @@ describe("title-only adds", () => {
   });
 
   it("rejects an empty title", async () => {
-    await expect(ctx.actions.addManual("book", "   ")).rejects.toMatchObject({ code: "empty_title" });
+    await expect(ctx.actions.addManual("book", "   ")).rejects.toMatchObject({
+      code: "empty_title",
+    });
   });
 });
 
@@ -207,7 +231,10 @@ describe("souvenirs", () => {
     const createSouvenir = vi.fn(async () => ({ id: "souvenir-1" }));
     ctx = setup({ souvenirs: { createSouvenir } });
     const added = await ctx.actions.addManual("souvenir", "Concert au Zénith");
-    expect(createSouvenir).toHaveBeenCalledWith({ title: "Concert au Zénith", occurredOn: "2026-12-10" });
+    expect(createSouvenir).toHaveBeenCalledWith({
+      title: "Concert au Zénith",
+      occurredOn: "2026-12-10",
+    });
     expect(added).toEqual({ target: "souvenir", id: "souvenir-1", title: "Concert au Zénith" });
   });
 
@@ -245,7 +272,12 @@ describe("createQuickAdd", () => {
         createSouvenir: async () => ({ id: "s" }),
         listSouvenirs: async () => [
           { id: "s1", title: "Concert", occurredOn: "2026-11-08", deletedAt: null },
-          { id: "s2", title: "Supprimé", occurredOn: "2026-11-08", deletedAt: "2026-11-09T00:00:00.000Z" },
+          {
+            id: "s2",
+            title: "Supprimé",
+            occurredOn: "2026-11-08",
+            deletedAt: "2026-11-09T00:00:00.000Z",
+          },
         ],
         subscribe: () => off,
       },

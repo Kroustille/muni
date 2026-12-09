@@ -30,10 +30,7 @@ import {
   type ManualKind,
   type QuickAddChip,
 } from "@/application/quick-add/quick-add-query";
-import {
-  DEFAULT_ACTIVITY_TIMEZONE,
-  toLocalDateKey,
-} from "@/application/shared/activity-days";
+import { DEFAULT_ACTIVITY_TIMEZONE, toLocalDateKey } from "@/application/shared/activity-days";
 import { getQuickAddUseCases } from "@/composition/client";
 import { Chip } from "@/components/ui/Chip";
 import { Sheet } from "@/components/ui/Sheet";
@@ -104,7 +101,11 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
 
 function CatalogLine({ children }: { children: ReactNode }) {
   return (
-    <p data-testid="quick-add-catalog-status" role="status" className="px-2 py-2 text-sm text-sourdine">
+    <p
+      data-testid="quick-add-catalog-status"
+      role="status"
+      className="px-2 py-2 text-sm text-sourdine"
+    >
       {children}
     </p>
   );

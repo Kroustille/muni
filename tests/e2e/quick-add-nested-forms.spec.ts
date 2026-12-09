@@ -1,5 +1,12 @@
 import { expect, test, type Page } from "@playwright/test";
-import { addItemAndComplete, fillQuickAdd, openQuickAdd, quickAdd, signIn, t } from "./list-helpers";
+import {
+  addItemAndComplete,
+  fillQuickAdd,
+  openQuickAdd,
+  quickAdd,
+  signIn,
+  t,
+} from "./list-helpers";
 
 // Serwist routes /api/* through the service worker, which bypasses page.route mocks.
 test.use({ serviceWorkers: "block" });

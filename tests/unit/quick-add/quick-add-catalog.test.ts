@@ -11,7 +11,9 @@ function json(status: number, body: unknown): Response {
 
 describe("createHttpQuickAddCatalog", () => {
   it("calls Muni's own routes and forwards the abort signal", async () => {
-    const fetchFn = vi.fn(async () => json(200, { results: [{ isbn: "9782070612758", title: "A" }] }));
+    const fetchFn = vi.fn(async () =>
+      json(200, { results: [{ isbn: "9782070612758", title: "A" }] }),
+    );
     const catalog = createHttpQuickAddCatalog({ fetch: fetchFn as unknown as typeof fetch });
     const controller = new AbortController();
     const hits = await catalog.searchBooks("petit prince", controller.signal);
@@ -24,7 +26,10 @@ describe("createHttpQuickAddCatalog", () => {
 
   it("routes each search to its endpoint", async () => {
     const fetchFn = vi.fn(async () => json(200, { results: [] }));
-    const catalog = createHttpQuickAddCatalog({ fetch: fetchFn as unknown as typeof fetch, baseUrl: "" });
+    const catalog = createHttpQuickAddCatalog({
+      fetch: fetchFn as unknown as typeof fetch,
+      baseUrl: "",
+    });
     await catalog.searchMovies("dune");
     await catalog.searchArtists("stromae");
     await catalog.searchTracks("papaoutai");
@@ -46,14 +51,17 @@ describe("createHttpQuickAddCatalog", () => {
     const failing = createHttpQuickAddCatalog({
       fetch: (async () => json(502, { error: "provider_error" })) as unknown as typeof fetch,
     });
-    await expect(failing.lookupIsbn("9782070612758")).rejects.toMatchObject({ code: "provider_error" });
+    await expect(failing.lookupIsbn("9782070612758")).rejects.toMatchObject({
+      code: "provider_error",
+    });
     await expect(failing.movieDetail("Q1")).rejects.toMatchObject({ code: "provider_error" });
     await expect(failing.searchBooks("x")).rejects.toMatchObject({ code: "provider_error" });
   });
 
   it("returns the full record for a known ISBN", async () => {
     const catalog = createHttpQuickAddCatalog({
-      fetch: (async () => json(200, { isbn: "9782070612758", title: "Le Petit Prince" })) as unknown as typeof fetch,
+      fetch: (async () =>
+        json(200, { isbn: "9782070612758", title: "Le Petit Prince" })) as unknown as typeof fetch,
     });
     expect(await catalog.lookupIsbn("9782070612758")).toEqual({
       isbn: "9782070612758",

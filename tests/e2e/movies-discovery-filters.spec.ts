@@ -1,13 +1,6 @@
 import { expect, test } from "@playwright/test";
 import fr from "../../src/i18n/fr.json";
-import {
-  addItem,
-  addItemAndComplete,
-  listPath,
-  locators,
-  saveItem,
-  signIn,
-} from "./list-helpers";
+import { addItem, addItemAndComplete, listPath, locators, saveItem, signIn } from "./list-helpers";
 
 const t = (key: keyof typeof fr): string => fr[key];
 

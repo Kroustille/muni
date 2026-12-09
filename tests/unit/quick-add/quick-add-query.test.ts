@@ -29,7 +29,10 @@ function item(input: Partial<NewItemInput> & Pick<NewItemInput, "type" | "title"
   });
 }
 
-function souvenir(title: string, extra: Partial<QuickAddSouvenirSummary> = {}): QuickAddSouvenirSummary {
+function souvenir(
+  title: string,
+  extra: Partial<QuickAddSouvenirSummary> = {},
+): QuickAddSouvenirSummary {
   counter += 1;
   return {
     id: `souvenir-${counter}`,
@@ -178,8 +181,14 @@ describe("manual rows", () => {
   });
 
   it("splits « Titre - Artiste » for tracks", () => {
-    expect(splitTrackQuery("Papaoutai - Stromae")).toEqual({ title: "Papaoutai", artist: "Stromae" });
-    expect(splitTrackQuery("Papaoutai — Stromae")).toEqual({ title: "Papaoutai", artist: "Stromae" });
+    expect(splitTrackQuery("Papaoutai - Stromae")).toEqual({
+      title: "Papaoutai",
+      artist: "Stromae",
+    });
+    expect(splitTrackQuery("Papaoutai — Stromae")).toEqual({
+      title: "Papaoutai",
+      artist: "Stromae",
+    });
     expect(splitTrackQuery("Jean-Jacques")).toEqual({ title: "Jean-Jacques", artist: null });
   });
 });
@@ -189,15 +198,18 @@ describe("localMatches", () => {
   const petitPays = item({ type: "book", title: "Petit pays", author: "Gaël Faye" });
   const lait = item({ type: "shopping", title: "Lait demi-écrémé" });
   const film = item({ type: "movie", title: "Le Petit Prince" });
-  const deleted = { ...item({ type: "book", title: "Jacaranda (supprimé)" }), deletedAt: "2026-02-01T00:00:00.000Z" };
+  const deleted = {
+    ...item({ type: "book", title: "Jacaranda (supprimé)" }),
+    deletedAt: "2026-02-01T00:00:00.000Z",
+  };
   const concert = souvenir("Concert au Zénith", { place: "Paris" });
   const library = { items: [jacaranda, petitPays, lait, film, deleted], souvenirs: [concert] };
 
   it("starts at 2 characters, accent- and case-insensitive", () => {
     expect(localMatches("j", "all", library)).toEqual([]);
-    expect(localMatches("JA", "all", library).map((m) => m.kind === "item" && m.item.title)).toEqual([
-      "Jacaranda",
-    ]);
+    expect(
+      localMatches("JA", "all", library).map((m) => m.kind === "item" && m.item.title),
+    ).toEqual(["Jacaranda"]);
     expect(localMatches("ecreme", "all", library)).toHaveLength(1);
   });
 
@@ -206,8 +218,12 @@ describe("localMatches", () => {
   });
 
   it("includes souvenirs under Tout and Souvenir, matched by title or place", () => {
-    expect(localMatches("zenith", "all", library)).toEqual([{ kind: "souvenir", souvenir: concert }]);
-    expect(localMatches("paris", "souvenir", library)).toEqual([{ kind: "souvenir", souvenir: concert }]);
+    expect(localMatches("zenith", "all", library)).toEqual([
+      { kind: "souvenir", souvenir: concert },
+    ]);
+    expect(localMatches("paris", "souvenir", library)).toEqual([
+      { kind: "souvenir", souvenir: concert },
+    ]);
     expect(localMatches("zenith", "book", library)).toEqual([]);
   });
 
@@ -226,9 +242,14 @@ describe("localMatches", () => {
       ],
       souvenirs: [],
     };
-    const titles = localMatches("faye", "book", many).map((m) => (m.kind === "item" ? m.item.title : ""));
+    const titles = localMatches("faye", "book", many).map((m) =>
+      m.kind === "item" ? m.item.title : "",
+    );
     expect(titles).toEqual(["Faye", "Un faye inattendu", "Lafayette"]);
-    expect(localMatches("faye", "book", many, 10).at(-1)).toEqual({ kind: "item", item: jacaranda });
+    expect(localMatches("faye", "book", many, 10).at(-1)).toEqual({
+      kind: "item",
+      item: jacaranda,
+    });
   });
 });
 
@@ -236,24 +257,72 @@ describe("existing items", () => {
   const book = item({ type: "book", title: "Jacaranda", isbn: "9782246831761", workId: "OL1W" });
   const movie = item({ type: "movie", title: "Amélie", imdbId: "tt0211915" });
   const artist = item({ type: "music_artist", title: "Stromae", musicBrainzArtistId: MBID_A });
-  const track = item({ type: "music_track", title: "Papaoutai", artist: "Stromae", musicBrainzRecordingId: MBID_T });
-  const gone = { ...item({ type: "book", title: "Gone", isbn: "9782070612758" }), deletedAt: "2026-02-01T00:00:00.000Z" };
+  const track = item({
+    type: "music_track",
+    title: "Papaoutai",
+    artist: "Stromae",
+    musicBrainzRecordingId: MBID_T,
+  });
+  const gone = {
+    ...item({ type: "book", title: "Gone", isbn: "9782070612758" }),
+    deletedAt: "2026-02-01T00:00:00.000Z",
+  };
   const index = buildLibraryIndex([book, movie, artist, track, gone]);
 
   const hit = (result: CatalogHit) => existingItemId(result, index);
 
   it("matches books by ISBN or Open Library work", () => {
-    expect(hit({ kind: "book", key: "b1", hit: { isbn: "978-2-246-83176-1", title: "Jacaranda" } })).toBe(book.id);
-    expect(hit({ kind: "book", key: "b2", hit: { isbn: "9782070360420", title: "Poche", workId: "OL1W" } })).toBe(book.id);
-    expect(hit({ kind: "book", key: "b3", hit: { isbn: "9782070612758", title: "Gone" } })).toBeNull();
+    expect(
+      hit({ kind: "book", key: "b1", hit: { isbn: "978-2-246-83176-1", title: "Jacaranda" } }),
+    ).toBe(book.id);
+    expect(
+      hit({
+        kind: "book",
+        key: "b2",
+        hit: { isbn: "9782070360420", title: "Poche", workId: "OL1W" },
+      }),
+    ).toBe(book.id);
+    expect(
+      hit({ kind: "book", key: "b3", hit: { isbn: "9782070612758", title: "Gone" } }),
+    ).toBeNull();
   });
 
   it("matches films by IMDb id and music by MusicBrainz ids", () => {
-    expect(hit({ kind: "movie", key: "m", hit: { wikidataId: "Q1", title: "Amélie", imdbId: "tt0211915", mediaKind: "film" } })).toBe(movie.id);
-    expect(hit({ kind: "movie", key: "m2", hit: { wikidataId: "Q2", title: "Autre", mediaKind: "film" } })).toBeNull();
-    expect(hit({ kind: "music_artist", key: "a", hit: { musicBrainzArtistId: MBID_A.toUpperCase(), name: "Stromae" } })).toBe(artist.id);
-    expect(hit({ kind: "music_track", key: "t", hit: { musicBrainzRecordingId: MBID_T, title: "Papaoutai", artist: "Stromae" } })).toBe(track.id);
-    expect(hit({ kind: "music_track", key: "t2", hit: { musicBrainzRecordingId: "not-an-id", title: "X", artist: "Y" } })).toBeNull();
+    expect(
+      hit({
+        kind: "movie",
+        key: "m",
+        hit: { wikidataId: "Q1", title: "Amélie", imdbId: "tt0211915", mediaKind: "film" },
+      }),
+    ).toBe(movie.id);
+    expect(
+      hit({
+        kind: "movie",
+        key: "m2",
+        hit: { wikidataId: "Q2", title: "Autre", mediaKind: "film" },
+      }),
+    ).toBeNull();
+    expect(
+      hit({
+        kind: "music_artist",
+        key: "a",
+        hit: { musicBrainzArtistId: MBID_A.toUpperCase(), name: "Stromae" },
+      }),
+    ).toBe(artist.id);
+    expect(
+      hit({
+        kind: "music_track",
+        key: "t",
+        hit: { musicBrainzRecordingId: MBID_T, title: "Papaoutai", artist: "Stromae" },
+      }),
+    ).toBe(track.id);
+    expect(
+      hit({
+        kind: "music_track",
+        key: "t2",
+        hit: { musicBrainzRecordingId: "not-an-id", title: "X", artist: "Y" },
+      }),
+    ).toBeNull();
   });
 });
 
@@ -310,7 +379,9 @@ describe("createCatalogSearch", () => {
       searchBooks: vi.fn(async () => {
         throw new Error("provider_error");
       }),
-      searchMovies: vi.fn(async () => [{ wikidataId: "Q1", title: "Dune", mediaKind: "film" as const }]),
+      searchMovies: vi.fn(async () => [
+        { wikidataId: "Q1", title: "Dune", mediaKind: "film" as const },
+      ]),
     });
     const result = await createCatalogSearch(catalog).run("dune", "all");
     expect(result?.failed).toEqual(["book"]);
@@ -335,7 +406,9 @@ describe("createCatalogSearch", () => {
   it("discards a stale response when a newer query was started", async () => {
     const slow = deferred<{ isbn: string; title: string }[]>();
     const searchBooks = vi.fn((query: string) =>
-      query === "petit" ? slow.promise : Promise.resolve([{ isbn: "9782070612758", title: "Le Petit Prince" }]),
+      query === "petit"
+        ? slow.promise
+        : Promise.resolve([{ isbn: "9782070612758", title: "Le Petit Prince" }]),
     );
     const search = createCatalogSearch(fakeCatalog({ searchBooks }));
     const older = search.run("petit", "book");

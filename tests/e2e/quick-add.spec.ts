@@ -109,10 +109,7 @@ test.describe("quick-add (016 US3)", () => {
     await signIn(page);
     const taps = { count: 0 };
     await tap(locators.quickAddButton(page), taps);
-    test.skip(
-      (await quickAdd.chip(page, "souvenir").count()) === 0,
-      "Souvenir row hidden until the 015 souvenir use cases (T1521) are wired",
-    );
+    await expect(quickAdd.chip(page, "souvenir")).toBeVisible();
     await quickAdd.input(page).fill("Concert au Zénith");
     const row = quickAdd.manualRow(page, "souvenir");
     await expect(row).toContainText("Souvenir « Concert au Zénith »");
@@ -120,6 +117,29 @@ test.describe("quick-add (016 US3)", () => {
     await expect(row).toHaveAttribute("data-state", "added");
     expect(taps.count).toBeLessThanOrEqual(2);
     await expect(quickAdd.complete(row)).toHaveAttribute("href", /\/souvenirs\/.+/);
+    await closeQuickAdd(page);
+
+    // The souvenir is now a local match, and opens its detail page.
+    await locators.quickAddButton(page).click();
+    await quickAdd.input(page).fill("zenith");
+    const match = quickAdd
+      .sheet(page)
+      .locator("[data-testid=quick-add-result][data-local=souvenir]");
+    await expect(match).toHaveCount(1);
+    await expect(match).toContainText("Concert au Zénith");
+    await match.getByRole("link").click();
+    await expect(page).toHaveURL(/\/souvenirs\/[^/]+$/);
+    await expect(page.getByText("Concert au Zénith").first()).toBeVisible();
+  });
+
+  test("Souvenirs presets the Souvenir chip", async ({ page }) => {
+    await signIn(page);
+    await page.goto("/souvenirs");
+    await locators.quickAddButton(page).click();
+    await expect(quickAdd.chip(page, "souvenir")).toHaveAttribute("aria-pressed", "true");
+    await quickAdd.input(page).fill("Pique-nique");
+    await expect(quickAdd.manualRows(page)).toHaveCount(1);
+    await expect(quickAdd.manualRow(page, "souvenir")).toBeVisible();
   });
 
   test("offline: a calm line replaces the catalogs and a title-only book still adds", async ({
@@ -150,7 +170,11 @@ test.describe("quick-add (016 US3)", () => {
 
   test("a catalog failure keeps title-only rows with a neutral line", async ({ page }) => {
     await page.route("**/api/**/search*", (route) =>
-      route.fulfill({ status: 502, contentType: "application/json", body: '{"error":"provider_error"}' }),
+      route.fulfill({
+        status: 502,
+        contentType: "application/json",
+        body: '{"error":"provider_error"}',
+      }),
     );
     await signIn(page);
     await locators.quickAddButton(page).click();

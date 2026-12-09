@@ -44,7 +44,10 @@ function Leading({ leading, title }: { leading: ResultLeading; title: string }) 
     <span
       aria-hidden
       className="flex h-[34px] w-[34px] items-center justify-center rounded-[10px]"
-      style={{ backgroundColor: domainTint(leading.domain, 16), color: domainColor(leading.domain) }}
+      style={{
+        backgroundColor: domainTint(leading.domain, 16),
+        color: domainColor(leading.domain),
+      }}
     >
       <Icon className="size-[18px]" strokeWidth={1.9} />
     </span>
