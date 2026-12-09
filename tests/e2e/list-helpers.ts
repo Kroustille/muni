@@ -68,9 +68,39 @@ export const locators = {
   ratingStar: (page: Page, stars: 1 | 2 | 3 | 4 | 5) =>
     locators.ratingGroup(page).getByRole("button", { name: String(stars) }),
   undoButton: (page: Page) => page.getByRole("button", { name: selectors.actionUndo }),
-  /** Quick-add sheet submit — scoped to dialog so it does not match nav.quickAdd ("Ajouter"). */
-  quickAddSubmit: (page: Page) =>
-    page.getByRole("dialog").getByRole("button", { name: selectors.actionAdd, exact: true }),
+  /** « + » of the selected chip's title-only row (« Livre « … » sans fiche », courses…). */
+  quickAddSubmit: (page: Page) => quickAddAddButton(quickAdd.manualRows(page).first()),
+};
+
+/** Quick-add chip per item kind (016 US3). */
+export const quickAddChip: Record<ItemKind, string> = {
+  shopping: "shopping",
+  book: "book",
+  movie: "movie",
+  recipe: "recipe",
+};
+
+/** Accessible-name prefix of every « + » in quick-add (« Ajouter : {title} »). */
+const quickAddAddPrefix = t("quickAdd.add").split("{title}")[0]!;
+
+export const quickAddAddButton = (row: Locator): Locator =>
+  row.getByRole("button", { name: quickAddAddPrefix });
+
+/** Locators for the unified quick-add sheet (ui-routes « Quick-add sheet »). */
+export const quickAdd = {
+  sheet: (page: Page) => page.getByTestId("quick-add-sheet"),
+  input: (page: Page) => page.getByTestId("quick-add-input"),
+  chip: (page: Page, chip: string) => page.getByTestId(`quick-add-chip-${chip}`),
+  rows: (page: Page) => quickAdd.sheet(page).getByTestId("quick-add-result"),
+  manualRows: (page: Page) => quickAdd.sheet(page).locator("[data-testid=quick-add-result][data-manual]"),
+  manualRow: (page: Page, kind: string) =>
+    quickAdd.sheet(page).locator(`[data-testid=quick-add-result][data-manual="${kind}"]`),
+  catalogRows: (page: Page, kind: string) =>
+    quickAdd.sheet(page).locator(`[data-testid=quick-add-result][data-catalog="${kind}"]`),
+  catalogStatus: (page: Page) => quickAdd.sheet(page).getByTestId("quick-add-catalog-status"),
+  shoppingAdded: (page: Page) => quickAdd.sheet(page).getByTestId("quick-add-shopping-added"),
+  complete: (row: Locator) => row.getByTestId("quick-add-complete"),
+  status: (row: Locator, status: string) => row.getByTestId(`quick-add-status-${status}`),
 };
 
 /**
@@ -125,9 +155,12 @@ export async function signIn(page: Page): Promise<void> {
   await expect(page).toHaveURL("/");
 }
 
+/**
+ * Opens quick-add (+ slot or sidebar « Ajouter ») and selects the chip for `kind`. A typed list
+ * shows only its own items, so a different kind is added from home (as before 016) to keep
+ * the new item visible after the sheet closes.
+ */
 export async function openQuickAddType(page: Page, kind: ItemKind): Promise<void> {
-  // A typed list page presets quick-add to its own type; go home to get the
-  // picker when a different type is wanted.
   const presetByPath: Record<string, ItemKind> = {
     "/lists/shopping": "shopping",
     "/lists/books": "book",
@@ -139,35 +172,67 @@ export async function openQuickAddType(page: Page, kind: ItemKind): Promise<void
     await page.goto("/");
   }
   await locators.quickAddButton(page).click();
-  const label = quickAddTypeLabel(kind);
-  const picker = page.getByRole("dialog");
-  await expect(picker).toBeVisible();
-  // On a typed list page (e.g. /lists/books) quick-add skips the type picker
-  // and opens the form preset to that type (see itemTypeFromPath).
-  const typeButton = picker.getByRole("button", { name: label, exact: true });
-  const presetForm = page.getByRole("dialog", { name: label, exact: true });
-  await expect(typeButton.or(presetForm).first()).toBeVisible();
-  if (await typeButton.isVisible()) {
-    await typeButton.click();
-  }
-  await expect(presetForm).toBeVisible();
+  await expect(quickAdd.sheet(page)).toBeVisible();
+  const chip = quickAdd.chip(page, quickAddChip[kind]);
+  if ((await chip.getAttribute("aria-pressed")) !== "true") await chip.click();
+  await expect(chip).toHaveAttribute("aria-pressed", "true");
 }
 
 /** Alias for capture-style e2e helpers. */
 export const openQuickAdd = openQuickAddType;
 
+export async function fillQuickAdd(page: Page, title: string): Promise<void> {
+  await quickAdd.input(page).fill(title);
+}
+
+/** Closes the quick-add sheet with its « Fermer » button. */
+export async function closeQuickAdd(page: Page): Promise<void> {
+  await quickAdd.sheet(page).getByRole("button", { name: t("action.close"), exact: true }).click();
+  await expect(quickAdd.sheet(page)).toHaveCount(0);
+}
+
+/**
+ * Taps the selected chip's title-only row and waits for the local write (`data-state="added"`,
+ * or the « Ajoutés : … » line for courses, whose field clears after each add). Returns the row.
+ */
+export async function tapQuickAddManualRow(page: Page): Promise<Locator> {
+  const title = await quickAdd.input(page).inputValue();
+  const row = quickAdd.manualRows(page).first();
+  const kind = await row.getAttribute("data-manual");
+  await quickAddAddButton(row).click();
+  if (kind === "shopping") {
+    await expect(quickAdd.shoppingAdded(page)).toContainText(title.trim());
+    await expect(quickAdd.input(page)).toHaveValue("");
+  } else {
+    await expect(row).toHaveAttribute("data-state", "added");
+  }
+  return row;
+}
+
+/** Adds the typed title with the chip's title-only row, then closes the sheet. */
 export async function submitQuickAdd(page: Page): Promise<void> {
-  await locators.quickAddSubmit(page).click();
-  // The sheet closes only after the local write completes.
-  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await tapQuickAddManualRow(page);
+  await closeQuickAdd(page);
 }
 
 export async function addItem(page: Page, kind: ItemKind, title: string): Promise<void> {
   await openQuickAddType(page, kind);
-  const dialog = page.getByRole("dialog");
-  await dialog.getByLabel(titleFieldLabel(kind), { exact: true }).fill(title);
-  await locators.quickAddSubmit(page).click();
-  await expect(page.getByText(title)).toBeVisible();
+  await fillQuickAdd(page, title);
+  await submitQuickAdd(page);
+  await expect(page.getByText(title).first()).toBeVisible();
+}
+
+/**
+ * Adds an item by title, then follows « Compléter » to its full form (edit mode) to fill
+ * the fields quick-add no longer asks for.
+ */
+export async function addItemAndComplete(page: Page, kind: ItemKind, title: string): Promise<void> {
+  await openQuickAddType(page, kind);
+  await fillQuickAdd(page, title);
+  const row = await tapQuickAddManualRow(page);
+  await quickAdd.complete(row).click();
+  await expect(page).toHaveURL(/\/items\/[^/?]+/);
+  await expect(quickAdd.sheet(page)).toHaveCount(0);
 }
 
 export async function openList(page: Page, type: ListRoute): Promise<void> {
