@@ -15,6 +15,7 @@ import { wireClientSuggestions } from "./client-suggestions";
 import { wireClientMusicPracticeSync } from "./client-music-practice-sync";
 import { wireClientPlantsGardenSync } from "./client-plants-garden-sync";
 import { wireClientMemoriesGrowthSync } from "./client-memories-growth-sync";
+import { wireClientLinks, type ClientLinksBundle } from "./client-links";
 import type { CookbookUseCases } from "../application/cookbooks/cookbook-use-cases";
 import { runSyncEngines, type PausableSyncEngine } from "./sync-run";
 import type { FitnessScheduleUseCases } from "../application/fitness/schedule";
@@ -89,6 +90,8 @@ export type ClientContext = {
   quickAddUseCases: QuickAddUseCases;
   authGateway: AuthGateway;
   subscribeSyncStatus(listener: (state: SyncStatusState) => void): Unsubscribe;
+  /** Liés (016 US6): link view, LinkPicker search and the souvenir link write port. */
+  links: ClientLinksBundle;
 };
 
 let clientContext: Promise<ClientContext> | undefined;
@@ -319,6 +322,16 @@ function buildClientContext(): Promise<ClientContext> {
       connectivity,
     });
 
+    const links = wireClientLinks({
+      souvenirs: memoriesGrowthSync.memoriesGrowthStores.souvenirs,
+      items: repository,
+      plants: plantUseCases,
+      workouts: fitnessWorkoutUseCases,
+      // 015 T1521: pass an adapter of the souvenir use cases here to enable « Relier à… » and
+      // « Créer un souvenir » on item detail (see SouvenirLinkActions).
+      souvenirLinkActions: null,
+    });
+
     const { suggestionsUseCases } = wireClientSuggestions({
       db,
       items: repository,
@@ -374,6 +387,7 @@ function buildClientContext(): Promise<ClientContext> {
       resolveSouvenirLinks: (links) => memoriesGrowthSync.resolveSouvenirLinks(links),
       quickAddUseCases,
       authGateway,
+      links,
       subscribeSyncStatus(listener) {
         syncStatusListeners.add(listener);
         listener(syncStatus);
@@ -509,6 +523,10 @@ export function resolveSouvenirLinks(
 
 export function getQuickAddUseCases(): Promise<QuickAddUseCases> {
   return getClientContext().then((ctx) => ctx.quickAddUseCases);
+}
+
+export function getClientLinks(): Promise<ClientLinksBundle> {
+  return getClientContext().then((ctx) => ctx.links);
 }
 
 export function getAuthGateway(): Promise<AuthGateway> {
