@@ -26,7 +26,12 @@
     "db:codegen": "yarn run migrate:up && kysely-codegen --dialect postgres --date-parser string --exclude-pattern 'kysely_*' --out-file src/adapters/postgres/db-types.ts && prettier --write src/adapters/postgres/db-types.ts",
     "db:codegen:check": "yarn run db:codegen && git diff --exit-code src/adapters/postgres/db-types.ts",
     "validate-catalog": "node specs/008-fitness-training/validate-catalog.mjs",
-    "verify:ci": "bash scripts/verify-ci.sh"
+    "verify:ci": "bash scripts/verify-ci.sh",
+    "integrate": "bash scripts/integrate-branch.sh",
+    "serve": "bash scripts/dev/serve.sh",
+    "e2e": "bash scripts/dev/e2e.sh",
+    "shoot": "node scripts/dev/shoot.mjs",
+    "scaffold": "node scripts/dev/scaffold.mjs"
   },
   "engines": {
     "node": ">=22"
