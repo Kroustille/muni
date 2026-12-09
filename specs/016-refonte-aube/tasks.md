@@ -82,14 +82,14 @@
 
 **Goal**: FR-019–FR-026. **Independent test**: spec US3.
 
-- [ ] T1639 [P] [US3] Unit tests `tests/unit/quick-add/quick-add-query.test.ts`: group order and limits (Tout vs scoped chips), thresholds (2 chars local, 3 catalog), local matches including souvenirs, « exists » by `workId`/`isbn`/`imdbId`/MusicBrainz ids, offline or provider error → manual rows only, ISBN detection, stale responses discarded
-- [ ] T1640 [P] [US3] Unit tests `tests/unit/quick-add/quick-add-actions.test.ts`: catalog add with default status then one status write, courses chaining, souvenir via the 015 use case with today's date, title-only add per type
-- [ ] T1641 [P] [US3] E2E `tests/e2e/quick-add.spec.ts`: SC-001 (catalog book from Aujourd'hui in 3 taps, catalog mocked), SC-002 (souvenir in 2 taps; 3 courses in ≤ 4 taps), offline title-only add, « Déjà dans ta bibliothèque » opens the item, Livres presets the chip, scanner button on mobile
-- [ ] T1642 [US3] `src/application/quick-add/quick-add-query.ts` and `quick-add-actions.ts` over the existing catalog fetchers and item/souvenir use cases; wire in `src/composition/client.ts` (depends on T1639, T1640)
-- [ ] T1643 [US3] `src/components/quick-add/quick-add-sheet.tsx`, `result-row.tsx`, `status-choice.tsx`; replace the type picker in `quick-add-context.tsx` keeping `openQuickAdd(preset)` (depends on T1612, T1642)
-- [ ] T1644 [US3] Souvenir chip and row wired to 015 `src/application/memories-growth/souvenir-use-cases.ts` (015 T1521; hidden until present); ISBN scan entry in the field (`book-scan-entry.tsx`, `book-isbn-lookup.tsx`)
-- [ ] T1645 [US3] Openers: `src/components/today/capture-field.tsx` (on the current home until US7), list header « Ajouter », sidebar « Ajouter », welcome-chip API (`openQuickAdd(preset, { query })`)
-- [ ] T1646 [US3] Rewrite e2e helpers `openQuickAddType`, `addItem`, `submitQuickAdd` (wait on `data-state="added"`); fix capture, quick-add-nested-forms (recipe ingredients now via « Compléter » → edit mode), catalog-multi-add-*, *-catalog-search*, *-catalog-empty-manual, books-lookup-failure specs
+- [x] T1639 [P] [US3] Unit tests `tests/unit/quick-add/quick-add-query.test.ts`: group order and limits (Tout vs scoped chips), thresholds (2 chars local, 3 catalog), local matches including souvenirs, « exists » by `workId`/`isbn`/`imdbId`/MusicBrainz ids, offline or provider error → manual rows only, ISBN detection, stale responses discarded
+- [x] T1640 [P] [US3] Unit tests `tests/unit/quick-add/quick-add-actions.test.ts`: catalog add with default status then one status write, courses chaining, souvenir via the 015 use case with today's date, title-only add per type
+- [x] T1641 [P] [US3] E2E `tests/e2e/quick-add.spec.ts`: SC-001 (catalog book from Aujourd'hui in 3 taps, catalog mocked), SC-002 (souvenir in 2 taps; 3 courses in ≤ 4 taps), offline title-only add, « Déjà dans ta bibliothèque » opens the item, Livres presets the chip, scanner button on mobile
+- [x] T1642 [US3] `src/application/quick-add/quick-add-query.ts` and `quick-add-actions.ts` over the existing catalog fetchers and item/souvenir use cases; wire in `src/composition/client.ts` (depends on T1639, T1640)
+- [x] T1643 [US3] `src/components/quick-add/quick-add-sheet.tsx`, `result-row.tsx`, `status-choice.tsx`; replace the type picker in `quick-add-context.tsx` keeping `openQuickAdd(preset)` (depends on T1612, T1642)
+- [x] T1644 [US3] Souvenir chip and row wired to 015 `src/application/memories-growth/souvenir-use-cases.ts` (015 T1521; hidden until present); ISBN scan entry in the field (`book-scan-entry.tsx`, `book-isbn-lookup.tsx`)
+- [x] T1645 [US3] Openers: `src/components/today/capture-field.tsx` (on the current home until US7), list header « Ajouter », sidebar « Ajouter », welcome-chip API (`openQuickAdd(preset, { query })`)
+- [x] T1646 [US3] Rewrite e2e helpers `openQuickAddType`, `addItem`, `submitQuickAdd` (wait on `data-state="added"`); fix capture, quick-add-nested-forms (recipe ingredients now via « Compléter » → edit mode), catalog-multi-add-*, *-catalog-search*, *-catalog-empty-manual, books-lookup-failure specs
 
 ---
 
