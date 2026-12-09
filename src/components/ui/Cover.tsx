@@ -85,7 +85,8 @@ export function Cover({
       className={`relative flex shrink-0 items-end overflow-hidden font-display leading-[1.1] font-bold ${s.box} ${s.pad} ${s.spine} ${className}`}
       style={coverPlaceholderStyle(domain)}
     >
-      <span className={`break-words ${s.text}`}>{title}</span>
+      {/* French hyphenation (html lang="fr") instead of break-words, which split « Princ / e » mid-word. */}
+      <span className={`hyphens-auto ${s.text}`}>{title}</span>
       {src ? <CoverImage key={src} src={src} /> : null}
     </span>
   );
