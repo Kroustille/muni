@@ -12,8 +12,10 @@ import { createSessionUseCases, type SessionUseCases } from "@/application/auth/
 import { createPostgresCatalogCacheRepository } from "@/adapters/postgres/catalog-cache-repository";
 import { createPostgresItemRepository } from "@/adapters/postgres/item-repository";
 import { createOpenLibraryBookCatalogLookup } from "@/adapters/open-library/book-catalog-lookup";
+import { createBnfBookCatalogLookup } from "@/adapters/bnf/book-catalog-lookup";
 import { createMusicBrainzCatalogSearch } from "@/adapters/musicbrainz/music-catalog-search";
 import { createWikidataMovieCatalogSearch } from "@/adapters/wikidata/movie-catalog-search";
+import { createChainedBookCatalogLookup } from "@/application/books/chained-book-catalog-lookup";
 import { createLookupBook, type LookupBook } from "@/application/books/lookup-book";
 import { createSearchBooks, type SearchBooks } from "@/application/books/search-books";
 import {
@@ -191,7 +193,11 @@ export function createServerContainer(
     now,
   });
   const catalogCache = createPostgresCatalogCacheRepository(db);
-  const bookCatalog = createOpenLibraryBookCatalogLookup({ cache: catalogCache });
+  // ISBN lookups fall back to the BnF catalogue for French editions Open Library lacks.
+  const bookCatalog = createChainedBookCatalogLookup({
+    primary: createOpenLibraryBookCatalogLookup({ cache: catalogCache }),
+    fallback: createBnfBookCatalogLookup({ cache: catalogCache }),
+  });
   const lookupBook = createLookupBook({ catalog: bookCatalog });
   const searchBooks = createSearchBooks({ catalog: bookCatalog });
   const movieCatalog = createWikidataMovieCatalogSearch({ cache: catalogCache });

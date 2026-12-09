@@ -2,7 +2,8 @@ export type CatalogCacheProvider =
   | "open_library"
   | "wikidata"
   | "musicbrainz"
-  | "movie_streaming";
+  | "movie_streaming"
+  | "bnf";
 
 export interface CatalogCacheRecord {
   provider: CatalogCacheProvider;

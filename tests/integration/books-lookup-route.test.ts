@@ -1,9 +1,15 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { createBnfBookCatalogLookup } from "@/adapters/bnf/book-catalog-lookup";
+import { createOpenLibraryBookCatalogLookup } from "@/adapters/open-library/book-catalog-lookup";
+import { createChainedBookCatalogLookup } from "@/application/books/chained-book-catalog-lookup";
 
 import { createGoogleUseCases } from "@/application/auth/google";
 import { createMagicLinkUseCases } from "@/application/auth/magic-link";
 import { createSessionUseCases } from "@/application/auth/sessions";
-import type { LookupBook } from "@/application/books/lookup-book";
+import { createLookupBook, type LookupBook } from "@/application/books/lookup-book";
 import { CatalogLookupError } from "@/application/ports/book-catalog-lookup";
 import { createInMemoryAuth, type InMemoryAuth } from "../helpers/in-memory-auth";
 import { SESSION_COOKIE_NAME } from "@/app/api/_lib/auth-cookies";
@@ -126,6 +132,63 @@ describe("GET /api/books/lookup", () => {
     const response = await GET(
       get("/api/books/lookup?isbn=9782070368228", await sessionCookie()),
     );
+    expect(response.status).toBe(502);
+    await expect(response.json()).resolves.toMatchObject({ error: "provider_error" });
+  });
+});
+
+describe("GET /api/books/lookup with Open Library chained to BnF (mocked HTTP)", () => {
+  const OPEN_LIBRARY = "https://openlibrary.test";
+  const BNF = "https://catalogue.bnf.test/api/SRU";
+  /** A Livre de poche ISBN Open Library does not know (404), catalogued by the BnF. */
+  const ISBN = "9782368120354";
+
+  function bnfFixture(name: string): string {
+    return readFileSync(join(process.cwd(), "tests/fixtures/bnf", name), "utf8");
+  }
+
+  function useCatalog(bnfResponse: () => Response) {
+    const fetch = vi.fn(async (input: RequestInfo | URL) =>
+      String(input).startsWith(BNF) ? bnfResponse() : new Response("", { status: 404 }),
+    );
+    const catalog = createChainedBookCatalogLookup({
+      primary: createOpenLibraryBookCatalogLookup({ fetch, apiBase: OPEN_LIBRARY }),
+      fallback: createBnfBookCatalogLookup({ fetch, apiBase: BNF }),
+    });
+    state.container = { ...buildContainer(), lookupBook: createLookupBook({ catalog }) };
+  }
+
+  beforeEach(() => {
+    auth = createInMemoryAuth();
+    idCounter = 0;
+    lookupBook = vi.fn<LookupBook>();
+  });
+
+  it("returns the BnF record when Open Library has no edition for the ISBN", async () => {
+    useCatalog(() => new Response(bnfFixture("sru-9782368120354-maia.xml")));
+    const { GET } = await import("@/app/api/books/lookup/route");
+    const response = await GET(get(`/api/books/lookup?isbn=${ISBN}`, await sessionCookie()));
+
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toMatchObject({
+      isbn: ISBN,
+      title: "Maia",
+      author: "Lucinda Riley",
+      publisher: "Charleston",
+    });
+  });
+
+  it("returns 404 when neither catalogue knows the ISBN", async () => {
+    useCatalog(() => new Response(bnfFixture("sru-9782205049657-no-records.xml")));
+    const { GET } = await import("@/app/api/books/lookup/route");
+    const response = await GET(get(`/api/books/lookup?isbn=${ISBN}`, await sessionCookie()));
+    expect(response.status).toBe(404);
+  });
+
+  it("returns 502 rather than 404 when BnF fails after an Open Library miss", async () => {
+    useCatalog(() => new Response("Service Unavailable", { status: 503 }));
+    const { GET } = await import("@/app/api/books/lookup/route");
+    const response = await GET(get(`/api/books/lookup?isbn=${ISBN}`, await sessionCookie()));
     expect(response.status).toBe(502);
     await expect(response.json()).resolves.toMatchObject({ error: "provider_error" });
   });
