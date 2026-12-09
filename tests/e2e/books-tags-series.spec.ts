@@ -6,9 +6,9 @@ import {
   listPath,
   locators,
   saveItem,
-  selectors,
   signIn,
 } from "./list-helpers";
+import { openFilters } from "./list-row-helpers";
 
 const t = (key: keyof typeof fr): string => fr[key];
 
@@ -32,12 +32,17 @@ test.describe("books tags and series filters", () => {
     await expect(locators.itemLink(page, titleA)).toBeVisible({ timeout: 15_000 });
     await expect(locators.itemLink(page, titleB)).toBeVisible({ timeout: 15_000 });
 
-    await page.getByRole("button", { name: "e2e-tag" }).click();
+    // Tags and séries live in the « Filtres » sheet.
+    let filters = await openFilters(page);
+    await filters.getByRole("button", { name: "e2e-tag" }).click();
+    await filters.getByRole("button", { name: t("list.filters.apply") }).click();
     await expect(locators.itemLink(page, titleA)).toBeVisible();
     await expect(locators.itemLink(page, titleB)).toHaveCount(0);
 
-    await page.getByRole("button", { name: selectors.statusAll }).first().click();
-    await page.getByRole("button", { name: "e2e-series" }).click();
+    filters = await openFilters(page);
+    await filters.getByRole("button", { name: t("list.filters.reset") }).click();
+    await filters.getByRole("button", { name: "e2e-series" }).click();
+    await filters.getByRole("button", { name: t("list.filters.apply") }).click();
     await expect(locators.itemLink(page, titleA)).toBeVisible();
     await expect(locators.itemLink(page, titleB)).toHaveCount(0);
   });

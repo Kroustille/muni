@@ -121,6 +121,13 @@ export async function startListSelection(page: Page): Promise<void> {
   await expect(page.getByRole("button", { name: fr["list.selection.done"] })).toBeVisible();
 }
 
+/** The list's catalogue search (books, films, music) moved into the header « ⋯ » menu. */
+export async function openListCatalog(page: Page): Promise<void> {
+  await page.getByTestId("list-menu").click();
+  await page.getByTestId("list-menu-catalog").click();
+  await expect(page.getByTestId("list-menu-sheet")).toHaveCount(0);
+}
+
 /** Opens the « Filtres » sheet and returns it. */
 export async function openFilters(page: Page): Promise<Locator> {
   await page.getByTestId("list-filters").click();
@@ -129,13 +136,26 @@ export async function openFilters(page: Page): Promise<Locator> {
   return sheet;
 }
 
-/** Status change through the row « Actions » sheet (keyboard / screen-reader path). */
-export async function setRowStatus(page: Page, title: string, status: string): Promise<void> {
+/** Opens a row's « Actions » sheet (the button shows on hover or focus). */
+export async function openRowActions(page: Page, title: string): Promise<Locator> {
   const target = row(page, title);
   await target.hover();
   await target.getByTestId("list-row-actions").click();
   const sheet = page.getByTestId("list-row-actions-sheet");
   await expect(sheet).toBeVisible();
+  return sheet;
+}
+
+/** Status change through the row « Actions » sheet (keyboard / screen-reader path). */
+export async function setRowStatus(page: Page, title: string, status: string): Promise<void> {
+  const sheet = await openRowActions(page, title);
   await sheet.getByTestId(`list-row-action-status-${status}`).click();
+  await expect(sheet).toHaveCount(0);
+}
+
+/** Deletes a row through its « Actions » sheet (the 001 undo toast follows). */
+export async function deleteRow(page: Page, title: string): Promise<void> {
+  const sheet = await openRowActions(page, title);
+  await sheet.getByTestId("list-row-action-delete").click();
   await expect(sheet).toHaveCount(0);
 }

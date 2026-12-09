@@ -46,7 +46,7 @@ test.describe("movies recommendations", () => {
       page.getByRole("heading", { name: t("movies.discovery.recommendations") }),
     ).toBeVisible({ timeout: 15_000 });
     for (const title of pool) {
-      await expect(page.getByRole("button", { name: title })).toBeVisible();
+      await expect(page.getByRole("button", { name: title, exact: true })).toBeVisible();
     }
   });
 });

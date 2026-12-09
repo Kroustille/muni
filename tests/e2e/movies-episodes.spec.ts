@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 
 import fr from "../../src/i18n/fr.json";
 import { listPath, locators, openItem, signIn } from "./list-helpers";
+import { openListCatalog } from "./list-row-helpers";
 
 // Serwist routes /api/* through the service worker, which bypasses page.route mocks.
 test.use({ serviceWorkers: "block" });
@@ -47,7 +48,7 @@ test.describe("movie episode progress smoke", () => {
 
     await signIn(page);
     await page.goto(listPath("movies"));
-    await page.getByRole("button", { name: "Rechercher dans le catalogue" }).click();
+    await openListCatalog(page);
     await page.getByLabel("Titre du film ou de la série").fill("Série");
     await page.getByRole("button", { name: "Rechercher", exact: true }).click();
     await page.getByRole("button", { name: "Série Fixture" }).click();

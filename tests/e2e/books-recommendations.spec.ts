@@ -48,7 +48,7 @@ test.describe("books recommendations", () => {
       timeout: 15_000,
     });
     for (const title of pool) {
-      await expect(page.getByRole("button", { name: title })).toBeVisible();
+      await expect(page.getByRole("button", { name: title, exact: true })).toBeVisible();
     }
   });
 });

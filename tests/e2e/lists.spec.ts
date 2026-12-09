@@ -11,6 +11,7 @@ import {
   signIn,
   t,
 } from "./list-helpers";
+import { openListTab, row, seedItems, setRowStatus } from "./list-row-helpers";
 
 test.beforeEach(async ({ request }) => {
   await request.delete(`${mailpitUrl}/api/v1/messages`).catch(() => undefined);
@@ -31,27 +32,31 @@ test("checks off a shopping item on the list", async ({ page }) => {
   await expect(locators.shoppingCheck(page, name)).toBeChecked();
 });
 
-test("shows rating only when a book is read and restores it when read again", async ({ page }) => {
+test("shows the rating on the row only when a book is read, and keeps it", async ({ page }) => {
   await signIn(page);
   const title = "Le Petit Prince";
-  await addItem(page, "book", title);
+  await seedItems(page, [{ type: "book", title, status: "to_read", rating: 4 }]);
   await openList(page, "books");
 
-  const row = locators.listRow(page, title);
-  await expect(locators.ratingGroup(page)).toHaveCount(0);
+  const stars = row(page, title).getByRole("img", { name: "4 étoiles sur 5" });
+  await expect(row(page, title)).toBeVisible();
+  await expect(stars).toHaveCount(0);
 
-  await locators.rowStatus(row).selectOption({ label: selectors.statusRead });
-  await expect(locators.ratingGroup(page)).toBeVisible();
-  await locators.ratingStar(page, 4).click();
+  await setRowStatus(page, title, "read");
+  await openListTab(page, "read");
+  await expect(stars).toBeVisible();
 
-  await locators.rowStatus(row).selectOption({ label: selectors.statusToRead });
-  await expect(locators.ratingGroup(page)).toHaveCount(0);
+  await setRowStatus(page, title, "to_read");
+  await openListTab(page, "to_read");
+  await expect(row(page, title)).toBeVisible();
+  await expect(stars).toHaveCount(0);
 
-  await locators.rowStatus(row).selectOption({ label: selectors.statusRead });
-  await expect(locators.ratingStar(page, 4)).toHaveAttribute("aria-pressed", "true");
+  await setRowStatus(page, title, "read");
+  await openListTab(page, "read");
+  await expect(stars).toBeVisible();
 });
 
-test("filters books by status on the list view", async ({ page }) => {
+test("filters books by status with the list tabs", async ({ page }) => {
   await signIn(page);
   const toRead = "1984";
   const reading = "Dune";
@@ -61,28 +66,28 @@ test("filters books by status on the list view", async ({ page }) => {
   await addItem(page, "book", read);
   await openList(page, "books");
 
-  const toReadRow = locators.listRow(page, toRead);
-  const readingRow = locators.listRow(page, reading);
-  const readRow = locators.listRow(page, read);
+  const toReadRow = row(page, toRead);
+  const readingRow = row(page, reading);
+  const readRow = row(page, read);
 
-  await locators.rowStatus(readingRow).selectOption({ label: selectors.statusReading });
-  await locators.rowStatus(readRow).selectOption({ label: selectors.statusRead });
+  await setRowStatus(page, reading, "reading");
+  await setRowStatus(page, read, "read");
 
-  await locators.statusFilter(page, selectors.statusAll).click();
+  await openListTab(page, "all");
   await expect(toReadRow).toBeVisible();
   await expect(readingRow).toBeVisible();
   await expect(readRow).toBeVisible();
 
-  await locators.statusFilter(page, selectors.statusToRead).click();
+  await openListTab(page, "to_read");
   await expect(toReadRow).toBeVisible();
   await expect(readingRow).toHaveCount(0);
   await expect(readRow).toHaveCount(0);
 
-  await locators.statusFilter(page, selectors.statusReading).click();
+  await openListTab(page, "reading");
   await expect(readingRow).toBeVisible();
   await expect(toReadRow).toHaveCount(0);
 
-  await locators.statusFilter(page, selectors.statusRead).click();
+  await openListTab(page, "read");
   await expect(readRow).toBeVisible();
   await expect(toReadRow).toHaveCount(0);
 });
