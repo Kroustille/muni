@@ -250,6 +250,7 @@ export const ROUTE_ENTRY_POINTS: Readonly<Record<string, string>> = {
   "/movies": "/lists/movies",
   "/souvenirs/liste": "/souvenirs",
   "/progression": "/souvenirs",
+  "/progression/objectifs/nouveau": "/progression",
   "/progression/realisations": "/souvenirs",
   "/plants/potager": "/plants",
   "/fitness/sessions": "/fitness",
