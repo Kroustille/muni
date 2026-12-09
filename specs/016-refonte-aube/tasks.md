@@ -154,7 +154,7 @@
 - [x] T1676 [P] [US7] E2E `tests/e2e/today.spec.ts`: block order with fixtures; new account → welcome card, chips open quick-add on the matching chip; Ta semaine hidden when empty; Une idée « Plus tard » reveals the other; SC-010 (1 000 items, 200 souvenirs, 4× CPU, < 1 s)
 - [x] T1677 [US7] `src/application/today/greeting.ts`, `in-progress.ts`, `week-sentence.ts` over 011 contributors (depends on T1675)
 - [x] T1678 [US7] Rewrite `src/app/(app)/page.tsx` with `src/components/today/` (greeting, capture field, En cours cards, week card, idea card showing 014's pair one at a time, welcome card); remove counters, recent list, fitness card and récap teaser
-- [ ] T1679 [US7] Ce jour-là slot renders 015's `on-this-day-card.tsx` when 015 US4 is present, styled per contract (slot in place: `src/components/today/on-this-day-slot.tsx` renders nothing until 015 US4 lands)
+- [x] T1679 [US7] Ce jour-là slot renders 015's `on-this-day-card.tsx` when 015 US4 is present, styled per contract
 - [x] T1680 [US7] Fix home-pwa, activity-suggestions and fitness-companion specs (home card removed)
 
 ---

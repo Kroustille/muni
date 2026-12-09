@@ -97,7 +97,7 @@
 - [x] T1551 [US4] Implement `src/application/memories-growth/on-this-day.ts` + local stores access (depends on T1550)
 - [x] T1552 [US4] Accueil card `src/components/memories/on-this-day-card.tsx` (`data-testid="on-this-day-card"`) above suggestions; « Masquer pour aujourd'hui » — 016: exported `OnThisDayCard`, placed by the Aujourd'hui slot (not mounted here)
 - [x] T1553 [US4] Settings toggle « Afficher Ce jour-là » in `src/app/(app)/settings/page.tsx` (`memories_prefs`)
-- [ ] T1554 [US4] E2E `tests/e2e/memories-on-this-day.spec.ts`: souvenir backdated one year → card shows « Il y a 1 an » → dismiss stays hidden after reload → toggle off hides it — written; Réglages switch scenario live, card scenario `test.fixme` until `<OnThisDayCard />` is mounted on Aujourd'hui
+- [x] T1554 [US4] E2E `tests/e2e/memories-on-this-day.spec.ts`: souvenir backdated one year → card shows « Il y a 1 an » → dismiss stays hidden after reload → toggle off hides it
 
 ---
 

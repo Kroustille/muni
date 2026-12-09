@@ -40,6 +40,29 @@ async function addSouvenir(page: Page, title: string, date: string, body: string
   await expect(page.getByTestId("souvenir-card").filter({ hasText: title })).toBeVisible();
 }
 
+/** Reads one record of the device-local `muni` IndexedDB (undefined when absent). */
+function readLocal(page: Page, store: string, key: string): Promise<unknown> {
+  return page.evaluate(
+    ([storeName, recordKey]) =>
+      new Promise((resolve, reject) => {
+        const open = indexedDB.open("muni");
+        open.onerror = () => reject(open.error);
+        open.onsuccess = () => {
+          const request = open.result
+            .transaction(storeName, "readonly")
+            .objectStore(storeName)
+            .get(recordKey);
+          request.onsuccess = () => {
+            open.result.close();
+            resolve(request.result);
+          };
+          request.onerror = () => reject(request.error);
+        };
+      }),
+    [store, key] as const,
+  );
+}
+
 async function setOnThisDay(page: Page, enabled: boolean): Promise<void> {
   await page.goto("/settings");
   await expect(toggle(page)).toBeEnabled();
@@ -47,6 +70,16 @@ async function setOnThisDay(page: Page, enabled: boolean): Promise<void> {
     await toggle(page).click();
   }
   await expect(toggle(page)).toHaveAttribute("aria-checked", String(enabled));
+  // The switch flips before the write lands: leave only once it is saved.
+  await expect
+    .poll(
+      async () =>
+        (
+          (await readLocal(page, "memoriesPrefs", "prefs")) as
+            { onThisDayEnabled?: boolean } | undefined
+        )?.onThisDayEnabled,
+    )
+    .toBe(enabled);
 }
 
 test("Réglages: « Afficher Ce jour-là » is on by default and stays as set after a reload", async ({
@@ -68,10 +101,7 @@ test("Réglages: « Afficher Ce jour-là » is on by default and stays as set af
   await expect(toggle(page)).toHaveAttribute("aria-checked", "true");
 });
 
-// Turns on once the orchestrator swaps the Aujourd'hui placeholder slot
-// (`src/components/today/on-this-day-slot.tsx`) for `<OnThisDayCard />`: until then the home
-// has no Ce jour-là card to find. Remove `.fixme` in that same change.
-test.fixme("Ce jour-là: a souvenir from this day last year shows on Aujourd'hui, stays hidden once dismissed, and never shows when switched off", async ({
+test("Ce jour-là: a souvenir from this day last year shows on Aujourd'hui, stays hidden once dismissed, and never shows when switched off", async ({
   page,
 }) => {
   await signInReady(page);
@@ -111,6 +141,11 @@ test.fixme("Ce jour-là: a souvenir from this day last year shows on Aujourd'hui
     .getByRole("button", { name: t("memories.onThisDay.dismiss") })
     .click();
   await expect(card(page)).toHaveCount(0);
+  // The card hides at once; the dismissal is written just after. Reload only once it is saved.
+  const today = await page.evaluate(() =>
+    new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(new Date()),
+  );
+  await expect.poll(() => readLocal(page, "onThisDayDismissal", today)).toBeDefined();
   await page.reload();
   await expect(page.getByTestId("today-capture")).toBeVisible();
   await expect(card(page)).toHaveCount(0);
