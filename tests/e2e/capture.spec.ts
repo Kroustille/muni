@@ -4,7 +4,6 @@ import {
   closeQuickAdd,
   fillQuickAdd,
   locators,
-  mailpitUrl,
   openList,
   openQuickAdd,
   quickAdd,
@@ -35,10 +34,6 @@ async function tap(locator: Locator, taps: { count: number }): Promise<void> {
   taps.count += 1;
   await locator.click();
 }
-
-test.beforeEach(async ({ request }) => {
-  await request.delete(`${mailpitUrl}/api/v1/messages`).catch(() => undefined);
-});
 
 test("quick add opens on « Tout » again after a dismissed chip choice", async ({ page }) => {
   await signIn(page);

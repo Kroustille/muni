@@ -6,17 +6,12 @@ import {
   locators,
   saveItem,
   openItem,
-  mailpitUrl,
   openList,
   selectors,
   signIn,
   t,
 } from "./list-helpers";
 import { openListTab, row, seedItems, setRowStatus } from "./list-row-helpers";
-
-test.beforeEach(async ({ request }) => {
-  await request.delete(`${mailpitUrl}/api/v1/messages`).catch(() => undefined);
-});
 
 test("checks off a shopping item on the list", async ({ page }) => {
   await signIn(page);

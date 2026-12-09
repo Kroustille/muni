@@ -1,50 +1,6 @@
-import { expect, test, type Page } from "@playwright/test";
-import fr from "../../src/i18n/fr.json";
+import { expect, test } from "@playwright/test";
 
-const t = (key: keyof typeof fr): string => fr[key];
-const mailpit = process.env.MAILPIT_URL ?? "http://localhost:8025";
-
-async function readMagicLink(email: string): Promise<string> {
-  const deadline = Date.now() + 15_000;
-  while (Date.now() < deadline) {
-    const search = await fetch(
-      `${mailpit}/api/v1/search?query=${encodeURIComponent(`to:${email}`)}`,
-    );
-    const { messages } = (await search.json()) as { messages: { ID: string }[] };
-    if (messages.length > 0) {
-      const res = await fetch(`${mailpit}/api/v1/message/${messages[0].ID}`);
-      const { Text } = (await res.json()) as { Text: string };
-      const match = Text.match(/https?:\/\/\S+\/auth\/verify\?token=[^\s>"')]+/);
-      if (match) return match[0];
-    }
-    await new Promise((r) => setTimeout(r, 500));
-  }
-  throw new Error(`No magic link received for ${email}`);
-}
-
-function uniqueEmail(): string {
-  return `e2e-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.test`;
-}
-
-async function requestLink(page: Page, email: string): Promise<string> {
-  await page.goto("/sign-in");
-  await page.getByLabel(t("signIn.email")).fill(email);
-  await page.getByRole("button", { name: t("signIn.sendLink") }).click();
-  await expect(page.getByText(t("signIn.linkSent"))).toBeVisible();
-  return readMagicLink(email);
-}
-
-async function signIn(page: Page): Promise<string> {
-  const email = uniqueEmail();
-  const link = await requestLink(page, email);
-  await page.goto(link);
-  await expect(page).toHaveURL("/");
-  return email;
-}
-
-test.beforeEach(async ({ request }) => {
-  await request.delete(`${mailpit}/api/v1/messages`).catch(() => undefined);
-});
+import { requestMagicLink as requestLink, signIn, t, uniqueEmail } from "./list-helpers";
 
 test("signs in with a magic link read through the Mailpit API", async ({ page }) => {
   await signIn(page);

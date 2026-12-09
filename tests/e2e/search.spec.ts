@@ -4,7 +4,6 @@ import {
   locators,
   saveItem,
   openItem,
-  mailpitUrl,
   openList,
   selectors,
   signIn,
@@ -12,10 +11,6 @@ import {
   type ItemKind,
 } from "./list-helpers";
 import { openSearch, searchFor, searchLocators, searchTypeLabel } from "./search-helpers";
-
-test.beforeEach(async ({ request }) => {
-  await request.delete(`${mailpitUrl}/api/v1/messages`).catch(() => undefined);
-});
 
 test("finds matching items from every list with their type while offline", async ({
   page,

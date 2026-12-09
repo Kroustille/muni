@@ -141,15 +141,36 @@ export async function saveItem(page: Page): Promise<void> {
   await expect(page).not.toHaveURL(/[?&]edit=1/);
 }
 
-async function readMagicLink(email: string): Promise<string> {
+/** Mailpit search for one exact recipient (its `to:` filter alone also matches substrings). */
+const mailpitSearch = (email: string): string =>
+  `${mailpitUrl}/api/v1/search?query=${encodeURIComponent(`to:"${email}"`)}`;
+
+/**
+ * Deletes only this recipient's mail. Never wipe the whole inbox: parallel runs (other
+ * agents, other workers) share one Mailpit and would lose their magic links.
+ */
+export async function clearMailFor(email: string): Promise<void> {
+  await fetch(mailpitSearch(email), { method: "DELETE" }).catch(() => undefined);
+}
+
+/** Tolerance between this machine's clock and Mailpit's (container) clock. */
+const MAILPIT_CLOCK_SKEW_MS = 2_000;
+
+/** Newest magic link sent to exactly `email` at or after `since` (epoch ms). */
+export async function readMagicLink(email: string, since = 0): Promise<string> {
   const deadline = Date.now() + 15_000;
   while (Date.now() < deadline) {
-    const search = await fetch(
-      `${mailpitUrl}/api/v1/search?query=${encodeURIComponent(`to:${email}`)}`,
+    const search = await fetch(mailpitSearch(email));
+    const { messages } = (await search.json()) as {
+      messages: { ID: string; Created: string; To: { Address: string }[] }[];
+    };
+    const mine = messages.find(
+      (message) =>
+        message.To.some((to) => to.Address.toLowerCase() === email.toLowerCase()) &&
+        Date.parse(message.Created) >= since - MAILPIT_CLOCK_SKEW_MS,
     );
-    const { messages } = (await search.json()) as { messages: { ID: string }[] };
-    if (messages.length > 0) {
-      const res = await fetch(`${mailpitUrl}/api/v1/message/${messages[0].ID}`);
+    if (mine) {
+      const res = await fetch(`${mailpitUrl}/api/v1/message/${mine.ID}`);
       const { Text } = (await res.json()) as { Text: string };
       const match = Text.match(/https?:\/\/\S+\/auth\/verify\?token=[^\s>"')]+/);
       if (match) return match[0];
@@ -159,19 +180,28 @@ async function readMagicLink(email: string): Promise<string> {
   throw new Error(`No magic link received for ${email}`);
 }
 
-function uniqueEmail(): string {
-  return `e2e-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.test`;
+export function uniqueEmail(): string {
+  return `e2e-${Date.now()}-${process.pid}-${Math.floor(Math.random() * 1e6)}@example.test`;
 }
 
-export async function signIn(page: Page): Promise<void> {
-  const email = uniqueEmail();
+/** Asks for a magic link on /sign-in and returns it (read from this recipient's mail only). */
+export async function requestMagicLink(page: Page, email: string): Promise<string> {
+  await clearMailFor(email);
   await page.goto("/sign-in");
   await page.getByLabel(t("signIn.email")).fill(email);
+  const since = Date.now();
   await page.getByRole("button", { name: t("signIn.sendLink") }).click();
   await expect(page.getByText(t("signIn.linkSent"))).toBeVisible();
-  const link = await readMagicLink(email);
+  return readMagicLink(email, since);
+}
+
+/** Signs in a brand-new account through its magic link; returns the account's email. */
+export async function signIn(page: Page): Promise<string> {
+  const email = uniqueEmail();
+  const link = await requestMagicLink(page, email);
   await page.goto(link);
   await expect(page).toHaveURL("/");
+  return email;
 }
 
 /** The typed list that shows items of `kind`. */

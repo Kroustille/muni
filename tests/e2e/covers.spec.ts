@@ -14,11 +14,6 @@ const BOOK = coverPathFor({ type: "book", isbn: "9782070612758", workId: "OL4580
 const POSTER = coverPathFor({ coverKey: "qid:Q132689" }, "m");
 const NO_COVER = coverPathFor({ type: "book", isbn: "9780000000002" });
 
-test.beforeEach(async ({ request }) => {
-  const mailpit = process.env.MAILPIT_URL ?? "http://localhost:8025";
-  await request.delete(`${mailpit}/api/v1/messages`).catch(() => undefined);
-});
-
 /** SC-007: every request the page makes goes to the app's own origin. */
 function recordForeignRequests(page: Page, origin: string): string[] {
   const foreign: string[] = [];

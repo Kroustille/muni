@@ -7,6 +7,9 @@ const SMTP_HOST = process.env.SMTP_HOST || "localhost";
 const SMTP_PORT = Number(process.env.SMTP_PORT || 1025);
 const MAILPIT_API = process.env.MAILPIT_API_URL ?? "http://localhost:8025";
 const FROM = "Muni <no-reply@muni.local>";
+// One recipient per run: Mailpit is shared with parallel test runs, so never wipe it whole.
+const RECIPIENT = `ada-${Date.now()}-${process.pid}@example.test`;
+const RECIPIENT_SEARCH = `${MAILPIT_API}/api/v1/search?query=${encodeURIComponent(`to:"${RECIPIENT}"`)}`;
 
 interface MailpitSummary {
   ID: string;
@@ -21,11 +24,11 @@ interface MailpitMessage {
 }
 
 async function clearInbox(): Promise<void> {
-  await fetch(`${MAILPIT_API}/api/v1/messages`, { method: "DELETE" });
+  await fetch(RECIPIENT_SEARCH, { method: "DELETE" });
 }
 
 async function listMessages(): Promise<MailpitSummary[]> {
-  const res = await fetch(`${MAILPIT_API}/api/v1/messages`);
+  const res = await fetch(RECIPIENT_SEARCH);
   return ((await res.json()) as { messages: MailpitSummary[] }).messages;
 }
 
@@ -41,11 +44,11 @@ describe("SMTP Mailer adapter (Mailpit)", () => {
     const mailer = createSmtpMailer({ host: SMTP_HOST, port: SMTP_PORT, from: FROM });
     const link = "http://localhost:3000/auth/verify?token=abc123_-XYZ";
 
-    await mailer.sendMagicLink("ada@example.com", link);
+    await mailer.sendMagicLink(RECIPIENT, link);
 
     const messages = await listMessages();
     expect(messages).toHaveLength(1);
-    expect(messages[0]!.To.map((a) => a.Address)).toEqual(["ada@example.com"]);
+    expect(messages[0]!.To.map((a) => a.Address)).toEqual([RECIPIENT]);
     expect(messages[0]!.From.Address).toBe("no-reply@muni.local");
     expect(messages[0]!.Subject).toBe(t("mail.magicLink.subject"));
 
@@ -59,7 +62,7 @@ describe("SMTP Mailer adapter (Mailpit)", () => {
     const mailer = createSmtpMailer({ host: "127.0.0.1", port: 1, from: FROM });
 
     await expect(
-      mailer.sendMagicLink("ada@example.com", "http://localhost:3000/auth/verify?token=x"),
+      mailer.sendMagicLink(RECIPIENT, "http://localhost:3000/auth/verify?token=x"),
     ).rejects.toThrow();
   });
 });

@@ -6,11 +6,6 @@ async function bodyBackground(page: Page): Promise<string> {
   return page.evaluate(() => getComputedStyle(document.body).backgroundColor);
 }
 
-test.beforeEach(async ({ request }) => {
-  const mailpit = process.env.MAILPIT_URL ?? "http://localhost:8025";
-  await request.delete(`${mailpit}/api/v1/messages`).catch(() => undefined);
-});
-
 /** Aube "brume" page ground (016), light and dark. */
 const AUBE_LIGHT_BG = "rgb(244, 243, 248)";
 const AUBE_DARK_BG = "rgb(17, 18, 30)";

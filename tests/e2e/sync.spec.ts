@@ -10,8 +10,6 @@ import {
   t,
 } from "./list-helpers";
 
-const mailpit = process.env.MAILPIT_URL ?? "http://localhost:8025";
-
 /** SC-003: changes reach other signed-in devices within 10 s of reconnecting. */
 const SYNC_WITHIN_MS = 10_000;
 
@@ -43,10 +41,6 @@ async function openSecondDevice(
   await expect(page.getByRole("link", { name: t("nav.settings") })).toBeVisible();
   return { context, page };
 }
-
-test.beforeEach(async ({ request }) => {
-  await request.delete(`${mailpit}/api/v1/messages`).catch(() => undefined);
-});
 
 test("two devices converge after offline edits within 10 seconds", async ({ browser }) => {
   const pageA = await browser.newPage();
