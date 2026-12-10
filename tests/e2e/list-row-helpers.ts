@@ -79,7 +79,8 @@ export async function seedItems(page: Page, items: SeedItem[]): Promise<void> {
     });
     await new Promise<void>((resolve, reject) => {
       const tx = db.transaction("items", "readwrite");
-      for (const row of rowsToWrite) tx.objectStore("items").put({ id: crypto.randomUUID(), ...row });
+      for (const row of rowsToWrite)
+        tx.objectStore("items").put({ id: crypto.randomUUID(), ...row });
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error);
     });
