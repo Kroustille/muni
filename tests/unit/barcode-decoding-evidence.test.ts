@@ -60,42 +60,53 @@ async function newDecode(frame: GrayImage): Promise<string | null> {
   return decoder.decode(toRgba(band), "band");
 }
 
-describe("ISBN decoding: old 480p pipeline vs 1080p centre band", () => {
-  let sharp20cm: GrayImage;
-  let blurred20cm: GrayImage;
-  let sharp30cm: GrayImage;
+/*
+ * Each 2880×3840 scene is rendered pixel by pixel in plain JS: about 2 s alone on a laptop, but
+ * well over the 10 s hook default on a CI runner under coverage with other files in parallel.
+ * These are evidence tests, not speed tests, so they get room.
+ */
+const SCENE_TIMEOUT_MS = 60_000;
 
-  beforeAll(() => {
-    sharp20cm = renderBookScene({ width: 2880, height: 3840, isbn: ISBN, modulePx: 5.4 });
-    blurred20cm = blur(sharp20cm, 2);
-    sharp30cm = renderBookScene({ width: 2880, height: 3840, isbn: ISBN, modulePx: 3.6 });
-  });
+describe(
+  "ISBN decoding: old 480p pipeline vs 1080p centre band",
+  { timeout: SCENE_TIMEOUT_MS },
+  () => {
+    let sharp20cm: GrayImage;
+    let blurred20cm: GrayImage;
+    let sharp30cm: GrayImage;
 
-  it("old: a book at 20 cm is unreadable in the whole 640×480 frame", async () => {
-    expect(await oldDecode(oldPipelineFrame(sharp20cm))).toBeNull();
-  });
+    beforeAll(() => {
+      sharp20cm = renderBookScene({ width: 2880, height: 3840, isbn: ISBN, modulePx: 5.4 });
+      blurred20cm = blur(sharp20cm, 2);
+      sharp30cm = renderBookScene({ width: 2880, height: 3840, isbn: ISBN, modulePx: 3.6 });
+    }, SCENE_TIMEOUT_MS);
 
-  it("new: the same book reads in the 1080p centre band", async () => {
-    expect(await newDecode(newPipelineFrame(sharp20cm))).toBe(ISBN);
-  });
+    it("old: a book at 20 cm is unreadable in the whole 640×480 frame", async () => {
+      expect(await oldDecode(oldPipelineFrame(sharp20cm))).toBeNull();
+    });
 
-  it("slightly out of focus: old misses it, new still reads it", async () => {
-    expect(await oldDecode(oldPipelineFrame(blurred20cm))).toBeNull();
-    expect(await newDecode(newPipelineFrame(blurred20cm))).toBe(ISBN);
-  });
+    it("new: the same book reads in the 1080p centre band", async () => {
+      expect(await newDecode(newPipelineFrame(sharp20cm))).toBe(ISBN);
+    });
 
-  it("at 30 cm only the 2× zoom gives enough pixels", async () => {
-    expect(await oldDecode(oldPipelineFrame(sharp30cm))).toBeNull();
-    expect(await newDecode(newPipelineZoomedFrame(sharp30cm))).toBe(ISBN);
-  });
+    it("slightly out of focus: old misses it, new still reads it", async () => {
+      expect(await oldDecode(oldPipelineFrame(blurred20cm))).toBeNull();
+      expect(await newDecode(newPipelineFrame(blurred20cm))).toBe(ISBN);
+    });
 
-  it("the old pipeline does read a barcode that is big in the frame (the generator is fair)", async () => {
-    const close = renderBookScene({ width: 2880, height: 3840, isbn: ISBN, modulePx: 10.8 });
-    expect(await oldDecode(oldPipelineFrame(close))).toBe(ISBN);
-  });
-});
+    it("at 30 cm only the 2× zoom gives enough pixels", async () => {
+      expect(await oldDecode(oldPipelineFrame(sharp30cm))).toBeNull();
+      expect(await newDecode(newPipelineZoomedFrame(sharp30cm))).toBe(ISBN);
+    });
 
-describe("zbar ISBN decoder", () => {
+    it("the old pipeline does read a barcode that is big in the frame (the generator is fair)", async () => {
+      const close = renderBookScene({ width: 2880, height: 3840, isbn: ISBN, modulePx: 10.8 });
+      expect(await oldDecode(oldPipelineFrame(close))).toBe(ISBN);
+    });
+  },
+);
+
+describe("zbar ISBN decoder", { timeout: SCENE_TIMEOUT_MS }, () => {
   it("reads a barcode turned a quarter in the whole-frame pass", async () => {
     const frame = newPipelineFrame(
       renderBookScene({ width: 2880, height: 3840, isbn: ISBN, modulePx: 9 }),
