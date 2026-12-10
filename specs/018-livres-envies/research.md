@@ -34,29 +34,37 @@ Format: **Decision** / **Rationale** / **Alternatives rejected**. Code reference
 
 ---
 
-## R3 — « Conseillé par » on books
+## R3 — « Conseillé par », on books and everywhere
 
-**Decision**: Reuse `recommendedBy` (no new storage). On books, label it **« Conseillé par »** and show it:
-1. in the edit form's « L'essentiel » section, after the author (today it is the last field of « Rangement », labelled « Recommandé par »);
+**Decision**: Reuse `recommendedBy` (no new storage). Label it **« Conseillé par » on every type that has it** — books, films/séries, artistes, morceaux (owner answer 8, 2026-12-10):
+- `field.recommendedBy` « Recommandé par » → « Conseillé par » (edit forms of every type, `RecommendedByInput`);
+- `list.meta.recommendedBy` « Recommandé par {name} » → « Conseillé par {name} » (row meta of every list, `row-parts.tsx`);
+- the read view's « Informations » row (`item-read-model.ts`, which reuses `field.recommendedBy`).
+
+On books, also show it:
+1. in the edit form's « L'essentiel » section, after the author (today it is the last field of « Rangement »);
 2. under a book just added in quick add (« Conseillé par… » quiet button revealing the field);
 3. as a line « Conseillé par {nom} » under the author line of the read-view hero (and no longer repeated in « Informations » for books);
 4. in the meta line of « Pas chez moi » rows (`rowMetaParts` today only shows it when a row has no other meta, i.e. almost never for books).
 
-**Rationale**: The owner's locked decision and their own word (« conseillés »). The field exists and syncs since 001; it is the UI that hides it. Suggestions keep using `itemUseCases.recommenders(prefix)` through `RecommendedByInput`.
+**One place to change the wording**: the label and the line go through two helpers in `src/components/fields/labels.ts` — the existing `recommendedByLabel()` (whose stale literal fallback « Recommandé par » goes away; it reads `t("field.recommendedBy")`) and a new `recommenderLabel(name)` for « Conseillé par {nom} » — plus the `RecommenderField` component. `row-parts.tsx`, the read model, the hero and the quick-add extras call them; so do the e2e specs (`tests/e2e/capture.spec.ts` today reads `t("field.recommendedBy")` directly and switches to `recommendedByLabel()`). The one unit expectation holding the literal (`tests/unit/items/item-read-model.test.ts`, « Recommandé par ») changes to « Conseillé par ». A unit test asserts that no `fr.json` value contains « Recommandé par » (SC-017).
 
-**Alternatives rejected**: Renaming the label for every type now (films, artists and tracks show « Recommandé par » today and 017 will rework those labels as « Te l'a recommandé » — left as OQ-018-2); a new `recommendedTo`/`giftFrom` field (not asked).
+**Rationale**: The owner's word (« conseillés ») and their answer: one label everywhere is more consistent than « Conseillé par » on books next to « Recommandé par » on films. The change is two i18n values; routing every use through the same helpers keeps 017's swap (person field, person link) to the same single places (R4).
+
+**Alternatives rejected**: Books only (two words for the same field across types; the owner chose one word everywhere); new keys per type (`books.recommendedBy`, …) — more keys for one wording, and 017 would have to swap each; a new `recommendedTo`/`giftFrom` field (not asked).
 
 ---
 
 ## R4 — Coexistence with 017 Personnes & Lieux
 
 **Decision**:
-- 018 adds **no recommender storage**: it surfaces `recommendedBy` text through one component (`RecommenderField`, wrapping today's `RecommendedByInput`) and one display helper (`recommenderLabel(item)`).
-- **If 018 ships first**: 017's T1728 (`PersonField` replaces `RecommendedByInput`) also swaps `RecommenderField` and `recommenderLabel` — two places instead of every screen; 017's reconcile converts any text 018 wrote (books are already in its scope).
+- 018 adds **no recommender storage**: it surfaces `recommendedBy` text through one component (`RecommenderField`, wrapping today's `RecommendedByInput`) and the label helpers of R3 (`recommendedByLabel()`, `recommenderLabel(name)`), used on every type.
+- **If 018 ships first**: 017's T1728 (`PersonField` replaces `RecommendedByInput`) also swaps `RecommenderField` and `recommenderLabel` — the same places for books, films and music instead of every screen; 017's reconcile converts any text 018 wrote (books are already in its scope).
 - **If 017 ships first**: 018 implements `RecommenderField` with 017's `PersonField` and `recommenderLabel` with the person's name (and a link to the person page in the hero).
+- **Wording handed to 017**: the owner locked « Conseillé par » for every type (R3). 017's planned labels — the Filtres filter « Recommandé par » and the role chip / item-page label « Te l'a recommandé » — should follow it (« Conseillé par », « T'a conseillé… ») when 017 is implemented; 018 does not edit 017's documents (noted for the orchestrator).
 - The public page never shows the recommender in either model (FR-025); the server query selects neither `recommended_by` nor `recommended_by_person_id`.
 - Migrations: 017 planned `0023_people_places`, but `0023_magic_link_codes` and `0024_item_finish_date` have landed since, so 017 must be renumbered anyway. Numbers follow merge order: whichever of 017 / 018 merges first takes `0025`; an applied migration is never renumbered (017 research R16).
-- No IndexedDB version change in 018 (the field rides the item object; the local URL lives in `meta`), so it does not collide with 017's version 11.
+- No IndexedDB version change in 018 (the field rides the item object; no device stores the share URL), so it does not collide with 017's version 11.
 
 **Rationale**: The two features touch the same field but in different ways: 018 makes it visible, 017 changes its type. Funnelling 018's uses through one component and one helper keeps the later swap mechanical and keeps both specs independent.
 
@@ -96,28 +104,53 @@ Format: **Decision** / **Rationale** / **Alternatives rejected**. Code reference
 
 ## R8 — Token: generation, storage, lookup
 
-**Decision**:
-- Generated on the **server** by the existing `TokenGenerator` port (`src/adapters/node/token-generator.ts`): `randomBytes(32)` → base64url, **256 bits**, 43 characters.
-- Stored as **SHA-256 hex** (`TokenGenerator.hash`), like sessions and magic links. The raw token is returned once, in the create/regenerate response (`Cache-Control: no-store`), and is never logged or stored server-side.
-- Lookup: reject anything that is not exactly 43 base64url characters **before** touching the database; then hash and select by `token_hash = $1` on the unique index; then check `expires_at > now`.
+**Decision** (updated 2026-12-10 for owner answer 7, see R9):
+- **Derived on the server**: `token = base64url(HMAC-SHA256(key, "muni/wishlist-share/v1" ‖ 0x00 ‖ userId ‖ 0x00 ‖ shareId))` — **256 bits**, 43 characters, the same format as before. `key` = the decoded `SHARE_LINK_SECRET` (≥ 32 random bytes, R26); `shareId` = a fresh random UUID from the server's CSPRNG (`IdGenerator`, `crypto.randomUUID`) at each create and regenerate. The message is built by a pure domain function (`shareTokenMessage`); the HMAC runs in a node adapter behind a port (`ShareTokenDeriver`), the only place that sees the key.
+- **Stored**: the share id and the token's **SHA-256 hex** (`TokenGenerator.hash`, like sessions and magic links) — never the token, never a ciphertext, never the key.
+- **Returned** to the owner's authenticated session only, in `GET` and `POST /api/wishlist-share` (`Cache-Control: no-store`, network-only in the service worker); never logged.
+- **Lookup** (public routes): reject anything that is not exactly 43 base64url characters **before** touching the database; hash and select by `token_hash = $1` on the unique index; **recompute** `derive(row.userId, row.id)` and compare it with the presented token by `crypto.timingSafeEqual` (equal lengths are guaranteed by the format check); then check `expires_at > now`. Any failure is the uniform 404 (R17).
 
-**Rationale — why this is "constant-time" in the sense that matters**: the classic timing attack compares a secret byte by byte and learns how many leading bytes of a guess are right. Here the database compares **hashes**: the attacker controls the token but not its SHA-256, so learning how many leading hash bytes matched a stored hash says nothing about any valid token (finding a token with a chosen hash prefix is a preimage problem). Every well-formed unknown token runs the same single indexed query. With 2^256 possible tokens and a per-IP limit (R13), guessing is out of reach regardless. No in-process comparison of raw tokens happens anywhere, so `timingSafeEqual` is not needed; if a later change compares raw secrets in memory, it must use it.
+**Rationale — why this is constant-time in the sense that matters**: the classic timing attack compares a secret byte by byte and learns how many leading bytes of a guess are right. The database compares **hashes**: the attacker controls the token but not its SHA-256, so learning how many leading hash bytes matched says nothing about any valid token (finding a token with a chosen hash prefix is a preimage problem). The one in-process comparison of raw tokens — the recomputation check — uses `timingSafeEqual`, and it only runs for a token whose hash already matched a row. Every well-formed unknown token runs the same single indexed query. With 2^256 possible outputs, an HMAC key of ≥ 256 bits and a per-IP limit (R13), guessing is out of reach.
 
-**Why server-side generation**: entropy is guaranteed by the server's CSPRNG rather than by whatever client created it; the raw token never sits in a sync payload or outbox; creation and revocation are immediate (R19).
+**Why the recomputation check after the hash lookup**: it makes the secret, not the database, the authority. A secret rotation revokes every link at once (owner rule, R26) even though the stored hashes still match the old tokens; and someone able to **write** the database (a stolen admin credential, a SQL injection) still cannot mint a working link by inserting the hash of a token they chose.
 
-**Alternatives rejected**: Client-generated token registered at the next sync (entropy unverifiable server-side, revocation delayed); storing the raw token (a database dump would hand out every list); short human-friendly codes (too little entropy for a capability URL); uuid v4 (122 bits, below the 128-bit floor's spirit and not URL-compact).
+**Why server-side derivation**: unpredictability rests on the server's key and CSPRNG, not on whatever client asked; the token never sits in a sync payload or outbox; creation and revocation are immediate (R19).
+
+**Alternatives rejected**: Random token, hash only (the first design: no device but the creating one could show the link — superseded by owner answer 7); client-generated token registered at the next sync (entropy unverifiable server-side, revocation delayed); storing the raw token (a database dump would hand out every list); short human-friendly codes (too little entropy for a capability URL); putting the share id in the URL next to an HMAC tag (a second token format and a visible identifier for no gain, since the hash index already finds the row).
 
 ---
 
-## R9 — Showing the link again on other devices (OQ-018-1)
+## R9 — Copying the link from every device: HMAC-derived token
 
-**Decision (recommended default)**: Hash-only storage. The device that created the link keeps the URL in its local `meta` store (wiped at sign-out) and can copy or share it again. Any other device — or the same device after a sign-out — sees that a link is active (display name, expiry) with the preview, rename, regenerate and stop actions, and the line « Ce lien se copie depuis l'appareil où tu l'as créé. Ici, tu peux en créer un nouveau : l'ancien cessera de marcher. »
+**Owner answer 7 (2026-12-10)**: the link can be copied from **every** signed-in device of the owner. The server must therefore be able to give the URL again to the owner's session, while a database leak alone still reveals nothing and the lookup stays hash-based with the uniform 404.
 
-**Rationale**: Keeps the brief's security baseline (only a hash on the server) with no new secret to manage. The owner creates and sends the link mostly from their phone, where it stays available.
+**Decision**: **(a) HMAC-derived token** (R8): the server recomputes `token = HMAC-SHA256(SHARE_LINK_SECRET, context ‖ userId ‖ shareId)` whenever the owner's session asks (`GET /api/wishlist-share`), and stores only the share id and `sha256(token)` for lookup. No device stores the URL: the share sheet and the Réglages card read it from the server when they open (online) and keep it in component state while it is on screen.
 
-**Alternatives for the owner to choose (OQ-018-1)**:
-- **Encrypted copy**: also store the token encrypted with AES-256-GCM under a new server secret (`SHARE_LINK_KEY`), so any signed-in device can fetch the URL. A database dump alone still reveals nothing; a dump plus the server secret reveals the link. Cost: a new required secret in the deployment, a rotation story, an authenticated endpoint that returns the URL.
-- **HMAC-derived token**: token = link id + HMAC(server secret, link id, generation); nothing token-like stored; any device can ask the server to recompute it. Cost: a new secret, and rotating it kills every link; it departs from "stored hashed".
+**Comparison** — (a) HMAC-derived token vs (b) random token plus an AES-256-GCM copy of it at rest (`token_ciphertext`, 96-bit nonce, tag) under a server key:
+
+| Criterion | (a) HMAC-derived | (b) AES-GCM copy at rest |
+|---|---|---|
+| Stored per link | share id (already there) + token hash | + ciphertext, nonce and tag (new columns, encoding to version) |
+| Database leak alone (dump, nightly backup, read-only SQL injection) | Nothing usable: the hash is preimage-resistant; the id is useless without the key | Nothing usable either: ciphertext without the key |
+| Secret leak alone (`.env`, process environment) | Nothing: the attacker also needs the share id, which lives only in the database | Nothing: the attacker also needs the ciphertext |
+| Database **and** secret | Every live token can be recomputed | Every live token can be decrypted — same |
+| Database **write** access | Cannot mint a link: the public route recomputes the token from the row and compares (R8) | A forged row carrying the hash of a chosen token works, unless the route also decrypts and compares — a second check to remember |
+| Rotating the secret | Revokes every link by construction (the recomputed token differs): exactly the owner's rule | Does **not** revoke anything: old tokens still match their stored hashes; the server can merely no longer show them. Revocation needs re-encryption or deleting rows — a dangerous gap between "rotated" and "revoked" |
+| Crypto handled by our code | One primitive (`createHmac`) + `timingSafeEqual`; deterministic, nothing to keep unique | Nonce uniqueness, tag verification, key length, ciphertext format and versioning — more ways to get it wrong |
+| Migration | None beyond the planned table | Three more columns and their checks |
+| Cost per status read | One HMAC (microseconds) | One decryption (microseconds) |
+| Token quality | Pseudorandom under a ≥ 256-bit key (HMAC as a PRF); unpredictable without the key | Truly random; the key only protects the stored copy |
+
+**Rationale**: Both options need the same new secret and resist a database leak alone equally, so that property does not separate them; the deciding merits are elsewhere. (a) stores nothing token-like, has no nonce to manage, makes rotation a true global revocation — which the owner explicitly wants — and lets the secret, not the database, decide validity, so database write access cannot forge a link. (b)'s only advantage, a token independent of any key, matters little: in both designs, whoever holds the database and the key holds the live links.
+
+**Consequences**:
+- `SHARE_LINK_SECRET` becomes a deployment requirement **for sharing only**; without it the feature is off (fail closed, R26).
+- Regenerating draws a new share id, hence a new token; the old hash is deleted in the same transaction (FR-021).
+- The owner status can tell a link killed by a rotation (stored hash ≠ hash of the recomputed token) and says « Ce lien ne marche plus. » with « Générer un nouveau lien » (FR-042).
+- The first design's local copy of the URL (`meta.wishlistShareUrl`) and the « created on another device » sheet state are dropped.
+- Offline, no URL can be shown (the server computes it); a URL already on screen stays copyable until the sheet closes. Sending a link needs the network anyway (R19).
+
+**Alternatives rejected**: (b) AES-GCM copy at rest (above); keeping the URL on the creating device only (the first default; the owner chose every device); storing the URL in IndexedDB on every device after a status read (a token at rest on every device, in backups of the device and in the local wipe's scope, for a convenience that still needs the network to send the link); several keys with key ids for graceful rotation (out of scope: one owner, and regenerating takes a tap).
 
 ---
 
@@ -202,6 +235,8 @@ Format: **Decision** / **Rationale** / **Alternatives rejected**. Code reference
 
 **Decision**: Accept the token in the URL path (it is a link to give), and close every channel Muni controls: no `Referer` (R12), no Cache Storage (R15), no Muni log line containing it (route handlers never log the path; errors are logged with the path redacted to `/envies/…`), no other URL containing it besides the page and its cover subrequests. Document that reverse-proxy access logs record paths: the generic deploy guide gets a line advising to redact `/envies/*` (no deployment specifics in this repo).
 
+**The owner channel** (owner answer 7): the token also travels in the **JSON body** of `GET` and `POST /api/wishlist-share` — never in that endpoint's URL, so proxy access logs do not see it there. The endpoint needs the session cookie (`HttpOnly`, `SameSite=Lax`, so cross-site fetches carry no session), sends no CORS header (another origin cannot read the answer), answers `application/json` with `nosniff` (no script inclusion) and `Cache-Control: no-store`, and is network-only in the service worker (R15). Following the house rule since the 2026-11-10 incident, `GET` does not check `Origin`; the protections above make that check unnecessary for reading. The handler and its error path never log the response body or the URL. In the app, the URL lives in the share sheet's component state only: not IndexedDB, not `localStorage`, not the outbox, not synced item data, not the error reporter.
+
 **Remaining, by nature**: the visitor's browser history, the messages the link was sent in, and link-preview fetches by messaging apps (they see only `<title>` = display name; the page has no Open Graph tags).
 
 **Alternatives rejected**: Token in the fragment (`/envies#…`), which the browser never sends: it needs JavaScript and an API taking the token, so the strict no-script CSP goes away, and the URL is still in history and messages.
@@ -210,9 +245,9 @@ Format: **Decision** / **Rationale** / **Alternatives rejected**. Code reference
 
 ## R17 — Uniform 404 and enumeration
 
-**Decision**: One constant 404 document (« Cette liste n'existe pas ou n'est plus partagée. ») with the R12 headers, for malformed, unknown, revoked, regenerated-away and expired tokens, on the page and on the cover route (the cover route also answers it for a key not on the list).
+**Decision**: One constant 404 document (« Cette liste n'existe pas ou n'est plus partagée. ») with the R12 headers, for malformed, unknown, revoked, regenerated-away, expired and rotation-invalidated tokens, and for every token while sharing is disabled (no secret, R26), on the page and on the cover route (the cover route also answers it for a key not on the list).
 
-**Rationale**: A visitor whose link was revoked should not learn that it was revoked rather than mistyped, and nobody should be able to tell expired from never-existing. Timing: malformed tokens skip the database (the format is public anyway); unknown, revoked and regenerated-away tokens run the same query that finds nothing; an expired token finds its row then answers 404 — a difference of one row decode, observable only by someone who already held that token.
+**Rationale**: A visitor whose link was revoked should not learn that it was revoked rather than mistyped, and nobody should be able to tell expired from never-existing. Timing: malformed tokens and a disabled server skip the database (the format is public anyway, and "disabled" is server-wide, not per link); unknown, revoked and regenerated-away tokens run the same query that finds nothing; an expired or rotation-invalidated token finds its row then answers 404 — a difference of one row decode and one HMAC, observable only by someone who already held that token.
 
 ---
 
@@ -229,7 +264,7 @@ Format: **Decision** / **Rationale** / **Alternatives rejected**. Code reference
 
 ## R19 — Online-only link management, offline preview
 
-**Decision**: Create, regenerate, rename and stop need the network (disabled offline with « Il faut être en ligne pour gérer le lien. »). The mention, the tab, « Je l'ai », the preview and copying a URL already held on the device all work offline.
+**Decision**: Showing the URL, create, regenerate, rename and stop need the network (disabled offline with « Il faut être en ligne pour afficher et gérer le lien. »). The mention, the tab, « Je l'ai » and the preview work offline; a URL already on screen when the network drops stays copyable until the sheet closes.
 
 **Rationale**: Publishing a link is an act on the server: a link created offline could not be opened by anyone until the next sync, and sending it needs the network anyway. A revocation queued offline would leave the link alive while the owner believes it is cut — a security surprise. This is the same scoped exception the constitution already lives with for sign-in and catalog search; it is recorded in the plan's Constitution Check.
 
@@ -251,9 +286,9 @@ Format: **Decision** / **Rationale** / **Alternatives rejected**. Code reference
 
 ## R21 — Sign-out, device wipe, account deletion
 
-**Decision**: The link is account data on the server: sign-out (`session.ts` → `wipeLocalData`), another account signing in on the device, or a manual wipe remove only the device's copy of the URL (in `meta`); the link keeps working until it expires or the owner regenerates or stops it from any signed-in device. Deleting the user row cascades to `wishlist_shares`.
+**Decision**: The link is account data on the server: sign-out (`session.ts` → `wipeLocalData`), another account signing in on the device, or a manual wipe change nothing about it, and no device holds a copy of the URL to wipe (R9). The link keeps working until it expires, the owner regenerates or stops it from any signed-in device, or the server secret rotates. Deleting the user row cascades to `wishlist_shares`.
 
-**Rationale**: Signing out of a phone must not break the link family members already have; the owner keeps control from any device (FR-016).
+**Rationale**: Signing out of a phone must not break the link family members already have; the owner keeps control, and the URL, on every device (FR-013, FR-016).
 
 ---
 
@@ -275,6 +310,8 @@ Format: **Decision** / **Rationale** / **Alternatives rejected**. Code reference
 | 4 | Books only, generic model | R22. |
 | 5 | No per-book note | No `gift_note` field; the page shows only title, author, cover, edition, ISBN. |
 | 6 | A single link, regenerable | `UNIQUE (user_id)`; regenerate = delete + insert in one transaction. |
+| 7 | Copy the link from every signed-in device | HMAC-derived token under `SHARE_LINK_SECRET`, recomputed for the owner's session; hash-only lookup kept; no local copy of the URL; fail closed without the secret; rotation revokes every link (R8, R9, R26). |
+| 8 | « Conseillé par » everywhere | Two i18n values change (`field.recommendedBy`, `list.meta.recommendedBy`); every use goes through `recommendedByLabel()` / `recommenderLabel()` / `RecommenderField`, e2e included (R3). |
 
 ---
 
@@ -285,8 +322,8 @@ Format: **Decision** / **Rationale** / **Alternatives rejected**. Code reference
 | I. Offline-first | The mention, « Conseillé par », the tab, « Je l'ai » and the preview are local writes and reads. Link management needs the network by nature (R19), like sign-in and catalog search; the public page needs no owner device online. |
 | II. Capture speed | Quick add still saves on one tap; the mention and the recommender are optional second taps. |
 | III. Typed lists | A book-specific mention with its own view and gesture, not a generic tag. |
-| IV. Simplicity | One boolean field, one server table, one no-JS route; reuses the token generator, rate limiter, cover resolver and merge. No new dependency. |
-| V. Privacy | Allow-listed projection, hash-only tokens, expiry, revocation, no tracking, no third-party request from the visitor's browser; isolation tests for owner endpoints. Sharing is explicit and opt-in. |
+| IV. Simplicity | One boolean field, one server table, one no-JS route, one optional secret; reuses the hash function, id generator, rate limiter, cover resolver and merge; the HMAC comes from `node:crypto`. No new dependency. |
+| V. Privacy | Allow-listed projection, hash-only lookup, tokens derivable only with a secret kept out of the database, no token at rest anywhere (server or devices), expiry, revocation, fail-closed sharing, no tracking, no third-party request from the visitor's browser; isolation tests for owner endpoints. Sharing is explicit and opt-in. |
 | VI. Portable backend | Versioned migration, repositories behind ports. |
 | VII. Hexagonal | Domain (`item.ts`, `wishlist.ts`), use cases (client share use cases, server share service) with ports; adapters for Postgres, HTTP and the browser share sheet; the HTML renderer lives in `src/app` and only formats a view model. |
 
@@ -295,3 +332,51 @@ Format: **Decision** / **Rationale** / **Alternatives rejected**. Code reference
 ## R25 — Migration numbering
 
 **Decision**: `0025_item_wishlist.ts` at the time of writing (after `0024_item_finish_date`). If 017 merges first, 018 takes the next free number before merge; an applied migration is never renumbered.
+
+---
+
+## R26 — The server secret: format, fail closed, rotation, deploy order
+
+**Decision**:
+- **Name**: `SHARE_LINK_SECRET`. Used for one purpose only — the HMAC key of wishlist share tokens (R8); the versioned context string `muni/wishlist-share/v1` keeps it separate from any later derivation.
+- **Format and length**: at least **32 random bytes**, written as base64url (`A–Z a–z 0–9 - _`) or standard base64 (`+ /`, optional `=` padding), so at least **43 characters**. Config parsing normalises standard base64 to base64url, decodes it, and requires ≥ 32 decoded bytes; the decoded bytes are the key.
+- **Generation** (either):
+  - `openssl rand -base64 32`
+  - `node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"`
+
+  Never strip characters from the output (as `tr -d '/+='` does for the database password): it shortens the value below 32 bytes and sharing stays off.
+- **Configuration** (`src/composition/config.ts`): an optional variable, parsed into `ServerConfig.sharing`:
+  - `{ enabled: true, key: Uint8Array }` when valid;
+  - `{ enabled: false, reason: "unset" }` when unset or empty;
+  - `{ enabled: false, reason: "invalid" }` when it does not decode to ≥ 32 bytes.
+
+  The value is never echoed in an error message or a log line.
+- **Fail closed**: without a valid key the composition root builds **no** `ShareTokenDeriver`, and the share service runs in disabled mode:
+  - `GET /api/wishlist-share` → `{ available: false, share }` (date-based state, never a URL);
+  - `POST` / `PATCH` → `503 { error: "sharing_unavailable" }`, nothing written;
+  - `DELETE` → works, so the owner can still remove a row;
+  - `/envies/*` → the uniform 404 before any database access;
+  - the app shows « Le partage par lien n'est pas activé sur ce serveur. ».
+
+  There is no code path that issues a token without the key: no random-only fallback, no built-in default key, no "dev mode" bypass.
+- **Invalid ≠ crash**: an invalid value disables sharing and logs **one** line at start-up — `wishlist sharing disabled: SHARE_LINK_SECRET is invalid (needs at least 32 random bytes, base64 or base64url)` — and the rest of Muni runs. An unset value logs `wishlist sharing disabled: SHARE_LINK_SECRET is not set` once. Neither line contains the value.
+- **Rotation**: replace the value in the stack's `.env` and recreate the app container (`docker compose up -d app`). Every existing link stops at once (R8's recomputation check); the owner sees « Ce lien ne marche plus. » and taps « Générer un nouveau lien ». Rotate when the server's environment or a copy of it may have leaked. Database backups do not contain the secret, so a stolen backup alone needs no rotation.
+- **Deploy order** (keeps green auto-deploys safe):
+  1. The production compose file passes `SHARE_LINK_SECRET: ${SHARE_LINK_SECRET:-}` — an **empty default, never the `:?` required form** — so a deploy without the secret starts normally with sharing off.
+  2. `/api/health` does not depend on it.
+  3. The owner sets the secret in the stack's `.env` **before** merging the batch that enables sharing. Today's release ignores the variable: its compose file does not pass it.
+  4. If it was forgotten, the deploy is still green and sharing simply says it is not enabled; setting it and recreating the app container turns sharing on.
+  5. A unit test pins the empty-default form in `deploy/docker-compose.yml` and the documented entries in `deploy/env.example` and `.env.example`.
+  6. A deploy-check task verifies production after the enabling deploy.
+- **Tests and local runs**:
+  - Unit and integration tests build the deriver with in-test keys (two keys for the rotation test).
+  - `scripts/dev/e2e.sh` and the Playwright web server pass a fixed, clearly test-only value (never used in production), so the server signature stays stable across runs.
+  - The compose smoke test (`scripts/smoke-compose.sh`) keeps running **without** the secret and proves the stack starts green with sharing off.
+
+**Rationale — why an invalid value does not stop the server**: the repo's config fails fast on invalid values, but config is loaded lazily, on the first API request; `/api/health` does not load it. A fail-fast secret would deploy green and then break sync and sign-in on every request — for a typo in an optional feature's setting. Disabling sharing is closed (nothing weaker is ever served), visible to the owner in the app and in the start-up log, and keeps the rest of the app available.
+
+**Alternatives rejected**:
+- **Required variable** (`:?` in compose, fail-fast parsing): a deploy before the secret is set would fail or break the app — the opposite of "keep auto-deploys safe".
+- **A key generated at start-up when missing**: links would die on every restart, and it hides the misconfiguration.
+- **A key derived from another secret** (database password, Google client secret): couples rotations and leaks across purposes.
+- **Storing the key in the database**: defeats the "database leak alone reveals nothing" property.

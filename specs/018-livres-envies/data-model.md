@@ -26,7 +26,7 @@ Domain changes (`src/domain/item.ts`, `src/domain/item-book.ts`, new `src/domain
 
 ### « Conseillé par » (existing, no change in storage)
 
-`recommendedBy` (`recommended_by`, free text, `itemTextSchema`) is unchanged. 018 only changes where books show it (research R3). With 017 it becomes `recommendedByPersonId` (017 data model); 018 never reads it on the server.
+`recommendedBy` (`recommended_by`, free text, `itemTextSchema`) is unchanged. 018 only changes where books show it and its label, « Conseillé par » on every type (research R3). With 017 it becomes `recommendedByPersonId` (017 data model); 018 never reads it on the server.
 
 ### Postgres (`0025_item_wishlist.ts`)
 
@@ -40,7 +40,7 @@ ALTER TABLE items
 CREATE TABLE wishlist_shares (
   user_id      uuid        NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   id           uuid        NOT NULL,
-  token_hash   text        NOT NULL,                       -- SHA-256 hex of the token, never the token
+  token_hash   text        NOT NULL,                       -- SHA-256 hex of the HMAC-derived token, never the token
   display_name text        NOT NULL,
   created_at   timestamptz NOT NULL,                       -- creation or last regeneration (server clock)
   expires_at   timestamptz NOT NULL,                       -- created_at + 3 calendar months, UTC
@@ -65,12 +65,20 @@ No index is added on `items` for the wishlist query: it filters one user's rows 
 
 | Field | Type | Rules |
 |---|---|---|
-| `userId` | uuid | owner; every owner endpoint scopes by the session user |
-| `id` | uuid | new on create **and** on regenerate (server `IdGenerator`) |
-| `tokenHash` | text | `TokenGenerator.hash(token)` (SHA-256 hex); the raw token is never stored |
+| `userId` | uuid | owner; every owner endpoint scopes by the session user; an HMAC input |
+| `id` | uuid | random (server `IdGenerator`, CSPRNG), new on create **and** on regenerate; an HMAC input, so a new id means a new token |
+| `tokenHash` | text | `TokenGenerator.hash(token)` (SHA-256 hex) of the derived token, for lookup only; the token itself, a ciphertext of it and the secret are never stored |
 | `displayName` | text | trimmed, 1–60 characters; escaped on render; never prefilled from the email |
 | `createdAt` | timestamptz | server `now()` at create or regenerate |
 | `expiresAt` | timestamptz | `addCalendarMonthsUtc(createdAt, 3)`; valid iff server now < `expiresAt` |
+
+**Token** (never stored, research R8–R9): `token = base64url(HMAC-SHA256(key, shareTokenMessage(userId, id)))`, 43 characters, where `key` is the decoded `SHARE_LINK_SECRET`. The server recomputes it for the owner's session and, on public lookups, after the hash matched, to compare in constant time. A row whose `tokenHash` differs from the hash of the recomputed token was made under an earlier secret: it is **invalidated** (public 404, owner status `invalidated`).
+
+### Server configuration (`src/composition/config.ts`, research R26)
+
+| Variable | Parsed as | Rules |
+|---|---|---|
+| `SHARE_LINK_SECRET` | `ServerConfig.sharing`: `{ enabled: true, key: Uint8Array }` or `{ enabled: false, reason: "unset" \| "invalid" }` | optional; base64url or standard base64, padding optional, decodes to **≥ 32 bytes** (≥ 43 characters); unset or empty → `unset`; anything else that fails → `invalid` (sharing off, one start-up log line without the value; never a thrown config error); used only as the HMAC key |
 
 ### Domain (`src/domain/wishlist.ts`)
 
@@ -82,8 +90,12 @@ export const SHARE_LINK_LIFETIME_MONTHS = 3;
 export const SHARE_DISPLAY_NAME_MAX = 60;
 export const SHARE_PAGE_MAX_ENTRIES = 500;
 
-/** 43 base64url characters (32 random bytes); checked before any lookup. */
+/** 43 base64url characters (a 32-byte HMAC-SHA256 output); checked before any lookup. */
 export function isShareTokenFormat(raw: string): boolean;
+
+/** Versioned HMAC input: "muni/wishlist-share/v1" ‖ 0x00 ‖ userId ‖ 0x00 ‖ shareId (UTF-8). */
+export const SHARE_TOKEN_CONTEXT = "muni/wishlist-share/v1";
+export function shareTokenMessage(userId: string, shareId: string): Uint8Array;
 
 /** Same UTC time of day, day clamped to the target month's last day. */
 export function addCalendarMonthsUtc(instant: Date, months: number): Date;
@@ -132,6 +144,15 @@ export interface WishlistShareRepository {
   deleteForUser(userId: string): Promise<void>;
 }
 
+// share-token-deriver.ts — adapter src/adapters/node/share-token-deriver.ts (createHmac, timingSafeEqual);
+// built by composition/server.ts only when config.sharing.enabled, else absent (fail closed)
+export interface ShareTokenDeriver {
+  /** base64url HMAC-SHA256 of shareTokenMessage(userId, shareId) under the server secret. */
+  derive(userId: string, shareId: string): string;
+  /** Constant-time comparison of a well-formed presented token with derive(userId, shareId). */
+  matches(presented: string, userId: string, shareId: string): boolean;
+}
+
 // wishlist-reader.ts
 export interface WishlistReader {
   /** Non-deleted items of `types` carrying the mention, newest first, at most `limit`; only WishlistSource columns. */
@@ -142,24 +163,24 @@ export interface WishlistReader {
 
 ### Server use cases (`src/application/server/wishlist-share-service.ts`)
 
+The service takes `deriver: ShareTokenDeriver | undefined`; `undefined` is the **disabled** mode (fail closed, research R26).
+
 | Operation | Behaviour |
 |---|---|
-| `status(userId)` | `{ share: null }` or `{ share: { displayName, createdAt, expiresAt, active } }` — never the hash or token |
-| `create(userId, displayName)` / `regenerate(userId, displayName?)` | `token = tokens.generate()`; `replaceForUser({ id: ids.newId(), tokenHash: tokens.hash(token), createdAt: now, expiresAt: shareExpiresAt(now) })`; returns `{ share, url: appUrl + "/envies/" + token }` once |
-| `rename(userId, displayName)` | keeps `expiresAt`; `null` when no row (404) |
-| `revoke(userId)` | `deleteForUser`; idempotent |
-| `resolvePublic(rawToken)` | `isShareTokenFormat` else `null`; `findByTokenHash(hash)`; `null` unless `isShareActive`; then `listForShare` → `{ displayName, entries: sortWishlistEntries(sources.map(toWishlistEntry)), hidden: total − shown, shareId, userId }` (`userId`/`shareId` stay server-side: used only for the cover budget key, never rendered) |
+| `status(userId)` | Disabled: `{ available: false, share }` with a date-based `state` (`active` / `expired`) and **no** `url`. Enabled: `{ available: true, share: null }` when no row; else `token = deriver.derive(userId, row.id)`; `state` = `invalidated` when `tokens.hash(token) ≠ row.tokenHash`, else `expired` unless `isShareActive`, else `active` with `url: appUrl + "/envies/" + token`. Never the hash or the share id |
+| `create(userId, displayName)` / `regenerate(userId, displayName?)` | Disabled → `sharing_unavailable` (503), nothing written. Enabled: `id = ids.newId()`; `token = deriver.derive(userId, id)`; `replaceForUser({ id, tokenHash: tokens.hash(token), createdAt: now, expiresAt: shareExpiresAt(now) })`; returns the `active` status with its `url` |
+| `rename(userId, displayName)` | Disabled → `sharing_unavailable`. Keeps `expiresAt`; `null` when no row (404) |
+| `revoke(userId)` | `deleteForUser`; idempotent; allowed in both modes |
+| `resolvePublic(rawToken)` | Disabled → `null` with no repository call. `isShareTokenFormat` else `null`; `findByTokenHash(hash)`; `null` unless `deriver.matches(rawToken, row.userId, row.id)`; `null` unless `isShareActive`; then `listForShare` → `{ displayName, entries: sortWishlistEntries(sources.map(toWishlistEntry)), hidden: total − shown, shareId, userId }` (`userId`/`shareId` stay server-side: used only for the cover budget key, never rendered) |
 | `resolvePublicCover(rawToken, key)` | as above, then the key must equal the cover key of one listed entry, else `null`; then `resolveCover(key, "share:" + shareId)` |
+
+Nothing in the service logs a token, a URL or a status answer.
 
 ---
 
-## Local-only (IndexedDB, not synced)
+## Local-only (devices)
 
-| Store | Key | Value | Wiped |
-|---|---|---|---|
-| `meta` (existing) | `wishlistShareUrl` | `{ url: string, shareCreatedAt: string }` — the URL held by the device that created (or last regenerated) the link | at sign-out / account switch (`LocalDataWiper`) |
-
-The device shows the held URL only while it matches the server status (`shareCreatedAt` equal to the status `createdAt`); otherwise it drops it (the link was regenerated elsewhere).
+**Nothing.** No IndexedDB store or key, no `localStorage` entry, no outbox record and no synced field holds the share URL or the token (owner answer 7, research R9). The share sheet and the Réglages card read the status from `/api/wishlist-share` when they open (online) and keep the URL in component state while it is on screen; closing the sheet drops it. The first design's `meta.wishlistShareUrl` key is not created.
 
 ---
 
@@ -171,5 +192,6 @@ The device shows the held URL only while it matches the server status (`shareCre
 ## State transitions
 
 - **Mention**: absent (default) → set (quick add extra, edit switch, row action) → cleared (« Je l'ai », edit switch, row action) → set again…; « Annuler » after « Je l'ai » sets it back with a new stamp.
-- **Share link**: none → active (create) → active with a new token and a new expiry (regenerate) / renamed (rename, same expiry) → expired (server time reaches `expiresAt`; row kept) → active (« Générer un nouveau lien ») or none (« Arrêter le partage », from active or expired).
-- **Public page for a token**: 200 while the row exists with this hash and server now < `expiresAt`; uniform 404 otherwise.
+- **Share link**: none → active (create) → active with a new token and a new expiry (regenerate) / renamed (rename, same expiry) → expired (server time reaches `expiresAt`; row kept) or invalidated (the server secret changed; row kept) → active (« Générer un nouveau lien ») or none (« Arrêter le partage », from any state).
+- **Sharing on the server**: disabled (no valid `SHARE_LINK_SECRET`) ⇄ enabled (valid secret at start-up). Disabled hides every URL and answers the uniform 404 on `/envies/*`; re-enabling with the **same** secret brings back links that were not stopped or regenerated; with a new secret they are invalidated.
+- **Public page for a token**: 200 while sharing is enabled, the row exists with this hash, the token recomputed under the current secret equals the presented one, and server now < `expiresAt`; uniform 404 otherwise.
