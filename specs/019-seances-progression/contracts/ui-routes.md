@@ -54,7 +54,7 @@ From top to bottom. A block appears only when it has something to show.
 | **Répétitions** | measure = reps | SegmentedTabs « Fixe · Fourchette »; fixed: one number (`fitness-target-reps`); range: two numbers « 8 » « à » « 12 » (`fitness-target-reps-min`, `-max`) |
 | **Durée** | measure = time | seconds, with « 45 s » or « 1 min 30 » shown (`fitness-target-duration`) |
 | **Charge** / **Lest** / **Assistance** | external / bodyweight / assisted | kg input with − / + by step (`fitness-target-load`); bodyweight shows « Poids du corps » with « Ajouter du lest » folded away |
-| **Repos** | all | chips « 1 min · 1 min 30 · 2 min · 3 min · Autre » (`fitness-target-rest`) |
+| **Repos** | all | chips « 1 min · 1 min 30 · 2 min · 3 min · Autre » (`fitness-target-rest`); information only, no timer |
 | **Note** | all | TextField, ≤ 500 characters, placeholder « Réglage, prise, sensation… » |
 | **Suggestions de progression** | all except `load = none` | switch, on by default |
 | Avancé › **Pas de charge** | external, bodyweight, assisted | kg, default from the equipment (« 2,5 kg (barre) ») |
@@ -65,26 +65,25 @@ The sheet saves on close. Inline errors appear under the field: « La fourchette
 
 1. Top bar: « ← Sport »; title; « 32 min » (in progress) or « 8 déc. · 45 min » (finished); « ⋯ » (`fitness-workout-menu`): **Renommer**, **Supprimer la séance**. For a finished workout it also offers **Modifier** (also shown as a quiet button) and **Enregistrer comme séance**.
 2. Exercise card (`fitness-exercise-block-{exerciseId}`, plus `-{index}` when an exercise repeats):
-   - Name (a link to the progression page), the « Record personnel » badge (existing), the target chip « Objectif 3 × 8–12 · 60 kg », a suggestion chip « Prêt à progresser : 62,5 kg ? » (`fitness-inline-suggestion`, opens a small sheet with **Appliquer** and **Plus tard**), and the note in Newsreader italic.
+   - Name (a link to the progression page), the « Record personnel » badge (existing), the target chip « Objectif 3 × 8–12 · 60 kg », the rest information « Repos 1 min 30 » (`fitness-exercise-rest`, plain `sourdine` text, shown only when the target has a rest; no countdown), a suggestion chip « Prêt à progresser : 62,5 kg ? » (`fitness-inline-suggestion`, opens a small sheet with **Appliquer** and **Plus tard**), and the note in Newsreader italic.
    - Column header row (visually small, `sourdine`) according to the layout (FR-021): « Série · Précédent · kg · Rép. · ✓ ».
    - Set rows (`fitness-set-row`): the number (or « É » for a warm-up); « Précédent » (« 60 × 12 » or « — »); inputs (`fitness-set-charge`, `fitness-set-reps`, `fitness-set-duration`) at 16 px or more, `inputmode="decimal"` for weight and `numeric` for reps, with placeholders (FR-022); − / + around the weight (`fitness-set-charge-down`, `-up`), visible on the focused row; ✓ toggle (`fitness-set-done`, `aria-pressed`, label « Valider la série 2 »). A done row gets a `plume-pale` ground. The row's « ⋯ » or swipe left offers **Échauffement** and **Supprimer la série**.
    - **+ Série** (`fitness-add-set`) and « Plus » (RPE, distance note).
    - Exercise « ⋯ »: **Modifier l'objectif**, **Monter**, **Descendre**, **Note du jour**, **Retirer l'exercice**.
 3. **Ajouter un exercice** (quiet).
 4. Bottom: **Terminer la séance**, the primary action (`fitness-workout-complete`). A finished workout in read-only mode shows no primary action, only **Modifier**. In edit mode it shows **OK** (primary) and **Annuler**.
-5. **Rest bar** (`fitness-rest-bar`), fixed above the bottom navigation (or at the bottom of the content column on desktop): « Repos » · « 1:24 » (tabular figures) · « −15 s » · « +15 s » · « Passer ». At zero it reads « Repos terminé » with a soft `aube-pale` pulse (no pulse under reduced motion). Its `aria-live="polite"` region announces only « Repos terminé ».
 
 ### Finish summary (`/fitness/workout/[id]` after Terminer, `fitness-finish-summary`)
 
 - « Séance terminée » (Gabarito), « 45 min · 16 séries ».
 - **Records personnels** (when any): « Développé couché · 70 kg, ta meilleure charge ».
 - **Pour la prochaine fois** (suggestions, `fitness-suggestion-{key}`): one card per suggestion with the sentence (progression-rules copy), **Appliquer** (quiet plume button; there is one primary on the screen, see below) and **Plus tard**.
-- **Bilan récupération** (008 US7, kept): Sommeil, Énergie, Courbatures as 1–5 chip rows, plus a Note. Each field saves on its own (fixes A16).
+- **Bilan récupération** (008 US7, kept): Sommeil, Énergie, Courbatures as 1–5 chip rows, plus a Note. Each field saves on its own (A16, landed before 019 with the quick fix).
 - **Retour au sport**, the primary action.
 
 ## Historique (`/fitness/history`)
 
-- Search field (existing). Rows (`fitness-history-row`): title; « 8 déc. »; « 5 exercices · 16 séries · 45 min »; a label chip « En cours » or « Abandonnée » when applicable. **Swipe left** = **Supprimer** with undo. « ⋯ » offers **Refaire**, **Enregistrer comme séance** and **Supprimer**.
+- Search field (existing). Rows (`fitness-history-row`): title; « 8 déc. »; « 5 exercices · 16 séries · 45 min »; a label chip « En cours » or « Abandonnée » when applicable. **Swipe left** = **Supprimer** with undo (delete with undo itself landed before 019 with the A4 quick fix; 019 adds the swipe and the menu). « ⋯ » offers **Refaire**, **Enregistrer comme séance** and **Supprimer**.
 - Empty state: « Tes séances terminées apparaîtront ici. »
 
 ## Exercices (`/fitness/exercises`)
@@ -103,8 +102,9 @@ The sheet saves on close. Inline errors appear under the field: « La fourchette
 
 ## Réglages du sport (`/fitness/settings`)
 
-- **Repos par défaut** (chips 60 / 90 / 120 / 180 s), **Minuteur de repos** (switch), **Son à la fin du repos** (switch, « sur cet appareil »), **Garder l'écran allumé pendant une séance** (switch, « sur cet appareil »; disabled with « Non disponible sur cet appareil » when unsupported), **Suggestions de progression** (switch), and **Suivi d'assiduité** (existing).
-- There is no « Enregistrer » button: each control saves at once, and « Enregistré » flashes quietly. The kg/lb select is removed.
+- **Suggestions de progression** (switch, on by default) and **Suivi d'assiduité** (existing).
+- There is no « Enregistrer » button: each control saves at once, and « Enregistré » flashes quietly. The stamped write comes from the A3 quick fix.
+- The kg/lb select is removed (OQ-5). There is no rest timer setting (OQ-8).
 
 ## Aujourd'hui (016) — « En cours »
 
@@ -112,7 +112,7 @@ A workout tile (`today-in-progress-workout`) shows a `Dumbbell` icon tile in `--
 
 ## i18n keys (new or changed, `fitness.*`, tone-tested)
 
-`fitness.home.resume*`, `fitness.home.planned*`, `fitness.home.sessions*`, `fitness.home.week*` (tPlural pair `fitness.home.weekCount.one` / `.other`), `fitness.busy.*`, `fitness.sessions.*` (list, page, new, duplicate, delete), `fitness.target.*` (sheet labels, summaries, errors), `fitness.workout.*` (columns, previous, done label, warm-up, add set, remove set, remove exercise, move, note, finish, delete, edit), `fitness.rest.*`, `fitness.summary.*`, `fitness.suggest.*` (setTarget, loadUp, repsUp, variant, assistDown, timeUp, deload, apply, later, applied), `fitness.records.*`, `fitness.progression.*` (metrics, empty, summary), `fitness.exercises.*`, `fitness.history.*` (summary, status labels, redo, saveAsSession), `fitness.settings.*` (rest default, timer, sound, keep awake, unavailable, suggestions), `fitness.planned.*` (planifier, today, tomorrow, remove). Remove the hard-coded French in `week-strip.tsx` and `"Séance"` / `"Séance libre"` / `"−"` literals in code.
+`fitness.home.resume*`, `fitness.home.planned*`, `fitness.home.sessions*`, `fitness.home.week*` (tPlural pair `fitness.home.weekCount.one` / `.other`), `fitness.busy.*`, `fitness.sessions.*` (list, page, new, duplicate, delete), `fitness.target.*` (sheet labels, summaries, errors), `fitness.workout.*` (columns, previous, done label, warm-up, add set, remove set, remove exercise, move, note, finish, delete, edit), `fitness.rest.info`, `fitness.summary.*`, `fitness.suggest.*` (setTarget, loadUp, repsUp, variant, assistDown, timeUp, deload, apply, later, applied), `fitness.records.*`, `fitness.progression.*` (metrics, empty, summary), `fitness.exercises.*`, `fitness.history.*` (summary, status labels, redo, saveAsSession), `fitness.settings.*` (suggestions, saved), `fitness.planned.*` (planifier, today, tomorrow, remove). Remove the hard-coded French in `week-strip.tsx` and `"Séance"` / `"Séance libre"` / `"−"` literals in code.
 
 Examples (fr.json values):
 
@@ -126,7 +126,7 @@ Examples (fr.json values):
 | `fitness.suggest.deload` | « {exercise} ne bouge plus depuis {count} séances. Une séance plus légère (−10 %) aide souvent à repartir. » |
 | `fitness.suggest.setTarget` | « Garder {summary} comme objectif ? » |
 | `fitness.suggest.apply` / `.later` / `.applied` | « Appliquer » / « Plus tard » / « Objectif mis à jour » |
-| `fitness.rest.done` | « Repos terminé » |
+| `fitness.rest.info` | « Repos {duration} » |
 | `fitness.workout.deleteSession` | « Supprimer la séance » |
 | `fitness.busy.title` | « Une séance est en cours » |
 

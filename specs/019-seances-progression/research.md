@@ -43,6 +43,8 @@ Decisions use the format **Decision** / **Rationale** / **Alternatives rejected*
 
 **What works**: creating séances from the curated picker (search, muscle filters, recents); soft-deleting a template with « Annuler » in the library, which survives a reload; starting from the picker; adding sets; values persist when no invalid value was typed; finishing; the « Record personnel » badge on a heavier set; the first-workout celebration; « Ta semaine » counting workouts on Aujourd'hui; and the desktop layout, which is usable.
 
+**Fixed before 019**: a quick-fix branch fixes A1, A2, A3, A4, A6 and A16 before 019 starts (decided 2026-12-10). 019 keeps their regression tests as verification tasks and does not redo them.
+
 **On « supprimer une séance »**: the template delete works, but it is a small red text link inside a batch editor that also has an « Enregistrer » button, so it does not feel final. The owner most likely also means a *logged* séance, which is impossible today (A4), and planned séances, which cannot even be created (A13). 019 covers all three (US1).
 
 ---
@@ -79,6 +81,8 @@ Decisions use the format **Decision** / **Rationale** / **Alternatives rejected*
 
 ## R4 — Progression: rule-based suggestions, applied with one tap
 
+**Status**: locked by the owner on 2026-12-10 (OQ-1, OQ-2, OQ-6).
+
 **Decision**: A pure domain engine ([contracts/progression-rules.md](contracts/progression-rules.md)). It uses **double progression** for rep ranges (top of the range on every work set, then add one weight step and go back to the bottom), **fixed increments** for fixed targets after 2 successful séances in a row, a **bodyweight path** (more reps, then a harder variant or added weight), **assistance reduction** for assisted machines, **+5 s / +10 s** for holds, and a **plateau → deload** hint after 4 séances without success or improvement. Suggestions show on the finish summary and as quiet chips. They change nothing until **Appliquer**. « Plus tard » snoozes until the next séance.
 
 **Rationale**: Double progression is the most widely recommended self-coached method for hypertrophy and general strength, and it fits the owner's example (« rajouter des répétitions ou du poids »). Asking before changing respects « calm, no pressure »: the owner stays in control and nothing silently gets harder. The plateau hint is the gentle counterpart that answers « why am I stuck » without blame. A deterministic rule table is easy to test (SC-004) and to explain in one sentence on screen.
@@ -88,6 +92,8 @@ Decisions use the format **Decision** / **Rationale** / **Alternatives rejected*
 ---
 
 ## R5 — Weight steps
+
+**Status**: locked by the owner on 2026-12-10 (OQ-3).
 
 **Decision**: The default step comes from the catalog equipment: `barre` 2.5 kg, `haltères` 2 kg, `kettlebell` 4 kg, `machine` and `câble` 5 kg, added weight on `poids du corps` 2.5 kg. Anything else (`accessoire`, `banc` alone) gets 2.5 kg. Each template row can override it with `loadStepKg`. The steps feed both the − / + buttons and the suggestions.
 
@@ -132,23 +138,35 @@ Decisions use the format **Decision** / **Rationale** / **Alternatives rejected*
 
 ---
 
-## R9 — Rest timer and the limits of an iOS PWA (honest assessment)
+## R9 — Rest timer (later) and the limits of an iOS PWA
 
-**Decision**: The rest timer runs **in the app**. It is stored as an absolute end instant in `localStorage`, so the remaining time is correct after a reload, a background period or a lock. At zero it shows « Repos terminé », calls `navigator.vibrate` when it exists, and plays an optional short Web Audio tone in the foreground. An opt-in « Garder l'écran allumé » uses the Screen Wake Lock API while a workout is open. There are **no notifications**.
+**Decision** (owner, OQ-8, 2026-12-10): **019 has no rest timer.** Each template exercise keeps an optional target rest (`restSeconds`), shown as information only: « repos 2 min » in the séance page summary and « Repos 1 min 30 » on the exercise card in the workout. There is no countdown, no sound, no vibration, no stored timer state and no screen wake lock. The rest timer moves to « Later » (R18).
 
-**Platform facts** (checked 2026-12):
+**Platform facts** (checked 2026-12), kept for the day the timer comes back:
 - iOS does not support the Vibration API in Safari or in installed web apps, so vibration works on Android only.
 - An installed web app on iOS can receive **Web Push** (iOS 16.4 and later, after a permission granted from a tap). But there is no API to **schedule a local notification**: the Notification Triggers proposal never shipped, and JavaScript timers stop while the app is in the background or the phone is locked. An alert at the end of a rest period while locked would need a server sending a push at the right instant. That takes network access, a push subscription and server-side scheduling, which breaks offline-first (constitution I) and adds infrastructure.
-- Screen Wake Lock works in Safari from 16.4 and in installed Home Screen web apps from **iOS 18.4**, which fixed a bug in installed apps. Earlier versions need the feature check and the « Non disponible sur cet appareil » fallback.
+- Screen Wake Lock works in Safari from 16.4 and in installed Home Screen web apps from **iOS 18.4**, which fixed a bug in installed apps. Earlier versions need the feature check and a « Non disponible sur cet appareil » fallback.
 - Audio in an installed iOS web app plays only after a user gesture and stops when the app goes to the background. That is fine for a foreground tone, but it cannot serve as a lock-screen alarm.
 
-**Rationale**: With the screen kept awake on the bench, a visual and optional audio cue in the foreground covers the real use. Being honest about the lock screen avoids promising something iOS cannot do offline.
+**What a later timer would look like**:
+- An in-app countdown stored as an absolute end instant, so the remaining time stays right after a reload, a background period or a lock.
+- A visual cue and an optional sound, in the foreground only.
+- Vibration where the platform supports it (not on iOS).
+- An opt-in screen wake lock.
+- Never a lock-screen alert, which iOS cannot do offline.
 
-**Alternatives rejected**: server-scheduled push (offline-first, infrastructure, a permission prompt; still impossible with no signal in a basement gym); a looping silent audio trick to keep JavaScript alive (fragile, drains the battery, and the kind of hack the platform kills).
+**Rationale**: The owner wants the workout screen to stay simple. Showing the target rest still helps pace a séance at no cost: it is one optional field of the target, already in the summaries.
+
+**Alternatives rejected**:
+- An in-app timer in v1: the owner declined it.
+- Server-scheduled push: it breaks offline-first, adds infrastructure and a permission prompt, and cannot work with no signal in a basement gym.
+- A looping silent audio trick to keep JavaScript alive: fragile, and it drains the battery.
 
 ---
 
 ## R10 — Delete, undo and the end of « Abandonner »
+
+**Status**: locked by the owner on 2026-12-10 (OQ-7). Deleting a workout from the history with undo landed before 019 (A4 quick fix).
 
 **Decision**: Soft delete with an undo toast everywhere: templates (cascading to future planned séances), workouts, planned séances, sets and exercises inside a workout, and accepted suggestions (« Objectif mis à jour »). Undo uses the existing `showUndo({ message, actionLabel, onUndo })` slot of `UndoDeleteProvider`, which needs no UI-kit API change. New in-progress workouts offer **Supprimer la séance** instead of « Abandonner ». The `abandoned` status stays readable.
 
@@ -166,13 +184,15 @@ Decisions use the format **Decision** / **Rationale** / **Alternatives rejected*
 3. Writes are coalesced: weight and reps commit on change, debounced at 300 ms per field, and immediately on ✓ or blur.
 4. Séance pages save each structural change at once and the title debounced at 400 ms. There is no batch « Enregistrer ».
 
-**Rationale**: This removes A1, A2 and A16 at the root. Debouncing also stops one outbox write and one sync trigger per keystroke.
+**Rationale**: The quick-fix branch already fixed A1, A2 and A16 in the current screens before 019. The 019 rewrite keeps those guarantees and adds ordering, so a late write can no longer overwrite newer typing. Debouncing also stops one outbox write and one sync trigger per keystroke.
 
 **Alternatives rejected**: whole-form validation at save time (that is A1 and A2); silently clamping out-of-range values (it hides typos and stores the wrong number).
 
 ---
 
 ## R12 — kg only
+
+**Status**: locked by the owner on 2026-12-10 (OQ-5).
 
 **Decision**: Hide the kg/lb option. Every input and display is in kg with French decimals. The `charge_unit` column and wire field stay for older clients and are ignored by the 019 UI.
 
@@ -187,8 +207,8 @@ Decisions use the format **Decision** / **Rationale** / **Alternatives rejected*
 **Context**: Production deploys automatically after green CI on `main`. Clients are a PWA that updates on the next load, so an older bundle may keep running in an open tab. Today every fitness schema is `z.strictObject`, top level and nested. An older client that pulls a row with a new nested key (for example `sets[].done`) fails `wireToFitnessWorkoutLog`, the whole pull page throws, and its cursor never advances.
 
 **Decision**: There are two deploy steps, and step 1 must be **in production before any step 2 code merges**:
-1. **Tolerant readers** (Phase 2a of the tasks). Nested objects (`templateExerciseSchema`, `loggedExerciseSchema`, `setRowSchema`) become `z.looseObject`: known keys stay validated and unknown keys are **preserved**, so a rewrite by this version keeps fields written by a newer one. Client pull readers parse top-level wires with unknown keys **stripped**, which is safe because per-field LWW keeps the server's value for a field the client did not send. New top-level settings fields are declared **optional** on the push wire. The pull cursor fix (A6) ships here too.
-2. **Writers** (Phase 2b and later). The new fields are written, migration 0025 adds the settings columns, and catalog v2 ships.
+1. **Tolerant readers** (Phase 3 of the tasks). Nested objects (`templateExerciseSchema`, `loggedExerciseSchema`, `setRowSchema`) become `z.looseObject`: known keys stay validated and unknown keys are **preserved**, so a rewrite by this version keeps fields written by a newer one. Client pull readers parse top-level wires with unknown keys **stripped**, which is safe because per-field LWW keeps the server's value for a field the client did not send. The new top-level settings field is declared **optional** on the push wire. (The pull cursor fix, A6, already landed with the quick-fix branch.)
+2. **Writers** (Phase 4 and later). The new fields are written, migration 0026 adds the settings column, and catalog v2 ships.
 
 **Rationale**: This is the expand-then-use pattern. It costs one small release and removes the window in which a cached client cannot sync. It also future-proofs the next schema addition. The server stays strict on *types* of known fields, and unknown nested keys are bounded by the 500-row push limit and the request size.
 
@@ -198,9 +218,11 @@ Decisions use the format **Decision** / **Rationale** / **Alternatives rejected*
 
 ## R14 — Pull cursor across tables
 
+**Status**: landed before 019 with the quick-fix branch (A6). 019 only keeps its regression test green (tasks.md T1908).
+
 **Decision**: Reuse `pullCursor(pages, limit, since)` from the memories-growth sync service (export it to `src/application/server/pull-cursor.ts`). The fitness pull returns `{ …, cursor, hasMore }`, and the fitness engine pulls again while `hasMore` is true, up to 5 pages per run.
 
-**Rationale**: It fixes A6 with code that is already proven.
+**Rationale**: The quick fix reused code that was already proven.
 
 ---
 
@@ -208,7 +230,7 @@ Decisions use the format **Decision** / **Rationale** / **Alternatives rejected*
 
 **Decision**: `/fitness/sessions` is a list of rows (title, summary, last done) with a swipe-left delete and a « ⋯ » menu (Dupliquer, Supprimer). `/fitness/sessions/[id]` is the séance page: title, exercise rows with target summaries, a target Sheet, Monter / Descendre / Retirer, **Ajouter un exercice**, and **Commencer** as the single primary action. **Planifier**, **Dupliquer** and **Supprimer** sit in « ⋯ ».
 
-**Rationale**: It follows the 016 list and detail pattern. It fixes A2 (batch save) and makes delete obvious. One séance per screen leaves room for targets.
+**Rationale**: It follows the 016 list and detail pattern. It removes the batch save behind A2 (fixed in the old editor by the quick-fix branch) and makes delete obvious. One séance per screen leaves room for targets.
 
 **Alternatives rejected**: keeping the stacked batch editor and adding target fields to it (it would become a long form with the same save problems).
 
@@ -237,7 +259,7 @@ Decisions use the format **Decision** / **Rationale** / **Alternatives rejected*
 | Sets × reps target per exercise (3 × 15) | **v1** (US2) | Locked by the owner |
 | Rep range target (8–12) | **v1** | Needed for double progression |
 | Target weight; bodyweight vs loaded vs assisted | **v1** | Locked (« les poids ») and needed for honest rules |
-| Rest time per exercise | **v1** | Feeds the rest timer; nearly free |
+| Target rest per exercise, shown as information | **v1** | Nearly free; helps pace a séance without a timer (OQ-8) |
 | Last time's values next to each set, prefill on one tap | **v1** (US3) | The most common pattern; it cuts taps and enables progression |
 | Double progression and fixed increments as suggestions | **v1** (US4) | Locked (« alertes pour pousser à progresser »); calm because applied only on a tap |
 | Bodyweight path (more reps, harder variant, added weight) | **v1** | A large share of the owner's exercises are bodyweight (« pompes ») |
@@ -245,7 +267,7 @@ Decisions use the format **Decision** / **Rationale** / **Alternatives rejected*
 | Plateau detection and deload hint | **v1** | The gentle counterpart of nudges; no guilt |
 | Progression curve (estimated max, best set, volume) with a target line | **v1** (US5) | Locked (« courbe ») |
 | Personal records (several types) | **v1** | Already partly there; motivating without being social |
-| Rest timer with vibration or sound, keeping the screen on | **v1** (US6), foreground only | High value, low cost; iOS limits documented (R9) |
+| Rest timer with vibration or sound, keeping the screen on | **Later** (owner, OQ-8) | The owner declined it for v1; the iOS limits are documented for later (R9) |
 | Lock-screen rest alerts or push notifications | **No (v1)** | Impossible offline on iOS; it would need server push |
 | Warm-up sets flag | **v1** | Keeps records and rules honest; one menu item |
 | Per-exercise note (« siège cran 4 ») and a note for the day | **v1** | Cheap; useful at the machine |
@@ -255,7 +277,7 @@ Decisions use the format **Decision** / **Rationale** / **Alternatives rejected*
 | Delete and undo everywhere | **v1** (US1) | Locked |
 | RPE per set | **Keep, hidden behind « Plus »** | Already exists; not needed by the rules |
 | RIR (reps in reserve) | **Not now** | It duplicates RPE; more fields at the bench |
-| Supersets and circuits | **Later** | They change the logging order and the timer; worth a spec of its own |
+| Supersets and circuits | **Later** | They change the logging order; worth a spec of its own |
 | Tempo prescriptions | **Later** (text hint only in v1) | The bodyweight ceiling hint can mention a slower descent |
 | Plate calculator | **Later** | Nice for barbells, not core; needs bar and plate settings |
 | Body-weight log (and an estimated max for bodyweight work) | **Later** | A new tracked metric with privacy and tone questions |
@@ -272,7 +294,7 @@ Decisions use the format **Decision** / **Rationale** / **Alternatives rejected*
 
 | Principle | Status | Notes |
 |---|---|---|
-| I. Offline-first | Pass | Everything is local; the rest timer and wake lock are local; no notifications |
+| I. Offline-first | Pass | Everything is local; no notifications |
 | II. Capture speed | Pass | One tap per set as planned; targets optional; « Séance libre » unchanged |
 | III. Typed lists | Pass | Fitness keeps its own fields (targets, load types) |
 | IV. Simplicity | Pass | jsonb extensions, derived records, a rule table, no CRDT, no AI, no new dependency |
@@ -284,7 +306,7 @@ No amendment is needed.
 
 ## R20 — Migration number and IndexedDB
 
-The next free Postgres migration number at merge time (currently **0025**). Other features may take a number first, so the number follows merge order. There is **no IndexedDB version bump**: all new client data lives inside existing records, the rest timer and device preferences live in `localStorage`, and the catalog store already exists.
+Spec 018 (wishlist) takes `0025_item_wishlist`, so 019's migration is **`0026_fitness_progression_settings`**. If the merge order changes, the number is fixed at merge time. There is **no IndexedDB version bump**: all new client data lives inside existing records, and the catalog store already exists. 019 stores nothing in `localStorage`.
 
 ## Sources (platform facts, checked 2026-12-10)
 

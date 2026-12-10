@@ -10,7 +10,7 @@ The conventions are 008's: composite PK `(user_id, id)`, client uuids, `fields_u
 |---|---|---|
 | `fitness_session_template.template_exercises` (jsonb) | Rows gain `key`, targets, `note`, `dismissedSuggestionKey` | the whole `template_exercises` field (unchanged) |
 | `fitness_workout_log.logged_exercises` (jsonb) | Exercises gain `templateExerciseKey`, `target`, `note`; sets gain `done`, `warmup` | the whole `logged_exercises` field (unchanged) |
-| `fitness_user_settings` (columns) | + `default_rest_seconds`, `progression_suggestions_enabled`, `rest_timer_enabled` | per column (new stamps) |
+| `fitness_user_settings` (columns) | + `progression_suggestions_enabled` | per column (new stamp) |
 
 ---
 
@@ -25,7 +25,7 @@ The conventions are 008's: composite PK `(user_id, id)`, client uuids, `fields_u
 | `targetRepsMax` | int 1–100, optional | Top of a range; requires `targetReps` and `targetRepsMax > targetReps` | **019** |
 | `targetLoadKg` | number 0–1000, ≤ 2 decimals, optional | Weight (external), added weight (bodyweight) or assistance (assisted) | **019** |
 | `targetDurationSeconds` | int 1–3600, optional | Timed exercises only | **019** |
-| `restSeconds` | int 0–900, optional | 0 = no rest timer; absent = the settings default | **019** |
+| `restSeconds` | int 0–900, optional | Target rest, shown as information only (« Repos 1 min 30 »); absent or 0 shows nothing. No timer (OQ-8) | **019** |
 | `loadStepKg` | number 0.25–50, optional | Overrides the default step (R5) | **019** |
 | `progression` | `"auto" \| "off"`, optional | Absent = `auto` | **019** |
 | `notes` | string ≤ 2000, optional | 008 field; shown under the exercise in a workout. The 019 UI caps input at 500 | 008 |
@@ -68,37 +68,30 @@ A set is a **work set** when it is performed and `warmup !== true`.
 
 | Field (wire) | Column | Type | Default | Rules |
 |---|---|---|---|---|
-| `charge_unit` | existing | `kg \| lb` | `kg` | Kept for compatibility; the 019 UI neither shows it nor reads it (FR-071) |
+| `charge_unit` | existing | `kg \| lb` | `kg` | Kept for compatibility; the 019 UI neither shows it nor reads it (FR-071, OQ-5) |
 | `adherence_tracking_enabled` | existing | boolean | false | unchanged |
 | `adherence_min_workouts_per_week` | existing | smallint | 1 | unchanged |
-| `default_rest_seconds` | **new** | smallint | 90 | 0–900 (UI offers 60–300) |
-| `progression_suggestions_enabled` | **new** | boolean | true | |
-| `rest_timer_enabled` | **new** | boolean | true | |
+| `progression_suggestions_enabled` | **new** | boolean | true | Global switch for suggestions (FR-034) |
 
-The three new wire fields are **optional on push**. When one is absent, the server merge keeps the stored value because the incoming row has no stamp for it (`mergeLwwWire`). A new row gets the column default. Settings writes go through a use case that stamps every changed field (FR-070, fixes A3).
+There is no rest setting. 019 has no rest timer (OQ-8), and the target rest lives on each template exercise.
 
-### Postgres migration `0025_fitness_targets_settings.ts` (number follows merge order)
+The new wire field is **optional on push**. When it is absent, the server merge keeps the stored value because the incoming row has no stamp for it (`mergeLwwWire`). A new row gets the column default. Settings writes stamp every changed field: that fix (A3) landed before 019 with the quick-fix branch, and 019 adds the new field to the same write.
+
+### Postgres migration `0026_fitness_progression_settings.ts`
+
+Spec 018 (wishlist) takes `0025_item_wishlist`, so 019 uses **0026**. If the merge order changes, the number is fixed at merge time.
 
 ```text
 ALTER TABLE fitness_user_settings
-  ADD COLUMN default_rest_seconds smallint NOT NULL DEFAULT 90
-    CHECK (default_rest_seconds BETWEEN 0 AND 900),
-  ADD COLUMN progression_suggestions_enabled boolean NOT NULL DEFAULT true,
-  ADD COLUMN rest_timer_enabled boolean NOT NULL DEFAULT true;
--- down: drop the three columns
+  ADD COLUMN progression_suggestions_enabled boolean NOT NULL DEFAULT true;
+-- down: drop the column
 ```
 
-It is additive and safe while the previous version serves: that code lists its columns explicitly on insert and maps rows field by field, so it ignores the new columns. Regenerate `src/adapters/postgres/db-types.ts`. Nothing changes for `template_exercises` or `logged_exercises` (jsonb).
+The migration is additive and safe while the previous version serves: that code lists its columns explicitly on insert and maps rows field by field, so it ignores the new column. Regenerate `src/adapters/postgres/db-types.ts`. Nothing changes for `template_exercises` or `logged_exercises` (jsonb).
 
-## Device-local preferences (not synced, `localStorage`)
+## Device-local storage
 
-| Key | Value | Default |
-|---|---|---|
-| `muni-fitness-rest` | `{ workoutId, exerciseKey, endsAt: epochMs, durationSeconds }` or absent | absent |
-| `muni-fitness-rest-sound` | `"on" \| "off"` | off |
-| `muni-fitness-keep-awake` | `"on" \| "off"` | off |
-
-Every read and write is wrapped in try/catch. Missing values fall back to the defaults.
+None. 019 has no rest timer (OQ-8), so it stores nothing in `localStorage`.
 
 ## Catalog v2 (`specs/008-fitness-training/exercises.catalog.json`, read-only, bundled)
 
@@ -150,4 +143,4 @@ Planned:      planned ──Commencer──→ linked workout │ ──Passer�
 | **pre-019 client** (strict) | ok | **fails to parse new nested keys** until reload (accepted: same as earlier schema additions; the step-1 release shrinks this window to tabs older than step 1) |
 | **step-1 client** (tolerant) | ok | ok: unknown nested keys preserved on rewrite; unknown top-level keys stripped (LWW keeps the server's value) |
 | **019 client** | ok: defaults (no target, legacy performed rule) | ok |
-| **019 server** | ok: new settings fields optional, absent = keep stored | ok |
+| **019 server** | ok: new settings field optional, absent = keep stored | ok |

@@ -1,6 +1,6 @@
 # Contract: Progression rules (suggestions, plateau, records)
 
-**Applies to**: FR-030 to FR-035, FR-050 and FR-051, SC-004. Pure domain code in `src/domain/fitness/progression-rules.ts` (suggestions) and `src/domain/fitness/progression.ts` (series and records, extended). It has no I/O, takes no `Date.now()` (the clock is injected) and is fully unit-tested.
+**Applies to**: FR-030 to FR-035, FR-050 and FR-051, SC-004. The rules below were locked by the owner on 2026-12-10 (OQ-1, OQ-2, OQ-3, OQ-6). Pure domain code in `src/domain/fitness/progression-rules.ts` (suggestions) and `src/domain/fitness/progression.ts` (series and records, extended). It has no I/O, takes no `Date.now()` (the clock is injected) and is fully unit-tested.
 
 ## Inputs
 

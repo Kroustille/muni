@@ -6,7 +6,7 @@
 
 **Created**: 2026-12-10
 
-**Status**: Draft. The audit of the shipped fitness area ran on 2026-12-10 ([research.md § Current state](research.md#current-state-audit-2026-12-10)). Plan, research, data model, contracts and tasks (T1901–T1972) are written. The open questions below have recommended defaults and wait for the owner's answers. Implementation has not started.
+**Status**: Draft. The audit of the shipped fitness area ran on 2026-12-10 ([research.md § Current state](research.md#current-state-audit-2026-12-10)). Plan, research, data model, contracts and tasks (T1901–T1972) are written. The owner answered every open question on 2026-12-10 ([Clarifications](#session-2026-12-10-owners-answers-to-the-open-questions-locked)). A quick-fix branch fixes the audit's worst bugs (A1, A2, A3, A4, A6, A16) before 019. Implementation of 019 has not started.
 
 **Input**: The owner, in their words: « J'aimerais améliorer les séances de sport parce que ça ne fonctionne pas du tout. J'aimerais : pouvoir supprimer une séance ; ajouter des répétitions et un nombre de répétitions (ex : 3x15 pompes) ; ajouter les poids que j'utilise ; ajouter une courbe de durcissement des exercices ou des alertes pour pousser à progresser (rajouter des répétitions ou du poids…) ; trouve d'autres idées si possible par rapport aux applis de sport ».
 
@@ -24,8 +24,8 @@
 | FR-032 (PRs: max charge, max reps at charge) | Adds best estimated max, most reps in a set (bodyweight), longest hold (timed) and least assistance (assisted). PRs are computed on work sets only (FR-050 to FR-053). |
 | FR-050 (delete with undo for workout, template, scheduled) | Only the template delete existed, buried in a batch editor. 019 makes delete work from every list and every page (FR-001 to FR-004). |
 | Contract `session-library.md` (one batch editor with « Enregistrer ») | Replaced by a séance list and one page per séance that saves every change at once (FR-010, FR-017). |
-| Out of scope « Rest timers » | Brought in: an in-app rest timer (FR-040 to FR-044). Push notifications stay out of scope. |
-| Assumption « charge kg or lb » | The UI uses **kg only** (OQ-5 default). The `charge_unit` column stays for older clients. |
+| Out of scope « Rest timers » | Stays out of scope (owner, OQ-8). 019 only adds a target rest per exercise, shown as information (« Repos 1 min 30 », FR-040). Push notifications stay out of scope too. |
+| Assumption « charge kg or lb » | The UI uses **kg only** (owner, OQ-5). The `charge_unit` column stays for older clients. |
 | Exercise catalog `version: 1` | Version 2 adds optional `load`, `measure` and `harderVariantId` fields (data-model § Catalog v2). Ids do not change. |
 
 Everything else in 008 stays: the curated catalog (no custom exercises, FR-028), the offline-first sync channel, séance templates not tied to weekdays, one workout in progress at a time, and the recovery check-in.
@@ -43,23 +43,37 @@ Everything else in 008 stays: the curated catalog (no custom exercises, FR-028),
 | **Other ideas** | Ideas come from good training apps, described generically. No app, brand or product is named in the repository. |
 | **Tone** | Calm, private, offline-first, French with « tu ». No social features. No pressure beyond the existing celebrations. |
 
-### Interpretation (to confirm with the owner)
+### Interpretation (confirmed by the owner's answers)
 
-- « **Courbe de durcissement** » is read as two things. The first is a **progression curve** per exercise: performance over time, with the **target line** rising in steps each time a progression is accepted. The second is **suggestions** that propose the next step. Raising targets automatically on a fixed schedule, without asking, is a possible variant (OQ-1 option C). It is not the default.
+- « **Courbe de durcissement** » is read as two things. The first is a **progression curve** per exercise: performance over time, with the **target line** rising in steps each time a progression is accepted. The second is **suggestions** that propose the next step. Targets are never raised automatically on a schedule: every change waits for the owner's tap (OQ-1).
 - « **Ça ne fonctionne pas du tout** » matches the audit. Edits are silently lost, targets cannot be set, last time's values never show, a logged séance cannot be deleted, the kg/lb setting does not work, and planning and the progression page cannot be reached ([research.md § Current state](research.md#current-state-audit-2026-12-10)). Every defect found there is turned into a requirement below.
 
-### Open questions (recommended defaults apply until the owner answers)
+### Session 2026-12-10 (owner's answers to the open questions, locked)
 
-| ID | Question | Recommended default | Trade-offs |
-|---|---|---|---|
-| OQ-1 | Which progression rule? | **B: rule-based suggestions, applied only after one tap.** A rep range uses double progression. Fixed reps add one weight step. Bodyweight adds reps, then moves to a harder variant. Targets never change silently. | **A**, plain fixed increments: simplest, but it ignores rep ranges and pushes too fast on isolation work. **C**, an automatic ramp that raises targets every N successful séances: closest to a literal « courbe », but targets change without asking, and that feels imposed. **D**, a curve with no suggestions: calmest, but it does not « pousser à progresser ». |
-| OQ-2 | When does a target count as reached often enough to suggest? | **Range**: every work set at the top of the range in the **last séance**. **Fixed target**: reached in **2 séances in a row**. | Waiting for 3 séances in a row is calmer but slower. 1 séance for fixed targets suggests too often after a good day. |
-| OQ-3 | Default weight steps? | Barbell 2.5 kg. Dumbbells 2 kg. Kettlebell 4 kg. Machine and cable 5 kg. Added weight on bodyweight exercises 2.5 kg. Each can be changed per exercise in its target. | Gyms differ: some dumbbell racks go up by 2.5 kg and some stacks by 2.5 kg. A per-equipment global setting would add a screen nobody visits. |
-| OQ-4 | Alerts in the app or as notifications? | **In the app only**: on the finish summary, a « Progression possible » chip on the séance page, and a chip on the exercise during the workout. | Notifications need a push subscription, a server-side schedule and network access. That conflicts with offline-first and with « no pressure ». |
-| OQ-5 | kg only, or lb too? | **kg only** in the UI. The `charge_unit` column is kept but the option is hidden. Values typed while « lb » was selected were already stored as kg, so nothing needs converting. | lb would need conversion everywhere and rounding rules: 135 lb is 61.23 kg and does not round-trip cleanly. Nobody needs it today. |
-| OQ-6 | Do bodyweight exercises get their own progression path? | **Yes.** Reps go up by 1 below 10 reps and by 2 from 10 reps (3 × 15 → 3 × 17), up to 25. Then the suggestion is the catalog's harder variant (pompes inclinées → pompes → pompes déclinées), or 2.5 kg of added weight. For assisted machines, the assistance goes down. | One generic rule is simpler, but adding weight to push-ups is not the natural next step. |
-| OQ-7 | Keep « Abandonner »? | **No.** It is replaced by **Supprimer la séance**, with undo. A partly logged séance is simply finished with **Terminer**. | Abandoned logs filled the history with entries nobody wants. Keeping both actions means two words for « I stopped ». |
-| OQ-8 | Rest timer defaults? | **On**, starting automatically when a set is validated. 90 s, or the exercise's own rest. Sound **off**. « Garder l'écran allumé » is **off** and chosen per device. | A rest timer that is on by default helps most sessions. Sound in a shared gym can bother people, and keeping the screen on drains the battery. |
+| ID | Topic | Decision |
+|---|---|---|
+| OQ-1 | Progression rule | **Rule-based suggestions, applied only on a tap.** Double progression for rep ranges, fixed increments for fixed targets, and a deload proposal after a stall. Nothing changes without the owner's tap. An automatic ramp and a curve without suggestions are not used. |
+| OQ-2 | When to suggest | A **range** suggests once every work set reached the top of the range in the **last séance**. A **fixed target** suggests once it was reached **2 séances in a row**. |
+| OQ-3 | Weight steps | **Per equipment**: barbell 2.5 kg, dumbbells 2 kg, kettlebell 4 kg, machine and cable 5 kg, added weight on bodyweight exercises 2.5 kg. Each can be changed per exercise in its target. |
+| OQ-4 | Alerts | **In the app only**: the finish summary, a « Progression possible » chip on the séance page, and a chip on the exercise during the workout. No notifications. |
+| OQ-5 | Units | **kg only.** The lb option is hidden. The `charge_unit` column stays for older clients. Values typed while « lb » was selected were already stored as kg, so nothing needs converting. |
+| OQ-6 | Bodyweight | **A dedicated path**: +1 rep below 10 reps, +2 from 10 reps (3 × 15 → 3 × 17), up to 25. Then the catalog's harder variant (pompes inclinées → pompes → pompes déclinées), or 2.5 kg of added weight. Assisted machines lower the assistance. |
+| OQ-7 | « Abandonner » | Becomes **Supprimer la séance**, with undo. A partly logged séance is finished with **Terminer**. |
+| OQ-8 | Rest timer | **No rest timer.** Each exercise keeps an optional target rest, shown as information only (« Repos 1 min 30 »). There is no countdown, no sound, no timer state and no keep-screen-on. The rest timer moves to « Later » ([research R9](research.md#r9--rest-timer-later-and-the-limits-of-an-ios-pwa)). |
+
+No open question is left.
+
+### Fixed before 019 (quick-fix branch)
+
+A separate quick-fix branch lands these audit fixes before 019 starts:
+- **A1**: the poison value (per-field validation, caught save errors).
+- **A2**: the blank title and the duplicated séances.
+- **A3**: stamped settings writes.
+- **A4**: deleting a logged workout from the history, with undo.
+- **A6**: the fitness pull cursor (`pullCursor` and `hasMore`).
+- **A16**: the recovery fields.
+
+019 does not redo them. The requirements that cover them (FR-004, FR-017, FR-025, FR-070, FR-083) stay in this spec so that 019's rewrites keep them true. Their regression tests become verification tasks ([tasks.md](tasks.md) Phase 2).
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -116,15 +130,16 @@ At the gym, the owner opens « Haut du corps ». Each set row shows « Précéde
 **Acceptance Scenarios**:
 
 1. **Given** a séance started from a template with targets, **When** the workout opens, **Then** each exercise has as many set rows as its target, each showing the set number, « Précédent » (last time's weight × reps for that set), and kg and reps fields whose placeholders come from the target and last time (FR-022).
-2. **Given** a set row with placeholders, **When** the owner taps ✓, **Then** the placeholders become the set's saved values, the row is marked done, and the rest timer starts (US6).
+2. **Given** a set row with placeholders, **When** the owner taps ✓, **Then** the placeholders become the set's saved values and the row is marked done.
 3. **Given** a set row, **When** the owner types a weight or reps, **Then** the value is saved and the set counts as done. The weight − / + buttons move by the exercise's step (2.5 kg on a barbell).
-4. **Given** a value out of range (RPE 11, reps 8.5, a negative weight), **When** it is typed, **Then** an inline hint shows (« Entre 1 et 10 ») and the field keeps its last valid value. Every other edit in the workout keeps being saved (fixes audit A1).
+4. **Given** a value out of range (RPE 11, reps 8.5, a negative weight), **When** it is typed, **Then** an inline hint shows (« Entre 1 et 10 ») and the field keeps its last valid value. Every other edit in the workout keeps being saved (A1, landed before 019 with the quick fix and kept by the rewrite).
 5. **Given** fast typing, **When** the owner types « 62,5 » with the iPhone decimal keyboard (comma), **Then** 62.5 kg is stored. Inputs are at least 16 px, so iOS does not zoom.
 6. **Given** a set, **When** the owner marks it **Échauffement**, **Then** it shows « É » instead of a number and does not count toward targets, records, suggestions or volume.
 7. **Given** **+ Série**, **When** tapped, **Then** a new row appears with the previous set's values as placeholders.
 8. **Given** a workout in progress, **When** the owner opens Sport or Aujourd'hui, **Then** a card « Séance en cours · Haut du corps · depuis 18 h 05 » offers **Reprendre** as the screen's primary action. Starting another séance offers to continue the current one instead (FR-062).
 9. **Given** an exercise with a note in the séance, **When** the workout shows it, **Then** the note appears under the exercise name in Newsreader italic.
 10. **Given** the owner is offline for the whole séance, **When** they finish and reconnect, **Then** every set syncs and a second device shows the same values.
+11. **Given** an exercise whose target has a rest, **Then** its card shows « Repos 1 min 30 » next to the target, as information only. There is no countdown, sound or timer (OQ-8).
 
 ---
 
@@ -171,26 +186,7 @@ From any exercise name, in the workout, on the séance page or in Exercices, the
 
 ---
 
-### User Story 6 - A rest timer between sets (Priority: P2)
-
-When the owner validates a set, a quiet bar shows « Repos 1:30 » above the bottom navigation, with « −15 s », « +15 s » and « Passer ». At zero it says « Repos terminé » and the phone vibrates where the platform allows it. If they lock the phone and come back, the time is still correct. In Réglages du sport they can turn on a short sound and « Garder l'écran allumé pendant une séance ».
-
-**Why this priority**: It is the most used in-workout tool in training apps, and it is cheap. It comes after the core because iOS limits it to the foreground (research R9).
-
-**Independent Test**: Validate a set with a 90 s rest. The bar counts down. Send the page to the background for 40 s and come back: it shows about 0:50. At zero, « Repos terminé » shows and vibration is called when supported.
-
-**Acceptance Scenarios**:
-
-1. **Given** a set is validated, **When** the rest timer is on, **Then** a countdown starts with the exercise's rest (default 90 s, set in Réglages du sport). A rest of 0 means no timer for that exercise.
-2. **Given** the countdown, **When** the owner taps « +15 s », « −15 s » or « Passer », **Then** it updates at once. Validating the next set restarts it.
-3. **Given** the page was hidden or the phone locked, **When** the owner comes back, **Then** the remaining time is computed from the end instant, drifts by no more than 1 s, and reads « Repos terminé » if it is over.
-4. **Given** the timer ends while the page is visible, **Then** the bar reads « Repos terminé ». The phone vibrates if `navigator.vibrate` exists, and a short sound plays if the owner turned it on.
-5. **Given** « Garder l'écran allumé » is on and the platform supports Screen Wake Lock, **When** a workout screen is open, **Then** the screen stays on. The lock is released when leaving the workout or finishing it.
-6. **Given** a screen reader, **Then** only the end is announced (polite), not every second.
-
----
-
-### User Story 7 - Plan a séance, see the week, find it on Aujourd'hui (Priority: P3)
+### User Story 6 - Plan a séance, see the week, find it on Aujourd'hui (Priority: P3)
 
 From a séance page, the owner taps **Planifier** and picks « Demain ». The home shows « Prévu demain : Haut du corps ». The week strip shows L M M J V S D with a filled dot on days with a finished workout, a ring on planned days and a dash on passed ones. On Aujourd'hui, a séance in progress or planned for today appears in « En cours ».
 
@@ -221,8 +217,6 @@ From a séance page, the owner taps **Planifier** and picks « Demain ». The ho
 - **Very high reps** (above 12): no estimated max. The curve uses the heaviest weight instead.
 - **Units**: values typed while the old « lb » option was selected were stored as kg and are shown as kg. The option disappears.
 - **Catalog version 1 stored on the device**: the catalog is upgraded to version 2 on start (existing seeding). `load` and `measure` are computed for an entry that lacks them.
-- **Rest timer and several tabs**: the timer is per workout and lives in local device storage. A second tab shows the same end instant.
-- **Wake Lock refused or unsupported** (iOS before 18.4 as an installed app): the setting shows « Non disponible sur cet appareil ».
 - **Deleting a workout that set a record**: records are computed again, and the previous best becomes the record again.
 - **Undo after navigation**: the undo toast lives in the app shell, so undo works after the screen closes (existing UndoDeleteProvider `showUndo`).
 
@@ -235,7 +229,7 @@ From a séance page, the owner taps **Planifier** and picks « Demain ». The ho
 - **FR-001**: The owner MUST be able to delete a séance template from the séance list (swipe left or « ⋯ ») and from its page, as a soft delete with an « Annuler » toast. Past workouts MUST keep their title and sets.
 - **FR-002**: Deleting a template MUST also soft-delete its planned séances dated today or later, and **Annuler** MUST restore both.
 - **FR-003**: The owner MUST be able to delete a planned séance (**Retirer du planning**) with undo.
-- **FR-004**: The owner MUST be able to delete a workout log from the history (swipe left or « ⋯ ») and from the workout page (« ⋯ › Supprimer »), whatever its status, with undo. An in-progress workout offers **Supprimer la séance** instead of « Abandonner ». Logs that are already `abandoned` show « Abandonnée » in the history.
+- **FR-004**: The owner MUST be able to delete a workout log from the history (swipe left or « ⋯ ») and from the workout page (« ⋯ › Supprimer »), whatever its status, with undo. An in-progress workout offers **Supprimer la séance** instead of « Abandonner ». Logs that are already `abandoned` show « Abandonnée » in the history. Deleting from the history with undo landed before 019 (A4, quick fix). 019 adds the workout page, the in-progress case, the swipe and the row menu.
 - **FR-005**: In a workout, the owner MUST be able to delete a set (with undo), remove an exercise (with undo), and move an exercise up or down. Set numbers MUST follow the remaining order.
 - **FR-006**: A finished workout MUST open read-only, with a **Modifier** action that allows editing sets, exercises, title and calendar date. The change MUST update records, curves, the week strip and the recap.
 - **FR-007**: Every delete MUST work offline and sync as a soft delete (`deleted_at` stamped by HLC). Restore MUST stamp `deleted_at` again.
@@ -243,13 +237,13 @@ From a séance page, the owner taps **Planifier** and picks « Demain ». The ho
 **Séance targets and library (US2)**
 
 - **FR-010**: `/fitness/sessions` MUST list the séances (title, exercise count, the first target summaries, « il y a 3 jours »). Each row opens `/fitness/sessions/[id]`, and **Nouvelle séance** creates one after asking only its title.
-- **FR-011**: Each template exercise MUST support optional targets: number of sets (1–20); fixed reps (1–100) **or** a rep range (min < max ≤ 100); target weight in kg (0–1000, up to two decimals); target duration in seconds for timed exercises (1–3600); rest in seconds (0–900); weight step in kg (0.25–50); a progression switch (on by default); and a note of up to 500 characters.
+- **FR-011**: Each template exercise MUST support optional targets: number of sets (1–20); fixed reps (1–100) **or** a rep range (min < max ≤ 100); target weight in kg (0–1000, up to two decimals); target duration in seconds for timed exercises (1–3600); rest in seconds (0–900, shown as information only, FR-040); weight step in kg (0.25–50); a progression switch (on by default); and a note of up to 500 characters.
 - **FR-012**: The target sheet MUST adapt to the exercise's load type and measure (catalog v2). **Loaded**: charge. **Bodyweight**: « Poids du corps » plus an optional « Lest ». **Assisted**: « Assistance ». **Timed**: « Durée » instead of reps. **Cardio and mobility**: duration only, with no progression.
 - **FR-013**: Target summaries MUST read « 3 × 15 », « 3 × 8–12 · 60 kg », « 3 × 45 s », « 3 × 10 · lest 5 kg » or « 3 × 10 · assistance 20 kg », with French decimals.
 - **FR-014**: The owner MUST be able to reorder exercises in a séance (Monter / Descendre), remove them, duplicate a séance (« (copie) »), and reorder séances in the list.
 - **FR-015**: Each template exercise row MUST carry a stable `key` (uuid). Rows without one MUST get it at their next edit.
 - **FR-016**: Starting a séance MUST create one set row per target set (one row when there is no target) and copy a **target snapshot** onto each logged exercise. The target value MUST NOT be written as performed reps (fixes audit A11).
-- **FR-017**: Séance edits MUST save on each change (the title debounced at 400 ms), with no batch « Enregistrer ». An invalid value MUST show an inline hint and never be saved. A failed save MUST never create duplicates (fixes audit A2).
+- **FR-017**: Séance edits MUST save on each change (the title debounced at 400 ms), with no batch « Enregistrer ». An invalid value MUST show an inline hint and never be saved. A failed save MUST never create duplicates (A2: landed before 019 in the old batch editor with the quick-fix branch; the séance page MUST keep the guarantee).
 
 **Logging (US3)**
 
@@ -258,7 +252,7 @@ From a séance page, the owner taps **Planifier** and picks « Demain ». The ho
 - **FR-022**: Placeholders MUST come first from the target snapshot. Otherwise they come from the previous occurrence of the same set index: first in the same séance, then in any workout. For a range, the reps placeholder is last time's reps when they fall within the range at the same weight, otherwise the bottom of the range. Placeholders MUST NOT be stored until ✓ is tapped.
 - **FR-023**: Tapping ✓ MUST copy the placeholders into empty fields and set `done`. Typing reps, weight or a duration MUST set `done`. Tapping ✓ again MUST clear `done` and keep the values.
 - **FR-024**: Weight fields MUST offer − / + buttons by the exercise's step, accept both « , » and « . », use `inputmode="decimal"` (reps: `numeric`) and a font of at least 16 px.
-- **FR-025**: Validation MUST happen per field at input time. An out-of-range value shows an inline hint and is not committed. One invalid field MUST never prevent other edits from being saved (fixes audit A1).
+- **FR-025**: Validation MUST happen per field at input time. An out-of-range value shows an inline hint and is not committed. One invalid field MUST never prevent other edits from being saved (A1: landed before 019 with the quick-fix branch; the editor rewrite MUST keep its regression test green).
 - **FR-026**: Workout writes MUST go through one serialized queue per workout. The editor's local state is the source of truth while it is open, and a write that resolves late MUST NOT overwrite newer typing.
 - **FR-027**: **+ Série** MUST add a set whose placeholders are the previous set's values. A set MUST be markable as **Échauffement** and excluded from targets, records, suggestions and volume.
 - **FR-028**: The workout header MUST show a back link to Sport, the title, the elapsed time (« 32 min ») and a « ⋯ » menu (Renommer, Supprimer la séance). The primary action at the bottom is **Terminer la séance**.
@@ -280,15 +274,12 @@ From a séance page, the owner taps **Planifier** and picks « Demain ». The ho
 - **FR-052**: The page MUST be reachable from the exercise name in a workout, on a séance page and in the history detail, and from `/fitness/exercises`, which lists every logged exercise by last use.
 - **FR-053**: The chart MUST have a text summary and a data table for assistive technology. Units MUST be kg with French formatting.
 
-**Rest timer (US6)**
+**Rest shown as information (US2, US3)**
 
-- **FR-040**: Validating a work set MUST start a rest countdown with the exercise's rest (default from settings, 90 s). The countdown is stored as an absolute end instant in local device storage.
-- **FR-041**: The rest bar MUST offer « −15 s », « +15 s » and « Passer », sit above the bottom navigation, and never hide the ✓ buttons.
-- **FR-042**: At zero, the bar MUST read « Repos terminé ». It MUST call `navigator.vibrate` when available and play a short generated sound when the device setting is on. Only the end is announced to screen readers.
-- **FR-043**: « Garder l'écran allumé pendant une séance » (a device setting, off by default) MUST request a Screen Wake Lock while a workout is open, release it on leave or finish, and show « Non disponible sur cet appareil » when unsupported.
-- **FR-044**: There MUST be no push notification, background sync or server involvement for the timer (research R9).
+- **FR-040**: A template exercise's target rest (FR-011) MUST be shown as information only: in the target summary on the séance page (« repos 2 min ») and on the exercise card in the workout (« Repos 1 min 30 »). An absent rest, or a rest of 0, shows nothing.
+- **FR-041**: 019 MUST NOT include a rest countdown, a sound, a vibration, any stored timer state or a screen wake lock (owner, OQ-8). The rest timer is « Later » ([research R9](research.md#r9--rest-timer-later-and-the-limits-of-an-ios-pwa)).
 
-**Home, planning, week, Aujourd'hui (US3, US7)**
+**Home, planning, week, Aujourd'hui (US3, US6)**
 
 - **FR-060**: The Sport home MUST show, in order: the in-progress card (**Reprendre** as the primary action) or today's planned séance (**Commencer**); « Prévu » for the next 7 days; « Tes séances », each row with a quiet **Commencer**; « Séance libre »; the week strip; « Récent » (3 workouts with a summary) with links to Historique and Exercices.
 - **FR-061**: A séance page MUST offer **Planifier** (Aujourd'hui, Demain, a date) and list its upcoming planned dates, each with **Retirer du planning**.
@@ -299,15 +290,15 @@ From a séance page, the owner taps **Planifier** and picks « Demain ». The ho
 
 **Settings and units**
 
-- **FR-070**: Réglages du sport MUST save each change at once, with HLC field stamps (fixes audit A3). The settings are: default rest (60–300 s, default 90 s), suggestions on/off (default on), rest timer on/off (default on), weekly adherence (existing), plus two device-only settings stored locally: sound at the end of rest (off) and keep the screen on (off).
+- **FR-070**: Réglages du sport MUST save each change at once, with HLC field stamps (A3: landed before 019 with the quick-fix branch). The settings are progression suggestions on/off (new, default on) and weekly adherence (existing). There is no rest setting and no device-only setting (OQ-8).
 - **FR-071**: Weights MUST be entered and displayed in kg only. The lb option MUST NOT be offered (OQ-5).
 
 **Sync, compatibility, migration**
 
-- **FR-080**: All new data MUST be created, edited and deleted offline and sync on the existing fitness channel with per-field LWW. New nested fields live inside the existing `template_exercises` and `logged_exercises` jsonb fields (whole-field LWW). New settings fields are top-level columns, each with its own stamp.
+- **FR-080**: All new data MUST be created, edited and deleted offline and sync on the existing fitness channel with per-field LWW. New nested fields live inside the existing `template_exercises` and `logged_exercises` jsonb fields (whole-field LWW). The new settings field is a top-level column with its own stamp.
 - **FR-081**: Before any client writes a new field, a release MUST ship **tolerant readers**. Client and server MUST accept unknown keys in nested exercise and set objects and preserve them on rewrite. Client pull readers MUST ignore unknown top-level fields. New top-level wire fields MUST be optional on push. That release MUST be live in production before the writers merge (research R13).
-- **FR-082**: The Postgres migration MUST be additive only. New settings columns are `NOT NULL` with a default, so code that ignores them keeps working while the new code deploys. No IndexedDB version bump is needed.
-- **FR-083**: The fitness pull MUST NOT skip rows when one table returns a full page. It MUST use the per-table cursor rule already used by memories-growth (`pullCursor`) (fixes audit A6).
+- **FR-082**: The Postgres migration (`0026_fitness_progression_settings`; 018 takes 0025, and the number is fixed at merge time if the order changes) MUST be additive only. The new settings column is `NOT NULL` with a default, so code that ignores it keeps working while the new code deploys. No IndexedDB version bump is needed.
+- **FR-083**: The fitness pull MUST NOT skip rows when one table returns a full page. It uses the per-table cursor rule (`pullCursor`, `hasMore`). A6 landed before 019 with the quick-fix branch, and 019 keeps its regression test green.
 - **FR-084**: The exercise catalog MUST move to version 2 with optional `load`, `measure` and `harderVariantId` fields. Any entry without them gets values from a pure domain function. The existing ids and the curated-only rule (008 FR-028) stay. The exercise picker MUST read the catalog from the local IndexedDB store, not from the network (audit A15).
 
 **Accessibility and quality**
@@ -319,7 +310,7 @@ From a séance page, the owner taps **Planifier** and picks « Demain ». The ho
 
 - **Séance template** (008, extended): its `templateExercises` rows gain a stable `key`, optional **targets** (sets, reps or range, weight, duration, rest, step, progression) and a dismissed-suggestion key.
 - **Workout log** (008, extended): each logged exercise gains a **target snapshot**, a link to its template row (`templateExerciseKey`) and a day note. Each set gains `done` and `warmup`.
-- **Fitness settings** (008, extended): default rest, suggestions on/off, rest timer on/off. The device-local preferences are not synced.
+- **Fitness settings** (008, extended): progression suggestions on/off.
 - **Catalog entry v2** (read-only): optional `load` (external, bodyweight, assisted or none), `measure` (reps or time) and `harderVariantId`.
 - **Derived, never stored**: last performance, success per séance, progression suggestion, plateau signal, personal records, progression series.
 
@@ -333,14 +324,13 @@ From a séance page, the owner taps **Planifier** and picks « Demain ». The ho
 - **SC-004**: The progression engine matches the decision table in [contracts/progression-rules.md](contracts/progression-rules.md) on **100 %** of its cases (at least 30 unit cases, covering every rule, the ceilings, deload rounding, warm-ups, legacy sets and dismissal).
 - **SC-005**: On a 390 × 844 viewport with the CPU throttled 4×, the progression page for an exercise with 100 séances renders in **< 1 s**. Computing series and records over 1 000 workouts takes **< 100 ms** (unit benchmark).
 - **SC-006**: Offline, the owner can create a séance with targets, log it, finish it, apply a suggestion and delete a workout. After reconnecting, a second device shows identical data after **one** sync cycle (integration and e2e).
-- **SC-007**: Compatibility. A pre-019 row (no new fields) is accepted and displayed by 019 code. A 019 row read by the tolerant-reader release keeps every unknown nested key after a rewrite. A full pull page in one table skips **0** rows of another table (integration tests).
+- **SC-007**: Compatibility. A pre-019 row (no new fields) is accepted and displayed by 019 code. A 019 row read by the tolerant-reader release keeps every unknown nested key after a rewrite. A full pull page in one table still skips **0** rows of another table (integration tests; the pull-cursor test comes from the A6 quick fix).
 - **SC-008**: axe reports **0** serious or critical violations on the Sport home, séance list, séance page, workout, finish summary and progression page, in light and dark. All set inputs are at least 16 px (e2e assertion).
-- **SC-009**: The rest timer shows the right remaining time **±1 s** after the page has been hidden for 40 s (e2e with a fake clock).
-- **SC-010**: From a workout or a séance page, the owner reaches an exercise's progression in **≤ 2 taps**.
+- **SC-009**: From a workout or a séance page, the owner reaches an exercise's progression in **≤ 2 taps**.
 
 ## Assumptions
 
-- The owner trains at home and at a gym, mostly with free weights, machines and bodyweight, on an iPhone (installed PWA, iOS 18.4 or later) and sometimes on desktop.
+- The owner trains at home and at a gym, mostly with free weights, machines and bodyweight, on an iPhone (installed PWA) and sometimes on desktop.
 - Suggestions describe what to try next. They are never prescriptions, coaching or medical advice.
 - The owner usually performs warm-up sets but does not always log them.
 - French UI terms: **séance** (template and workout), **Tes séances**, **Objectif**, **Série**, **Rép.**, **Charge**, **Lest**, **Assistance**, **Repos**, **Échauffement**, **Précédent**, **Prêt à progresser**, **Appliquer**, **Plus tard**, **Max estimé**, **Record personnel**, **Reprendre**, **Planifier**, **Retirer du planning**.
@@ -348,6 +338,7 @@ From a séance page, the owner taps **Planifier** and picks « Demain ». The ho
 
 ## Out of Scope (v1)
 
+- A rest timer: countdown, sound, vibration, keep-screen-on (owner, OQ-8; « Later » in research R9). Only the target rest is shown, as information.
 - Push notifications, background alerts while the phone is locked, and scheduled notifications (not possible offline on iOS: research R9).
 - Supersets and circuits, tempo prescriptions, RIR, a plate calculator, body-weight tracking, warm-up generators (research R18 evaluates them as « later »).
 - Custom exercises (008 FR-028 stays), video or animated form guides, programs or periodisation templates, automatic program generation, AI coaching.
