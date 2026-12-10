@@ -166,7 +166,7 @@ Order and visibility per research R13. Testids: `today-greeting`, `today-capture
 
 ## Celebration toast
 
-Bottom, above the bottom bar (desktop: bottom-right); `aube-pale` ground, `Feather` icon, title + optional line; `role="status"`, `aria-live="polite"`; 4 s; tap → source; one at a time. Copy examples: « Bravo, « L'Anomalie » rejoint tes livres lus. » · « Ton 18e livre de l'année. » · « Série terminée : Dix pour cent. » · « Objectif atteint : 20 livres en 2026. » Forbidden: points, levels, streak loss, comparisons (009).
+Bottom, above the bottom bar (desktop: bottom-right); *(amendment 2026-12-10)* on a screen with its own sticky bar (edit mode, goal form: `data-action-bar`), above that bar on desktop too, never over « Enregistrer » — the same for the undo toast and « Nouvelle version »; `aube-pale` ground, `Feather` icon, title + optional line; `role="status"`, `aria-live="polite"`; 4 s; tap → source; one at a time. Copy examples: « Bravo, « L'Anomalie » rejoint tes livres lus. » · « Ton 18e livre de l'année. » · « Série terminée : Dix pour cent. » · « Objectif atteint : 20 livres en 2026. » Forbidden: points, levels, streak loss, comparisons (009).
 
 ## 015 deltas (applied when 015 stories are implemented)
 
