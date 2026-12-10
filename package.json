@@ -13,7 +13,7 @@
     "test:coverage": "vitest run --coverage",
     "test:e2e": "playwright test",
     "typecheck": "tsc --noEmit",
-    "lint": "eslint .",
+    "lint": "eslint . --max-warnings 0",
     "lint:tracking": "node scripts/check-no-tracking.mjs",
     "smoke:compose": "bash scripts/smoke-compose.sh",
     "format": "prettier --write .",

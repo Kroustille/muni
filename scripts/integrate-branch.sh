@@ -14,10 +14,10 @@ Run from the main checkout, on main, with no tracked changes (untracked files ar
 1. merge: `git merge --ff-only` when main is an ancestor of <branch>, else cherry-pick the
    branch's own commits (merge-base..branch, skipping ones main already has). On a conflict
    it stops and leaves the repo conflicted: resolve, `git add`, then run --continue.
-2. checks, one log each: typecheck, eslint, prettier (files the merge changed), vitest (host
-   zone forced to Pacific/Auckland) and TZ=UTC vitest with a dedicated database
-   (muni_test_integrate_<checkout>); a failing test file is rerun alone up to twice (passes → FLAKY,
-   not a failure); yarn build.
+2. checks, one log each: typecheck, eslint (`yarn lint`, as CI: a warning fails it), prettier
+   (files the merge changed), vitest (host zone forced to Pacific/Auckland) and TZ=UTC vitest
+   with a dedicated database (muni_test_integrate_<checkout>); a failing test file is rerun
+   alone up to twice (passes → FLAKY, not a failure); yarn build.
 3. all green: git fetch origin, git push origin main (never forced), then remove the branch's
    worktree and delete the branch (unless --keep-worktree).
 
@@ -91,6 +91,23 @@ bg_check() { # name command... → $log_dir/<name>.log and .rc
   shift
   "$@" >"$log_dir/$name.log" 2>&1 || rc=$?
   echo "$rc" >"$log_dir/$name.rc"
+}
+
+# One line for a failed `yarn lint`: ESLint's totals and its first problem, e.g.
+# "2 problems (0 errors, 2 warnings), first src/x.tsx:12 react-hooks/exhaustive-deps";
+# without totals (bad config, crash), the log's first error line.
+eslint_failure() { # log
+  local log="$1" counts first
+  counts="$(grep -m1 -oE '[0-9]+ problems? \([0-9]+ errors?, [0-9]+ warnings?\)' "$log" || true)"
+  first="$(awk -v root="$root/" '
+    /^\// { file = index($0, root) == 1 ? substr($0, length(root) + 1) : $0; next }
+    file != "" && $1 ~ /^[0-9]+:[0-9]+$/ { split($1, at, ":"); print file ":" at[1] " " $NF; exit }
+  ' "$log")"
+  if [[ -n "$counts" ]]; then
+    echo "$counts${first:+, first $first}"
+  else
+    grep -m1 -iE 'error' "$log" | cut -c1-120 || true
+  fi
 }
 
 changed_files() { # base
@@ -179,16 +196,22 @@ run_checks() { # base label
   # Cheap static checks in parallel (exit codes via files), then the suites one at a time
   # (shared CPU, fewer timing flakes).
   bg_check typecheck yarn -s typecheck &
-  bg_check eslint npx eslint . --ignore-pattern '.claude/**' --quiet &
+  # Same command as CI (`eslint . --max-warnings 0`): warnings fail too and stay in the log.
+  bg_check eslint yarn -s lint &
   wait
   summary=()
   failed=0
-  local name
+  local name detail
   for name in typecheck eslint; do
     if [[ "$(cat "$log_dir/$name.rc" 2>/dev/null)" == 0 ]]; then
       record "$name" OK "" "$log_dir/$name.log"
     else
-      record "$name" FAIL "$(grep -m1 -E 'error' "$log_dir/$name.log" | cut -c1-120 || true)" "$log_dir/$name.log"
+      if [[ "$name" == eslint ]]; then
+        detail="$(eslint_failure "$log_dir/$name.log")"
+      else
+        detail="$(grep -m1 -E 'error' "$log_dir/$name.log" | cut -c1-120 || true)"
+      fi
+      record "$name" FAIL "$detail" "$log_dir/$name.log"
     fi
   done
   check_prettier "$base"
