@@ -310,7 +310,7 @@ export function ListScreen({ itemType }: ListScreenProps) {
         </div>
         {desktopSplit && panelId !== null ? (
           <aside
-            className="sticky top-4 min-h-[16rem] rounded-card border border-trait bg-carte"
+            className="sticky top-[calc(1rem+var(--safe-top))] min-h-[16rem] rounded-card border border-trait bg-carte"
             aria-label={t("item.detailPanel")}
           >
             <ItemDetailPanel

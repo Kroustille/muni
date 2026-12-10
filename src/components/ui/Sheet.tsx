@@ -4,6 +4,7 @@ import { X } from "lucide-react";
 import { useEffect, useId, useRef, type ReactNode, type RefObject } from "react";
 import { IconButton } from "@/components/ui/IconButton";
 import { focusableWithin, nextFocusIndex } from "@/components/ui/focus-trap";
+import { revealDelta } from "@/components/ui/sheet-reveal";
 import { isTopSheet, openSheetCount, popSheet, pushSheet } from "@/components/ui/sheet-stack";
 import { t } from "@/i18n";
 
@@ -95,9 +96,24 @@ function SheetPanel({ onClose, title, children, footer, initialFocusRef, testId 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
+  // The on-screen keyboard shrinks the sheet (max-h-sheet): keep the focused field in view.
+  useEffect(() => {
+    const body = bodyRef.current;
+    if (!body || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => {
+      const active = document.activeElement;
+      if (!(active instanceof HTMLElement) || !body.contains(active)) return;
+      const delta = revealDelta(body.getBoundingClientRect(), active.getBoundingClientRect());
+      if (delta !== 0) body.scrollTop += delta;
+    });
+    observer.observe(body);
+    return () => observer.disconnect();
+  }, []);
+
   return (
     <div
-      className="sheet-overlay fixed inset-0 z-40 flex items-end justify-center bg-[var(--voile)] md:items-center md:p-4"
+      // Phones: the panel rides above the on-screen keyboard (--keyboard-inset, see globals.css).
+      className="sheet-overlay fixed inset-0 z-40 flex items-end justify-center bg-[var(--voile)] pb-(--keyboard-inset) transition-[padding] duration-(--motion-duration-normal) ease-aube md:items-center md:p-4"
       onPointerDown={(event) => {
         pointerDownOnBackdrop.current = event.target === event.currentTarget;
       }}
@@ -113,7 +129,7 @@ function SheetPanel({ onClose, title, children, footer, initialFocusRef, testId 
         aria-labelledby={titleId}
         tabIndex={-1}
         data-testid={testId}
-        className="sheet-panel flex max-h-[92dvh] w-full flex-col rounded-t-sheet border-t border-trait bg-carte text-encre shadow-carte outline-none md:max-h-[min(90dvh,46rem)] md:max-w-lg md:rounded-sheet md:border"
+        className="sheet-panel flex max-h-sheet w-full flex-col rounded-t-sheet border-t border-trait bg-carte text-encre shadow-carte outline-none md:max-h-[min(90dvh,46rem)] md:max-w-lg md:rounded-sheet md:border"
       >
         <div className="flex justify-center pt-2 md:hidden" aria-hidden>
           <span className="h-1 w-9 rounded-full bg-trait" />
@@ -131,13 +147,13 @@ function SheetPanel({ onClose, title, children, footer, initialFocusRef, testId 
         <div
           ref={bodyRef}
           className={`min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 ${
-            footer ? "pb-3" : "pb-[max(1rem,env(safe-area-inset-bottom))]"
+            footer ? "pb-3" : "pb-[max(1rem,var(--safe-bottom-uncovered))]"
           }`}
         >
           {children}
         </div>
         {footer ? (
-          <div className="border-t border-trait px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+          <div className="border-t border-trait px-4 pt-3 pb-[max(0.75rem,var(--safe-bottom-uncovered))]">
             {footer}
           </div>
         ) : null}

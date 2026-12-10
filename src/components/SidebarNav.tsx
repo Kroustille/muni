@@ -96,7 +96,7 @@ export function SidebarNav() {
 
   return (
     <aside
-      className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r border-trait bg-carte md:flex"
+      className="sticky top-safe hidden h-safe-dvh w-60 shrink-0 flex-col border-r border-trait bg-carte md:flex"
       aria-label={t("nav.sidebar")}
     >
       <div className="flex flex-col gap-4 px-3 pt-5 pb-4">

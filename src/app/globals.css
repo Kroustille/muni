@@ -90,6 +90,22 @@
   --voile: rgb(0 0 0 / 0.6);
 }
 
+/*
+ * Phone edges (standalone PWA). viewport-fit=cover lets the page run under the iOS status bar
+ * and behind the home indicator, so every screen reads its insets from these variables, never
+ * from env() directly: e2e tests simulate a notch or a keyboard by overriding them.
+ * --keyboard-inset / --vv-height: the part of the page the on-screen keyboard covers and the
+ * height still visible, written on :root by the visual-viewport tracker (iOS overlays the
+ * keyboard without resizing the page or 100dvh).
+ */
+:root {
+  --safe-top: env(safe-area-inset-top, 0px);
+  --keyboard-inset: 0px;
+  --vv-height: 100dvh;
+  /* The home indicator's room, or nothing while the keyboard covers it. */
+  --safe-bottom-uncovered: max(0px, env(safe-area-inset-bottom, 0px) - var(--keyboard-inset));
+}
+
 @media (prefers-color-scheme: dark) {
   :root:not(.light):not(.dark) {
     color-scheme: dark;
@@ -210,6 +226,30 @@
 
 @utility pb-safe {
   padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* Top padding that clears the status bar (shared layouts only: the app frame, sign-in…). */
+@utility pt-safe {
+  padding-top: var(--safe-top);
+}
+
+/* Sticky headers pin right under the status bar, not beneath it. */
+@utility top-safe {
+  top: var(--safe-top);
+}
+
+/* The viewport height left under the status bar, for screens inside a pt-safe frame. */
+@utility min-h-safe-dvh {
+  min-height: calc(100dvh - var(--safe-top));
+}
+
+@utility h-safe-dvh {
+  height: calc(100dvh - var(--safe-top));
+}
+
+/* Mobile sheet: never under the status bar, never under the on-screen keyboard. */
+@utility max-h-sheet {
+  max-height: min(92dvh, calc(var(--vv-height) - var(--safe-top) - 0.5rem));
 }
 
 body {

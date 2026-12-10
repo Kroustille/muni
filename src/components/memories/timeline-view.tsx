@@ -59,7 +59,7 @@ function MonthSection({
     >
       <h2
         id={`fil-${key}`}
-        className="sticky top-0 z-10 -mx-4 flex items-baseline gap-2 bg-brume px-4 py-2 text-[1.375rem] font-extrabold"
+        className="sticky top-safe z-10 -mx-4 flex items-baseline gap-2 bg-brume px-4 py-2 text-[1.375rem] font-extrabold"
       >
         {label.month}
         <span className="font-sans text-sm font-semibold text-sourdine">

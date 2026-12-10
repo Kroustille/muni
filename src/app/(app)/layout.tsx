@@ -7,13 +7,17 @@ import { UndoDeleteShell } from "@/components/UndoDeleteShell";
 
 export default function AppLayout({ children }: { children: ReactNode }) {
   return (
-    <SessionGate>
-      <SyncStatus />
-      <UndoDeleteShell>
-        <QuickAddProvider>
-          <AppShell>{children}</AppShell>
-        </QuickAddProvider>
-      </UndoDeleteShell>
-    </SessionGate>
+    // The one place that clears the status bar (standalone PWA, viewport-fit=cover): every
+    // screen, the re-auth banner and the desktop sidebar start below it.
+    <div className="pt-safe">
+      <SessionGate>
+        <SyncStatus />
+        <UndoDeleteShell>
+          <QuickAddProvider>
+            <AppShell>{children}</AppShell>
+          </QuickAddProvider>
+        </UndoDeleteShell>
+      </SessionGate>
+    </div>
   );
 }
