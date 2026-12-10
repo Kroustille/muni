@@ -65,8 +65,16 @@ async function watchCsp(page: Page): Promise<string[]> {
   const violations: string[] = [];
   page.on("console", (message) => {
     const text = message.text();
-    if (/Content Security Policy|Refused to (load|execute|compile|connect|apply|frame)/i.test(text)) {
+    if (
+      /Content Security Policy|Refused to (load|execute|compile|connect|apply|frame)/i.test(text)
+    ) {
       violations.push(text);
+    }
+  });
+  // A WASM compile refused by the CSP surfaces as an uncaught CompileError in the scanner.
+  page.on("pageerror", (error) => {
+    if (/WebAssembly|CompileError|unsafe-eval/i.test(`${error.name} ${error.message}`)) {
+      violations.push(`${error.name}: ${error.message}`);
     }
   });
   // A binding survives navigations; the listener is added before any page script runs.
@@ -115,7 +123,15 @@ test.describe("on a phone", () => {
       .getByRole("button", { name: t("quickAdd.scan") })
       .click();
     await expect(page.getByRole("dialog", { name: t("books.scan.title") })).toBeVisible();
-    expect((await wasm).status()).toBe(200);
+    const wasmResponse = await wasm;
+    expect(wasmResponse.status()).toBe(200);
+    // The page policy allows compiling that module (what zbar does on its first frame).
+    const compiled = await page.evaluate(async (url) => {
+      const bytes = await (await fetch(url)).arrayBuffer();
+      await WebAssembly.compile(bytes);
+      return true;
+    }, wasmResponse.url());
+    expect(compiled).toBe(true);
     // Let the scanner compile the module and decode a few frames.
     await page.waitForTimeout(1_500);
 
