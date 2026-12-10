@@ -39,7 +39,7 @@ Muni is a PWA: on Android or desktop Chrome use « Installer l'application », o
 ## Privacy and security
 
 - **Your data, your server** — IndexedDB on the device is the source of truth for the UI, synced to a self-hosted PostgreSQL. No BaaS, no analytics, no tracking (checked in CI).
-- **Sign-in** — email magic link (SMTP) or Google. Account creation can be limited to a list of addresses (`ALLOWED_EMAILS`); link requests are rate-limited; the emailed link opens a confirmation page, so mail scanners can't use it up and you see which account you're entering.
+- **Sign-in** — email magic link (SMTP) or Google. Account creation can be limited to a list of addresses (`ALLOWED_EMAILS`); link requests are rate-limited; the emailed link opens a confirmation page, so mail scanners can't use it up and you see which account you're entering. The same email carries a six-digit code to type on the sign-in screen, so the app installed on an iPhone home screen (which keeps its cookies apart from Safari, where links open) signs in without leaving it; 5 wrong codes kill both.
 - **Per-user isolation** — every row is keyed by user, every route checks the session and the request origin.
 - **Browser hardening** — strict Content-Security-Policy, HSTS, no framing, `noindex` everywhere (header, meta tag, `robots.txt`).
 - **Shared devices** — signing out wipes the device's data and caches, after pushing pending changes (or asking before discarding them).

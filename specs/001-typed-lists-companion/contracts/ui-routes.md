@@ -2,7 +2,7 @@
 
 | Route | Purpose | Key behaviors |
 |-------|---------|--------------|
-| `/sign-in` | Magic link and Google sign-in | Email field, Google button, no password; offline message explaining one-time connection need; expired/used link message |
+| `/sign-in` | Magic link, sign-in code and Google sign-in | Email field, Google button, no password; offline message explaining one-time connection need; expired/used link message. After « Recevoir un lien de connexion », a code step on the same screen: the address it went to, a six-digit field (`inputmode="numeric"`, `autocomplete="one-time-code"`, pasted « 482 913 » accepted), « Se connecter » (fetch to `/api/auth/magic-link/code`, then a full load of `/`, so an installed PWA never leaves the app), « Renvoyer un code », « Utiliser une autre adresse »; « J'ai déjà reçu un code » while a code sent from this device is still valid |
 | `/auth/verify` | Magic link return (page) | Shows the email and a « Continuer » button that posts the token to `/auth/verify/confirm` (consumes it, sets the session, redirects to `/`); expired or used link redirects to `/sign-in` with an error |
 | `/auth/callback` | Google return (route handler) | Completes Google sign-in (state, code exchange, verified email), sets the session, redirects to `/` |
 | `/api/auth/*`, `/api/sync/*`, `/api/health` | Backend endpoints (not screens) | See auth-api.md and remote-store.md |

@@ -52,7 +52,7 @@ After a schema change: `yarn db:codegen` (regenerates `src/adapters/postgres/db-
 
 1. Open http://localhost:3000 and request an email magic link.
 2. Open Mailpit at http://localhost:8025 and open the message.
-3. Follow the link to complete sign-in.
+3. Follow the link to complete sign-in, or type the six-digit code it shows on the sign-in screen.
 
 Google sign-in requires valid `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in `.env.local`.
 
