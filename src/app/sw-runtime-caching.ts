@@ -3,8 +3,12 @@ import { CacheableResponsePlugin, CacheFirst, ExpirationPlugin, NetworkOnly } fr
 
 import { COVER_CLIENT_CACHE_NAME, COVER_ROUTE_PREFIX } from "@/domain/cover-key";
 
-/** Per-account answers (sync pulls, the auth session): never written to Cache Storage. */
-const PRIVATE_API_PREFIXES = ["/api/sync/", "/api/auth/"] as const;
+/**
+ * Per-account answers (sync pulls, the auth session) and the sign-in pages, which carry one-time
+ * tokens (`/auth/verify?token=…` keeps it in a hidden input, `/auth/callback?code=…`): never
+ * written to Cache Storage.
+ */
+const PRIVATE_API_PREFIXES = ["/api/sync/", "/api/auth/", "/auth/"] as const;
 
 export function isPrivateApiRequest({
   sameOrigin,

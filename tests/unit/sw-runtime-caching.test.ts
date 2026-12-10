@@ -50,6 +50,9 @@ describe("service worker runtime caching", () => {
       "/api/sync/quotes/pull?limit=100",
       "/api/sync/memories-growth/pull?limit=100",
       "/api/auth/session",
+      // The sign-in pages carry one-time tokens (hidden input, OAuth code): never cached either.
+      "/auth/verify?token=abc",
+      "/auth/callback?code=xyz&state=s",
     ]) {
       expect(firstMatch(rules, path)?.handler, path).toBeInstanceOf(NetworkOnly);
     }
@@ -75,5 +78,7 @@ describe("service worker runtime caching", () => {
     expect(isPrivateApiRequest(at("/api/sync/pull", false))).toBe(false);
     expect(isPrivateApiRequest(at("/api/synchro"))).toBe(false);
     expect(isPrivateApiRequest(at("/api/covers/book"))).toBe(false);
+    expect(isPrivateApiRequest(at("/auth/verify"))).toBe(true);
+    expect(isPrivateApiRequest(at("/authors"))).toBe(false);
   });
 });
