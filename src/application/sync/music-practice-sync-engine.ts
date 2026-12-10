@@ -51,16 +51,7 @@ export function createMusicPracticeSyncEngine(deps: {
           for (let attempt = 0; attempt < PUSH_ATTEMPTS; attempt++) {
             try {
               const merged = await deps.remote.push(payload);
-              await deps.sync.applyRemote(merged);
-              await deps.sync.clearOutboxes({
-                compositionIds: payload.compositions.map((c) => c.id),
-                djSetIds: payload.djSets.map((s) => s.id),
-                instrumentIds: payload.instruments.map((i) => i.id),
-                exerciseIds: payload.exercises.map((e) => e.id),
-                planIds: payload.plans.map((p) => p.id),
-                logIds: payload.logs.map((l) => l.id),
-                learningPieceIds: payload.learningPieces.map((p) => p.id),
-              });
+              await deps.sync.applyPushed(payload, merged);
               break;
             } catch (error) {
               if (error instanceof RemoteStoreError && error.kind === "validation") {

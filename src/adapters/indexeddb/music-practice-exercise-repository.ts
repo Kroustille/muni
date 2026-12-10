@@ -3,11 +3,13 @@ import type {
   MusicPracticeExerciseRepository,
   Unsubscribe,
 } from "@/application/ports/music-practice-exercise-repository";
+import type { RemoteRowStore } from "@/application/ports/remote-row-store";
 import type { MuniDb } from "./db";
+import { resolveRemoteRow } from "./remote-row";
 
 export function createIndexedDbMusicPracticeExerciseRepository(
   db: MuniDb,
-): MusicPracticeExerciseRepository {
+): MusicPracticeExerciseRepository & RemoteRowStore<PracticeExercise> {
   const listeners = new Set<() => void>();
   const notify = (): void => {
     for (const listener of [...listeners]) listener();
@@ -22,7 +24,10 @@ export function createIndexedDbMusicPracticeExerciseRepository(
 
     async upsert(exercise, options = {}) {
       const enqueue = options.enqueue !== false;
-      const tx = db.transaction(["musicPracticeExercises", "musicPracticeExerciseOutbox"], "readwrite");
+      const tx = db.transaction(
+        ["musicPracticeExercises", "musicPracticeExerciseOutbox"],
+        "readwrite",
+      );
       await tx.objectStore("musicPracticeExercises").put(exercise);
       if (enqueue) await tx.objectStore("musicPracticeExerciseOutbox").put({ id: exercise.id });
       await tx.done;
@@ -37,6 +42,11 @@ export function createIndexedDbMusicPracticeExerciseRepository(
 
     async outbox() {
       return (await db.getAllKeys("musicPracticeExerciseOutbox")) as string[];
+    },
+
+    async resolveRemote(id, resolve) {
+      await resolveRemoteRow(db, "musicPracticeExercises", id, resolve);
+      notify();
     },
 
     async clearOutbox(ids) {

@@ -13,8 +13,8 @@ import {
   type FitnessWorkoutLogWire,
 } from "@/domain/fitness/workout-log";
 import { hasFieldsNewerThan } from "@/domain/fitness/merge-lww";
-import type { RemoteRowResolution } from "@/application/ports/remote-row-store";
 import { InMemoryItemRepository } from "../../helpers/in-memory-item-repository";
+import { deferred, memorySyncedStore } from "../../helpers/memory-synced-store";
 
 /**
  * A fitness write made while a sync request is in flight must survive the response: the server
@@ -28,35 +28,10 @@ const OTHER_DEVICE = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee";
 const stamp = (wallMs: number, device = DEVICE) => `${wallMs}-0-${device}`;
 
 function memoryStore<T extends { id: string }>() {
-  const rows = new Map<string, T>();
-  const queued = new Set<string>();
   return {
-    rows,
-    queued,
-    get: async (id: string) => rows.get(id),
-    list: async () => [...rows.values()],
+    ...memorySyncedStore<T>(),
     getInProgress: async () => undefined,
     listForDate: async () => [],
-    upsert: async (row: T, options: { enqueue?: boolean } = {}) => {
-      rows.set(row.id, structuredClone(row));
-      if (options.enqueue !== false) queued.add(row.id);
-      return row;
-    },
-    subscribe: () => () => undefined,
-    outbox: async () => [...queued],
-    clearOutbox: async (ids: string[]) => {
-      for (const id of ids) queued.delete(id);
-    },
-    // Read, resolve and write in one step, like the IndexedDB transaction.
-    resolveRemote: async (
-      id: string,
-      resolve: (local: T | undefined) => RemoteRowResolution<T>,
-    ) => {
-      const { row, queued: stillQueued } = resolve(rows.get(id));
-      rows.set(row.id, structuredClone(row));
-      if (stillQueued) queued.add(row.id);
-      else queued.delete(row.id);
-    },
   };
 }
 
@@ -78,14 +53,6 @@ function setup(remote: FitnessRemoteStore) {
     sleep: async () => {},
   });
   return { engine, workouts };
-}
-
-function deferred<T>() {
-  let resolve!: (value: T) => void;
-  const promise = new Promise<T>((r) => {
-    resolve = r;
-  });
-  return { promise, resolve };
 }
 
 const empty = (): FitnessPullResult => ({

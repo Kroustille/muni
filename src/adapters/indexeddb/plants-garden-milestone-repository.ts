@@ -3,13 +3,17 @@ import type {
   PlantsGardenMilestoneRepository,
   Unsubscribe,
 } from "@/application/ports/plants-garden-milestone-repository";
+import type { RemoteRowStore } from "@/application/ports/remote-row-store";
 import type { MuniDb } from "./db";
+import { resolveRemoteRow } from "./remote-row";
 
 function inCalendarRange(occurredAt: string, from: string, to: string): boolean {
   return occurredAt >= from && occurredAt <= to;
 }
 
-export function createIndexedDbPlantsGardenMilestoneRepository(db: MuniDb): PlantsGardenMilestoneRepository {
+export function createIndexedDbPlantsGardenMilestoneRepository(
+  db: MuniDb,
+): PlantsGardenMilestoneRepository & RemoteRowStore<VegetableMilestone> {
   const listeners = new Set<() => void>();
   const notify = (): void => {
     for (const listener of [...listeners]) listener();
@@ -30,9 +34,7 @@ export function createIndexedDbPlantsGardenMilestoneRepository(db: MuniDb): Plan
 
     async listInRange(from, to) {
       const rows = await db.getAll("vegetableMilestones");
-      return rows.filter(
-        (m) => m.deletedAt === null && inCalendarRange(m.occurredAt, from, to),
-      );
+      return rows.filter((m) => m.deletedAt === null && inCalendarRange(m.occurredAt, from, to));
     },
 
     async upsert(milestone, options = {}) {
@@ -52,6 +54,11 @@ export function createIndexedDbPlantsGardenMilestoneRepository(db: MuniDb): Plan
 
     async outbox() {
       return (await db.getAllKeys("vegetableMilestoneOutbox")) as string[];
+    },
+
+    async resolveRemote(id, resolve) {
+      await resolveRemoteRow(db, "vegetableMilestones", id, resolve);
+      notify();
     },
 
     async clearOutbox(ids) {

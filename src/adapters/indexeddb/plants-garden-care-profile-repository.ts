@@ -3,11 +3,13 @@ import type {
   PlantsGardenCareProfileRepository,
   Unsubscribe,
 } from "@/application/ports/plants-garden-care-profile-repository";
+import type { RemoteRowStore } from "@/application/ports/remote-row-store";
 import type { MuniDb } from "./db";
+import { resolveRemoteRow } from "./remote-row";
 
 export function createIndexedDbPlantsGardenCareProfileRepository(
   db: MuniDb,
-): PlantsGardenCareProfileRepository {
+): PlantsGardenCareProfileRepository & RemoteRowStore<PlantCareProfile> {
   const listeners = new Set<() => void>();
   const notify = (): void => {
     for (const listener of [...listeners]) listener();
@@ -38,6 +40,11 @@ export function createIndexedDbPlantsGardenCareProfileRepository(
 
     async outbox() {
       return (await db.getAllKeys("plantCareProfileOutbox")) as string[];
+    },
+
+    async resolveRemote(id, resolve) {
+      await resolveRemoteRow(db, "plantCareProfiles", id, resolve);
+      notify();
     },
 
     async clearOutbox(ids) {

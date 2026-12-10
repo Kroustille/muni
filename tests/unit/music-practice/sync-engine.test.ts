@@ -7,25 +7,10 @@ import { createMusicPracticeSyncEngine } from "@/application/sync/music-practice
 import { InMemoryItemRepository } from "../../helpers/in-memory-item-repository";
 import { InMemoryMusicPracticeRemoteStore } from "../../helpers/in-memory-music-practice-remote-store";
 import { buildMusicComposition } from "./fixtures";
+import { memorySyncedStore } from "../../helpers/memory-synced-store";
 
 function memoryRepo<T extends { id: string }>() {
-  const store = new Map<string, T>();
-  const outbox = new Set<string>();
-  return {
-    get: (id: string) => Promise.resolve(store.get(id)),
-    list: () => Promise.resolve([...store.values()]),
-    upsert: (row: T, options?: { enqueue?: boolean }) => {
-      store.set(row.id, row);
-      if (options?.enqueue !== false) outbox.add(row.id);
-      return Promise.resolve(row);
-    },
-    subscribe: () => () => {},
-    outbox: () => Promise.resolve([...outbox]),
-    clearOutbox: (ids: string[]) => {
-      for (const id of ids) outbox.delete(id);
-      return Promise.resolve();
-    },
-  };
+  return memorySyncedStore<T>();
 }
 
 describe("music practice sync engine", () => {
@@ -109,9 +94,12 @@ describe("music practice sync engine", () => {
         await vi.advanceTimersByTimeAsync(ms);
       },
     });
-    await compositions.upsert(buildMusicComposition({ id: "dddddddd-dddd-4ddd-8ddd-dddddddddddd" }), {
-      enqueue: true,
-    });
+    await compositions.upsert(
+      buildMusicComposition({ id: "dddddddd-dddd-4ddd-8ddd-dddddddddddd" }),
+      {
+        enqueue: true,
+      },
+    );
     await eng.run();
     expect(attempts).toBeGreaterThanOrEqual(2);
     expect(await compositions.outbox()).toEqual([]);

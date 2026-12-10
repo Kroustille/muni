@@ -50,12 +50,7 @@ export function createIndexedDbFitnessWorkoutRepository(
     },
 
     async resolveRemote(id, resolve) {
-      await resolveRemoteRow(
-        db,
-        { rows: "fitnessWorkoutLogs", outbox: "fitnessWorkoutOutbox" },
-        id,
-        resolve,
-      );
+      await resolveRemoteRow(db, "fitnessWorkoutLogs", id, resolve);
       notify();
     },
 

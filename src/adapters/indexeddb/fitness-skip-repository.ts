@@ -42,12 +42,7 @@ export function createIndexedDbFitnessSkipRepository(
     },
 
     async resolveRemote(id, resolve) {
-      await resolveRemoteRow(
-        db,
-        { rows: "fitnessSkipRecords", outbox: "fitnessSkipOutbox" },
-        id,
-        resolve,
-      );
+      await resolveRemoteRow(db, "fitnessSkipRecords", id, resolve);
       notify();
     },
 

@@ -2,13 +2,18 @@ import type {
   PlantsGardenCareEventRepository,
   Unsubscribe,
 } from "@/application/ports/plants-garden-care-event-repository";
+import type { PlantCareEvent } from "@/domain/plant-care-event";
+import type { RemoteRowStore } from "@/application/ports/remote-row-store";
 import type { MuniDb } from "./db";
+import { resolveRemoteRow } from "./remote-row";
 
 function inCalendarRange(occurredAt: string, from: string, to: string): boolean {
   return occurredAt >= from && occurredAt <= to;
 }
 
-export function createIndexedDbPlantsGardenCareEventRepository(db: MuniDb): PlantsGardenCareEventRepository {
+export function createIndexedDbPlantsGardenCareEventRepository(
+  db: MuniDb,
+): PlantsGardenCareEventRepository & RemoteRowStore<PlantCareEvent> {
   const listeners = new Set<() => void>();
   const notify = (): void => {
     for (const listener of [...listeners]) listener();
@@ -29,9 +34,7 @@ export function createIndexedDbPlantsGardenCareEventRepository(db: MuniDb): Plan
 
     async listInRange(from, to) {
       const rows = await db.getAll("plantCareEvents");
-      return rows.filter(
-        (e) => e.deletedAt === null && inCalendarRange(e.occurredAt, from, to),
-      );
+      return rows.filter((e) => e.deletedAt === null && inCalendarRange(e.occurredAt, from, to));
     },
 
     async upsert(event, options = {}) {
@@ -51,6 +54,11 @@ export function createIndexedDbPlantsGardenCareEventRepository(db: MuniDb): Plan
 
     async outbox() {
       return (await db.getAllKeys("plantCareEventOutbox")) as string[];
+    },
+
+    async resolveRemote(id, resolve) {
+      await resolveRemoteRow(db, "plantCareEvents", id, resolve);
+      notify();
     },
 
     async clearOutbox(ids) {

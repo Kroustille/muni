@@ -3,11 +3,13 @@ import type {
   MusicPracticeLearningPieceRepository,
   Unsubscribe,
 } from "@/application/ports/music-practice-learning-piece-repository";
+import type { RemoteRowStore } from "@/application/ports/remote-row-store";
 import type { MuniDb } from "./db";
+import { resolveRemoteRow } from "./remote-row";
 
 export function createIndexedDbMusicPracticeLearningPieceRepository(
   db: MuniDb,
-): MusicPracticeLearningPieceRepository {
+): MusicPracticeLearningPieceRepository & RemoteRowStore<LearningPiece> {
   const listeners = new Set<() => void>();
   const notify = (): void => {
     for (const listener of [...listeners]) listener();
@@ -40,6 +42,11 @@ export function createIndexedDbMusicPracticeLearningPieceRepository(
 
     async outbox() {
       return (await db.getAllKeys("musicPracticeLearningPieceOutbox")) as string[];
+    },
+
+    async resolveRemote(id, resolve) {
+      await resolveRemoteRow(db, "musicPracticeLearningPieces", id, resolve);
+      notify();
     },
 
     async clearOutbox(ids) {

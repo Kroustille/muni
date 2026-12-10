@@ -3,11 +3,13 @@ import type {
   MusicPracticeCompositionRepository,
   Unsubscribe,
 } from "@/application/ports/music-practice-composition-repository";
+import type { RemoteRowStore } from "@/application/ports/remote-row-store";
 import type { MuniDb } from "./db";
+import { resolveRemoteRow } from "./remote-row";
 
 export function createIndexedDbMusicPracticeCompositionRepository(
   db: MuniDb,
-): MusicPracticeCompositionRepository {
+): MusicPracticeCompositionRepository & RemoteRowStore<MusicComposition> {
   const listeners = new Set<() => void>();
   const notify = (): void => {
     for (const listener of [...listeners]) listener();
@@ -22,9 +24,13 @@ export function createIndexedDbMusicPracticeCompositionRepository(
 
     async upsert(composition, options = {}) {
       const enqueue = options.enqueue !== false;
-      const tx = db.transaction(["musicPracticeCompositions", "musicPracticeCompositionOutbox"], "readwrite");
+      const tx = db.transaction(
+        ["musicPracticeCompositions", "musicPracticeCompositionOutbox"],
+        "readwrite",
+      );
       await tx.objectStore("musicPracticeCompositions").put(composition);
-      if (enqueue) await tx.objectStore("musicPracticeCompositionOutbox").put({ id: composition.id });
+      if (enqueue)
+        await tx.objectStore("musicPracticeCompositionOutbox").put({ id: composition.id });
       await tx.done;
       notify();
       return composition;
@@ -37,6 +43,11 @@ export function createIndexedDbMusicPracticeCompositionRepository(
 
     async outbox() {
       return (await db.getAllKeys("musicPracticeCompositionOutbox")) as string[];
+    },
+
+    async resolveRemote(id, resolve) {
+      await resolveRemoteRow(db, "musicPracticeCompositions", id, resolve);
+      notify();
     },
 
     async clearOutbox(ids) {

@@ -45,12 +45,7 @@ export function createIndexedDbFitnessSessionTemplateRepository(
     },
 
     async resolveRemote(id, resolve) {
-      await resolveRemoteRow(
-        db,
-        { rows: "fitnessSessionTemplates", outbox: "fitnessSessionTemplateOutbox" },
-        id,
-        resolve,
-      );
+      await resolveRemoteRow(db, "fitnessSessionTemplates", id, resolve);
       notify();
     },
 

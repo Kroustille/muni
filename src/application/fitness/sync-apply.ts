@@ -29,13 +29,18 @@ import {
   type FitnessWorkoutLog,
   type FitnessWorkoutLogWire,
 } from "@/domain/fitness/workout-log";
-import { hasFieldsNewerThan } from "@/domain/fitness/merge-lww";
 import type { FitnessSessionTemplateRepository } from "@/application/ports/fitness-session-template-repository";
 import type { FitnessScheduledSessionRepository } from "@/application/ports/fitness-scheduled-session-repository";
 import type { FitnessSkipRepository } from "@/application/ports/fitness-skip-repository";
 import type { FitnessSettingsRepository } from "@/application/ports/fitness-settings-repository";
 import type { FitnessWorkoutRepository } from "@/application/ports/fitness-workout-repository";
 import type { RemoteRowStore } from "@/application/ports/remote-row-store";
+import {
+  applyPushedRows,
+  applyRemoteRows,
+  collectQueuedRows,
+  type SyncedTable,
+} from "@/application/sync/remote-rows";
 
 export type FitnessSyncPayload = {
   sessionTemplates: FitnessSessionTemplateWire[];
@@ -58,58 +63,6 @@ export type FitnessSyncApply = {
   applyPushed(sent: FitnessSyncPayload, answer: FitnessSyncPayload): Promise<void>;
   collectPushPayload(): Promise<FitnessSyncPayload>;
 };
-
-type Wire = { id: string; fields_updated_at: Record<string, string> };
-
-/** One synced table: its local store and how its rows map to the wire. */
-type SyncedTable<T, W extends Wire> = RemoteRowStore<T> & {
-  get(id: string): Promise<T | undefined>;
-  toWire(row: T): W;
-  fromWire(wire: W): T;
-  merge(local: W, remote: W): W;
-};
-
-/**
- * Writes one server row in the transaction that reads the local row. A local row holding a field
- * the server lacks is merged with it and stays queued; otherwise the server row replaces it and
- * leaves the outbox, since the server holds every local field.
- */
-function applyRow<T, W extends Wire>(table: SyncedTable<T, W>, wire: W): Promise<void> {
-  return table.resolveRemote(wire.id, (local) => {
-    if (local !== undefined) {
-      const localWire = table.toWire(local);
-      if (hasFieldsNewerThan(localWire, wire)) {
-        return { row: table.fromWire(table.merge(localWire, wire)), queued: true };
-      }
-    }
-    return { row: table.fromWire(wire), queued: false };
-  });
-}
-
-async function applyRows<T, W extends Wire>(table: SyncedTable<T, W>, wires: W[]): Promise<void> {
-  for (const wire of wires) await applyRow(table, wire);
-}
-
-/** The answer to a push; a pushed row it leaves out is held by the server as it was sent. */
-function applyPushedRows<T, W extends Wire>(
-  table: SyncedTable<T, W>,
-  sent: W[],
-  answer: W[],
-): Promise<void> {
-  const answered = new Set(answer.map((wire) => wire.id));
-  return applyRows(table, [...answer, ...sent.filter((row) => !answered.has(row.id))]);
-}
-
-async function collect<T, W extends Wire>(
-  table: SyncedTable<T, W>,
-  outbox: () => Promise<string[]>,
-): Promise<W[]> {
-  const ids = await outbox();
-  const rows = await Promise.all(ids.map((id) => table.get(id)));
-  return rows
-    .filter((row): row is NonNullable<typeof row> => row !== undefined)
-    .map((row) => table.toWire(row));
-}
 
 export function createFitnessSyncApply(deps: {
   templates: FitnessSessionTemplateRepository & RemoteRowStore<FitnessSessionTemplate>;
@@ -169,11 +122,11 @@ export function createFitnessSyncApply(deps: {
 
   return {
     async applyRemote(payload) {
-      await applyRows(templates, payload.sessionTemplates);
-      await applyRows(scheduled, payload.scheduledSessions);
-      await applyRows(workouts, payload.workoutLogs);
-      await applyRows(skips, payload.skipRecords);
-      await applyRows(settings, payload.settings);
+      await applyRemoteRows(templates, payload.sessionTemplates);
+      await applyRemoteRows(scheduled, payload.scheduledSessions);
+      await applyRemoteRows(workouts, payload.workoutLogs);
+      await applyRemoteRows(skips, payload.skipRecords);
+      await applyRemoteRows(settings, payload.settings);
     },
 
     async applyPushed(sent, answer) {
@@ -186,10 +139,10 @@ export function createFitnessSyncApply(deps: {
 
     async collectPushPayload() {
       const [sessionTemplates, scheduledSessions, workoutLogs, skipRecords] = await Promise.all([
-        collect(templates, () => deps.templates.outbox()),
-        collect(scheduled, () => deps.scheduled.outbox()),
-        collect(workouts, () => deps.workouts.outbox()),
-        collect(skips, () => deps.skips.outbox()),
+        collectQueuedRows(templates, () => deps.templates.outbox()),
+        collectQueuedRows(scheduled, () => deps.scheduled.outbox()),
+        collectQueuedRows(workouts, () => deps.workouts.outbox()),
+        collectQueuedRows(skips, () => deps.skips.outbox()),
       ]);
       // The settings row is read without an id: whatever the outbox key, push the one row.
       const settingsQueued = (await deps.settings.outbox()).length > 0;

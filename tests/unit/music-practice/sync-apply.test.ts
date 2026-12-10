@@ -17,25 +17,10 @@ import {
   buildPracticeLog,
   buildPracticePlan,
 } from "./fixtures";
+import { memorySyncedStore } from "../../helpers/memory-synced-store";
 
 function memoryRepo<T extends { id: string }>() {
-  const store = new Map<string, T>();
-  const outbox = new Set<string>();
-  return {
-    get: (id: string) => Promise.resolve(store.get(id)),
-    list: () => Promise.resolve([...store.values()]),
-    upsert: (row: T, options?: { enqueue?: boolean }) => {
-      store.set(row.id, row);
-      if (options?.enqueue !== false) outbox.add(row.id);
-      return Promise.resolve(row);
-    },
-    subscribe: () => () => {},
-    outbox: () => Promise.resolve([...outbox]),
-    clearOutbox: (ids: string[]) => {
-      for (const id of ids) outbox.delete(id);
-      return Promise.resolve();
-    },
-  };
+  return memorySyncedStore<T>();
 }
 
 describe("music practice sync apply", () => {
@@ -76,7 +61,9 @@ describe("music practice sync apply", () => {
           buildPracticeExercise({ id: "ffffffff-ffff-4fff-8fff-ffffffffffff" }),
         ),
       ],
-      plans: [practicePlanToWire(buildPracticePlan({ id: "10101010-1010-4101-8101-010101010101" }))],
+      plans: [
+        practicePlanToWire(buildPracticePlan({ id: "10101010-1010-4101-8101-010101010101" })),
+      ],
       logs: [practiceLogToWire(buildPracticeLog({ id: "20202020-2020-4202-8202-020202020202" }))],
       learningPieces: [
         learningPieceToWire(buildLearningPiece({ id: "30303030-3030-4303-8303-030303030303" })),
@@ -84,15 +71,7 @@ describe("music practice sync apply", () => {
     });
     expect((await compositions.get(row.id))?.title).toBe("Remote title");
     expect(await djSets.get("dddddddd-dddd-4ddd-8ddd-dddddddddddd")).toBeDefined();
-    await sync.clearOutboxes({
-      compositionIds: [row.id],
-      djSetIds: ["dddddddd-dddd-4ddd-8ddd-dddddddddddd"],
-      instrumentIds: ["eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee"],
-      exerciseIds: ["ffffffff-ffff-4fff-8fff-ffffffffffff"],
-      planIds: ["10101010-1010-4101-8101-010101010101"],
-      logIds: ["20202020-2020-4202-8202-020202020202"],
-      learningPieceIds: ["30303030-3030-4303-8303-030303030303"],
-    });
+    // The server row holds every local field: the composition leaves the outbox.
     expect(await compositions.outbox()).toEqual([]);
   });
 

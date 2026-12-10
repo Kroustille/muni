@@ -1,8 +1,15 @@
 import type { PracticeLog } from "@/domain/practice-log";
-import type { MusicPracticeLogRepository, Unsubscribe } from "@/application/ports/music-practice-log-repository";
+import type {
+  MusicPracticeLogRepository,
+  Unsubscribe,
+} from "@/application/ports/music-practice-log-repository";
+import type { RemoteRowStore } from "@/application/ports/remote-row-store";
 import type { MuniDb } from "./db";
+import { resolveRemoteRow } from "./remote-row";
 
-export function createIndexedDbMusicPracticeLogRepository(db: MuniDb): MusicPracticeLogRepository {
+export function createIndexedDbMusicPracticeLogRepository(
+  db: MuniDb,
+): MusicPracticeLogRepository & RemoteRowStore<PracticeLog> {
   const listeners = new Set<() => void>();
   const notify = (): void => {
     for (const listener of [...listeners]) listener();
@@ -35,6 +42,11 @@ export function createIndexedDbMusicPracticeLogRepository(db: MuniDb): MusicPrac
 
     async outbox() {
       return (await db.getAllKeys("musicPracticeLogOutbox")) as string[];
+    },
+
+    async resolveRemote(id, resolve) {
+      await resolveRemoteRow(db, "musicPracticeLogs", id, resolve);
+      notify();
     },
 
     async clearOutbox(ids) {

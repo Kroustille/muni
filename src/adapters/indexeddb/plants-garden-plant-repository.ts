@@ -1,8 +1,15 @@
 import type { Plant } from "@/domain/plant";
-import type { PlantsGardenPlantRepository, Unsubscribe } from "@/application/ports/plants-garden-plant-repository";
+import type {
+  PlantsGardenPlantRepository,
+  Unsubscribe,
+} from "@/application/ports/plants-garden-plant-repository";
+import type { RemoteRowStore } from "@/application/ports/remote-row-store";
 import type { MuniDb } from "./db";
+import { resolveRemoteRow } from "./remote-row";
 
-export function createIndexedDbPlantsGardenPlantRepository(db: MuniDb): PlantsGardenPlantRepository {
+export function createIndexedDbPlantsGardenPlantRepository(
+  db: MuniDb,
+): PlantsGardenPlantRepository & RemoteRowStore<Plant> {
   const listeners = new Set<() => void>();
   const notify = (): void => {
     for (const listener of [...listeners]) listener();
@@ -34,6 +41,11 @@ export function createIndexedDbPlantsGardenPlantRepository(db: MuniDb): PlantsGa
 
     async outbox() {
       return (await db.getAllKeys("plantsOutbox")) as string[];
+    },
+
+    async resolveRemote(id, resolve) {
+      await resolveRemoteRow(db, "plants", id, resolve);
+      notify();
     },
 
     async clearOutbox(ids) {

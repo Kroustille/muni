@@ -2,32 +2,57 @@ import type { IDBPDatabase } from "idb";
 import type { RemoteRowResolution } from "@/application/ports/remote-row-store";
 import type { MuniDb, MuniDbSchema } from "./db";
 
-/** Synced row stores and the outbox that queues their rows for a push. */
-type SyncedStores =
-  | { rows: "fitnessSessionTemplates"; outbox: "fitnessSessionTemplateOutbox" }
-  | { rows: "fitnessScheduledSessions"; outbox: "fitnessScheduledSessionOutbox" }
-  | { rows: "fitnessWorkoutLogs"; outbox: "fitnessWorkoutOutbox" }
-  | { rows: "fitnessSkipRecords"; outbox: "fitnessSkipOutbox" }
-  | { rows: "fitnessUserSettings"; outbox: "fitnessSettingsOutbox" };
+/** Each synced row store and the outbox that queues its rows for a push. */
+const OUTBOX_OF = {
+  items: "outbox",
+  bookQuotes: "quoteOutbox",
+  movieQuotes: "movieQuoteOutbox",
+  cookbooks: "cookbookOutbox",
+  fitnessSessionTemplates: "fitnessSessionTemplateOutbox",
+  fitnessScheduledSessions: "fitnessScheduledSessionOutbox",
+  fitnessWorkoutLogs: "fitnessWorkoutOutbox",
+  fitnessSkipRecords: "fitnessSkipOutbox",
+  fitnessUserSettings: "fitnessSettingsOutbox",
+  musicPracticeCompositions: "musicPracticeCompositionOutbox",
+  musicPracticeDjSets: "musicPracticeDjSetOutbox",
+  musicPracticeInstruments: "musicPracticeInstrumentOutbox",
+  musicPracticeExercises: "musicPracticeExerciseOutbox",
+  musicPracticePlans: "musicPracticePlanOutbox",
+  musicPracticeLogs: "musicPracticeLogOutbox",
+  musicPracticeLearningPieces: "musicPracticeLearningPieceOutbox",
+  plants: "plantsOutbox",
+  plantCareEvents: "plantCareEventOutbox",
+  plantCareProfiles: "plantCareProfileOutbox",
+  vegetableCultures: "vegetableCultureOutbox",
+  vegetableMilestones: "vegetableMilestoneOutbox",
+  souvenirs: "souvenirOutbox",
+  goals: "goalOutbox",
+  goalCheckins: "goalCheckinOutbox",
+  achievements: "achievementOutbox",
+} as const satisfies Partial<Record<keyof MuniDbSchema, keyof MuniDbSchema>>;
 
-type RowOf<S extends SyncedStores> = MuniDbSchema[S["rows"]]["value"];
+export type SyncedRowStore = keyof typeof OUTBOX_OF;
+
+type RowOf<S extends SyncedRowStore> = MuniDbSchema[S]["value"];
 
 /**
- * Reads row `id` and writes what `resolve` returns in one readwrite transaction over the rows and
- * their outbox: a local write issued meanwhile waits for it, so it is never overwritten.
+ * Reads row `id` of `store` and writes what `resolve` returns in one readwrite transaction over
+ * the rows and their outbox: a local write issued meanwhile waits for it, so it is never
+ * overwritten.
  */
-export async function resolveRemoteRow<S extends SyncedStores>(
+export async function resolveRemoteRow<S extends SyncedRowStore>(
   db: MuniDb,
-  stores: S,
+  store: S,
   id: string,
   resolve: (local: RowOf<S> | undefined) => RemoteRowResolution<RowOf<S>>,
 ): Promise<void> {
-  // The store pair is checked by the signature; idb cannot type a transaction over a union.
-  const tx = (db as unknown as IDBPDatabase).transaction([stores.rows, stores.outbox], "readwrite");
+  // The store names are checked by the signature; idb cannot type a transaction over a union.
+  const outboxStore = OUTBOX_OF[store];
+  const tx = (db as unknown as IDBPDatabase).transaction([store, outboxStore], "readwrite");
   const done = tx.done;
   try {
-    const rows = tx.objectStore(stores.rows);
-    const outbox = tx.objectStore(stores.outbox);
+    const rows = tx.objectStore(store);
+    const outbox = tx.objectStore(outboxStore);
     const { row, queued } = resolve((await rows.get(id)) as RowOf<S> | undefined);
     await rows.put(row);
     if (queued) await outbox.put({ id: row.id });
