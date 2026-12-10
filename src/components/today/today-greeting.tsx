@@ -13,7 +13,8 @@ const SettingsIcon = SETTINGS_LINK.icon;
 
 /**
  * Réglages (016 ui-routes, amended 2026-12-10): a quiet gear at the top right of Aujourd'hui on
- * the phone, inside the safe area like the rest of the screen. Desktop has the sidebar's link.
+ * the phone (like « Réglages du sport » in the Sport header), inside the safe area like the rest
+ * of the screen. Desktop has the sidebar's link.
  */
 function SettingsGear() {
   const label = t(SETTINGS_LINK.labelKey);
@@ -23,9 +24,9 @@ function SettingsGear() {
       aria-label={label}
       title={label}
       data-testid="today-settings"
-      className={iconButtonClasses({ className: "-mr-2.5 md:hidden" })}
+      className={iconButtonClasses({ className: "md:hidden" })}
     >
-      <SettingsIcon className="size-6" strokeWidth={1.75} aria-hidden />
+      <SettingsIcon className="size-5" strokeWidth={1.75} aria-hidden />
     </Link>
   );
 }
@@ -37,7 +38,7 @@ function SettingsGear() {
  */
 export function TodayGreeting({ greeting }: { greeting: Greeting | null }) {
   return (
-    <header className="flex items-start justify-between gap-3">
+    <header className="flex items-center justify-between gap-3">
       <div data-testid="today-greeting" className="flex min-h-[3.25rem] flex-col justify-end gap-0.5">
         {greeting ? (
           <>
