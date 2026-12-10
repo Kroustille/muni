@@ -91,9 +91,7 @@ describe("GET /api/books/lookup", () => {
 
   it("returns 400 for an invalid ISBN", async () => {
     const { GET } = await import("@/app/api/books/lookup/route");
-    const response = await GET(
-      get("/api/books/lookup?isbn=not-valid", await sessionCookie()),
-    );
+    const response = await GET(get("/api/books/lookup?isbn=not-valid", await sessionCookie()));
     expect(response.status).toBe(400);
     await expect(response.json()).resolves.toMatchObject({ error: "invalid_isbn" });
     expect(lookupBook).not.toHaveBeenCalled();
@@ -102,9 +100,7 @@ describe("GET /api/books/lookup", () => {
   it("returns 404 when the catalog has no match", async () => {
     lookupBook.mockResolvedValue(null);
     const { GET } = await import("@/app/api/books/lookup/route");
-    const response = await GET(
-      get("/api/books/lookup?isbn=9782070368228", await sessionCookie()),
-    );
+    const response = await GET(get("/api/books/lookup?isbn=9782070368228", await sessionCookie()));
     expect(response.status).toBe(404);
     await expect(response.json()).resolves.toEqual({ error: "not_found" });
   });
@@ -116,9 +112,7 @@ describe("GET /api/books/lookup", () => {
       author: "Antoine de Saint-Exupéry",
     });
     const { GET } = await import("@/app/api/books/lookup/route");
-    const response = await GET(
-      get("/api/books/lookup?isbn=9782070368228", await sessionCookie()),
-    );
+    const response = await GET(get("/api/books/lookup?isbn=9782070368228", await sessionCookie()));
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toEqual({
       isbn: "9782070368228",
@@ -130,9 +124,7 @@ describe("GET /api/books/lookup", () => {
   it("returns 502 when the catalog provider fails", async () => {
     lookupBook.mockRejectedValue(new CatalogLookupError("Open Library down"));
     const { GET } = await import("@/app/api/books/lookup/route");
-    const response = await GET(
-      get("/api/books/lookup?isbn=9782070368228", await sessionCookie()),
-    );
+    const response = await GET(get("/api/books/lookup?isbn=9782070368228", await sessionCookie()));
     expect(response.status).toBe(502);
     await expect(response.json()).resolves.toMatchObject({ error: "provider_error" });
   });

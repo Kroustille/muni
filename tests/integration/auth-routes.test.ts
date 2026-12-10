@@ -331,7 +331,9 @@ describe("POST /api/auth/magic-link/code", () => {
     expect(cookie).toMatch(/;\s*Secure/i);
     expect(cookie).toMatch(/;\s*SameSite=Lax/i);
     expect(cookie).toMatch(/;\s*Path=\//i);
-    expect(await auth.sessions.findByTokenHash(auth.tokens.hash(cookieValue(cookie)))).not.toBeNull();
+    expect(
+      await auth.sessions.findByTokenHash(auth.tokens.hash(cookieValue(cookie))),
+    ).not.toBeNull();
     expect(await auth.users.findByEmail(EMAIL)).not.toBeNull();
   });
 

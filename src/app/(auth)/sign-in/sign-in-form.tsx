@@ -49,6 +49,8 @@ function useOffline() {
 
 const isNetworkError = (error: unknown) =>
   error instanceof RemoteStoreError && error.kind === "network";
+const isValidationError = (error: unknown) =>
+  error instanceof RemoteStoreError && error.kind === "validation";
 
 /**
  * Email, then the code from the sign-in mail on the same screen: an installed PWA (iOS keeps
@@ -112,7 +114,8 @@ export function SignInForm({ notice, googleSignInEnabled }: SignInFormProps) {
   }
 
   const trimmed = email.trim();
-  const canEnterCode = pendingEmail !== null && trimmed.toLowerCase() === pendingEmail.toLowerCase();
+  const canEnterCode =
+    pendingEmail !== null && trimmed.toLowerCase() === pendingEmail.toLowerCase();
 
   return (
     <div className="flex w-full max-w-sm flex-col gap-4">
@@ -233,7 +236,7 @@ function CodeStep({ email, offline, onOffline, onResend, onOtherAddress }: CodeS
       }
     } catch (error) {
       if (isNetworkError(error) && !navigator.onLine) onOffline();
-      else setProblem(isNetworkError(error) ? "failed" : "invalid");
+      else setProblem(isValidationError(error) ? "invalid" : "failed");
     }
     setVerifying(false);
   }
@@ -247,6 +250,8 @@ function CodeStep({ email, offline, onOffline, onResend, onOtherAddress }: CodeS
       setFailures(0);
       setProblem(null);
       setResent(true);
+    } else if (navigator.onLine) {
+      setProblem("failed");
     }
     setResending(false);
   }
@@ -295,7 +300,8 @@ function CodeStep({ email, offline, onOffline, onResend, onOtherAddress }: CodeS
           error={fieldError}
           disabled={offline || spent}
           onChange={(event) => setCode(signInCodeFieldValue(event.target.value))}
-          className="text-center font-display text-2xl font-bold tracking-[0.3em] tabular-nums"
+          // The indent balances the spacing tracking adds after the last digit.
+          className="indent-[0.3em] text-center font-display text-2xl font-bold tracking-[0.3em] tabular-nums"
         />
         <Button
           type="submit"

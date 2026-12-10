@@ -63,7 +63,8 @@ function get(path: string, cookie?: string) {
 
 async function sessionCookie(): Promise<string> {
   const { sessions } = state.container;
-  const token = (await sessions.signInWithIdentity({ email: "cinephile@example.test" })).sessionToken;
+  const token = (await sessions.signInWithIdentity({ email: "cinephile@example.test" }))
+    .sessionToken;
   return `${SESSION_COOKIE_NAME}=${token}`;
 }
 

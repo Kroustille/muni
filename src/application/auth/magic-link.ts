@@ -44,9 +44,7 @@ export interface MagicLinkRequestContext {
  * for this email, unlisted email, wrong, expired, used or locked code), or throttled.
  */
 export type CodeSignInOutcome =
-  | { status: "verified"; email: string }
-  | { status: "invalid" }
-  | { status: "throttled" };
+  { status: "verified"; email: string } | { status: "invalid" } | { status: "throttled" };
 
 export interface MagicLinkUseCases {
   /**

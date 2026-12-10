@@ -70,8 +70,7 @@ let idCounter: number;
 
 function createHarnessSync(items: InMemoryServerItemRepository): SyncUseCases {
   let clock = 0;
-  const nextServerUpdatedAt = () =>
-    new Date(Date.UTC(2026, 0, 1, 0, 0, ++clock)).toISOString();
+  const nextServerUpdatedAt = () => new Date(Date.UTC(2026, 0, 1, 0, 0, ++clock)).toISOString();
 
   return {
     async push(userId, incoming) {
@@ -157,10 +156,7 @@ function sampleWire(overrides: Record<string, unknown> = {}): ItemWire {
   });
 }
 
-function post(
-  path: string,
-  init: { body?: unknown; headers?: Record<string, string> } = {},
-) {
+function post(path: string, init: { body?: unknown; headers?: Record<string, string> } = {}) {
   return new Request(`${APP_URL}${path}`, {
     method: "POST",
     headers: { "content-type": "application/json", ...init.headers },
@@ -176,12 +172,7 @@ async function sessionToken(email: string): Promise<string> {
   return (await state.container.sessions.signInWithIdentity({ email })).sessionToken;
 }
 
-function authedPost(
-  path: string,
-  body: unknown,
-  token: string,
-  origin: string | null = APP_URL,
-) {
+function authedPost(path: string, body: unknown, token: string, origin: string | null = APP_URL) {
   const headers: Record<string, string> = {
     cookie: `${SESSION_COOKIE_NAME}=${token}`,
   };
@@ -212,9 +203,7 @@ describe("POST /api/sync/push", () => {
     const headers: Record<string, string> = { origin: APP_URL };
     if (cookie !== undefined) headers.cookie = cookie;
 
-    expect((await POST(post("/api/sync/push", { body: { items: [] }, headers }))).status).toBe(
-      401,
-    );
+    expect((await POST(post("/api/sync/push", { body: { items: [] }, headers }))).status).toBe(401);
   });
 
   it("answers 401 when the session is expired", async () => {
@@ -223,9 +212,7 @@ describe("POST /api/sync/push", () => {
     state.now = () => new Date(signedInAt.getTime() + SESSION_TTL_MS + 1);
     const { POST } = await import("@/app/api/sync/push/route");
 
-    const response = await POST(
-      authedPost("/api/sync/push", { items: [sampleWire()] }, token),
-    );
+    const response = await POST(authedPost("/api/sync/push", { items: [sampleWire()] }, token));
 
     expect(response.status).toBe(401);
   });
@@ -265,11 +252,7 @@ describe("POST /api/sync/push", () => {
     const token = await sessionToken("user@example.test");
 
     const response = await POST(
-      authedPost(
-        "/api/sync/push",
-        { items: [{ ...sampleWire(), user_id: "attacker" }] },
-        token,
-      ),
+      authedPost("/api/sync/push", { items: [{ ...sampleWire(), user_id: "attacker" }] }, token),
     );
 
     expect(response.status).toBe(422);
@@ -399,10 +382,7 @@ describe("GET /api/sync/pull", () => {
     const cursorAfterFirst = pushed[0].server_updated_at as string;
 
     const page = await GET(
-      authedGet(
-        `/api/sync/pull?since=${encodeURIComponent(cursorAfterFirst)}&limit=1`,
-        token,
-      ),
+      authedGet(`/api/sync/pull?since=${encodeURIComponent(cursorAfterFirst)}&limit=1`, token),
     );
 
     expect(page.status).toBe(200);

@@ -123,9 +123,9 @@ describe("checkSignInCode (the attempt is already counted)", () => {
   });
 
   it(`still accepts the right code on attempt ${SIGN_IN_CODE_MAX_ATTEMPTS}`, () => {
-    expect(
-      checkSignInCode(token({ codeAttempts: SIGN_IN_CODE_MAX_ATTEMPTS }), "right", NOW),
-    ).toBe("match");
+    expect(checkSignInCode(token({ codeAttempts: SIGN_IN_CODE_MAX_ATTEMPTS }), "right", NOW)).toBe(
+      "match",
+    );
   });
 
   it(`refuses even the right code after ${SIGN_IN_CODE_MAX_ATTEMPTS} wrong ones`, () => {
