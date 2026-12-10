@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { Kysely, PostgresDialect } from "kysely";
 import { Migrator } from "kysely/migration";
-import { Pool } from "pg";
+import { Client, Pool } from "pg";
 import { migrationProvider } from "../../db/migrations";
 import { pgTypes } from "@/adapters/postgres/pg-types";
 
@@ -39,11 +39,13 @@ export async function createTestDatabase(): Promise<TestDatabase> {
     }),
   });
 
-  const { error } = await new Migrator({
-    db,
-    provider: migrationProvider,
-    migrationTableSchema: schema,
-  }).migrateToLatest();
+  const { error } = await withSchemaLock(connectionString, () =>
+    new Migrator({
+      db,
+      provider: migrationProvider,
+      migrationTableSchema: schema,
+    }).migrateToLatest(),
+  );
   if (error) {
     await dropSchema(db, connectionString, schema);
     throw error;
@@ -63,10 +65,31 @@ async function dropSchema(
   schema: string,
 ): Promise<void> {
   await db.destroy();
-  const adminPool = new Pool({ connectionString, max: 1 });
+  await withSchemaLock(connectionString, async (client) => {
+    await client.query(`DROP SCHEMA IF EXISTS "${schema}" CASCADE`);
+  });
+}
+
+/**
+ * Kysely's migrator introspects every schema of the database by name (`has_schema_privilege`,
+ * `pg_get_serial_sequence`): a test file dropping its own schema at that moment made another
+ * file's migration fail with `schema "test_…" does not exist` (the dropped one). Migrations and
+ * drops therefore take the same advisory lock, shared by every test worker.
+ */
+const SCHEMA_LOCK_KEY = 4_710_241;
+
+async function withSchemaLock<T>(
+  connectionString: string,
+  run: (client: Client) => Promise<T>,
+): Promise<T> {
+  const client = new Client({ connectionString });
+  await client.connect();
   try {
-    await adminPool.query(`DROP SCHEMA IF EXISTS "${schema}" CASCADE`);
+    await client.query("SELECT pg_advisory_lock($1)", [SCHEMA_LOCK_KEY]);
+    return await run(client);
   } finally {
-    await adminPool.end();
+    // Ending the session releases the lock even if the unlock query fails.
+    await client.query("SELECT pg_advisory_unlock($1)", [SCHEMA_LOCK_KEY]).catch(() => undefined);
+    await client.end();
   }
 }
