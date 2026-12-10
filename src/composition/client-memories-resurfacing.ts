@@ -20,7 +20,7 @@ import {
 } from "../application/memories-growth/timeline";
 import type { ItemRepository, Unsubscribe } from "../application/ports/item-repository";
 import type { MemoriesGrowthLocalStores } from "../application/ports/memories-growth-repositories";
-import { emptyMusicPracticeRecapRepository } from "../application/ports/music-practice-recap-repository";
+import { createClientMusicPracticeRecap } from "./client-music-practice-recap";
 import { createPlantsRecapRepository } from "../application/plants-garden/plants-recap-query";
 import type { RecapDeps } from "../application/recap/contributor-types";
 
@@ -51,7 +51,7 @@ export function wireClientMemoriesResurfacing(deps: {
   const recapDeps: RecapDeps = {
     items: deps.items,
     fitnessWorkouts: createIndexedDbFitnessWorkoutRepository(deps.db),
-    musicPractice: emptyMusicPracticeRecapRepository,
+    musicPractice: createClientMusicPracticeRecap(deps.db),
     plants: createPlantsRecapRepository({
       plants: createIndexedDbPlantsGardenPlantRepository(deps.db),
       careEvents: createIndexedDbPlantsGardenCareEventRepository(deps.db),

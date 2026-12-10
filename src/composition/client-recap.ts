@@ -8,7 +8,7 @@ import { createIndexedDbPlantsGardenMilestoneRepository } from "@/adapters/index
 import { createIndexedDbPlantsGardenPlantRepository } from "@/adapters/indexeddb/plants-garden-plant-repository";
 import { createPlantsRecapRepository } from "@/application/plants-garden/plants-recap-query";
 import { createRecapUseCases, type RecapUseCases } from "@/application/recap/recap-use-cases";
-import { emptyMusicPracticeRecapRepository } from "@/application/ports/music-practice-recap-repository";
+import { createClientMusicPracticeRecap } from "./client-music-practice-recap";
 import {
   recordRecipeCooked,
   type RecordRecipeCookedInput,
@@ -23,7 +23,7 @@ async function buildRecapDeps() {
   return {
     items,
     fitnessWorkouts: createIndexedDbFitnessWorkoutRepository(db),
-    musicPractice: emptyMusicPracticeRecapRepository,
+    musicPractice: createClientMusicPracticeRecap(db),
     plants: createPlantsRecapRepository({
       plants: createIndexedDbPlantsGardenPlantRepository(db),
       careEvents: createIndexedDbPlantsGardenCareEventRepository(db),

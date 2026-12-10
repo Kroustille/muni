@@ -1,8 +1,5 @@
 import type { MuniDb } from "../adapters/indexeddb/db";
 import { createIndexedDbFitnessWorkoutRepository } from "../adapters/indexeddb/fitness-workout-repository";
-import { createIndexedDbMusicPracticeCompositionRepository } from "../adapters/indexeddb/music-practice-composition-repository";
-import { createIndexedDbMusicPracticeDjSetRepository } from "../adapters/indexeddb/music-practice-dj-set-repository";
-import { createIndexedDbMusicPracticeLogRepository } from "../adapters/indexeddb/music-practice-log-repository";
 import { createIndexedDbPlantsGardenCareEventRepository } from "../adapters/indexeddb/plants-garden-care-event-repository";
 import { createIndexedDbPlantsGardenCultureRepository } from "../adapters/indexeddb/plants-garden-culture-repository";
 import { createIndexedDbPlantsGardenMilestoneRepository } from "../adapters/indexeddb/plants-garden-milestone-repository";
@@ -21,9 +18,9 @@ import {
 import type { IdGenerator } from "../application/ports/id-generator";
 import type { ItemRepository, Unsubscribe } from "../application/ports/item-repository";
 import type { MemoriesGrowthLocalStores } from "../application/ports/memories-growth-repositories";
-import type { MusicPracticeRecapRepository } from "../application/ports/music-practice-recap-repository";
 import { createPlantsRecapRepository } from "../application/plants-garden/plants-recap-query";
 import type { RecapDeps } from "../application/recap/contributor-types";
+import { createClientMusicPracticeRecap } from "./client-music-practice-recap";
 
 export type ClientGoalsBundle = {
   /** Objectifs (015 US3); every write schedules a background sync. */
@@ -60,20 +57,7 @@ function afterWrites(useCases: GoalUseCases, onLocalWrite: () => void): GoalUseC
   return wrapped;
 }
 
-/**
- * Practice logs, finished compositions and performed sets read from IndexedDB, so « Pratique
- * musicale » goals move (the domain rows carry every field the récap rows need).
- */
-export function createClientMusicPracticeRecap(db: MuniDb): MusicPracticeRecapRepository {
-  const compositions = createIndexedDbMusicPracticeCompositionRepository(db);
-  const djSets = createIndexedDbMusicPracticeDjSetRepository(db);
-  const logs = createIndexedDbMusicPracticeLogRepository(db);
-  return {
-    listCompositions: () => compositions.list(),
-    listDjSets: () => djSets.list(),
-    listPracticeLogs: () => logs.list(),
-  };
-}
+export { createClientMusicPracticeRecap };
 
 /**
  * Objectifs over local data only: progress reads the same domain events as Récap and Fil de vie

@@ -9,7 +9,7 @@ import { createIndexedDbPlantsGardenCultureRepository } from "@/adapters/indexed
 import { createIndexedDbPlantsGardenMilestoneRepository } from "@/adapters/indexeddb/plants-garden-milestone-repository";
 import { createIndexedDbPlantsGardenPlantRepository } from "@/adapters/indexeddb/plants-garden-plant-repository";
 import { createPlantsRecapRepository } from "@/application/plants-garden/plants-recap-query";
-import { emptyMusicPracticeRecapRepository } from "@/application/ports/music-practice-recap-repository";
+import { createClientMusicPracticeRecap } from "./client-music-practice-recap";
 import { createTodayUseCases, type TodayUseCases } from "@/application/today/today-use-cases";
 import { getItemUseCases, getSouvenirUseCases } from "./client";
 
@@ -21,10 +21,10 @@ async function buildTodayUseCases(): Promise<TodayUseCases> {
   const db = await openMuniDb(MUNI_DB);
   return createTodayUseCases({
     items: createIndexedDbItemRepository(db),
-    // Same récap sources as client-recap (011): music practice stays server-side for now.
+    // Same récap sources as client-recap (011), music practice included.
     recap: {
       fitnessWorkouts: createIndexedDbFitnessWorkoutRepository(db),
-      musicPractice: emptyMusicPracticeRecapRepository,
+      musicPractice: createClientMusicPracticeRecap(db),
       plants: createPlantsRecapRepository({
         plants: createIndexedDbPlantsGardenPlantRepository(db),
         careEvents: createIndexedDbPlantsGardenCareEventRepository(db),
