@@ -6,12 +6,12 @@
 
 | Route | Screen | Entry points |
 |---|---|---|
-| `/people` | Personnes list | Plus › « Ton carnet » › Personnes; search group header |
+| `/people` | Personnes list | Souvenirs › « Ton carnet » › Personnes; search group header |
 | `/people/[id]` | Person page | person chips, Liés rows, search results, list rows |
-| `/places` | Lieux list | Plus › « Ton carnet » › Lieux |
+| `/places` | Lieux list | Souvenirs › « Ton carnet » › Lieux |
 | `/places/[id]` | Place page | place chips, Liés rows, search results, list rows |
 
-Add all four to `ROUTE_ENTRY_POINTS` (016 route-map test) and `MORE_ENTRIES`. Bottom-bar slot: **Plus**.
+Add all four to `ROUTE_ENTRY_POINTS` (016 route-map test) and their roots to `SOUVENIRS_SECTION_ROOTS`. Bottom-bar slot: **Souvenirs** (owner, 2026-12-10: « Plus » became « Pratiques »; « Ton carnet » sits in the Souvenirs hub next to « Regarder en arrière »).
 
 ## Personnes / Lieux lists
 

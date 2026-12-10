@@ -10,7 +10,7 @@
 
 **Input**: A souvenir makes sense when it is linked to what it holds — *who* was there and *where* it happened. The redesign proposal identified **Personnes** and **Lieux** as the biggest lever for goal (3) "relive memories": « tout ce que j'ai vécu avec Camille ». Today people only exist as free text in « Recommandé par » (books, films/séries, artistes, morceaux) and « Prêté à » (books), and a souvenir's place is free text (015). Valentin decided to make them **typed entities** that souvenirs and items link to, with automatic backlinks.
 
-**Depends on**: 001 foundation (offline store, sync, LWW, soft delete); 015 souvenirs and their typed `links` (US1); **016** « Liés » section, shared « Relier à… » LinkPicker (US6), Plus hub and design system (Fondations).
+**Depends on**: 001 foundation (offline store, sync, LWW, soft delete); 015 souvenirs and their typed `links` (US1); **016** « Liés » section, shared « Relier à… » LinkPicker (US6), the Souvenirs hub and design system (Fondations).
 
 **Amends**: 015 FR-002 (souvenir « place (free text) » becomes a Lieu link; souvenir links gain kinds `person` and `place`; max links 10 → 20); 002/003/004 « Recommandé par » and 002 « Prêté à » (free text → link to a Personne, existing text migrated).
 
@@ -20,6 +20,7 @@
 
 | Topic | Decision |
 |---|---|
+| **Navigation** *(owner, 2026-12-10)* | « Plus » became « Pratiques » (016 amendment). Personnes and Lieux live in **Souvenirs**, in a « Ton carnet » section of the Souvenirs hub next to « Regarder en arrière »; `/people*` and `/places*` highlight the Souvenirs slot. |
 | **Model** | Personnes and Lieux are **new typed entities**, not free text and not tags. |
 | **Links** | **Typed links** with **automatic backlinks**: a « Liés » section on every detail page, created with a « Relier à… » picker. |
 | **Role fields** | « Recommandé par » and « Prêté à » become links to a Personne, **with migration** of existing free text. |
@@ -101,16 +102,16 @@ The user renames a person or adds a short note in their own words (« Ma sœur �
 
 ### User Story 5 - Find people and places (Priority: P2)
 
-Global search finds people and places by name; Plus lists **Personnes** and **Lieux** alphabetically with what each is linked to (« 3 souvenirs · 5 livres »).
+Global search finds people and places by name; Souvenirs lists **Personnes** and **Lieux** alphabetically with what each is linked to (« 3 souvenirs · 5 livres »).
 
 **Why this priority**: Makes the feature discoverable and usable at scale, after the core flows.
 
-**Independent Test**: Search « camille » (or « CAMILLE », « Camille ») → the person appears in a « Personnes » group and opens her page; Plus › Personnes lists her with correct counts.
+**Independent Test**: Search « camille » (or « CAMILLE », « Camille ») → the person appears in a « Personnes » group and opens her page; Souvenirs › Personnes lists her with correct counts.
 
 **Acceptance Scenarios**:
 
 1. **Given** a person « Élodie », **When** the user searches « elodie », **Then** she appears under « Personnes »; tapping opens her page.
-2. **Given** Plus, **When** the user taps **Personnes**, **Then** people are listed in French alphabetical order with a search field and a per-person summary with correct plurals.
+2. **Given** Souvenirs, **When** the user taps **Personnes**, **Then** people are listed in French alphabetical order with a search field and a per-person summary with correct plurals.
 3. **Given** the LinkPicker, **When** the user types, **Then** people and places are searched locally, offline, alongside items and souvenirs.
 
 ---
@@ -153,7 +154,7 @@ Global search finds people and places by name; Plus lists **Personnes** and **Li
 
 - **FR-011**: A person page MUST show an initials tile, the name, the note (Newsreader italic), and Liés grouped as « Souvenirs ensemble », « Te l'a recommandé », « Prêtés », « Liés », « Réalisations », each with a count, plus « Relier à… ».
 - **FR-012**: A place page MUST show the name, the note, and Liés grouped as « Souvenirs ici », « Liés », « Réalisations », plus « Relier à… ».
-- **FR-013**: **Personnes** (`/people`) and **Lieux** (`/places`) MUST be listed in Plus (2 taps), sorted with French collation, with search and a per-entry summary using correct plurals.
+- **FR-013**: **Personnes** (`/people`) and **Lieux** (`/places`) MUST be listed in Souvenirs, section « Ton carnet » (2 taps), sorted with French collation, with search and a per-entry summary using correct plurals.
 
 **Tidy up**
 
@@ -214,6 +215,6 @@ Global search finds people and places by name; Plus lists **Personnes** and **Li
 
 ## References
 
-- [016 Refonte « Aube »](../016-refonte-aube/spec.md) — Liés, LinkPicker, Plus, design system
+- [016 Refonte « Aube »](../016-refonte-aube/spec.md) — Liés, LinkPicker, Souvenirs hub, design system
 - [015 Souvenirs & progression](../015-memories-growth/spec.md) — souvenir links (R3)
 - [Constitution](../../.specify/memory/constitution.md)

@@ -4,13 +4,13 @@
 
 **Input**: Feature specification from `/specs/017-personnes-lieux/spec.md`
 
-**Depends on**: 001 (sync, LWW, soft delete, undo); 015 US1 (souvenir use cases and `links`); **016** Fondations (components, Plus hub, route map) and US6 (`link-view.ts`, `LinkedSection`, `LinkPicker`); 002/003/004 item fields `recommended_by`, `loaned_to`.
+**Depends on**: 001 (sync, LWW, soft delete, undo); 015 US1 (souvenir use cases and `links`); **016** Fondations (components, Souvenirs hub, route map) and US6 (`link-view.ts`, `LinkedSection`, `LinkPicker`); 002/003/004 item fields `recommended_by`, `loaned_to`.
 
 **Task band**: **T1701–T1799** (see [tasks.md](tasks.md)).
 
 ## Summary
 
-Add two synced, typed entities — **person** and **place** — on a new **`/api/sync/people-places/*`** channel (mirrors 015). Links reuse 015's `{ kind, id }` shape: souvenirs gain `person`/`place` kinds, items gain a `links` array plus two role fields (`recommendedByPersonId`, `loanedToPersonId`). **Backlinks are computed locally** by a `LinkIndex` that feeds 016's Liés section. Legacy free text (`recommended_by`, `loaned_to`, souvenir `place`) is converted by a **client-side, deterministic, idempotent reconcile** (UUIDv5 ids, genesis stamps). Merge and delete keep references consistent across offline devices through a repair pass. Person and place pages, lists in Plus, picker and search integration complete the feature.
+Add two synced, typed entities — **person** and **place** — on a new **`/api/sync/people-places/*`** channel (mirrors 015). Links reuse 015's `{ kind, id }` shape: souvenirs gain `person`/`place` kinds, items gain a `links` array plus two role fields (`recommendedByPersonId`, `loanedToPersonId`). **Backlinks are computed locally** by a `LinkIndex` that feeds 016's Liés section. Legacy free text (`recommended_by`, `loaned_to`, souvenir `place`) is converted by a **client-side, deterministic, idempotent reconcile** (UUIDv5 ids, genesis stamps). Merge and delete keep references consistent across offline devices through a repair pass. Person and place pages, lists in Souvenirs « Ton carnet », picker and search integration complete the feature.
 
 ## Technical Context
 
@@ -95,7 +95,7 @@ src/components/memories/souvenir-form.tsx                   # 015: « Avec » / 
 src/components/fields/book-fields.tsx  item-detail-shared.ts  # PersonField replaces RecommendedByInput / loanedTo text
 src/components/RecommendedByInput.tsx                       # removed
 src/components/lists/filters-sheet.tsx                      # « Recommandé par » person filter
-src/components/nav-config.ts                                # MORE_ENTRIES + ROUTE_ENTRY_POINTS
+src/components/nav-config.ts                                # Souvenirs « Ton carnet » entries, SOUVENIRS_SECTION_ROOTS + ROUTE_ENTRY_POINTS
 db/migrations/0023_people_places.ts (+ index.ts)
 src/i18n/fr.json                                            # people.*, places.*, links.role.*
 tests/unit/people-places/*.test.ts
@@ -115,7 +115,7 @@ tests/e2e/people-*.spec.ts  places-*.spec.ts
 | **— P1 checkpoint —** | | People linked and migrated end to end; CI green |
 | **4 — Places** | US3 | Place page, souvenir « Où » row, reconcile of souvenir `place` |
 | **5 — Tidy** | US4 | Rename/note, merge + repair, duplicates flag, delete with « supprimé » |
-| **6 — Find** | US5 | Search groups, Personnes/Lieux lists in Plus with summaries |
+| **6 — Find** | US5 | Search groups, Personnes/Lieux lists in Souvenirs « Ton carnet » with summaries |
 | **7 — Polish** | — | Performance benchmark, a11y, privacy request guard, docs |
 
 ## Decisions
@@ -138,7 +138,7 @@ tests/e2e/people-*.spec.ts  places-*.spec.ts
 | OD-017-7 | Max links | 20 per souvenir/réalisation/item (R3) |
 | OD-017-8 | Migration | Client-side reconcile, UUIDv5 + genesis stamps (R7) |
 | OD-017-9 | Merge | Rewrite + `mergedIntoId` + repair pass; no undo (R9) |
-| OD-017-10 | Routes | `/people`, `/places`, in Plus « Ton carnet » (R13) |
+| OD-017-10 | Routes | `/people`, `/places`, in Souvenirs « Ton carnet » (R13; owner, 2026-12-10) |
 | OD-017-11 | Souvenir place | Free-text `place` replaced by Lieu links; column kept, deprecated |
 
 ### Open questions (not blocking Batch 1)

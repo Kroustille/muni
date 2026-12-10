@@ -49,7 +49,7 @@
 - [ ] T1721 [US1] LinkPicker extensions in `src/components/links/link-picker.tsx`: Personnes / Lieux chips, create rows, selected entity chips, role chips on items with « Remplacer … ? » confirmation (depends on T1719, 016 T1673)
 - [ ] T1722 [US1] Person page `src/app/(app)/people/[id]/page.tsx` + `src/components/people-places/person-page.tsx` (initials tile, name, note, Liés groups with counts, Relier à…, « ⋯ » menu shell)
 - [ ] T1723 [US1] `src/components/people-places/entity-chip.tsx` on the souvenir « Avec » row (015 `souvenir-form.tsx`), fil de vie entries, Ce jour-là card; role labels in the item read view's Liés
-- [ ] T1724 [US1] Personnes list page `src/app/(app)/people/page.tsx` (minimal: alphabetical rows, Ajouter), Plus « Ton carnet » entry and `ROUTE_ENTRY_POINTS` in `src/components/nav-config.ts` (016 route-map test stays green)
+- [ ] T1724 [US1] Personnes list page `src/app/(app)/people/page.tsx` (minimal: alphabetical rows, Ajouter), Souvenirs « Ton carnet » entry, `SOUVENIRS_SECTION_ROOTS` and `ROUTE_ENTRY_POINTS` in `src/components/nav-config.ts` (016 route-map test stays green)
 
 ---
 
@@ -73,7 +73,7 @@
 
 - [ ] T1730 [P] [US3] Extend `reconcile-legacy-text.test.ts` for souvenir `place` (link added once, text cleared, grouping by key) and `link-actions.test.ts` for place links
 - [ ] T1731 [P] [US3] E2E `tests/e2e/places-souvenirs.spec.ts`: inline « Nouveau lieu « Strasbourg » » on a souvenir; existing place on a second souvenir; place page lists both newest first; legacy « strasbourg » place text migrated onto the same place
-- [ ] T1732 [US3] Place page `src/app/(app)/places/[id]/page.tsx` + `place-page.tsx`; Lieux list page `src/app/(app)/places/page.tsx` (minimal), Plus entry and `ROUTE_ENTRY_POINTS`
+- [ ] T1732 [US3] Place page `src/app/(app)/places/[id]/page.tsx` + `place-page.tsx`; Lieux list page `src/app/(app)/places/page.tsx` (minimal), Souvenirs « Ton carnet » entry and `ROUTE_ENTRY_POINTS`
 - [ ] T1733 [US3] Souvenir « Où » row replacing the free-text Lieu field in 015 `souvenir-form.tsx`; reconcile handles `souvenir.place` (depends on T1727, T1730)
 
 ---
@@ -96,7 +96,7 @@
 **Goal**: FR-013, FR-021–FR-022. **Independent test**: spec US5.
 
 - [ ] T1740 [P] [US5] Unit tests `tests/unit/people-places/search.test.ts`: person/place hits case- and accent-insensitive, tombstones excluded, group order; benchmark SC-006 (< 100 ms with 500 people, 3 000 items)
-- [ ] T1741 [P] [US5] E2E `tests/e2e/people-search.spec.ts`: « elodie » finds Élodie under « Personnes »; Plus › Personnes in French order with plural summaries; LinkPicker search works offline
+- [ ] T1741 [P] [US5] E2E `tests/e2e/people-search.spec.ts`: « elodie » finds Élodie under « Personnes »; Souvenirs › Personnes in French order with plural summaries; LinkPicker search works offline
 - [ ] T1742 [US5] `src/application/search.ts` returns a `SearchHit` union including people and places (coordinate with 015 T1527 souvenir hits); groups « Personnes », « Lieux » in `src/app/(app)/search/page.tsx` (depends on T1740)
 - [ ] T1743 [US5] Full lists in `src/components/people-places/entity-list.tsx`: `Intl.Collator("fr")`, search field, per-role summaries with `plural()`
 

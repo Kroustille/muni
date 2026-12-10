@@ -19,7 +19,7 @@ Source of truth in code: `src/components/nav-config.ts` (`NAV_SLOTS`, `SETTINGS_
 - Active slot: icon and label in `encre`, label weight 600; inactive: `sourdine`. Labels 11 px Figtree, never truncated at 320 px.
 - Hidden on: item edit mode (`?edit=1`), while a Sheet is open, `/sign-in`.
 - `data-testid`: `nav-slot-today`, `nav-slot-library`, `nav-quick-add` (kept), `nav-slot-souvenirs`, `nav-slot-pratiques`.
-- 017's Personnes and Lieux, once built, need a home of their own (they were planned under Plus).
+- 017's Personnes and Lieux live in **Souvenirs**, in a « Ton carnet » section of the hub next to « Regarder en arrière »; their routes highlight the Souvenirs slot (owner, 2026-12-10).
 
 ## Top-level destinations (SC-004: ≤ 2 taps from any main screen)
 

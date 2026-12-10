@@ -126,7 +126,7 @@ Format: **Decision** / **Rationale** / **Alternatives rejected**. Decisions shar
 
 ## R13 — Navigation placement
 
-**Decision**: `/people`, `/people/[id]`, `/places`, `/places/[id]` (English segments like 016's `/library`, `/more`); entries in Plus under « Ton carnet » (2 taps); chips and Liés rows link to the pages from anywhere.
+**Decision**: `/people`, `/people/[id]`, `/places`, `/places/[id]` (English segments like 016's `/library`, `/pratiques`); entries in Souvenirs under « Ton carnet » (2 taps; owner, 2026-12-10, after « Plus » became « Pratiques »); chips and Liés rows link to the pages from anywhere.
 
 **Alternatives rejected**: Extra tabs in the Souvenirs hub (already four tabs; people also relate to books and films); a sixth bottom-bar slot (016 fixed five).
 
