@@ -1,7 +1,4 @@
-  # One test database per checkout: parallel worktrees running checks never share one.
-  local db_name
-  db_name="integrate_$(basename "$root" | tr -c "a-zA-Z0-9\n" "_" | tail -c 28)"
-  eval "$("$script_dir/dev/test-db.sh" "$db_name" --quiet)" || muni_die "could not prepare muni_test_$db_name"#!/usr/bin/env bash
+#!/usr/bin/env bash
 # Integrates an agent's worktree branch into main (fast-forward, else cherry-pick its own
 # commits), runs the checks with short verdicts, then pushes main and removes the worktree.
 set -euo pipefail
