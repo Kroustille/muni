@@ -77,11 +77,19 @@ async function mockBookLookup(page: Page): Promise<void> {
 async function recordCameraStreams(page: Page): Promise<void> {
   await page.addInitScript(() => {
     const streams: MediaStream[] = [];
-    (window as unknown as { __muniStreams: MediaStream[] }).__muniStreams = streams;
+    const requests: MediaStreamConstraints[] = [];
+    const settings: MediaTrackSettings[] = [];
+    Object.assign(window, {
+      __muniStreams: streams,
+      __muniRequests: requests,
+      __muniSettings: settings,
+    });
     const original = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
     navigator.mediaDevices.getUserMedia = async (constraints) => {
+      requests.push(structuredClone(constraints ?? {}));
       const stream = await original(constraints);
       streams.push(stream);
+      settings.push(stream.getVideoTracks()[0]?.getSettings() ?? {});
       return stream;
     };
   });
@@ -137,13 +145,25 @@ test.describe("book barcode scan (camera)", () => {
     await lookup;
     await expect(quickAdd.catalogRows(page, "book").first()).toContainText("Jacaranda");
 
-    // The camera asked for 1080p and every track is stopped (the camera light is off).
-    const requested = await page.evaluate(() =>
-      (window as unknown as { __muniStreams: MediaStream[] }).__muniStreams.map(
-        (stream) => stream.getVideoTracks()[0]?.getConstraints().width,
-      ),
-    );
-    expect(requested[0]).toEqual({ ideal: 1920 });
+    // The page asked for the 1080p back camera and got it; every track is stopped (the
+    // camera light is off).
+    const camera = await page.evaluate(() => {
+      const { __muniRequests: requests, __muniSettings: settings } = window as unknown as {
+        __muniRequests: MediaStreamConstraints[];
+        __muniSettings: MediaTrackSettings[];
+      };
+      return { video: requests[0]?.video, width: settings[0]?.width, height: settings[0]?.height };
+    });
+    expect(camera).toEqual({
+      video: {
+        facingMode: { ideal: "environment" },
+        width: { ideal: 1920 },
+        height: { ideal: 1080 },
+        frameRate: { ideal: 30 },
+      },
+      width: 1920,
+      height: 1080,
+    });
     expect(await liveCameraTracks(page)).toBe(0);
   });
 

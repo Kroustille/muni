@@ -56,6 +56,15 @@ function buzz(): void {
   }
 }
 
+/** Keeps the frame that held the barcode on screen once the camera stops. */
+function freezeFrame(video: HTMLVideoElement, still: HTMLCanvasElement | null): void {
+  video.pause();
+  if (still === null || video.videoWidth === 0) return;
+  still.width = video.videoWidth;
+  still.height = video.videoHeight;
+  still.getContext("2d")?.drawImage(video, 0, 0);
+}
+
 export function ScanModal({ open, onClose, onIsbn }: ScanModalProps) {
   return (
     <BottomSheet open={open} onClose={onClose} title={t("books.scan.title")} testId="scan-sheet">
@@ -67,6 +76,7 @@ export function ScanModal({ open, onClose, onIsbn }: ScanModalProps) {
 /** Mounted only while the sheet is open: closing it unmounts this and stops the camera. */
 function ScanPanel({ onIsbn }: { onIsbn: (isbn: string) => void }) {
   const videoRef = useRef<HTMLVideoElement>(null);
+  const stillRef = useRef<HTMLCanvasElement>(null);
   const cameraRef = useRef<BarcodeCameraControls | null>(null);
   const [mode, setMode] = useState<"camera" | "manual">("camera");
   const [camera, setCamera] = useState<BarcodeCameraState | null>(null);
@@ -97,7 +107,7 @@ function ScanPanel({ onIsbn }: { onIsbn: (isbn: string) => void }) {
         await scanner.scanContinuous((isbn) => {
           if (cancelled) return;
           scanner.stop();
-          video.pause();
+          freezeFrame(video, stillRef.current);
           buzz();
           setFound(isbn);
         });
@@ -145,7 +155,12 @@ function ScanPanel({ onIsbn }: { onIsbn: (isbn: string) => void }) {
         className="relative aspect-[3/4] max-h-[56dvh] w-full overflow-hidden rounded-card bg-black"
       >
         <video ref={videoRef} className="h-full w-full object-cover" playsInline muted />
-        <ScanGuide found={found !== null} />
+        <canvas
+          ref={stillRef}
+          aria-hidden
+          className={found === null ? "hidden" : "absolute inset-0 h-full w-full object-cover"}
+        />
+        {problem === null ? <ScanGuide found={found !== null} /> : null}
 
         {problem !== null ? (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/70 px-6 text-center text-white">
@@ -170,7 +185,7 @@ function ScanPanel({ onIsbn }: { onIsbn: (isbn: string) => void }) {
             title={t("books.scan.torch")}
             data-testid="scan-torch"
             onClick={() => void cameraRef.current?.setTorch(!camera.torch)}
-            className="absolute top-3 right-3 inline-flex size-11 items-center justify-center rounded-full bg-black/50 text-white transition-colors duration-150 aria-pressed:bg-white aria-pressed:text-encre"
+            className="absolute top-3 right-3 inline-flex size-11 items-center justify-center rounded-full bg-black/50 text-white transition-colors duration-150 aria-pressed:bg-white aria-pressed:text-black"
           >
             {camera.torch ? (
               <Flashlight aria-hidden className="size-5" strokeWidth={1.75} />
@@ -193,7 +208,7 @@ function ScanPanel({ onIsbn }: { onIsbn: (isbn: string) => void }) {
                 type="button"
                 aria-pressed={camera.zoom === level}
                 onClick={() => void cameraRef.current?.setZoom(level)}
-                className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full px-2 text-sm font-semibold text-white transition-colors duration-150 aria-pressed:bg-white aria-pressed:text-encre"
+                className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full px-2 text-sm font-semibold text-white transition-colors duration-150 aria-pressed:bg-white aria-pressed:text-black"
               >
                 {t("books.scan.zoomLevel").replace("{level}", String(level))}
               </button>
