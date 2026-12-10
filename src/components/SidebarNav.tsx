@@ -20,6 +20,7 @@ import {
   type NavDestination,
 } from "@/components/nav-config";
 import { itemTypeFromPath } from "@/components/quick-add/item-type-from-path";
+import { BrandMark } from "@/components/BrandMark";
 import { useQuickAdd } from "@/components/quick-add/quick-add-context";
 import { buttonClasses } from "@/components/ui/button-styles";
 import { t } from "@/i18n";
@@ -100,9 +101,7 @@ export function SidebarNav() {
       aria-label={t("nav.sidebar")}
     >
       <div className="flex flex-col gap-4 px-3 pt-5 pb-4">
-        <p className="px-2.5 font-display text-2xl font-extrabold tracking-tight text-encre">
-          {t("app.name")}
-        </p>
+        <BrandMark size="md" className="px-2.5" />
         <button
           type="button"
           data-testid="sidebar-quick-add"

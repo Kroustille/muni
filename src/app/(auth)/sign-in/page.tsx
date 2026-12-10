@@ -1,3 +1,4 @@
+import { BrandMark } from "@/components/BrandMark";
 import { SignInForm, type SignInNotice } from "./sign-in-form";
 
 type SignInPageProps = {
@@ -24,8 +25,12 @@ export default async function SignInPage({ searchParams }: SignInPageProps) {
   const googleSignInEnabled = Boolean(process.env.GOOGLE_CLIENT_ID);
 
   return (
-    <main className="flex min-h-dvh items-center justify-center p-4">
-      <SignInForm notice={noticeFor(error)} googleSignInEnabled={googleSignInEnabled} />
+    // The brand and the form form one group, centred a little above the middle.
+    <main className="flex min-h-dvh items-center justify-center p-4 pb-[max(1rem,8dvh)]">
+      <div className="flex w-full max-w-sm flex-col gap-10">
+        <BrandMark />
+        <SignInForm notice={noticeFor(error)} googleSignInEnabled={googleSignInEnabled} />
+      </div>
     </main>
   );
 }
