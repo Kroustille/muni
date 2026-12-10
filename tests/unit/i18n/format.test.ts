@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   formatCalendarDateFr,
+  formatDaysAgoFr,
   formatMonthYearFr,
   formatRelativeDayFr,
   formatTimestampDateFr,
@@ -96,5 +97,35 @@ describe("years ago", () => {
   it("uses a real French plural", () => {
     expect(formatYearsAgoFr(1)).toBe("il y a 1 an");
     expect(formatYearsAgoFr(2)).toBe("il y a 2 ans");
+  });
+});
+
+describe("formatDaysAgoFr", () => {
+  const today = "2026-12-10";
+
+  it("says aujourd'hui, hier, then counts the days within the week", () => {
+    expect(formatDaysAgoFr("2026-12-10", today)).toBe("aujourd'hui");
+    expect(formatDaysAgoFr("2026-12-09", today)).toBe("hier");
+    expect(formatDaysAgoFr("2026-12-07", today)).toBe("il y a 3 jours");
+    expect(formatDaysAgoFr("2026-12-04", today)).toBe("il y a 6 jours");
+  });
+
+  it("names the day once it is a week old or more", () => {
+    expect(formatDaysAgoFr("2026-12-03", today)).toBe("le 3 déc.");
+    expect(formatDaysAgoFr("2026-11-01", today)).toBe("le 1er nov.");
+    expect(formatDaysAgoFr("2025-12-24", today)).toBe("le 24 déc. 2025");
+  });
+
+  it("counts across months and years without the host time zone", () => {
+    expect(formatDaysAgoFr("2026-11-30", "2026-12-02")).toBe("il y a 2 jours");
+    expect(formatDaysAgoFr("2025-12-31", "2026-01-01")).toBe("hier");
+  });
+
+  it("reads a day after today (another device's clock) as aujourd'hui", () => {
+    expect(formatDaysAgoFr("2026-12-11", today)).toBe("aujourd'hui");
+  });
+
+  it("leaves anything that is not a calendar date untouched", () => {
+    expect(formatDaysAgoFr("bientôt", today)).toBe("bientôt");
   });
 });

@@ -2,21 +2,30 @@ import type { LucideIcon } from "lucide-react";
 import {
   CalendarRange,
   ChartColumn,
-  Ellipsis,
   Feather,
   LibraryBig,
   Search,
   Settings,
+  Sprout,
   Sunrise,
 } from "lucide-react";
+import {
+  readFitnessActivity,
+  readMusicPracticeActivity,
+  readPlantsActivity,
+  type PracticeActivity,
+} from "@/application/practices/practice-activity";
 import { FEATURE_VISUAL, type DomainId } from "@/components/list-type-visual";
+import type { ClientContext } from "@/composition/client";
 import type { ItemType } from "@/domain/item";
-import type { MessageKey } from "@/i18n";
+import type { MessageKey, PluralMessageBase } from "@/i18n";
 
 /**
- * Navigation map (016 "Aube", specs/016-refonte-aube/contracts/ui-routes.md). Mobile bottom bar:
- * Aujourd'hui · Bibliothèque · (+) · Souvenirs · Plus. Bibliothèque and Plus are hub pages, so
- * every top-level destination is at most two taps away.
+ * Navigation map (016 "Aube", specs/016-refonte-aube/contracts/ui-routes.md, amended 2026-12-10).
+ * Mobile bottom bar: Aujourd'hui · Bibliothèque · (+) · Souvenirs · Pratiques. Each slot is a
+ * page whose links reach everything else in one more tap: Réglages from Aujourd'hui's gear,
+ * Recherche at the top of Bibliothèque, « Regarder en arrière » on Souvenirs, the daily
+ * practices on Pratiques.
  */
 
 /** Matches a route and everything below it (`/music` matches `/music/tracks`, not `/music-practice`). */
@@ -24,45 +33,65 @@ export function matchesSection(pathname: string, ...roots: string[]): boolean {
   return roots.some((root) => pathname === root || pathname.startsWith(`${root}/`));
 }
 
-export type NavDestination = {
+export type NavLink = {
   href: string;
   labelKey: MessageKey;
   icon: LucideIcon;
-  testId: string;
   match: (pathname: string) => boolean;
 };
 
-/** Statistics live under /books and /movies but belong to Plus ("Regarder en arrière"). */
-export const INSIGHTS_ROUTES = ["/books/insights", "/movies/insights"];
+export type NavDestination = NavLink & { testId: string };
+
+const navLink = (link: Omit<NavLink, "match">): NavLink => ({
+  ...link,
+  match: (pathname) => matchesSection(pathname, link.href),
+});
+
+/** Réglages: the gear of Aujourd'hui (mobile) and the quiet link at the sidebar's foot. */
+export const SETTINGS_LINK: NavLink = navLink({
+  href: "/settings",
+  labelKey: "nav.settings",
+  icon: Settings,
+});
+
+/** Recherche: the field-like entry at the top of Bibliothèque (and of its sidebar section). */
+export const LIBRARY_SEARCH: NavLink = navLink({
+  href: "/search",
+  labelKey: "nav.search",
+  icon: Search,
+});
+
+/** Récap and the statistics (under /books and /movies): « Regarder en arrière », in Souvenirs. */
+export const LOOK_BACK_ROUTES = ["/recap", "/books/insights", "/movies/insights"];
 
 export const LIBRARY_SECTION_ROOTS = [
   "/library",
   "/lists",
   "/music",
   "/items",
-  "/search",
+  LIBRARY_SEARCH.href,
   "/books",
   "/movies",
 ];
 
-export const SOUVENIRS_SECTION_ROOTS = ["/souvenirs", "/progression"];
+export const SOUVENIRS_SECTION_ROOTS = ["/souvenirs", "/progression", ...LOOK_BACK_ROUTES];
 
-export const MORE_SECTION_ROOTS = [
+/** `/more` was the Plus hub: it now redirects to /pratiques (old links, the installed PWA). */
+export const PRACTICES_SECTION_ROOTS = [
+  "/pratiques",
   "/more",
-  "/plants",
   "/fitness",
   "/music-practice",
-  "/recap",
-  "/settings",
-  ...INSIGHTS_ROUTES,
+  "/plants",
 ];
 
+/** Aujourd'hui also holds Réglages: its gear lives there, so the bar shows the way back. */
 export const TODAY_NAV: NavDestination = {
   href: "/",
   labelKey: "nav.today",
   icon: Sunrise,
   testId: "nav-slot-today",
-  match: (pathname) => pathname === "/",
+  match: (pathname) => pathname === "/" || SETTINGS_LINK.match(pathname),
 };
 
 export const LIBRARY_NAV: NavDestination = {
@@ -71,7 +100,7 @@ export const LIBRARY_NAV: NavDestination = {
   icon: LibraryBig,
   testId: "nav-slot-library",
   match: (pathname) =>
-    !matchesSection(pathname, ...INSIGHTS_ROUTES) &&
+    !matchesSection(pathname, ...LOOK_BACK_ROUTES) &&
     matchesSection(pathname, ...LIBRARY_SECTION_ROOTS),
 };
 
@@ -83,12 +112,12 @@ export const MEMORIES_NAV: NavDestination = {
   match: (pathname) => matchesSection(pathname, ...SOUVENIRS_SECTION_ROOTS),
 };
 
-export const MORE_NAV: NavDestination = {
-  href: "/more",
-  labelKey: "nav.more",
-  icon: Ellipsis,
-  testId: "nav-slot-more",
-  match: (pathname) => matchesSection(pathname, ...MORE_SECTION_ROOTS),
+export const PRACTICES_NAV: NavDestination = {
+  href: "/pratiques",
+  labelKey: "nav.practices",
+  icon: Sprout,
+  testId: "nav-slot-pratiques",
+  match: (pathname) => matchesSection(pathname, ...PRACTICES_SECTION_ROOTS),
 };
 
 /** The four route slots, in bar order; quick-add sits between Bibliothèque and Souvenirs. */
@@ -96,7 +125,7 @@ export const NAV_SLOTS: readonly NavDestination[] = [
   TODAY_NAV,
   LIBRARY_NAV,
   MEMORIES_NAV,
-  MORE_NAV,
+  PRACTICES_NAV,
 ];
 export const BOTTOM_NAV_START: readonly NavDestination[] = NAV_SLOTS.slice(0, 2);
 export const BOTTOM_NAV_END: readonly NavDestination[] = NAV_SLOTS.slice(2);
@@ -139,115 +168,133 @@ export const LIBRARY_ENTRIES: readonly LibraryEntry[] = [
 ];
 
 export type HubLink = {
-  /** Stable id for `more-entry-{key}` test ids. */
+  /** Stable id for the hub's test ids (`practice-entry-{key}`, `look-back-{key}`). */
   key: string;
   href: string;
   labelKey: MessageKey;
-  hintKey: MessageKey;
   icon: LucideIcon;
   /** Domain colour for the icon tile; neutral (plume) when omitted. */
   domain?: DomainId;
   match: (pathname: string) => boolean;
 };
 
-const hubLink = (link: Omit<HubLink, "match">): HubLink => ({
-  ...link,
-  match: (pathname) => matchesSection(pathname, link.href),
-});
+/** A hub entry, active on its route and below. */
+function hubLink<T extends HubLink>(link: Omit<T, "match">): T {
+  return { ...link, match: (pathname: string) => matchesSection(pathname, link.href) } as T;
+}
 
-export type HubGroup = { labelKey: MessageKey; entries: readonly HubLink[] };
+/** « Regarder en arrière » on Souvenirs: compact tiles, full labels in the sidebar. */
+export type LookBackEntry = HubLink & { shortLabelKey: MessageKey };
 
-/** Plus: everything that is not a list or a memory (contract § Plus). */
-export const MORE_GROUPS: readonly HubGroup[] = [
-  {
-    labelKey: "more.group.daily",
-    entries: [
-      hubLink({
-        key: "plants",
-        href: "/plants",
-        labelKey: "plants.nav",
-        hintKey: "more.plants.hint",
-        icon: FEATURE_VISUAL.plants.icon,
-        domain: "plants",
-      }),
-      hubLink({
-        key: "fitness",
-        href: "/fitness",
-        labelKey: "fitness.nav",
-        hintKey: "more.fitness.hint",
-        icon: FEATURE_VISUAL.fitness.icon,
-        domain: "fitness",
-      }),
-      hubLink({
-        key: "music-practice",
-        href: "/music-practice",
-        labelKey: "musicPractice.nav",
-        hintKey: "more.musicPractice.hint",
-        icon: FEATURE_VISUAL.musicPractice.icon,
-        domain: "musicPractice",
-      }),
-    ],
-  },
-  {
-    labelKey: "more.group.lookBack",
-    entries: [
-      hubLink({
-        key: "recap",
-        href: "/recap",
-        labelKey: "recap.nav",
-        hintKey: "more.recap.hint",
-        icon: CalendarRange,
-      }),
-      hubLink({
-        key: "books-insights",
-        href: "/books/insights",
-        labelKey: "more.booksInsights",
-        hintKey: "more.booksInsights.hint",
-        icon: ChartColumn,
-        domain: "book",
-      }),
-      hubLink({
-        key: "movies-insights",
-        href: "/movies/insights",
-        labelKey: "more.moviesInsights",
-        hintKey: "more.moviesInsights.hint",
-        icon: ChartColumn,
-        domain: "movie",
-      }),
-    ],
-  },
-  {
-    labelKey: "more.group.muni",
-    entries: [
-      hubLink({
-        key: "search",
-        href: "/search",
-        labelKey: "nav.search",
-        hintKey: "more.search.hint",
-        icon: Search,
-      }),
-      hubLink({
-        key: "settings",
-        href: "/settings",
-        labelKey: "nav.settings",
-        hintKey: "more.settings.hint",
-        icon: Settings,
-      }),
-    ],
-  },
+export const LOOK_BACK_ENTRIES: readonly LookBackEntry[] = [
+  hubLink<LookBackEntry>({
+    key: "recap",
+    href: "/recap",
+    labelKey: "recap.nav",
+    shortLabelKey: "recap.nav",
+    icon: CalendarRange,
+  }),
+  hubLink<LookBackEntry>({
+    key: "books-insights",
+    href: "/books/insights",
+    labelKey: "lookBack.booksInsights",
+    shortLabelKey: "lookBack.booksInsights.short",
+    icon: ChartColumn,
+    domain: "book",
+  }),
+  hubLink<LookBackEntry>({
+    key: "movies-insights",
+    href: "/movies/insights",
+    labelKey: "lookBack.moviesInsights",
+    shortLabelKey: "lookBack.moviesInsights.short",
+    icon: ChartColumn,
+    domain: "movie",
+  }),
 ];
 
-/** Plus entries flattened, as the desktop sidebar lists them. */
-export const MORE_ENTRIES: readonly HubLink[] = MORE_GROUPS.flatMap((group) => group.entries);
+/**
+ * The last-activity line of a Pratiques row: `read` gets the facts from the device store
+ * (offline), the keys say them in French. Facts without a key fall back to the static hint.
+ */
+export type PracticeActivitySource = {
+  /** `today` is the local calendar day ("YYYY-MM-DD"). */
+  read: (context: ClientContext, today: string) => Promise<PracticeActivity>;
+  /** `last`: « Dernière séance {when} » ({when}: « hier », « il y a 3 jours », « le 3 déc. »). */
+  lastKey: MessageKey;
+  /** `ongoing`: the line, and where the row leads instead of the hub. */
+  ongoing?: { key: MessageKey; href: (id: string) => string };
+  /** `count`: « 3 plantes ». */
+  countKey?: PluralMessageBase;
+};
+
+export type PracticeEntry = HubLink & {
+  /** Shown while there is no activity to tell (and before the first workout, plant…). */
+  hintKey: MessageKey;
+  activity: PracticeActivitySource;
+};
+
+/**
+ * Pratiques: the daily practices, one tap each. Adding one (020 « Projets ») is one entry here:
+ * route, label, icon, hint and its activity line.
+ */
+export const PRACTICE_ENTRIES: readonly PracticeEntry[] = [
+  hubLink<PracticeEntry>({
+    key: "fitness",
+    href: "/fitness",
+    labelKey: "fitness.nav",
+    hintKey: "practices.fitness.hint",
+    icon: FEATURE_VISUAL.fitness.icon,
+    domain: "fitness",
+    activity: {
+      read: (context, today) => readFitnessActivity(context.fitnessWorkoutUseCases, today),
+      lastKey: "practices.fitness.last",
+      ongoing: { key: "practices.fitness.ongoing", href: (id) => `/fitness/workout/${id}` },
+    },
+  }),
+  hubLink<PracticeEntry>({
+    key: "music-practice",
+    href: "/music-practice",
+    labelKey: "practices.musicPractice",
+    hintKey: "practices.musicPractice.hint",
+    icon: FEATURE_VISUAL.musicPractice.icon,
+    domain: "musicPractice",
+    activity: {
+      read: (context, today) =>
+        readMusicPracticeActivity(
+          { logs: context.practiceLogUseCases, compositions: context.musicCompositionUseCases },
+          today,
+        ),
+      lastKey: "practices.musicPractice.last",
+    },
+  }),
+  hubLink<PracticeEntry>({
+    key: "plants",
+    href: "/plants",
+    labelKey: "plants.nav",
+    hintKey: "practices.plants.hint",
+    icon: FEATURE_VISUAL.plants.icon,
+    domain: "plants",
+    activity: {
+      read: (context, today) =>
+        readPlantsActivity(
+          { plants: context.plantUseCases, care: context.recordCareEventUseCases },
+          today,
+        ),
+      lastKey: "practices.plants.last",
+      countKey: "practices.plants.count",
+    },
+  }),
+];
 
 /**
  * Secondary routes and the page that links to them (contract § Secondary routes). With the
- * slots, LIBRARY_ENTRIES and MORE_ENTRIES this is the full entry-point map; the route-map unit
- * test fails when a page.tsx has no entry here.
+ * slots, the hub entries, Réglages and Recherche this is the full entry-point map; the route-map
+ * unit test fails when a page.tsx has no entry here.
  */
 export const ROUTE_ENTRY_POINTS: Readonly<Record<string, string>> = {
   "/books": "/lists/books",
   "/movies": "/lists/movies",
+  "/more": "/pratiques",
   "/souvenirs/liste": "/souvenirs",
   "/progression": "/souvenirs",
   "/progression/objectifs/nouveau": "/progression",

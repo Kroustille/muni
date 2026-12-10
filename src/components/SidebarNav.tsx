@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Plus, type LucideIcon } from "lucide-react";
-import type { ReactNode } from "react";
 import {
   LIST_TYPE_VISUAL,
   domainColor,
@@ -13,9 +12,12 @@ import {
 import {
   LIBRARY_ENTRIES,
   LIBRARY_NAV,
+  LIBRARY_SEARCH,
+  LOOK_BACK_ENTRIES,
   MEMORIES_NAV,
-  MORE_ENTRIES,
-  MORE_NAV,
+  PRACTICE_ENTRIES,
+  PRACTICES_NAV,
+  SETTINGS_LINK,
   TODAY_NAV,
   type NavDestination,
 } from "@/components/nav-config";
@@ -24,7 +26,7 @@ import { BrandMark } from "@/components/BrandMark";
 import { useQuickAdd } from "@/components/quick-add/quick-add-context";
 import { SyncStatus } from "@/components/SyncStatus";
 import { buttonClasses } from "@/components/ui/button-styles";
-import { t } from "@/i18n";
+import { t, type MessageKey } from "@/i18n";
 
 function linkClasses(active: boolean): string {
   return `flex min-h-10 items-center gap-3 rounded-control px-2.5 text-sm ${
@@ -48,9 +50,17 @@ function IconChip({ icon: Icon, domain }: { icon: LucideIcon; domain?: DomainId 
   );
 }
 
-function TopLink({ destination, pathname }: { destination: NavDestination; pathname: string }) {
-  const { href, labelKey, icon: Icon, match } = destination;
-  const active = match(pathname);
+/** A section's own entry: a link with its icon chip, active on its route and below. */
+type SectionEntry = {
+  href: string;
+  labelKey: MessageKey;
+  icon: LucideIcon;
+  domain?: DomainId;
+  match: (pathname: string) => boolean;
+};
+
+function TopLink({ destination, active }: { destination: NavDestination; active: boolean }) {
+  const { href, labelKey, icon: Icon } = destination;
   return (
     <Link href={href} aria-current={active ? "page" : undefined} className={linkClasses(active)}>
       <span className="flex size-7 shrink-0 items-center justify-center">
@@ -61,40 +71,76 @@ function TopLink({ destination, pathname }: { destination: NavDestination; pathn
   );
 }
 
+/**
+ * A slot as a heading link over its entries. The most specific link is the active one: an
+ * entry on its own route, else the heading anywhere else in the slot (`/souvenirs/liste`).
+ */
 function Section({
   destination,
+  entries,
   pathname,
-  children,
 }: {
   destination: NavDestination;
+  entries: readonly SectionEntry[];
   pathname: string;
-  children: ReactNode;
 }) {
-  const active = pathname === destination.href;
+  const activeEntry = entries.find((entry) => entry.match(pathname));
+  const headingActive = !activeEntry && destination.match(pathname);
   return (
     <div className="flex flex-col gap-0.5">
       <Link
         href={destination.href}
-        aria-current={active ? "page" : undefined}
+        aria-current={headingActive ? "page" : undefined}
         className={`surtitre flex min-h-9 items-center rounded-control px-2.5 hover:text-encre ${
-          active ? "text-plume!" : ""
+          headingActive ? "text-plume!" : ""
         }`}
       >
         {t(destination.labelKey)}
       </Link>
-      <ul className="flex flex-col gap-0.5">{children}</ul>
+      <ul className="flex flex-col gap-0.5">
+        {entries.map((entry) => {
+          const active = entry === activeEntry;
+          return (
+            <li key={entry.href}>
+              <Link
+                href={entry.href}
+                aria-current={active ? "page" : undefined}
+                className={linkClasses(active)}
+              >
+                <IconChip icon={entry.icon} domain={entry.domain} />
+                <span className="min-w-0 py-1 leading-tight">{t(entry.labelKey)}</span>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
     </div>
   );
 }
 
+const LIBRARY_SECTION: readonly SectionEntry[] = [
+  LIBRARY_SEARCH,
+  ...LIBRARY_ENTRIES.map(({ href, labelKey, itemType, match }) => ({
+    href,
+    labelKey,
+    match,
+    icon: LIST_TYPE_VISUAL[itemType].icon,
+    domain: LIST_TYPE_VISUAL[itemType].domain,
+  })),
+];
+
+const SettingsIcon = SETTINGS_LINK.icon;
+
 /**
- * Desktop navigation (016 ui-routes): Ajouter, Aujourd'hui, Bibliothèque with its lists, Souvenirs,
- * then the Plus entries flattened (activities, récap and statistics, Recherche, Réglages).
+ * Desktop navigation (016 ui-routes, amended 2026-12-10), the bar's tree: Ajouter, Aujourd'hui,
+ * Bibliothèque (Recherche and the lists), Souvenirs (« Regarder en arrière »), Pratiques; Réglages
+ * sits quietly at the foot, above the sync status line.
  */
 export function SidebarNav() {
   const pathname = usePathname();
   const { openQuickAdd } = useQuickAdd();
   const presetType = itemTypeFromPath(pathname);
+  const settingsActive = SETTINGS_LINK.match(pathname);
 
   return (
     <aside
@@ -115,44 +161,29 @@ export function SidebarNav() {
         </button>
       </div>
       <nav className="flex flex-1 flex-col gap-5 overflow-y-auto px-3 pb-6">
-        <TopLink destination={TODAY_NAV} pathname={pathname} />
-        <Section destination={LIBRARY_NAV} pathname={pathname}>
-          {LIBRARY_ENTRIES.map(({ href, labelKey, itemType, match }) => {
-            const active = match(pathname);
-            const visual = LIST_TYPE_VISUAL[itemType];
-            return (
-              <li key={href}>
-                <Link
-                  href={href}
-                  aria-current={active ? "page" : undefined}
-                  className={linkClasses(active)}
-                >
-                  <IconChip icon={visual.icon} domain={visual.domain} />
-                  <span className="min-w-0 py-1 leading-tight">{t(labelKey)}</span>
-                </Link>
-              </li>
-            );
-          })}
-        </Section>
-        <TopLink destination={MEMORIES_NAV} pathname={pathname} />
-        <Section destination={MORE_NAV} pathname={pathname}>
-          {MORE_ENTRIES.map(({ href, labelKey, icon, domain, match }) => {
-            const active = match(pathname);
-            return (
-              <li key={href}>
-                <Link
-                  href={href}
-                  aria-current={active ? "page" : undefined}
-                  className={linkClasses(active)}
-                >
-                  <IconChip icon={icon} domain={domain} />
-                  <span className="min-w-0 py-1 leading-tight">{t(labelKey)}</span>
-                </Link>
-              </li>
-            );
-          })}
-        </Section>
+        {/* Réglages is Aujourd'hui's on the bar; here its own link at the foot says where you are. */}
+        <TopLink destination={TODAY_NAV} active={TODAY_NAV.match(pathname) && !settingsActive} />
+        <Section destination={LIBRARY_NAV} entries={LIBRARY_SECTION} pathname={pathname} />
+        <Section destination={MEMORIES_NAV} entries={LOOK_BACK_ENTRIES} pathname={pathname} />
+        <Section destination={PRACTICES_NAV} entries={PRACTICE_ENTRIES} pathname={pathname} />
       </nav>
+      <div className="border-t border-trait px-3 py-2">
+        <Link
+          href={SETTINGS_LINK.href}
+          data-testid="sidebar-settings"
+          aria-current={settingsActive ? "page" : undefined}
+          className={`flex min-h-10 items-center gap-3 rounded-control px-2.5 text-sm ${
+            settingsActive
+              ? "bg-plume-pale font-semibold text-plume"
+              : "text-sourdine hover:bg-brume hover:text-encre"
+          }`}
+        >
+          <span className="flex size-7 shrink-0 items-center justify-center">
+            <SettingsIcon className="size-5" strokeWidth={1.8} aria-hidden />
+          </span>
+          {t(SETTINGS_LINK.labelKey)}
+        </Link>
+      </div>
       <SyncStatus placement="sidebar" />
     </aside>
   );

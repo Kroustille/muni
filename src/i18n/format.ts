@@ -103,6 +103,30 @@ export function formatRelativeDayFr(dateKey: string, todayKey: string): string {
   return formatCalendarDateFr(dateKey, todayKey);
 }
 
+/** Days from `dateKey` to `todayKey` (negative when `dateKey` is later), or null when invalid. */
+function daysBetween(dateKey: string, todayKey: string): number | null {
+  const [from, to] = [CALENDAR_DATE.exec(dateKey), CALENDAR_DATE.exec(todayKey)];
+  if (!from || !to) return null;
+  const fromDate = utcDate(Number(from[1]), Number(from[2]), Number(from[3]));
+  const toDate = utcDate(Number(to[1]), Number(to[2]), Number(to[3]));
+  if (!fromDate || !toDate) return null;
+  return Math.round((toDate.getTime() - fromDate.getTime()) / 86_400_000);
+}
+
+/**
+ * When something last happened, to follow a verb (« Pratiqué … », « Dernière séance … »):
+ * « aujourd'hui », « hier », « il y a 3 jours » within the week, then « le 3 déc. ».
+ * A day after today (another device's clock) reads « aujourd'hui ».
+ */
+export function formatDaysAgoFr(dateKey: string, todayKey: string): string {
+  const days = daysBetween(dateKey, todayKey);
+  if (days === null) return dateKey;
+  if (days <= 0) return t("date.today");
+  if (days === 1) return t("date.yesterday");
+  if (days < 7) return tPlural("date.daysAgo", days);
+  return t("date.onDay").replace("{date}", formatCalendarDateFr(dateKey, todayKey));
+}
+
 /** Whole years between a past calendar date and today, for « il y a 2 ans » (Ce jour-là). */
 export function yearsBetween(dateKey: string, todayKey: string): number {
   const [from, to] = [CALENDAR_DATE.exec(dateKey), CALENDAR_DATE.exec(todayKey)];

@@ -6,12 +6,14 @@ import { PLANTS_TABS, SOUVENIRS_TABS } from "@/components/hub-tabs-config";
 import {
   LIBRARY_ENTRIES,
   LIBRARY_NAV,
+  LIBRARY_SEARCH,
+  LOOK_BACK_ENTRIES,
   MEMORIES_NAV,
-  MORE_ENTRIES,
-  MORE_GROUPS,
-  MORE_NAV,
   NAV_SLOTS,
+  PRACTICE_ENTRIES,
+  PRACTICES_NAV,
   ROUTE_ENTRY_POINTS,
+  SETTINGS_LINK,
   TODAY_NAV,
   libraryEntryForItemType,
   matchesSection,
@@ -37,37 +39,39 @@ const LIST_PAGES = ["/lists/shopping", "/lists/books", "/lists/movies", "/lists/
 /** Every page a link can point to: static pages plus the typed lists. */
 const KNOWN_ROUTES = [...staticRoutes(), ...LIST_PAGES];
 
-/** Top-level destinations of the contract (017's Personnes and Lieux come later). */
+/** Top-level destinations of the contract (amended 2026-12-10; 017's Personnes and Lieux later). */
 const TOP_LEVEL = [
   "/",
+  "/settings",
   "/library",
+  "/search",
   "/lists/books",
   "/lists/movies",
   "/music/artists",
   "/music/tracks",
   "/lists/recipes",
   "/lists/shopping",
-  "/search",
   "/souvenirs",
   "/souvenirs/liste",
   "/progression",
   "/progression/realisations",
-  "/more",
-  "/plants",
-  "/fitness",
-  "/music-practice",
   "/recap",
   "/books/insights",
   "/movies/insights",
-  "/settings",
+  "/pratiques",
+  "/fitness",
+  "/music-practice",
+  "/plants",
 ];
 
 const firstTap = new Set(NAV_SLOTS.map((slot) => slot.href));
-/** What the slot pages link to: hub rows, the library search entry, the Souvenirs tabs. */
+/** What the slot pages link to: Réglages, hub rows, the library search, the Souvenirs tabs. */
 const secondTap = new Set([
+  SETTINGS_LINK.href,
+  LIBRARY_SEARCH.href,
   ...LIBRARY_ENTRIES.map((entry) => entry.href),
-  "/search",
-  ...MORE_ENTRIES.map((entry) => entry.href),
+  ...LOOK_BACK_ENTRIES.map((entry) => entry.href),
+  ...PRACTICE_ENTRIES.map((entry) => entry.href),
   ...SOUVENIRS_TABS.map((tab) => tab.href),
 ]);
 const withinTwoTaps = (route: string) => firstTap.has(route) || secondTap.has(route);
@@ -84,49 +88,66 @@ function reachable(route: string): boolean {
   return false;
 }
 
-describe("bottom bar (016 ui-routes)", () => {
-  it("has Aujourd'hui · Bibliothèque · (+) · Souvenirs · Plus with stable test ids", () => {
+const activeSlots = (route: string) =>
+  NAV_SLOTS.filter((slot) => slot.match(route)).map((slot) => slot.href);
+
+describe("bottom bar (016 ui-routes, amended 2026-12-10)", () => {
+  it("has Aujourd'hui · Bibliothèque · (+) · Souvenirs · Pratiques with stable test ids", () => {
     expect(NAV_SLOTS.map((slot) => [slot.href, slot.labelKey, slot.testId])).toEqual([
       ["/", "nav.today", "nav-slot-today"],
       ["/library", "nav.library", "nav-slot-library"],
       ["/souvenirs", "memories.nav", "nav-slot-souvenirs"],
-      ["/more", "nav.more", "nav-slot-more"],
+      ["/pratiques", "nav.practices", "nav-slot-pratiques"],
     ]);
   });
 
   it("activates the slots on the contract's routes", () => {
-    for (const route of ["/library", "/lists/books", "/music/tracks", "/items/abc", "/search"]) {
-      expect(LIBRARY_NAV.match(route), route).toBe(true);
+    const expected: Record<string, string[]> = {
+      "/": ["/", "/settings"],
+      "/library": ["/library", "/lists/books", "/music/tracks", "/items/abc", "/search"],
+      "/souvenirs": [
+        "/souvenirs",
+        "/souvenirs/liste",
+        "/progression/realisations",
+        "/recap",
+        "/books/insights",
+        "/movies/insights",
+      ],
+      "/pratiques": [
+        "/pratiques",
+        "/more",
+        "/fitness",
+        "/fitness/settings",
+        "/music-practice/dj-sets/abc",
+        "/plants/potager",
+      ],
+    };
+    for (const [slot, routes] of Object.entries(expected)) {
+      for (const route of routes) expect(activeSlots(route), route).toEqual([slot]);
     }
-    for (const route of ["/souvenirs", "/souvenirs/liste", "/progression/realisations"]) {
-      expect(MEMORIES_NAV.match(route), route).toBe(true);
-    }
-    for (const route of [
-      "/more",
-      "/plants/potager",
-      "/fitness/settings",
-      "/music-practice/dj-sets/abc",
-      "/recap",
-      "/books/insights",
-      "/movies/insights",
-      "/settings",
-    ]) {
-      expect(MORE_NAV.match(route), route).toBe(true);
-    }
-    expect(LIBRARY_NAV.match("/books/insights")).toBe(false);
-    expect(TODAY_NAV.match("/search")).toBe(false);
   });
 
-  it("keeps /music (library) apart from /music-practice (Plus)", () => {
+  it("keeps /music (library) apart from /music-practice (Pratiques)", () => {
     expect(matchesSection("/music/tracks", "/music")).toBe(true);
     expect(matchesSection("/music-practice/dj-sets", "/music")).toBe(false);
+    expect(LIBRARY_NAV.match("/music-practice")).toBe(false);
+    expect(PRACTICES_NAV.match("/music-practice")).toBe(true);
+  });
+
+  it("gives the statistics under /books and /movies to Souvenirs, not Bibliothèque", () => {
+    expect(LIBRARY_NAV.match("/books/insights")).toBe(false);
+    expect(MEMORIES_NAV.match("/books/insights")).toBe(true);
+    expect(LIBRARY_NAV.match("/books")).toBe(true);
   });
 
   it("highlights exactly one slot on every page", () => {
-    for (const route of KNOWN_ROUTES) {
-      const active = NAV_SLOTS.filter((slot) => slot.match(route)).map((slot) => slot.href);
-      expect(active, route).toHaveLength(1);
-    }
+    for (const route of KNOWN_ROUTES) expect(activeSlots(route), route).toHaveLength(1);
+  });
+
+  it("keeps Réglages under Aujourd'hui, where its gear lives", () => {
+    expect(TODAY_NAV.match(SETTINGS_LINK.href)).toBe(true);
+    expect(SETTINGS_LINK.match("/fitness/settings")).toBe(false);
+    expect(TODAY_NAV.match("/search")).toBe(false);
   });
 });
 
@@ -140,6 +161,11 @@ describe("route map", () => {
     expect(missing, "add these routes to ROUTE_ENTRY_POINTS").toEqual([]);
   });
 
+  it("keeps /more as a way into Pratiques for old links", () => {
+    expect(KNOWN_ROUTES).toContain("/more");
+    expect(ROUTE_ENTRY_POINTS["/more"]).toBe("/pratiques");
+  });
+
   it("lists only existing routes", () => {
     const routes = new Set(KNOWN_ROUTES);
     const targets = [
@@ -151,13 +177,33 @@ describe("route map", () => {
     ];
     for (const href of targets) expect(routes.has(href), href).toBe(true);
   });
+});
 
-  it("groups Plus as the contract does", () => {
-    expect(MORE_GROUPS.map((group) => group.entries.map((entry) => entry.key))).toEqual([
-      ["plants", "fitness", "music-practice"],
-      ["recap", "books-insights", "movies-insights"],
-      ["search", "settings"],
+describe("hubs", () => {
+  it("lists Sport · Musique · Plantes on Pratiques, each with its activity line", () => {
+    expect(PRACTICE_ENTRIES.map((entry) => [entry.key, entry.href, entry.labelKey])).toEqual([
+      ["fitness", "/fitness", "fitness.nav"],
+      ["music-practice", "/music-practice", "practices.musicPractice"],
+      ["plants", "/plants", "plants.nav"],
     ]);
+    for (const entry of PRACTICE_ENTRIES) {
+      expect(typeof entry.activity.read, entry.key).toBe("function");
+      expect(PRACTICES_NAV.match(entry.href), entry.key).toBe(true);
+    }
+  });
+
+  it("gathers Récap and the statistics under Souvenirs (« Regarder en arrière »)", () => {
+    expect(LOOK_BACK_ENTRIES.map((entry) => [entry.key, entry.href])).toEqual([
+      ["recap", "/recap"],
+      ["books-insights", "/books/insights"],
+      ["movies-insights", "/movies/insights"],
+    ]);
+    for (const entry of LOOK_BACK_ENTRIES) expect(MEMORIES_NAV.match(entry.href)).toBe(true);
+  });
+
+  it("puts the search at the top of Bibliothèque", () => {
+    expect(LIBRARY_SEARCH.href).toBe("/search");
+    expect(LIBRARY_NAV.match(LIBRARY_SEARCH.href)).toBe(true);
   });
 });
 

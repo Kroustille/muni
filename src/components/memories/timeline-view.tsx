@@ -16,6 +16,7 @@ import {
   type TimelineMonthKey,
 } from "@/application/memories-growth/timeline";
 import { SOUVENIRS_TABS } from "@/components/hub-tabs-config";
+import { LookBackSection } from "@/components/hub/LookBackSection";
 import { Button } from "@/components/ui/Button";
 import { IconButton } from "@/components/ui/IconButton";
 import { getTimelineUseCases } from "@/composition/client";
@@ -221,6 +222,7 @@ export function TimelineView() {
       tabs={SOUVENIRS_TABS}
       action={loaded && !(nothingYet && isAllTimelineFilter(filter)) ? jumpButton : undefined}
     >
+      <LookBackSection />
       {!loaded ? (
         <div aria-busy="true" className="min-h-40" />
       ) : nothingYet && isAllTimelineFilter(filter) ? (

@@ -37,7 +37,7 @@ function NavSlot({ destination, pathname }: { destination: NavDestination; pathn
   );
 }
 
-/** Mobile tab bar: Aujourd'hui · Bibliothèque · (+) · Souvenirs · Plus, above the home indicator. */
+/** Mobile tab bar: Aujourd'hui · Bibliothèque · (+) · Souvenirs · Pratiques, above the home indicator. */
 export function BottomNav() {
   const pathname = usePathname();
   const { openQuickAdd } = useQuickAdd();

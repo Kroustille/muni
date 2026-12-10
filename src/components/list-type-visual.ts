@@ -77,7 +77,7 @@ export const LIST_TYPE_VISUAL: Record<ItemType, ListTypeVisual> = {
   music_track: visual("music", Music),
 };
 
-/** Domains that are not item lists (hubs reached from "Plus" and the bottom nav). */
+/** Domains that are not item lists (hubs reached from Pratiques and the bottom nav). */
 export const FEATURE_VISUAL = {
   plants: visual("plants", Leaf),
   fitness: visual("fitness", Dumbbell),

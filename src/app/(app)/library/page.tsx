@@ -1,15 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { Search } from "lucide-react";
 import { HubLinkRow } from "@/components/hub/HubLinkRow";
 import { useItemCounts } from "@/components/hub/use-item-counts";
 import { LIST_TYPE_VISUAL } from "@/components/list-type-visual";
-import { LIBRARY_ENTRIES, type LibraryEntry } from "@/components/nav-config";
+import { LIBRARY_ENTRIES, LIBRARY_SEARCH, type LibraryEntry } from "@/components/nav-config";
 import type { ItemType } from "@/domain/item";
 import { t, tPlural, type MessageKey } from "@/i18n";
 
-type EntryGroup = { groupKey?: MessageKey; entries: LibraryEntry[] };
+const SearchIcon = LIBRARY_SEARCH.icon;
+
+type EntryGroup ={ groupKey?: MessageKey; entries: LibraryEntry[] };
 
 /** Consecutive entries sharing a group heading (« Musique ») are listed together. */
 function groupEntries(entries: readonly LibraryEntry[]): EntryGroup[] {
@@ -36,11 +37,11 @@ export default function LibraryPage() {
     <main className="mx-auto flex w-full max-w-4xl flex-col gap-4 p-4 md:pt-8">
       <h1>{t("library.title")}</h1>
       <Link
-        href="/search"
+        href={LIBRARY_SEARCH.href}
         data-testid="library-search"
         className="flex min-h-12 items-center gap-3 rounded-control border border-controle bg-carte px-3 text-sourdine transition-colors duration-150 hover:border-plume"
       >
-        <Search className="size-5 shrink-0" strokeWidth={1.75} aria-hidden />
+        <SearchIcon className="size-5 shrink-0" strokeWidth={1.75} aria-hidden />
         {t("library.search")}
       </Link>
       {groupEntries(LIBRARY_ENTRIES).map((group) => (
