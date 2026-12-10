@@ -34,6 +34,7 @@ import type { FitnessScheduleUseCases } from "../application/fitness/schedule";
 import type { FitnessSessionTemplateUseCases } from "../application/fitness/session-template";
 import type { FitnessWorkoutUseCases } from "../application/fitness/workout";
 import type { FitnessUserSettings } from "../domain/fitness/workout-log";
+import type { FitnessSettingsPatch } from "../application/fitness/settings";
 import type { MusicCompositionUseCases } from "../application/music-practice/composition";
 import type { DjSetUseCases } from "../application/music-practice/dj-set";
 import type { PracticeInstrumentUseCases } from "../application/music-practice/instrument";
@@ -86,6 +87,7 @@ export type ClientContext = {
   cookbookUseCases: CookbookUseCases;
   getFitnessUserSettings(): Promise<FitnessUserSettings | undefined>;
   upsertFitnessUserSettings(settings: FitnessUserSettings): Promise<FitnessUserSettings>;
+  updateFitnessUserSettings(patch: FitnessSettingsPatch): Promise<FitnessUserSettings>;
   musicCompositionUseCases: MusicCompositionUseCases;
   djSetUseCases: DjSetUseCases;
   practiceInstrumentUseCases: PracticeInstrumentUseCases;
@@ -479,6 +481,7 @@ function buildClientContext(): Promise<ClientContext> {
       cookbookUseCases: cookbookSync.cookbookUseCases,
       getFitnessUserSettings: () => fitnessSync.getUserSettings(),
       upsertFitnessUserSettings: (settings) => fitnessSync.upsertUserSettings(settings),
+      updateFitnessUserSettings: (patch) => fitnessSync.updateUserSettings(patch),
       musicCompositionUseCases,
       djSetUseCases,
       practiceInstrumentUseCases,
@@ -563,6 +566,13 @@ export function upsertFitnessUserSettings(
   settings: FitnessUserSettings,
 ): Promise<FitnessUserSettings> {
   return getClientContext().then((ctx) => ctx.upsertFitnessUserSettings(settings));
+}
+
+/** Changes only the given fitness settings, each stamped so it syncs on its own. */
+export function updateFitnessUserSettings(
+  patch: FitnessSettingsPatch,
+): Promise<FitnessUserSettings> {
+  return getClientContext().then((ctx) => ctx.updateFitnessUserSettings(patch));
 }
 
 export function getMusicCompositionUseCases(): Promise<MusicCompositionUseCases> {

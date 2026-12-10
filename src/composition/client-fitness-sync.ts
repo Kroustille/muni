@@ -17,8 +17,15 @@ import {
   createFitnessScheduleUseCases,
   type FitnessScheduleUseCases,
 } from "../application/fitness/schedule";
-import { createFitnessWorkoutUseCases, type FitnessWorkoutUseCases } from "../application/fitness/workout";
+import {
+  createFitnessWorkoutUseCases,
+  type FitnessWorkoutUseCases,
+} from "../application/fitness/workout";
 import { createFitnessSyncApply } from "../application/fitness/sync-apply";
+import {
+  createFitnessSettingsUseCases,
+  type FitnessSettingsPatch,
+} from "../application/fitness/settings";
 import { createFitnessSyncEngine } from "../application/sync/fitness-sync-engine";
 import type { ItemRepository } from "../application/ports/item-repository";
 import type { PausableSyncEngine } from "./sync-run";
@@ -34,7 +41,10 @@ export type ClientFitnessBundle = {
   scheduleUseCases: FitnessScheduleUseCases;
   workoutUseCases: FitnessWorkoutUseCases;
   getUserSettings(): Promise<FitnessUserSettings | undefined>;
+  /** A whole row as edited: the settings that differ from the stored ones are stamped. */
   upsertUserSettings(settings: FitnessUserSettings): Promise<FitnessUserSettings>;
+  /** The settings changed, each stamped so a later change wins on every device. */
+  updateUserSettings(patch: FitnessSettingsPatch): Promise<FitnessUserSettings>;
   ensureCatalogSeeded(): Promise<void>;
 };
 
@@ -94,6 +104,13 @@ export function wireClientFitnessSync(deps: {
     now,
   });
 
+  const settingsUseCases = createFitnessSettingsUseCases({
+    settings,
+    meta: deps.items.meta,
+    idGenerator,
+    now,
+  });
+
   const baseWorkout = createFitnessWorkoutUseCases({
     workouts,
     templates,
@@ -137,8 +154,17 @@ export function wireClientFitnessSync(deps: {
     sessionTemplateUseCases: wrapWrites(baseTemplates),
     scheduleUseCases: wrapWrites(baseSchedule),
     workoutUseCases: wrapWrites(baseWorkout),
-    getUserSettings: () => settings.get(),
-    upsertUserSettings: (row) => settings.upsert(row),
+    getUserSettings: () => settingsUseCases.getSettings(),
+    upsertUserSettings: async (row) => {
+      const saved = await settingsUseCases.saveSettings(row);
+      deps.onLocalWrite();
+      return saved;
+    },
+    updateUserSettings: async (patch) => {
+      const saved = await settingsUseCases.updateSettings(patch);
+      deps.onLocalWrite();
+      return saved;
+    },
     ensureCatalogSeeded: () =>
       seedExerciseCatalogIfNeeded({
         catalog,

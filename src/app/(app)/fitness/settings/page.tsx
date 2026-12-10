@@ -1,16 +1,17 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import {
-  getFitnessUserSettings,
-  upsertFitnessUserSettings,
-} from "@/composition/client";
+import { getFitnessUserSettings, updateFitnessUserSettings } from "@/composition/client";
+import type { FitnessSettingsPatch } from "@/application/fitness/settings";
 import { defaultFitnessUserSettings, type FitnessUserSettings } from "@/domain/fitness/workout-log";
 import { buttonClasses } from "@/components/ui/button-styles";
 import { t } from "@/i18n";
 
 export default function FitnessSettingsPage() {
   const [settings, setSettings] = useState<FitnessUserSettings>(defaultFitnessUserSettings());
+  // Only the settings changed here are saved: each one syncs on its own, so an untouched one
+  // never overwrites what another device chose.
+  const [changed, setChanged] = useState<FitnessSettingsPatch>({});
 
   useEffect(() => {
     void getFitnessUserSettings().then((row) => {
@@ -18,8 +19,15 @@ export default function FitnessSettingsPage() {
     });
   }, []);
 
+  const change = (patch: FitnessSettingsPatch) => {
+    setSettings((current) => ({ ...current, ...patch }));
+    setChanged((current) => ({ ...current, ...patch }));
+  };
+
   const save = async () => {
-    await upsertFitnessUserSettings(settings);
+    const saved = await updateFitnessUserSettings(changed);
+    setSettings(saved);
+    setChanged({});
   };
 
   return (
@@ -31,7 +39,7 @@ export default function FitnessSettingsPage() {
           className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2"
           value={settings.chargeUnit}
           onChange={(e) =>
-            setSettings({ ...settings, chargeUnit: e.target.value as FitnessUserSettings["chargeUnit"] })
+            change({ chargeUnit: e.target.value as FitnessUserSettings["chargeUnit"] })
           }
         >
           <option value="kg">kg</option>
@@ -42,7 +50,7 @@ export default function FitnessSettingsPage() {
         <input
           type="checkbox"
           checked={settings.adherenceTrackingEnabled}
-          onChange={(e) => setSettings({ ...settings, adherenceTrackingEnabled: e.target.checked })}
+          onChange={(e) => change({ adherenceTrackingEnabled: e.target.checked })}
           data-testid="fitness-adherence-toggle"
         />
         {t("fitness.settings.adherence")}
