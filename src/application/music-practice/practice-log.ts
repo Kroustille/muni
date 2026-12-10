@@ -2,13 +2,22 @@ import type { MusicPracticeLogRepository } from "@/application/ports/music-pract
 import type { MusicPracticeLearningPieceRepository } from "@/application/ports/music-practice-learning-piece-repository";
 import type { MetaStore } from "@/application/ports/item-repository";
 import type { IdGenerator } from "@/application/ports/id-generator";
-import { practiceLogSchema, validatePracticeLog, type PracticeLog } from "@/domain/practice-log";
+import {
+  exerciseStampKey,
+  practiceLogSchema,
+  validatePracticeLog,
+  type PracticeLog,
+} from "@/domain/practice-log";
 import { learningPieceSchema } from "@/domain/learning-piece";
 import { localCalendarDate, validateDateNotFuture } from "@/domain/music-practice-dates";
 import {
+  dayLogId,
+  exerciseNoteIn,
   findDaySessionLog,
   isEmptySessionLog,
   logsWithExerciseOn,
+  withExerciseNote,
+  withoutExerciseNote,
 } from "@/domain/music-practice/exercise-practice";
 import { createMusicPracticeHlc } from "./hlc";
 
@@ -30,18 +39,30 @@ export type MarkDoneTodayInput = {
 
 export type MarkExercisePractisedInput = {
   exerciseId: string;
-  /** The exercise's instrument: the session it joins is the day's one for that instrument. */
+  /** Prefixes the note's line in the shared log notes (« <title> : <note> »). */
+  exerciseTitle: string;
+  /** The instrument the tap records (see `resolveTapInstrument`): it picks the day's log. */
   instrumentId: string | null;
   /** Calendar day, default today; never in the future. */
   date?: string;
+  /** Optional « + note »: sets this exercise's note in that day's log. */
+  note?: string;
 };
 
 export type MarkExercisePractisedResult =
   | { kind: "recorded"; log: PracticeLog }
-  /** That day already lists the exercise: nothing written, the day counts once. */
+  /** Already practised that day on that instrument: only the note changed. */
+  | { kind: "noted"; log: PracticeLog }
+  /** Already practised that day on that instrument: nothing written, the day counts once. */
   | { kind: "already"; log: PracticeLog };
 
-export type UnmarkExercisePractisedInput = { exerciseId: string; date?: string };
+export type UnmarkExercisePractisedInput = {
+  exerciseId: string;
+  exerciseTitle: string;
+  date?: string;
+  /** Only that instrument's log (null = no instrument); every instrument of the day when omitted. */
+  instrumentId?: string | null;
+};
 
 export type PracticeLogUseCases = {
   listLogs(): Promise<PracticeLog[]>;
@@ -50,11 +71,14 @@ export type PracticeLogUseCases = {
   deleteLog(id: string): Promise<PracticeLog>;
   markDoneToday(input: MarkDoneTodayInput): Promise<PracticeLog>;
   /**
-   * « Pratiqué aujourd'hui » (one tap): adds the exercise to the day's session for its instrument,
-   * creating that session when there is none (see `domain/music-practice/exercise-practice`).
+   * « Pratiqué aujourd'hui » (one tap): adds the exercise to the day's log for that instrument,
+   * creating it when there is none (see `domain/music-practice/exercise-practice`).
    */
   markExercisePractised(input: MarkExercisePractisedInput): Promise<MarkExercisePractisedResult>;
-  /** Undo: takes the exercise out of that day's logs and deletes a session it leaves empty. */
+  /**
+   * Undo: takes the exercise (and its note line) out of that day's log(s) and deletes a log it
+   * leaves holding nothing else (no other exercise, piece, duration or note).
+   */
   unmarkExercisePractised(input: UnmarkExercisePractisedInput): Promise<PracticeLog[]>;
   restoreLog(id: string): Promise<PracticeLog>;
 };
@@ -113,9 +137,21 @@ export function createPracticeLogUseCases(deps: PracticeLogUseCasesDeps): Practi
       const date = input.date ?? today;
       const future = validateDateNotFuture(date, today);
       if (future !== null) throw new Error(future);
+      const note = input.note?.trim() ?? "";
       const logs = await deps.logs.list();
-      const existing = logsWithExerciseOn(logs, input.exerciseId, date)[0];
-      if (existing !== undefined) return { kind: "already", log: existing };
+      const existing = logsWithExerciseOn(logs, input.exerciseId, date, input.instrumentId)[0];
+      if (existing !== undefined) {
+        if (note === "" || exerciseNoteIn(existing.notes, input.exerciseTitle) === note) {
+          return { kind: "already", log: existing };
+        }
+        const stamp = await hlc.nextFieldStamp();
+        const noted = practiceLogSchema.parse({
+          ...existing,
+          notes: withExerciseNote(existing.notes, input.exerciseTitle, note),
+          fieldsUpdatedAt: { ...existing.fieldsUpdatedAt, notes: stamp },
+        }) as PracticeLog;
+        return { kind: "noted", log: await deps.logs.upsert(noted) };
+      }
 
       const stamp = await hlc.nextFieldStamp();
       const session = findDaySessionLog(logs, date, input.instrumentId);
@@ -123,27 +159,43 @@ export function createPracticeLogUseCases(deps: PracticeLogUseCasesDeps): Practi
         const joined = practiceLogSchema.parse({
           ...session,
           exerciseIds: [...session.exerciseIds, input.exerciseId],
-          fieldsUpdatedAt: { ...session.fieldsUpdatedAt, exerciseIds: stamp },
+          ...(note === ""
+            ? {}
+            : { notes: withExerciseNote(session.notes, input.exerciseTitle, note) }),
+          fieldsUpdatedAt: {
+            ...session.fieldsUpdatedAt,
+            exerciseIds: stamp,
+            [exerciseStampKey(input.exerciseId)]: stamp,
+            ...(note === "" ? {} : { notes: stamp }),
+          },
         }) as PracticeLog;
         return { kind: "recorded", log: await deps.logs.upsert(joined) };
       }
 
+      // Same id on every device for that day and instrument; an undone one comes back to life.
+      const id = await dayLogId(date, input.instrumentId);
+      const tombstone = await deps.logs.get(id);
       const created = practiceLogSchema.parse({
-        id: deps.idGenerator.newId(),
+        id,
         practicedAt: date,
         practiceKind: "structured",
         instrumentId: input.instrumentId,
         exerciseIds: [input.exerciseId],
         learningPieceId: null,
         durationMinutes: null,
-        notes: null,
+        notes: note === "" ? null : withExerciseNote(null, input.exerciseTitle, note),
         deletedAt: null,
         fieldsUpdatedAt: {
+          ...tombstone?.fieldsUpdatedAt,
           practicedAt: stamp,
           practiceKind: stamp,
           instrumentId: stamp,
           exerciseIds: stamp,
           learningPieceId: stamp,
+          durationMinutes: stamp,
+          notes: stamp,
+          deletedAt: stamp,
+          [exerciseStampKey(input.exerciseId)]: stamp,
         },
       }) as PracticeLog;
       const err = validatePracticeLog(created, today);
@@ -153,14 +205,26 @@ export function createPracticeLogUseCases(deps: PracticeLogUseCasesDeps): Practi
 
     async unmarkExercisePractised(input) {
       const date = input.date ?? localCalendarDate(deps.now());
-      const touched = logsWithExerciseOn(await deps.logs.list(), input.exerciseId, date);
+      const touched = logsWithExerciseOn(
+        await deps.logs.list(),
+        input.exerciseId,
+        date,
+        input.instrumentId,
+      );
       const saved: PracticeLog[] = [];
       for (const log of touched) {
         const stamp = await hlc.nextFieldStamp();
+        const notes = withoutExerciseNote(log.notes, input.exerciseTitle);
         const remaining: PracticeLog = {
           ...log,
           exerciseIds: log.exerciseIds.filter((id) => id !== input.exerciseId),
-          fieldsUpdatedAt: { ...log.fieldsUpdatedAt, exerciseIds: stamp },
+          notes,
+          fieldsUpdatedAt: {
+            ...log.fieldsUpdatedAt,
+            exerciseIds: stamp,
+            [exerciseStampKey(input.exerciseId)]: stamp,
+            ...(notes === log.notes ? {} : { notes: stamp }),
+          },
         };
         const next = isEmptySessionLog(remaining)
           ? {

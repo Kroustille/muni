@@ -37,6 +37,8 @@ const GUITAR = "33333333-3333-4333-8333-000000000001";
 const PIANO = "33333333-3333-4333-8333-000000000002";
 const PIECE = "88888888-8888-4888-8888-000000000001";
 const TODAY = "2026-06-15";
+const exercise = { exerciseId: EXERCISE, exerciseTitle: "Impro sur la gamme de la mineur" };
+const other = { exerciseId: OTHER_EXERCISE, exerciseTitle: "Arpèges" };
 
 describe("« Pratiqué aujourd'hui » on an exercise", () => {
   let logs: ReturnType<typeof memoryRepo<PracticeLog>>;
@@ -63,7 +65,7 @@ describe("« Pratiqué aujourd'hui » on an exercise", () => {
 
   it("records today's practice as a plain session: no duration, rating or notes", async () => {
     const result = await useCases.markExercisePractised({
-      exerciseId: EXERCISE,
+      ...exercise,
       instrumentId: GUITAR,
     });
 
@@ -83,9 +85,9 @@ describe("« Pratiqué aujourd'hui » on an exercise", () => {
   });
 
   it("does not count the same day twice", async () => {
-    await useCases.markExercisePractised({ exerciseId: EXERCISE, instrumentId: GUITAR });
+    await useCases.markExercisePractised({ ...exercise, instrumentId: GUITAR });
     const again = await useCases.markExercisePractised({
-      exerciseId: EXERCISE,
+      ...exercise,
       instrumentId: GUITAR,
     });
 
@@ -95,9 +97,9 @@ describe("« Pratiqué aujourd'hui » on an exercise", () => {
   });
 
   it("adds the exercise to the day's session for that instrument instead of a second log", async () => {
-    await useCases.markExercisePractised({ exerciseId: OTHER_EXERCISE, instrumentId: GUITAR });
+    await useCases.markExercisePractised({ ...other, instrumentId: GUITAR });
     const result = await useCases.markExercisePractised({
-      exerciseId: EXERCISE,
+      ...exercise,
       instrumentId: GUITAR,
     });
 
@@ -113,7 +115,7 @@ describe("« Pratiqué aujourd'hui » on an exercise", () => {
     });
     const before = planned.fieldsUpdatedAt.exerciseIds!;
 
-    await useCases.markExercisePractised({ exerciseId: EXERCISE, instrumentId: GUITAR });
+    await useCases.markExercisePractised({ ...exercise, instrumentId: GUITAR });
 
     const joined = await logs.get(planned.id);
     expect(logs.all()).toHaveLength(1);
@@ -124,31 +126,97 @@ describe("« Pratiqué aujourd'hui » on an exercise", () => {
   it("sees an exercise already marked « Fait » today as practised", async () => {
     await useCases.markDoneToday({ exerciseIds: [EXERCISE], instrumentId: GUITAR });
     const result = await useCases.markExercisePractised({
-      exerciseId: EXERCISE,
+      ...exercise,
       instrumentId: GUITAR,
     });
     expect(result.kind).toBe("already");
     expect(logs.all()).toHaveLength(1);
   });
 
-  it("keeps one session per instrument and leaves repertoire sessions alone", async () => {
-    await useCases.markDoneToday({ exerciseIds: [], learningPieceId: PIECE, instrumentId: GUITAR });
-    await useCases.markExercisePractised({ exerciseId: OTHER_EXERCISE, instrumentId: PIANO });
-    await useCases.markExercisePractised({ exerciseId: EXERCISE, instrumentId: GUITAR });
+  it("joins the day's repertoire session of that instrument when it is the day's only log", async () => {
+    const piece = await useCases.markDoneToday({
+      exerciseIds: [],
+      learningPieceId: PIECE,
+      instrumentId: GUITAR,
+    });
+    await useCases.markExercisePractised({ ...exercise, instrumentId: GUITAR });
 
-    expect(logs.live()).toHaveLength(3);
-    const guitarSession = logs
-      .live()
-      .find((row) => row.instrumentId === GUITAR && row.learningPieceId === null);
-    expect(guitarSession?.exerciseIds).toEqual([EXERCISE]);
+    expect(logs.live()).toHaveLength(1);
+    expect((await logs.get(piece.id))?.exerciseIds).toEqual([EXERCISE]);
+  });
+
+  it("keeps a guitar log and a piano log of the same day apart", async () => {
+    await useCases.markExercisePractised({ ...exercise, instrumentId: GUITAR });
+    await useCases.markExercisePractised({ ...other, instrumentId: PIANO });
+    const onPiano = await useCases.markExercisePractised({ ...exercise, instrumentId: PIANO });
+
+    expect(onPiano.kind).toBe("recorded");
+    expect(logs.live()).toHaveLength(2);
+    const byInstrument = (id: string) => logs.live().find((row) => row.instrumentId === id);
+    expect(byInstrument(GUITAR)?.exerciseIds).toEqual([EXERCISE]);
+    expect(byInstrument(PIANO)?.exerciseIds).toEqual([OTHER_EXERCISE, EXERCISE]);
+  });
+
+  it("undo on one instrument leaves the other instrument's log alone", async () => {
+    await useCases.markExercisePractised({ ...exercise, instrumentId: GUITAR });
+    await useCases.markExercisePractised({ ...exercise, instrumentId: PIANO });
+
+    await useCases.unmarkExercisePractised({ ...exercise, instrumentId: PIANO });
+
+    expect(logs.live()).toHaveLength(1);
+    expect(logs.live()[0]).toMatchObject({ instrumentId: GUITAR, exerciseIds: [EXERCISE] });
+  });
+
+  it("keeps the optional note on its own line and takes it out on undo", async () => {
+    await useCases.markExercisePractised({ ...other, instrumentId: GUITAR, note: "tempo 90" });
+    const result = await useCases.markExercisePractised({
+      ...exercise,
+      instrumentId: GUITAR,
+      note: "essayé en dorien",
+    });
+    expect(result.log.notes).toBe(
+      "Arpèges : tempo 90\nImpro sur la gamme de la mineur : essayé en dorien",
+    );
+    expect(result.log.fieldsUpdatedAt.notes).toBeDefined();
+
+    const edited = await useCases.markExercisePractised({
+      ...exercise,
+      instrumentId: GUITAR,
+      note: "en lydien",
+    });
+    expect(edited.kind).toBe("noted");
+    expect(edited.log.notes).toBe("Arpèges : tempo 90\nImpro sur la gamme de la mineur : en lydien");
+
+    const unchanged = await useCases.markExercisePractised({
+      ...exercise,
+      instrumentId: GUITAR,
+      note: "en lydien",
+    });
+    expect(unchanged.kind).toBe("already");
+
+    await useCases.unmarkExercisePractised({ ...exercise, instrumentId: GUITAR });
+    expect(logs.live()[0]).toMatchObject({
+      exerciseIds: [OTHER_EXERCISE],
+      notes: "Arpèges : tempo 90",
+    });
+  });
+
+  it("deletes a noted log on undo when the tap's note was all it held", async () => {
+    const { log } = await useCases.markExercisePractised({
+      ...exercise,
+      instrumentId: null,
+      note: "essayé en dorien",
+    });
+    await useCases.unmarkExercisePractised({ ...exercise, instrumentId: null });
+    expect((await logs.get(log.id))?.deletedAt).not.toBeNull();
   });
 
   it("undo removes the exercise and deletes the session it leaves empty", async () => {
     const { log } = await useCases.markExercisePractised({
-      exerciseId: EXERCISE,
+      ...exercise,
       instrumentId: GUITAR,
     });
-    await useCases.unmarkExercisePractised({ exerciseId: EXERCISE });
+    await useCases.unmarkExercisePractised(exercise);
 
     const removed = await logs.get(log.id);
     expect(removed?.deletedAt).not.toBeNull();
@@ -157,9 +225,9 @@ describe("« Pratiqué aujourd'hui » on an exercise", () => {
   });
 
   it("undo keeps the session when other exercises remain in it", async () => {
-    await useCases.markExercisePractised({ exerciseId: OTHER_EXERCISE, instrumentId: GUITAR });
-    await useCases.markExercisePractised({ exerciseId: EXERCISE, instrumentId: GUITAR });
-    await useCases.unmarkExercisePractised({ exerciseId: EXERCISE });
+    await useCases.markExercisePractised({ ...other, instrumentId: GUITAR });
+    await useCases.markExercisePractised({ ...exercise, instrumentId: GUITAR });
+    await useCases.unmarkExercisePractised(exercise);
 
     expect(logs.live()).toHaveLength(1);
     expect(logs.live()[0]!.exerciseIds).toEqual([OTHER_EXERCISE]);
@@ -170,7 +238,7 @@ describe("« Pratiqué aujourd'hui » on an exercise", () => {
       exerciseIds: [EXERCISE],
       learningPieceId: PIECE,
     });
-    await useCases.unmarkExercisePractised({ exerciseId: EXERCISE });
+    await useCases.unmarkExercisePractised(exercise);
 
     const kept = await logs.get(piece.id);
     expect(kept?.deletedAt).toBeNull();
@@ -178,10 +246,10 @@ describe("« Pratiqué aujourd'hui » on an exercise", () => {
   });
 
   it("a second tap after undo records the day again, still once", async () => {
-    await useCases.markExercisePractised({ exerciseId: EXERCISE, instrumentId: GUITAR });
-    await useCases.unmarkExercisePractised({ exerciseId: EXERCISE });
+    await useCases.markExercisePractised({ ...exercise, instrumentId: GUITAR });
+    await useCases.unmarkExercisePractised(exercise);
     const again = await useCases.markExercisePractised({
-      exerciseId: EXERCISE,
+      ...exercise,
       instrumentId: GUITAR,
     });
 
@@ -192,7 +260,7 @@ describe("« Pratiqué aujourd'hui » on an exercise", () => {
 
   it("records a past day and refuses a future one", async () => {
     const yesterday = await useCases.markExercisePractised({
-      exerciseId: EXERCISE,
+      ...exercise,
       instrumentId: null,
       date: "2026-06-14",
     });
@@ -200,19 +268,19 @@ describe("« Pratiqué aujourd'hui » on an exercise", () => {
 
     await expect(
       useCases.markExercisePractised({
-        exerciseId: EXERCISE,
+        ...exercise,
         instrumentId: null,
         date: "2026-06-16",
       }),
     ).rejects.toThrow("date cannot be in the future");
 
-    await useCases.unmarkExercisePractised({ exerciseId: EXERCISE, date: "2026-06-14" });
+    await useCases.unmarkExercisePractised({ ...exercise, date: "2026-06-14" });
     expect(logs.live()).toHaveLength(0);
   });
 
   it("undo on a day without practice changes nothing", async () => {
-    await useCases.markExercisePractised({ exerciseId: OTHER_EXERCISE, instrumentId: null });
-    const changed = await useCases.unmarkExercisePractised({ exerciseId: EXERCISE });
+    await useCases.markExercisePractised({ ...other, instrumentId: null });
+    const changed = await useCases.unmarkExercisePractised(exercise);
     expect(changed).toEqual([]);
     expect(logs.live()[0]!.exerciseIds).toEqual([OTHER_EXERCISE]);
   });

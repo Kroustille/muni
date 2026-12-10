@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { compareHlc } from "@/domain/clock";
 import { mergeLwwWire } from "@/domain/fitness/merge-lww";
 
 import { calendarDate } from "./music-composition";
@@ -103,8 +104,42 @@ const MERGED_FIELDS = [
   "deleted_at",
 ] as const satisfies readonly (keyof PracticeLogWire)[];
 
+/**
+ * Stamp of the last tap or undo of one exercise on a log, kept in `fieldsUpdatedAt` beside the
+ * field stamps (« Pratiqué aujourd'hui »). Two devices that each add an exercise to the same day
+ * log then keep both, and a later undo still removes one: each exercise is last-writer-wins on its
+ * own instead of the whole array.
+ */
+export function exerciseStampKey(exerciseId: string): string {
+  return `exercise:${exerciseId}`;
+}
+
+/**
+ * When `side` last tapped or undid the exercise; undefined when it never did (its array may simply
+ * not know the exercise yet), so the side that did wins. Untouched on both sides (logs written
+ * before per-exercise stamps), the whole-array winner decides.
+ */
+function exerciseStamp(side: PracticeLogWire, exerciseId: string): string | undefined {
+  return side.fields_updated_at[exerciseStampKey(exerciseId)];
+}
+
+function mergeExerciseIds(
+  local: PracticeLogWire,
+  remote: PracticeLogWire,
+  lastWriter: string[],
+): string[] {
+  const candidates = [...new Set([...lastWriter, ...local.exercise_ids, ...remote.exercise_ids])];
+  return candidates.filter((exerciseId) => {
+    const [mine, theirs] = [exerciseStamp(local, exerciseId), exerciseStamp(remote, exerciseId)];
+    if (mine === undefined && theirs === undefined) return lastWriter.includes(exerciseId);
+    const localWins = theirs === undefined || (mine !== undefined && compareHlc(mine, theirs) >= 0);
+    return (localWins ? local : remote).exercise_ids.includes(exerciseId);
+  });
+}
+
 export function mergePracticeLog(local: PracticeLogWire, remote: PracticeLogWire): PracticeLogWire {
-  return mergeLwwWire(local, remote, MERGED_FIELDS);
+  const merged = mergeLwwWire(local, remote, MERGED_FIELDS);
+  return { ...merged, exercise_ids: mergeExerciseIds(local, remote, merged.exercise_ids) };
 }
 
 export function validatePracticeLog(log: PracticeLog, today?: string): string | null {
