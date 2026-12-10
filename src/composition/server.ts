@@ -1,5 +1,6 @@
 import { createGoogleOAuthProvider } from "@/adapters/google/oauth-provider";
 import { createSmtpMailer } from "@/adapters/mail/smtp-mailer";
+import { signInEmailCopy } from "@/composition/sign-in-email-copy";
 import { createTokenGenerator } from "@/adapters/node/token-generator";
 import { createSignInCodeGenerator } from "@/adapters/node/sign-in-code-generator";
 import { createPostgresDatabase, type PostgresDatabase } from "@/adapters/postgres/db";
@@ -164,6 +165,8 @@ export function createServerContainer(
       user: config.smtp.user,
       password: config.smtp.password,
       requireTls: config.smtp.requireTls,
+      appUrl: config.appUrl,
+      copy: signInEmailCopy(),
     }),
     tokens,
     codes: createSignInCodeGenerator(),

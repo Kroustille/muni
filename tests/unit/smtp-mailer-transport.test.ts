@@ -7,10 +7,17 @@ const createTransport = vi.hoisted(() =>
 
 vi.mock("nodemailer", () => ({ default: { createTransport } }));
 
+import { renderSignInEmail } from "../../src/adapters/mail/sign-in-email";
 import { createSmtpMailer } from "../../src/adapters/mail/smtp-mailer";
+import { signInEmailCopy } from "../../src/composition/sign-in-email-copy";
 import { t } from "../../src/i18n";
 
-const base = { host: "smtp.example.test", from: "Muni <no-reply@muni.local>" };
+const base = {
+  host: "smtp.example.test",
+  from: "Muni <no-reply@muni.local>",
+  appUrl: "https://muni.example.test",
+  copy: signInEmailCopy(),
+};
 
 function transportOptions(): Record<string, unknown> {
   return createTransport.mock.calls.at(-1)?.[0] ?? {};
@@ -28,36 +35,40 @@ describe("SMTP mailer sign-in message", () => {
     return sendMail.mock.calls[0]![0];
   }
 
-  it("speaks French with the strings of fr.json", async () => {
+  it("sends the French sign-in email to the recipient, from the configured sender", async () => {
     const message = await sent();
+    const email = renderSignInEmail(
+      { email: "ada@example.test", code: "042913", link, appUrl: base.appUrl },
+      base.copy,
+    );
 
-    expect(message.to).toBe("ada@example.test");
-    expect(message.subject).toBe(t("mail.magicLink.subject"));
-    for (const key of [
-      "mail.magicLink.codeIntro",
-      "mail.magicLink.codeHint",
-      "mail.magicLink.validity",
-    ] as const) {
-      expect(message.text).toContain(t(key));
-      expect(message.html).toContain(t(key).replaceAll("'", "&#39;"));
-    }
+    expect(message).toEqual({
+      from: "Muni <no-reply@muni.local>",
+      to: "ada@example.test",
+      subject: t("mail.magicLink.subject"),
+      text: email.text,
+      html: email.html,
+    });
   });
 
-  it("puts the code first, grouped by three, then the link (text part)", async () => {
-    const { text } = await sent();
-    const lines = text.split("\n").filter((line) => line !== "");
+  it("puts the code on its own line, grouped by three, before the link (text part)", async () => {
+    const lines = (await sent()).text.split("\n");
 
-    expect(lines[0]).toBe(t("mail.magicLink.codeIntro"));
-    expect(lines[1]).toBe("042 913");
-    expect(lines[2]).toBe(t("mail.magicLink.codeHint"));
-    expect(lines[3]).toBe(link);
+    expect(lines).toContain("042 913");
+    expect(lines.indexOf("042 913")).toBeLessThan(lines.indexOf(link));
   });
 
   it("shows the code large in the HTML part, kept on one line, before the link", async () => {
     const { html } = await sent();
 
-    expect(html).toMatch(/font-size:\s*32px[^>]*>042&nbsp;913</);
+    expect(html).toMatch(/class="mu-code" style="[^"]*font-size:40px[^>]*>042&nbsp;913</);
     expect(html.indexOf("042&nbsp;913")).toBeLessThan(html.indexOf(`href="${link}"`));
+  });
+
+  it("serves the header icon from APP_URL", async () => {
+    const { html } = await sent();
+
+    expect(html).toContain('src="https://muni.example.test/icons/icon-192.png"');
   });
 
   it("escapes the link in the HTML part", async () => {
