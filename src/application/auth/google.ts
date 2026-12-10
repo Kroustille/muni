@@ -10,8 +10,7 @@ export interface SignedInSession {
 export type SignInWithIdentity = (identity: OAuthIdentity) => Promise<SignedInSession>;
 
 export type GoogleSignInResult =
-  | { signedIn: true; session: SignedInSession }
-  | { signedIn: false; reason: string };
+  { signedIn: true; session: SignedInSession } | { signedIn: false; reason: string };
 
 export interface GoogleDeps {
   oauth: OAuthProvider;

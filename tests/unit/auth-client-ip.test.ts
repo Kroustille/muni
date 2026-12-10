@@ -19,12 +19,19 @@ describe("clientIpFromForwardedFor", () => {
     expect(clientIpFromForwardedFor("2001:DB8::1")).toBe("2001:db8::1");
   });
 
-  it.each([null, undefined, "", " , ", "not-an-ip", "1.2.3", "999.1.1.1", "1.2.3.4:5678", "a".repeat(80)])(
-    "returns null for %j",
-    (header) => {
-      expect(clientIpFromForwardedFor(header)).toBeNull();
-    },
-  );
+  it.each([
+    null,
+    undefined,
+    "",
+    " , ",
+    "not-an-ip",
+    "1.2.3",
+    "999.1.1.1",
+    "1.2.3.4:5678",
+    "a".repeat(80),
+  ])("returns null for %j", (header) => {
+    expect(clientIpFromForwardedFor(header)).toBeNull();
+  });
 });
 
 describe("ipRateLimitKey", () => {

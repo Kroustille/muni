@@ -44,8 +44,11 @@ let auth: InMemoryAuth;
 let idCounter: number;
 
 function buildContainer(options: ContainerOptions | boolean = {}): Container {
-  const { withGoogle = true, allowedEmails, trustProxy = false } =
-    typeof options === "boolean" ? { withGoogle: options } : options;
+  const {
+    withGoogle = true,
+    allowedEmails,
+    trustProxy = false,
+  } = typeof options === "boolean" ? { withGoogle: options } : options;
   const allowlist = createEmailAllowlist(allowedEmails);
   const sessions = createSessionUseCases({
     users: auth.users,
@@ -339,15 +342,18 @@ describe("POST /auth/verify/confirm", () => {
     expect(auth.sessions.size).toBe(1);
   });
 
-  it.each(["", "unknown"])("redirects the token %j to /sign-in?error=invalid_link", async (token) => {
-    const { POST } = await import("@/app/auth/verify/confirm/route");
+  it.each(["", "unknown"])(
+    "redirects the token %j to /sign-in?error=invalid_link",
+    async (token) => {
+      const { POST } = await import("@/app/auth/verify/confirm/route");
 
-    const response = await POST(confirmPost(token));
+      const response = await POST(confirmPost(token));
 
-    expect(location(response).pathname).toBe("/sign-in");
-    expect(location(response).searchParams.get("error")).toBe("invalid_link");
-    expect(cookieNamed(response, SESSION_COOKIE)).toBeUndefined();
-  });
+      expect(location(response).pathname).toBe("/sign-in");
+      expect(location(response).searchParams.get("error")).toBe("invalid_link");
+      expect(cookieNamed(response, SESSION_COOKIE)).toBeUndefined();
+    },
+  );
 
   it.each([
     ["a cross-origin form (login CSRF)", { origin: "https://evil.example" }],

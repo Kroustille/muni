@@ -153,14 +153,17 @@ describe("session use cases", () => {
     it.each([
       ["a magic link", { email: "mallory@example.test" }],
       ["Google", { email: "mallory@example.test", googleSub: "sub-m" }],
-    ])("refuses to create an account for an email not on the list (%s)", async (_label, identity) => {
-      const attempt = guarded.signInWithIdentity(identity);
+    ])(
+      "refuses to create an account for an email not on the list (%s)",
+      async (_label, identity) => {
+        const attempt = guarded.signInWithIdentity(identity);
 
-      await expect(attempt).rejects.toBeInstanceOf(SignInRefusedError);
-      await expect(attempt).rejects.toMatchObject({ reason: "not_allowed" });
-      expect(await auth.users.findByEmail("mallory@example.test")).toBeNull();
-      expect(auth.sessions.size).toBe(0);
-    });
+        await expect(attempt).rejects.toBeInstanceOf(SignInRefusedError);
+        await expect(attempt).rejects.toMatchObject({ reason: "not_allowed" });
+        expect(await auth.users.findByEmail("mallory@example.test")).toBeNull();
+        expect(auth.sessions.size).toBe(0);
+      },
+    );
 
     it("still signs in an existing account that is not on the list", async () => {
       const existing = await useCases.signInWithIdentity({

@@ -105,7 +105,9 @@ describe("loadConfig", () => {
         COVER_FIXTURE_LATENCY_MS: "500",
       }).covers,
     ).toEqual({ fetcher: "fixture", cacheMaxBytes: 1048576, fixtureLatencyMs: 500 });
-    expect(loadConfig({ ...validEnv, COVER_FETCHER: "", COVER_CACHE_MAX_BYTES: "" }).covers).toMatchObject({
+    expect(
+      loadConfig({ ...validEnv, COVER_FETCHER: "", COVER_CACHE_MAX_BYTES: "" }).covers,
+    ).toMatchObject({
       fetcher: "live",
       cacheMaxBytes: undefined,
     });

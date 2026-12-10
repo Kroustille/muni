@@ -57,7 +57,9 @@ export function ipRateLimitKey(ip: string): string {
   if (groups === null) return ip;
   const last = groups.at(-1) as string;
   const mapped =
-    last.includes(".") && groups.slice(0, -2).every((g) => /^0+$/.test(g)) && groups.at(-2) === "ffff";
+    last.includes(".") &&
+    groups.slice(0, -2).every((g) => /^0+$/.test(g)) &&
+    groups.at(-2) === "ffff";
   if (mapped) return last;
   const network = groups.slice(0, 4).map((group) => parseInt(group, 16).toString(16));
   return `${network.join(":")}::/64`;

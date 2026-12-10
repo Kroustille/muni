@@ -36,16 +36,14 @@ const envFlag = z
 const allowedEmails = z
   .string()
   .optional()
-  .transform((value) =>
-    [
-      ...new Set(
-        (value ?? "")
-          .split(",")
-          .map((entry) => entry.trim().toLowerCase())
-          .filter((entry) => entry !== ""),
-      ),
-    ],
-  )
+  .transform((value) => [
+    ...new Set(
+      (value ?? "")
+        .split(",")
+        .map((entry) => entry.trim().toLowerCase())
+        .filter((entry) => entry !== ""),
+    ),
+  ])
   .pipe(z.array(z.string().email("must list emails separated by commas")))
   .transform((emails) => (emails.length === 0 ? undefined : emails));
 

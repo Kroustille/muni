@@ -56,7 +56,12 @@ describe("auth purge", () => {
 
     await purge.purgeIfDue();
 
-    expect(auth.magicLinkTokens.all().map((token) => token.id).sort()).toEqual(["live", "recent"]);
+    expect(
+      auth.magicLinkTokens
+        .all()
+        .map((token) => token.id)
+        .sort(),
+    ).toEqual(["live", "recent"]);
     expect(await auth.sessions.findByTokenHash("hash-old")).toBeNull();
     expect(await auth.sessions.findByTokenHash("hash-live")).not.toBeNull();
   });
