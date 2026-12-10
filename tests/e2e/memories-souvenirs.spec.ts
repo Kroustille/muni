@@ -196,4 +196,34 @@ test.describe("Souvenirs", () => {
     await expect(page.getByTestId("memories-list-empty")).toBeVisible();
     await expect(cards(page)).toHaveCount(0);
   });
+
+  test("coming back online keeps the page and the souvenir being typed", async ({ page }) => {
+    await signInReady(page);
+    await openListTab(page);
+
+    await page.context().setOffline(true);
+    await openCreateSheet(page);
+    await fillSheet(page, { title: "Dans le métro" });
+    await page.evaluate(() => {
+      (window as Window & { samePage?: boolean }).samePage = true;
+    });
+
+    // The app answers « online » with a background sync. A reload on reconnect (Serwist's
+    // `reloadOnOnline` default) would be requested before it and drop the open sheet.
+    const synced = page.waitForResponse(
+      (response) => new URL(response.url()).pathname.startsWith("/api/sync/"),
+    );
+    await page.context().setOffline(false);
+    await synced;
+
+    await expect(sheet(page).getByLabel(t("field.title"), { exact: true })).toHaveValue(
+      "Dans le métro",
+    );
+    await fillSheet(page, { place: "Ligne 4" });
+    await submitSheet(page);
+    await expect(card(page, "Dans le métro").getByTestId("souvenir-place")).toHaveText("Ligne 4");
+    expect(
+      await page.evaluate(() => (window as Window & { samePage?: boolean }).samePage ?? false),
+    ).toBe(true);
+  });
 });

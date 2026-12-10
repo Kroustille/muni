@@ -2,11 +2,9 @@ import type { NextConfig } from "next";
 import withSerwistInit from "@serwist/next";
 
 import { securityHeaders } from "./src/composition/security-headers";
+import { serviceWorkerOptions } from "./src/composition/service-worker-options";
 
-const withSerwist = withSerwistInit({
-  swSrc: "src/app/sw.ts",
-  swDest: "public/sw.js",
-});
+const withSerwist = withSerwistInit(serviceWorkerOptions);
 
 const nextConfig: NextConfig = {
   // Serwist injects webpack config; Next 16 defaults to Turbopack for `next build`.
