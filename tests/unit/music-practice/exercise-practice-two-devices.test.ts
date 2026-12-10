@@ -75,6 +75,27 @@ describe("« Pratiqué aujourd'hui » on two devices tapping offline the same da
     }
   });
 
+  it("keeps the phone's note when the desktop later taps the same day without one", async () => {
+    const remote = new InMemoryMusicPracticeRemoteStore();
+    const phone = device(remote, "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa");
+    const desktop = device(remote, "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb");
+
+    await phone.useCases.markExercisePractised({
+      ...IMPRO,
+      instrumentId: GUITAR,
+      date: DAY,
+      note: "essayé en dorien",
+    });
+    await desktop.useCases.markExercisePractised({ ...ARPEGES, instrumentId: GUITAR, date: DAY });
+    await phone.sync();
+    await desktop.sync();
+    await phone.sync();
+
+    for (const side of [phone, desktop]) {
+      expect(side.live().map((row) => row.notes)).toEqual(["Impro : essayé en dorien"]);
+    }
+  });
+
   it("an undo on one device removes only that exercise everywhere, and a later tap revives the day", async () => {
     const remote = new InMemoryMusicPracticeRemoteStore();
     const phone = device(remote, "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa");

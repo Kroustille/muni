@@ -192,8 +192,8 @@ export function createPracticeLogUseCases(deps: PracticeLogUseCasesDeps): Practi
           instrumentId: stamp,
           exerciseIds: stamp,
           learningPieceId: stamp,
-          durationMinutes: stamp,
-          notes: stamp,
+          // No note: leave the field unstamped, so another device's note on this day survives.
+          ...(note === "" ? {} : { notes: stamp }),
           deletedAt: stamp,
           [exerciseStampKey(input.exerciseId)]: stamp,
         },
