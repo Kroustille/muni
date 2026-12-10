@@ -47,13 +47,17 @@ describe("IndexedDB pending write counter", () => {
     );
     await tx.done;
 
-    expect(await createIndexedDbPendingWriteCounter(db).countPendingWrites()).toBe(
-      outboxes.length,
-    );
+    expect(await createIndexedDbPendingWriteCounter(db).countPendingWrites()).toBe(outboxes.length);
   });
 
   it("leaves the synced and device-only stores out", () => {
-    for (const name of ["items", "meta", "souvenirs", "memoriesPrefs", "activity_suggestion_snapshot"])
+    for (const name of [
+      "items",
+      "meta",
+      "souvenirs",
+      "memoriesPrefs",
+      "activity_suggestion_snapshot",
+    ])
       expect(isOutboxStore(name), name).toBe(false);
   });
 });

@@ -464,7 +464,6 @@ function buildClientContext(): Promise<ClientContext> {
       now: nowMs,
     });
 
-
     return {
       itemUseCases,
       bookQuoteUseCases,

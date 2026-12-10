@@ -91,11 +91,13 @@ async function serverTitles(page: Page): Promise<string[]> {
 }
 
 const unsyncedBody = (count: number): string =>
-  t(count < 2 ? "settings.signOut.unsynced.body_one" : "settings.signOut.unsynced.body_other")
-    .replace("{count}", String(count));
+  t(
+    count < 2 ? "settings.signOut.unsynced.body_one" : "settings.signOut.unsynced.body_other",
+  ).replace("{count}", String(count));
 const offlinePending = (count: number): string =>
-  t(count < 2 ? "settings.signOut.offline.pending_one" : "settings.signOut.offline.pending_other")
-    .replace("{count}", String(count));
+  t(
+    count < 2 ? "settings.signOut.offline.pending_one" : "settings.signOut.offline.pending_other",
+  ).replace("{count}", String(count));
 
 test("an edit the scheduler has not pushed yet reaches the server before the sign-out", async ({
   page,
@@ -137,7 +139,9 @@ test("offline, sign-out explains it needs a connection and keeps the edit; back 
   await expect(offlineSheet(page)).toBeVisible();
   await expect(offlineSheet(page)).toContainText(t("settings.signOut.offline.body"));
   await expect(offlineSheet(page)).toContainText(offlinePending(1));
-  await expect(offlineSheet(page).getByRole("button", { name: t("settings.signOut.confirm") })).toHaveCount(0);
+  await expect(
+    offlineSheet(page).getByRole("button", { name: t("settings.signOut.confirm") }),
+  ).toHaveCount(0);
   await expect(cancelButton(page)).toBeFocused();
 
   await cancelButton(page).click();

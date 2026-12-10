@@ -1,11 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import type { Connectivity } from "@/application/ports/connectivity";
-import {
-  createSyncRunner,
-  runSyncEngines,
-  type PausableSyncEngine,
-} from "@/composition/sync-run";
+import { createSyncRunner, runSyncEngines, type PausableSyncEngine } from "@/composition/sync-run";
 
 const online: Connectivity = {
   isOnline: () => true,
