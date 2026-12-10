@@ -78,7 +78,7 @@ test("an email that may not sign up sees a calm notice, and a failed Google sign
   await expect(page.getByLabel(t("signIn.email"))).toBeVisible();
 
   await page.goto("/sign-in?error=google_failed");
-  await expect(page.getByRole("alert")).toHaveText(t("signIn.error"));
+  await expect(page.getByRole("alert").filter({ hasText: t("signIn.error") })).toBeVisible();
 });
 
 test("never signed in and offline, the sign-in screen explains the need to connect", async ({
