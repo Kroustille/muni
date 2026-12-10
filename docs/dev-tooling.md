@@ -51,7 +51,7 @@ Run from the main checkout on `main` with no tracked changes (untracked `AGENTS.
    then `--continue` (it runs `git cherry-pick --continue` for you, as often as needed).
    Before merging it fetches origin and refuses when local main is behind `origin/main`.
 2. **Checks**, each in its own log under `${TMPDIR:-/tmp}/muni-integrate-<branch>-<time>/`:
-   `typecheck` and `eslint . --ignore-pattern '.claude/**' --quiet` (in parallel), `prettier
+   `typecheck` and `yarn lint` (`eslint . --max-warnings 0`, the CI command: a warning fails it) (in parallel), `prettier
    --check` on the files the merge changed, `vitest run` (host zone Pacific/Auckland) and
    `TZ=UTC vitest run` against `muni_test_integrate_<checkout>` (one database per checkout, so parallel worktrees never share it), then `yarn build`. A failing test file
    is rerun alone up to twice: if it then passes it is reported **FLAKY** (not a failure).
