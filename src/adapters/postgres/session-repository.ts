@@ -50,5 +50,9 @@ export function createPostgresSessionRepository(db: Kysely<DB>): SessionReposito
     async deleteByTokenHash(tokenHash) {
       await db.deleteFrom("sessions").where("token_hash", "=", tokenHash).execute();
     },
+
+    async deleteExpiredBefore(cutoff) {
+      await db.deleteFrom("sessions").where("expires_at", "<", cutoff).execute();
+    },
   };
 }

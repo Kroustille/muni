@@ -4,6 +4,7 @@ import {
   type GoogleUseCases,
   type SignInWithIdentity,
 } from "../../src/application/auth/google";
+import { SignInRefusedError } from "../../src/application/auth/sessions";
 import {
   createInMemoryAuth,
   FakeOAuthProvider,
@@ -93,6 +94,17 @@ describe("Google sign-in use cases", () => {
       expect(result).toEqual({ signedIn: false, reason: "state_mismatch" });
       expect(signInCalls).toHaveLength(0);
     });
+
+    it.each(["not_allowed", "google_account_mismatch"] as const)(
+      "maps a refused sign-in (%s) to a result instead of an exception",
+      async (reason) => {
+        signInError = new SignInRefusedError(reason);
+
+        const result = await useCases.completeGoogleSignIn(CALLBACK, FakeOAuthProvider.flowState);
+
+        expect(result).toEqual({ signedIn: false, reason });
+      },
+    );
 
     it("lets a signInWithIdentity failure propagate", async () => {
       signInError = new Error("database down");

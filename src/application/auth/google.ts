@@ -1,4 +1,5 @@
 import type { OAuthIdentity, OAuthProvider } from "../ports/oauth-provider";
+import { SignInRefusedError } from "./sessions";
 
 export interface SignedInSession {
   userId: string;
@@ -32,8 +33,13 @@ export function createGoogleUseCases(deps: GoogleDeps): GoogleUseCases {
     async completeGoogleSignIn(callbackParams, flowState) {
       const completion = await deps.oauth.complete(callbackParams, flowState);
       if (!completion.authenticated) return { signedIn: false, reason: completion.reason };
-      const session = await deps.signInWithIdentity(completion.identity);
-      return { signedIn: true, session };
+      try {
+        const session = await deps.signInWithIdentity(completion.identity);
+        return { signedIn: true, session };
+      } catch (error) {
+        if (error instanceof SignInRefusedError) return { signedIn: false, reason: error.reason };
+        throw error;
+      }
     },
   };
 }

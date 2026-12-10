@@ -73,6 +73,12 @@ export class InMemorySessionRepository implements SessionRepository {
     this.sessions.delete(tokenHash);
   }
 
+  async deleteExpiredBefore(cutoff: Date): Promise<void> {
+    for (const [tokenHash, session] of this.sessions) {
+      if (session.expiresAt.getTime() < cutoff.getTime()) this.sessions.delete(tokenHash);
+    }
+  }
+
   get size(): number {
     return this.sessions.size;
   }
@@ -92,6 +98,17 @@ export class InMemoryMagicLinkTokenRepository implements MagicLinkTokenRepositor
     }
     this.tokens.set(tokenHash, { ...token, consumedAt: now });
     return { email: token.email };
+  }
+
+  async findByTokenHash(tokenHash: string): Promise<MagicLinkToken | null> {
+    const token = this.tokens.get(tokenHash);
+    return token ? { ...token } : null;
+  }
+
+  async deleteExpiredBefore(cutoff: Date): Promise<void> {
+    for (const [tokenHash, token] of this.tokens) {
+      if (token.expiresAt.getTime() < cutoff.getTime()) this.tokens.delete(tokenHash);
+    }
   }
 
   /** Test inspection: all stored tokens (hashes only, never raw tokens). */

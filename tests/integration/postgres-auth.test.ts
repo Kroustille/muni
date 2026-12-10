@@ -140,6 +140,21 @@ describe("PostgreSQL SessionRepository", () => {
     expect(await sessions.findByTokenHash("hash-delete")).toBeNull();
     await expect(sessions.deleteByTokenHash("hash-delete")).resolves.toBeUndefined();
   });
+
+  it("deletes only the sessions that expired before the cutoff", async () => {
+    const expired = await newSession("hash-purge-old");
+    const atCutoff = await newSession("hash-purge-edge");
+    const live = await newSession("hash-purge-live");
+    await sessions.create({ ...expired, expiresAt: minutes(-2) });
+    await sessions.create({ ...atCutoff, expiresAt: minutes(-1) });
+    await sessions.create(live);
+
+    await sessions.deleteExpiredBefore(minutes(-1));
+
+    expect(await sessions.findByTokenHash("hash-purge-old")).toBeNull();
+    expect(await sessions.findByTokenHash("hash-purge-edge")).not.toBeNull();
+    expect(await sessions.findByTokenHash("hash-purge-live")).not.toBeNull();
+  });
 });
 
 describe("PostgreSQL MagicLinkTokenRepository", () => {
@@ -189,5 +204,31 @@ describe("PostgreSQL MagicLinkTokenRepository", () => {
       Array.from({ length: 20 }, () => tokens.consume("tok-race", NOW)),
     );
     expect(results.filter((result) => result !== null)).toHaveLength(1);
+  });
+
+  it("finds a token by hash without consuming it", async () => {
+    const token = newToken("tok-peek");
+    await tokens.create(token);
+
+    expect(await tokens.findByTokenHash("tok-peek")).toEqual(token);
+    expect(await tokens.findByTokenHash("tok-peek")).toEqual(token);
+    expect(await tokens.consume("tok-peek", NOW)).not.toBeNull();
+    expect((await tokens.findByTokenHash("tok-peek"))?.consumedAt?.getTime()).toBe(NOW.getTime());
+    expect(await tokens.findByTokenHash("tok-peek-unknown")).toBeNull();
+  });
+
+  it("deletes only the tokens, used or not, that expired before the cutoff", async () => {
+    await tokens.create(newToken("tok-purge-old", minutes(-2)));
+    await tokens.create(newToken("tok-purge-used", minutes(-3)));
+    await tokens.consume("tok-purge-used", minutes(-4));
+    await tokens.create(newToken("tok-purge-edge", minutes(-1)));
+    await tokens.create(newToken("tok-purge-live", minutes(15)));
+
+    await tokens.deleteExpiredBefore(minutes(-1));
+
+    expect(await tokens.findByTokenHash("tok-purge-old")).toBeNull();
+    expect(await tokens.findByTokenHash("tok-purge-used")).toBeNull();
+    expect(await tokens.findByTokenHash("tok-purge-edge")).not.toBeNull();
+    expect(await tokens.findByTokenHash("tok-purge-live")).not.toBeNull();
   });
 });

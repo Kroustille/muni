@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import { createEmailAllowlist } from "../../src/application/auth/email-allowlist";
 import {
   createSessionUseCases,
   SESSION_TTL_MS,
+  SignInRefusedError,
   type SessionUseCases,
 } from "../../src/application/auth/sessions";
 import { createInMemoryAuth, type InMemoryAuth } from "../helpers/in-memory-auth";
@@ -93,6 +95,23 @@ describe("session use cases", () => {
       expect((await auth.users.findById(viaGoogle.userId))?.googleSub).toBe("sub-1");
     });
 
+    it("refuses a Google identity whose email belongs to an account linked to another Google sub", async () => {
+      const owner = await useCases.signInWithIdentity({
+        email: "user@example.test",
+        googleSub: "sub-owner",
+      });
+
+      const attempt = useCases.signInWithIdentity({
+        email: "user@example.test",
+        googleSub: "sub-intruder",
+      });
+
+      await expect(attempt).rejects.toBeInstanceOf(SignInRefusedError);
+      await expect(attempt).rejects.toMatchObject({ reason: "google_account_mismatch" });
+      expect((await auth.users.findById(owner.userId))?.googleSub).toBe("sub-owner");
+      expect(auth.sessions.size).toBe(1);
+    });
+
     it("creates a session storing only the token hash, with a sliding expiry", async () => {
       const result = await useCases.signInWithIdentity({ email: "user@example.test" });
 
@@ -108,6 +127,55 @@ describe("session use cases", () => {
         expiresAt: result.expiresAt,
       });
       expect(await auth.sessions.findByTokenHash("token-1")).toBeNull();
+    });
+  });
+
+  describe("signInWithIdentity with a sign-up allowlist", () => {
+    let guarded: SessionUseCases;
+
+    beforeEach(() => {
+      guarded = createSessionUseCases({
+        users: auth.users,
+        sessions: auth.sessions,
+        tokens: auth.tokens,
+        ids: { newId: () => `id-${++idCounter}` },
+        now: () => clock,
+        allowlist: createEmailAllowlist(["ada@example.test"]),
+      });
+    });
+
+    it("creates an account for an allowed email, whatever its case", async () => {
+      const result = await guarded.signInWithIdentity({ email: "Ada@Example.test" });
+
+      expect((await auth.users.findByEmail("ada@example.test"))?.id).toBe(result.userId);
+    });
+
+    it.each([
+      ["a magic link", { email: "mallory@example.test" }],
+      ["Google", { email: "mallory@example.test", googleSub: "sub-m" }],
+    ])("refuses to create an account for an email not on the list (%s)", async (_label, identity) => {
+      const attempt = guarded.signInWithIdentity(identity);
+
+      await expect(attempt).rejects.toBeInstanceOf(SignInRefusedError);
+      await expect(attempt).rejects.toMatchObject({ reason: "not_allowed" });
+      expect(await auth.users.findByEmail("mallory@example.test")).toBeNull();
+      expect(auth.sessions.size).toBe(0);
+    });
+
+    it("still signs in an existing account that is not on the list", async () => {
+      const existing = await useCases.signInWithIdentity({
+        email: "early@example.test",
+        googleSub: "sub-early",
+      });
+
+      const byEmail = await guarded.signInWithIdentity({ email: "early@example.test" });
+      const bySub = await guarded.signInWithIdentity({
+        email: "renamed@example.test",
+        googleSub: "sub-early",
+      });
+
+      expect(byEmail.userId).toBe(existing.userId);
+      expect(bySub.userId).toBe(existing.userId);
     });
   });
 

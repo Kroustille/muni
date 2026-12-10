@@ -14,4 +14,8 @@ export interface MagicLinkTokenRepository {
    * several concurrent attempts may succeed.
    */
   consume(tokenHash: string, now: Date): Promise<{ email: string } | null>;
+  /** Read-only lookup: never marks the token consumed. */
+  findByTokenHash(tokenHash: string): Promise<MagicLinkToken | null>;
+  /** Deletes every token (used or not) whose expiry is strictly before `cutoff`. */
+  deleteExpiredBefore(cutoff: Date): Promise<void>;
 }

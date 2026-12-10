@@ -42,5 +42,25 @@ export function createPostgresMagicLinkTokenRepository(
         return { email: row.email };
       });
     },
+
+    async findByTokenHash(tokenHash) {
+      const row = await db
+        .selectFrom("magic_link_tokens")
+        .selectAll()
+        .where("token_hash", "=", tokenHash)
+        .executeTakeFirst();
+      if (!row) return null;
+      return {
+        id: row.id,
+        email: row.email,
+        tokenHash: row.token_hash,
+        expiresAt: new Date(row.expires_at),
+        consumedAt: row.consumed_at === null ? null : new Date(row.consumed_at),
+      };
+    },
+
+    async deleteExpiredBefore(cutoff) {
+      await db.deleteFrom("magic_link_tokens").where("expires_at", "<", cutoff).execute();
+    },
   };
 }
