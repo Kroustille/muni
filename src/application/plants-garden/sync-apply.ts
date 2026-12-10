@@ -1,22 +1,30 @@
-import { plantToWire, wireToPlant, type PlantWire } from "@/domain/plant";
+import { mergePlant, plantToWire, wireToPlant, type Plant, type PlantWire } from "@/domain/plant";
 import {
+  mergePlantCareEvent,
   plantCareEventToWire,
   wireToPlantCareEvent,
+  type PlantCareEvent,
   type PlantCareEventWire,
 } from "@/domain/plant-care-event";
 import {
+  mergePlantCareProfile,
   plantCareProfileToWire,
   wireToPlantCareProfile,
+  type PlantCareProfile,
   type PlantCareProfileWire,
 } from "@/domain/plant-care-profile";
 import {
+  mergeVegetableCulture,
   vegetableCultureToWire,
   wireToVegetableCulture,
+  type VegetableCulture,
   type VegetableCultureWire,
 } from "@/domain/vegetable-culture";
 import {
+  mergeVegetableMilestone,
   vegetableMilestoneToWire,
   wireToVegetableMilestone,
+  type VegetableMilestone,
   type VegetableMilestoneWire,
 } from "@/domain/vegetable-milestone";
 import type { PlantsGardenPlantRepository } from "@/application/ports/plants-garden-plant-repository";
@@ -24,99 +32,113 @@ import type { PlantsGardenCareEventRepository } from "@/application/ports/plants
 import type { PlantsGardenCareProfileRepository } from "@/application/ports/plants-garden-care-profile-repository";
 import type { PlantsGardenCultureRepository } from "@/application/ports/plants-garden-culture-repository";
 import type { PlantsGardenMilestoneRepository } from "@/application/ports/plants-garden-milestone-repository";
+import type { RemoteRowStore } from "@/application/ports/remote-row-store";
+import {
+  applyPushedRows,
+  applyRemoteRows,
+  collectQueuedRows,
+  type SyncedTable,
+  type SyncedWire,
+} from "@/application/sync/remote-rows";
 
 export type PlantsGardenSyncApplyDeps = {
-  plants: PlantsGardenPlantRepository;
-  careEvents: PlantsGardenCareEventRepository;
-  careProfiles: PlantsGardenCareProfileRepository;
-  cultures: PlantsGardenCultureRepository;
-  milestones: PlantsGardenMilestoneRepository;
+  plants: PlantsGardenPlantRepository & RemoteRowStore<Plant>;
+  careEvents: PlantsGardenCareEventRepository & RemoteRowStore<PlantCareEvent>;
+  careProfiles: PlantsGardenCareProfileRepository & RemoteRowStore<PlantCareProfile>;
+  cultures: PlantsGardenCultureRepository & RemoteRowStore<VegetableCulture>;
+  milestones: PlantsGardenMilestoneRepository & RemoteRowStore<VegetableMilestone>;
+};
+
+export type PlantsGardenSyncPayload = {
+  plants: PlantWire[];
+  careEvents: PlantCareEventWire[];
+  careProfiles: PlantCareProfileWire[];
+  cultures: VegetableCultureWire[];
+  milestones: VegetableMilestoneWire[];
 };
 
 export type PlantsGardenSyncApply = {
-  applyRemote(payload: {
-    plants: PlantWire[];
-    careEvents: PlantCareEventWire[];
-    careProfiles: PlantCareProfileWire[];
-    cultures: VegetableCultureWire[];
-    milestones: VegetableMilestoneWire[];
-  }): Promise<void>;
-  collectPushPayload(): Promise<{
-    plants: PlantWire[];
-    careEvents: PlantCareEventWire[];
-    careProfiles: PlantCareProfileWire[];
-    cultures: VegetableCultureWire[];
-    milestones: VegetableMilestoneWire[];
-  }>;
-  clearOutboxes(payload: {
-    plantIds: string[];
-    careEventIds: string[];
-    careProfileIds: string[];
-    cultureIds: string[];
-    milestoneIds: string[];
-  }): Promise<void>;
+  /**
+   * Writes server rows locally. A row edited here since it was last pushed keeps those edits:
+   * it is merged field by field with the server row and stays queued for the next push.
+   */
+  applyRemote(payload: PlantsGardenSyncPayload): Promise<void>;
+  /**
+   * Writes the push answer and dequeues the rows the server now holds in full. A row edited
+   * again while the push was on the wire is merged with the answer and stays queued.
+   */
+  applyPushed(sent: PlantsGardenSyncPayload, answer: PlantsGardenSyncPayload): Promise<void>;
+  collectPushPayload(): Promise<PlantsGardenSyncPayload>;
 };
 
-export function createPlantsGardenSyncApply(deps: PlantsGardenSyncApplyDeps): PlantsGardenSyncApply {
+function table<T, W extends SyncedWire>(
+  store: RemoteRowStore<T> & { get(id: string): Promise<T | undefined> },
+  codec: Pick<SyncedTable<T, W>, "toWire" | "fromWire" | "merge">,
+): SyncedTable<T, W> {
+  return {
+    get: (id) => store.get(id),
+    resolveRemote: (id, resolve) => store.resolveRemote(id, resolve),
+    ...codec,
+  };
+}
+
+export function createPlantsGardenSyncApply(
+  deps: PlantsGardenSyncApplyDeps,
+): PlantsGardenSyncApply {
+  const tables = {
+    plants: table(deps.plants, {
+      toWire: (row) => plantToWire(row),
+      fromWire: wireToPlant,
+      merge: mergePlant,
+    }),
+    careEvents: table(deps.careEvents, {
+      toWire: (row) => plantCareEventToWire(row),
+      fromWire: wireToPlantCareEvent,
+      merge: mergePlantCareEvent,
+    }),
+    careProfiles: table(deps.careProfiles, {
+      toWire: (row) => plantCareProfileToWire(row),
+      fromWire: wireToPlantCareProfile,
+      merge: mergePlantCareProfile,
+    }),
+    cultures: table(deps.cultures, {
+      toWire: (row) => vegetableCultureToWire(row),
+      fromWire: wireToVegetableCulture,
+      merge: mergeVegetableCulture,
+    }),
+    milestones: table(deps.milestones, {
+      toWire: (row) => vegetableMilestoneToWire(row),
+      fromWire: wireToVegetableMilestone,
+      merge: mergeVegetableMilestone,
+    }),
+  };
+
   return {
     async applyRemote(payload) {
-      for (const wire of payload.plants) {
-        await deps.plants.upsert(wireToPlant(wire), { enqueue: false });
-      }
-      for (const wire of payload.careEvents) {
-        await deps.careEvents.upsert(wireToPlantCareEvent(wire), { enqueue: false });
-      }
-      for (const wire of payload.careProfiles) {
-        await deps.careProfiles.upsert(wireToPlantCareProfile(wire), { enqueue: false });
-      }
-      for (const wire of payload.cultures) {
-        await deps.cultures.upsert(wireToVegetableCulture(wire), { enqueue: false });
-      }
-      for (const wire of payload.milestones) {
-        await deps.milestones.upsert(wireToVegetableMilestone(wire), { enqueue: false });
-      }
+      await applyRemoteRows(tables.plants, payload.plants);
+      await applyRemoteRows(tables.careEvents, payload.careEvents);
+      await applyRemoteRows(tables.careProfiles, payload.careProfiles);
+      await applyRemoteRows(tables.cultures, payload.cultures);
+      await applyRemoteRows(tables.milestones, payload.milestones);
+    },
+
+    async applyPushed(sent, answer) {
+      await applyPushedRows(tables.plants, sent.plants, answer.plants);
+      await applyPushedRows(tables.careEvents, sent.careEvents, answer.careEvents);
+      await applyPushedRows(tables.careProfiles, sent.careProfiles, answer.careProfiles);
+      await applyPushedRows(tables.cultures, sent.cultures, answer.cultures);
+      await applyPushedRows(tables.milestones, sent.milestones, answer.milestones);
     },
 
     async collectPushPayload() {
-      const [plantIds, careEventIds, careProfileIds, cultureIds, milestoneIds] = await Promise.all([
-        deps.plants.outbox(),
-        deps.careEvents.outbox(),
-        deps.careProfiles.outbox(),
-        deps.cultures.outbox(),
-        deps.milestones.outbox(),
+      const [plants, careEvents, careProfiles, cultures, milestones] = await Promise.all([
+        collectQueuedRows(tables.plants, () => deps.plants.outbox()),
+        collectQueuedRows(tables.careEvents, () => deps.careEvents.outbox()),
+        collectQueuedRows(tables.careProfiles, () => deps.careProfiles.outbox()),
+        collectQueuedRows(tables.cultures, () => deps.cultures.outbox()),
+        collectQueuedRows(tables.milestones, () => deps.milestones.outbox()),
       ]);
-      const plants = (
-        await Promise.all(plantIds.map((id) => deps.plants.get(id)))
-      ).filter((p): p is NonNullable<typeof p> => p !== undefined);
-      const careEvents = (
-        await Promise.all(careEventIds.map((id) => deps.careEvents.get(id)))
-      ).filter((e): e is NonNullable<typeof e> => e !== undefined);
-      const careProfiles = (
-        await Promise.all(careProfileIds.map((id) => deps.careProfiles.get(id)))
-      ).filter((p): p is NonNullable<typeof p> => p !== undefined);
-      const cultures = (
-        await Promise.all(cultureIds.map((id) => deps.cultures.get(id)))
-      ).filter((c): c is NonNullable<typeof c> => c !== undefined);
-      const milestones = (
-        await Promise.all(milestoneIds.map((id) => deps.milestones.get(id)))
-      ).filter((m): m is NonNullable<typeof m> => m !== undefined);
-      return {
-        plants: plants.map((p) => plantToWire(p)),
-        careEvents: careEvents.map((e) => plantCareEventToWire(e)),
-        careProfiles: careProfiles.map((p) => plantCareProfileToWire(p)),
-        cultures: cultures.map((c) => vegetableCultureToWire(c)),
-        milestones: milestones.map((m) => vegetableMilestoneToWire(m)),
-      };
-    },
-
-    async clearOutboxes(payload) {
-      await Promise.all([
-        deps.plants.clearOutbox(payload.plantIds),
-        deps.careEvents.clearOutbox(payload.careEventIds),
-        deps.careProfiles.clearOutbox(payload.careProfileIds),
-        deps.cultures.clearOutbox(payload.cultureIds),
-        deps.milestones.clearOutbox(payload.milestoneIds),
-      ]);
+      return { plants, careEvents, careProfiles, cultures, milestones };
     },
   };
 }

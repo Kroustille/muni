@@ -49,14 +49,7 @@ export function createPlantsGardenSyncEngine(deps: {
           for (let attempt = 0; attempt < PUSH_ATTEMPTS; attempt++) {
             try {
               const merged = await deps.remote.push(payload);
-              await deps.sync.applyRemote(merged);
-              await deps.sync.clearOutboxes({
-                plantIds: payload.plants.map((p) => p.id),
-                careEventIds: payload.careEvents.map((e) => e.id),
-                careProfileIds: payload.careProfiles.map((p) => p.id),
-                cultureIds: payload.cultures.map((c) => c.id),
-                milestoneIds: payload.milestones.map((m) => m.id),
-              });
+              await deps.sync.applyPushed(payload, merged);
               break;
             } catch (error) {
               if (error instanceof RemoteStoreError && error.kind === "validation") {

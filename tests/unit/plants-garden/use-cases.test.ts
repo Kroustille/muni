@@ -35,6 +35,7 @@ function mapRepo<T extends { id: string }>() {
     subscribe: () => () => undefined,
     outbox: () => Promise.resolve([...store.keys()]),
     clearOutbox: () => Promise.resolve(),
+    resolveRemote: () => Promise.resolve(),
   };
 }
 
@@ -63,13 +64,19 @@ describe("plants-garden use cases", () => {
   it("allows fertilize same day as water", async () => {
     const plants = mapRepo<Plant>();
     const events = mapRepo<PlantCareEvent>();
-    const plant = await createPlantUseCases({ plants, meta: memoryMeta(), idGenerator: idGen, now }).createPlant({
+    const plant = await createPlantUseCases({
+      plants,
+      meta: memoryMeta(),
+      idGenerator: idGen,
+      now,
+    }).createPlant({
       title: "Ficus",
     });
     const care = createRecordCareEventUseCases({
       careEvents: {
         ...events,
-        listByPlant: async (plantId) => [...events.store.values()].filter((e) => e.plantId === plantId),
+        listByPlant: async (plantId) =>
+          [...events.store.values()].filter((e) => e.plantId === plantId),
         listAll: () => Promise.resolve([...events.store.values()]),
         listInRange: async (from, to) =>
           [...events.store.values()].filter((e) => e.occurredAt >= from && e.occurredAt <= to),
@@ -110,8 +117,16 @@ describe("plants-garden use cases", () => {
       now,
     });
     const culture = await uc.createCulture({ title: "Tomates" });
-    const a = await uc.recordMilestone({ cultureId: culture.id, milestoneType: "sow", occurredAt: "2026-05-01" });
-    const b = await uc.recordMilestone({ cultureId: culture.id, milestoneType: "sow", occurredAt: "2026-05-01" });
+    const a = await uc.recordMilestone({
+      cultureId: culture.id,
+      milestoneType: "sow",
+      occurredAt: "2026-05-01",
+    });
+    const b = await uc.recordMilestone({
+      cultureId: culture.id,
+      milestoneType: "sow",
+      occurredAt: "2026-05-01",
+    });
     expect(a.kind).toBe("created");
     expect(b.kind).toBe("deduped");
   });
@@ -119,7 +134,12 @@ describe("plants-garden use cases", () => {
   it("excludes soft-deleted plants from recap rows", async () => {
     const plants = mapRepo<Plant>();
     const events = mapRepo<PlantCareEvent>();
-    const plant = await createPlantUseCases({ plants, meta: memoryMeta(), idGenerator: idGen, now }).createPlant({
+    const plant = await createPlantUseCases({
+      plants,
+      meta: memoryMeta(),
+      idGenerator: idGen,
+      now,
+    }).createPlant({
       title: "Alive",
     });
     await events.upsert({
@@ -155,7 +175,12 @@ describe("plants-garden use cases", () => {
 
   it("sync apply collects outbox payloads", async () => {
     const plants = mapRepo<Plant>();
-    const plant = await createPlantUseCases({ plants, meta: memoryMeta(), idGenerator: idGen, now }).createPlant({
+    const plant = await createPlantUseCases({
+      plants,
+      meta: memoryMeta(),
+      idGenerator: idGen,
+      now,
+    }).createPlant({
       title: "Sync",
     });
     const careEvents = mapRepo<PlantCareEvent>();
@@ -164,7 +189,12 @@ describe("plants-garden use cases", () => {
     const milestones = mapRepo<VegetableMilestone>();
     const apply = createPlantsGardenSyncApply({
       plants,
-      careEvents: { ...careEvents, listByPlant: async () => [], listAll: async () => [], listInRange: async () => [] },
+      careEvents: {
+        ...careEvents,
+        listByPlant: async () => [],
+        listAll: async () => [],
+        listInRange: async () => [],
+      },
       careProfiles,
       cultures,
       milestones: {
@@ -180,7 +210,12 @@ describe("plants-garden use cases", () => {
 
   it("care profile copies hints with new ids", async () => {
     const profiles = mapRepo<PlantCareProfile>();
-    const uc = createCareProfileUseCases({ careProfiles: profiles, meta: memoryMeta(), idGenerator: idGen, now });
+    const uc = createCareProfileUseCases({
+      careProfiles: profiles,
+      meta: memoryMeta(),
+      idGenerator: idGen,
+      now,
+    });
     const profile = await uc.createCareProfile({
       title: "Tropical",
       seasonalHints: [

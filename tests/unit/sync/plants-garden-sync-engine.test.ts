@@ -9,7 +9,9 @@ describe("plants-garden sync engine", () => {
     const meta = {
       get: async <K extends keyof import("@/application/ports/item-repository").MetaValues>(
         key: K,
-      ) => metaStore.get(key as string) as import("@/application/ports/item-repository").MetaValues[K] | undefined,
+      ) =>
+        metaStore.get(key as string) as
+          import("@/application/ports/item-repository").MetaValues[K] | undefined,
       set: async <K extends keyof import("@/application/ports/item-repository").MetaValues>(
         key: K,
         value: import("@/application/ports/item-repository").MetaValues[K],
@@ -54,7 +56,7 @@ describe("plants-garden sync engine", () => {
         milestones: [],
       })),
       applyRemote: vi.fn(async () => undefined),
-      clearOutboxes: vi.fn(async () => undefined),
+      applyPushed: vi.fn(async () => undefined),
     };
     const engine = createPlantsGardenSyncEngine({
       meta,

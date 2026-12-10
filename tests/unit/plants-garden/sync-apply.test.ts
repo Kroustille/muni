@@ -8,25 +8,11 @@ import type { PlantCareEvent } from "@/domain/plant-care-event";
 import type { PlantCareProfile } from "@/domain/plant-care-profile";
 import type { VegetableCulture } from "@/domain/vegetable-culture";
 import type { VegetableMilestone } from "@/domain/vegetable-milestone";
+import { memorySyncedStore } from "../../helpers/memory-synced-store";
 
 function baseMapRepo<T extends { id: string }>() {
-  const store = new Map<string, T>();
-  const outbox = new Set<string>();
-  return {
-    store,
-    get: (id: string) => Promise.resolve(store.get(id)),
-    list: () => Promise.resolve([...store.values()]),
-    upsert: async (row: T, options?: { enqueue?: boolean }) => {
-      store.set(row.id, row);
-      if (options?.enqueue !== false) outbox.add(row.id);
-      return row;
-    },
-    subscribe: () => () => undefined,
-    outbox: () => Promise.resolve([...outbox]),
-    clearOutbox: async (ids: string[]) => {
-      for (const id of ids) outbox.delete(id);
-    },
-  };
+  const base = memorySyncedStore<T>();
+  return { ...base, store: base.rows };
 }
 
 function careEventRepo() {
@@ -50,7 +36,7 @@ function milestoneRepo() {
 }
 
 describe("plants-garden sync apply", () => {
-  it("applies remote rows without enqueue and clears outboxes", async () => {
+  it("applies remote rows without enqueue and dequeues what the server holds", async () => {
     const plants = baseMapRepo<Plant>();
     const careEvents = careEventRepo();
     const careProfiles = baseMapRepo<PlantCareProfile>();
@@ -128,7 +114,10 @@ describe("plants-garden sync apply", () => {
       ],
     });
     expect((await plants.get(plant.id))?.title).toBe("Remote");
+    // The pulled plant carries every field stamp of the queued one: nothing is left to push.
+    expect(await plants.outbox()).toEqual([]);
 
+    await plants.upsert({ ...plant, title: "Local" });
     await careEvents.upsert({
       id: eventWire.id,
       plantId: plant.id,
@@ -144,13 +133,8 @@ describe("plants-garden sync apply", () => {
     expect(payload.plants).toHaveLength(1);
     expect(payload.careEvents).toHaveLength(1);
 
-    await apply.clearOutboxes({
-      plantIds: payload.plants.map((p) => p.id),
-      careEventIds: payload.careEvents.map((e) => e.id),
-      careProfileIds: [],
-      cultureIds: [],
-      milestoneIds: [],
-    });
+    // The server answers the push with the rows as sent: they leave the outbox.
+    await apply.applyPushed(payload, payload);
     expect(await plants.outbox()).toEqual([]);
     expect(await careEvents.outbox()).toEqual([]);
   });
