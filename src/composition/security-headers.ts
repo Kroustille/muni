@@ -15,7 +15,12 @@ export type SecurityHeader = { key: string; value: string };
  * Dev only: `'unsafe-eval'` for React's dev tooling (callstack reconstruction, webpack HMR).
  */
 export function contentSecurityPolicy({ dev }: { dev: boolean }): string {
-  const scriptSrc = ["'self'", "'unsafe-inline'", "'wasm-unsafe-eval'", ...(dev ? ["'unsafe-eval'"] : [])];
+  const scriptSrc = [
+    "'self'",
+    "'unsafe-inline'",
+    "'wasm-unsafe-eval'",
+    ...(dev ? ["'unsafe-eval'"] : []),
+  ];
   return [
     "default-src 'self'",
     `script-src ${scriptSrc.join(" ")}`,

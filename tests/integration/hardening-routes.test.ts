@@ -79,27 +79,30 @@ const PULL_ROUTES = [
   },
 ] as const;
 
-describe.each(PULL_ROUTES)("GET $path query validation", ({ path, load, service, defaultLimit }) => {
-  it.each(["abc", "1e7", "0", "-5", "501", "2.5"])("rejects limit=%s with 400", async (limit) => {
-    const { GET } = await load();
-    const response = await GET(await get(`${path}?limit=${limit}`));
-    expect(response.status).toBe(400);
-    expect(service()).not.toHaveBeenCalled();
-  });
+describe.each(PULL_ROUTES)(
+  "GET $path query validation",
+  ({ path, load, service, defaultLimit }) => {
+    it.each(["abc", "1e7", "0", "-5", "501", "2.5"])("rejects limit=%s with 400", async (limit) => {
+      const { GET } = await load();
+      const response = await GET(await get(`${path}?limit=${limit}`));
+      expect(response.status).toBe(400);
+      expect(service()).not.toHaveBeenCalled();
+    });
 
-  it("passes a valid since and limit through", async () => {
-    const { GET } = await load();
-    const response = await GET(await get(`${path}?since=2026-01-01T00%3A00%3A00.000Z&limit=500`));
-    expect(response.status).toBe(200);
-    expect(service()).toHaveBeenCalledWith(expect.any(String), "2026-01-01T00:00:00.000Z", 500);
-  });
+    it("passes a valid since and limit through", async () => {
+      const { GET } = await load();
+      const response = await GET(await get(`${path}?since=2026-01-01T00%3A00%3A00.000Z&limit=500`));
+      expect(response.status).toBe(200);
+      expect(service()).toHaveBeenCalledWith(expect.any(String), "2026-01-01T00:00:00.000Z", 500);
+    });
 
-  it("keeps the default limit and a missing since", async () => {
-    const { GET } = await load();
-    expect((await GET(await get(path))).status).toBe(200);
-    expect(service()).toHaveBeenCalledWith(expect.any(String), null, defaultLimit);
-  });
-});
+    it("keeps the default limit and a missing since", async () => {
+      const { GET } = await load();
+      expect((await GET(await get(path))).status).toBe(200);
+      expect(service()).toHaveBeenCalledWith(expect.any(String), null, defaultLimit);
+    });
+  },
+);
 
 describe("GET /api/movies/streaming", () => {
   it.each(["not-an-id", "tt12", "tt1234567890", "nm0000123", "tt0211915%0Aevil"])(

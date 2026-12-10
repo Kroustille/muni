@@ -71,7 +71,9 @@ async function databaseNamesOf(deps: BrowserLocalDataWiperDeps): Promise<string[
 
 async function deleteRuntimeCaches(caches: DeletableCaches): Promise<void> {
   const names = await caches.keys();
-  await Promise.all(names.filter((name) => !isAppShellPrecache(name)).map((name) => caches.delete(name)));
+  await Promise.all(
+    names.filter((name) => !isAppShellPrecache(name)).map((name) => caches.delete(name)),
+  );
 }
 
 function clearStorage(storage: WebStorage, keep: readonly string[]): void {

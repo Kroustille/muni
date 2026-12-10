@@ -41,14 +41,7 @@ import {
 } from "./item-movie";
 
 export { ITEM_TEXT_MAX_LENGTH, ITEM_TITLE_MAX_LENGTH };
-export {
-  BOOK_MOODS,
-  BOOK_PACES,
-  BOOK_STATUSES,
-  type BookMood,
-  type BookPace,
-  type BookStatus,
-};
+export { BOOK_MOODS, BOOK_PACES, BOOK_STATUSES, type BookMood, type BookPace, type BookStatus };
 export {
   EPISODE_KEY_PATTERN,
   MEDIA_KINDS,

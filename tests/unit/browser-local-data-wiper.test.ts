@@ -96,10 +96,10 @@ function setup(overrides: Partial<Parameters<typeof createBrowserLocalDataWiper>
   ]);
   const localStorage = new MemoryStorage({
     "muni-theme": "dark",
-    "muni.fitness.recentExercises": "[\"squat\"]",
+    "muni.fitness.recentExercises": '["squat"]',
     "muni.lists.tab.books": "reading",
   });
-  const sessionStorage = new MemoryStorage({ "muni.celebrations.seen": "[\"a\"]" });
+  const sessionStorage = new MemoryStorage({ "muni.celebrations.seen": '["a"]' });
   const wiper = createBrowserLocalDataWiper({
     databaseNames: ["muni"],
     closeConnections: () => {

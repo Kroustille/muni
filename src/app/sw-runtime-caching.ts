@@ -6,7 +6,13 @@ import { COVER_CLIENT_CACHE_NAME, COVER_ROUTE_PREFIX } from "@/domain/cover-key"
 /** Per-account answers (sync pulls, the auth session): never written to Cache Storage. */
 const PRIVATE_API_PREFIXES = ["/api/sync/", "/api/auth/"] as const;
 
-export function isPrivateApiRequest({ sameOrigin, url }: { sameOrigin: boolean; url: URL }): boolean {
+export function isPrivateApiRequest({
+  sameOrigin,
+  url,
+}: {
+  sameOrigin: boolean;
+  url: URL;
+}): boolean {
   return sameOrigin && PRIVATE_API_PREFIXES.some((prefix) => url.pathname.startsWith(prefix));
 }
 

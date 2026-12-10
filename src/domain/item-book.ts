@@ -104,11 +104,7 @@ export function refineBookItem(
     }
   }
 
-  if (
-    value.pagesRead != null &&
-    value.pageCount != null &&
-    value.pagesRead > value.pageCount
-  ) {
+  if (value.pagesRead != null && value.pageCount != null && value.pagesRead > value.pageCount) {
     ctx.addIssue({
       code: "custom",
       path: [path("pagesRead")],

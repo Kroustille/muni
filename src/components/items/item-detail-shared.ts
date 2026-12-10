@@ -52,8 +52,7 @@ export function itemToBookValues(item: Item): BookFieldValues {
         ? String(item.seriesPosition)
         : "",
     pagesRead:
-      item.pagesRead != null &&
-      pagesReadApplicable(item.status as BookFieldValues["status"])
+      item.pagesRead != null && pagesReadApplicable(item.status as BookFieldValues["status"])
         ? String(item.pagesRead)
         : "",
     loanedTo: item.loanedTo ?? "",
@@ -135,8 +134,7 @@ export function movieValuesToPatch(values: MovieFieldValues): ItemPatch {
   if (values.status === "watched") {
     patch.rating = values.rating;
     const watchedAt = optionalText(values.watchedAt);
-    patch.watchedAt =
-      watchedAt ?? defaultWatchedAtForStatus("watched", todayIsoDate());
+    patch.watchedAt = watchedAt ?? defaultWatchedAtForStatus("watched", todayIsoDate());
   } else {
     patch.watchedAt = null;
   }
@@ -286,10 +284,7 @@ export function validateFieldValues(
     if (error) {
       return { pagesReadError: error };
     }
-    const loanError = validateLoanPair(
-      optionalText(book.loanedTo),
-      optionalText(book.loanedAt),
-    );
+    const loanError = validateLoanPair(optionalText(book.loanedTo), optionalText(book.loanedAt));
     if (loanError) {
       return { loanError: t("validation.loanInvalid") };
     }

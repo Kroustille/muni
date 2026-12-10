@@ -21,10 +21,9 @@ export function MovieStreamingSection({ imdbId }: MovieStreamingSectionProps) {
     }
     let cancelled = false;
     setLoading(true);
-    void fetch(
-      `/api/movies/streaming?imdbId=${encodeURIComponent(imdbId.trim())}`,
-      { credentials: "include" },
-    )
+    void fetch(`/api/movies/streaming?imdbId=${encodeURIComponent(imdbId.trim())}`, {
+      credentials: "include",
+    })
       .then(async (response) => {
         if (!response.ok) return { providers: [] as StreamingProvider[] };
         return (await response.json()) as { providers: StreamingProvider[] };
@@ -44,7 +43,10 @@ export function MovieStreamingSection({ imdbId }: MovieStreamingSectionProps) {
   }, [imdbId]);
 
   return (
-    <section className="flex flex-col gap-2 border-t border-border pt-4" data-testid="streaming-section">
+    <section
+      className="flex flex-col gap-2 border-t border-border pt-4"
+      data-testid="streaming-section"
+    >
       <h2 className="text-base font-semibold">{t("movies.streaming.title")}</h2>
       {loading ? (
         <p className="text-sm text-muted">{t("action.loading")}</p>

@@ -41,22 +41,19 @@ describe("item text caps", () => {
 
   it("rejects free text over 50 000 characters", () => {
     expect(() => newItem(base({ notes: long(50_001) }))).toThrow();
-    expect(() =>
-      newItem(base({ type: "book", synopsis: long(50_001) })),
-    ).toThrow();
-    expect(() =>
-      newItem(base({ type: "movie", director: long(50_001) })),
-    ).toThrow();
+    expect(() => newItem(base({ type: "book", synopsis: long(50_001) }))).toThrow();
+    expect(() => newItem(base({ type: "movie", director: long(50_001) }))).toThrow();
   });
 
   it("caps steps and ingredients by their total length, so many short entries cannot pile up", () => {
-    expect(() =>
-      newItem(base({ steps: Array.from({ length: 51 }, () => long(1_000)) })),
-    ).toThrow();
+    expect(() => newItem(base({ steps: Array.from({ length: 51 }, () => long(1_000)) }))).toThrow();
     expect(() =>
       newItem(
         base({
-          ingredients: Array.from({ length: 26 }, () => ({ quantity: long(1_000), name: long(1_000) })),
+          ingredients: Array.from({ length: 26 }, () => ({
+            quantity: long(1_000),
+            name: long(1_000),
+          })),
         }),
       ),
     ).toThrow();

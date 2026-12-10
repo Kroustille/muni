@@ -60,10 +60,7 @@ export const movieItemShapeFields = {
   franchiseOrder: z.number().int().nullable(),
   watchedAt: text,
   episodeProgress: z
-    .union([
-      z.record(z.string(), z.object({ watchedAt: z.string().optional() })),
-      z.null(),
-    ])
+    .union([z.record(z.string(), z.object({ watchedAt: z.string().optional() })), z.null()])
     .transform((value) => {
       if (value === null || Object.keys(value).length === 0) return null;
       return value;
