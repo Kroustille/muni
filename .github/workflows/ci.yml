@@ -165,6 +165,8 @@ jobs:
       SMTP_FROM: Muni <ci@example.com>
       CI: true
       PLAYWRIGHT_SKIP_WEBSERVER_BUILD: "1"
+      # Offline fixture covers: e2e never reaches Open Library / Wikidata (covers.spec asserts PNGs).
+      COVER_FETCHER: fixture
     steps:
       - uses: actions/checkout@v4
 

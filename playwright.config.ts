@@ -20,5 +20,7 @@ export default defineConfig({
     url: `http://localhost:${port}`,
     reuseExistingServer: !process.env.CI,
     timeout: skipWebServerBuild ? 120_000 : 180_000,
+    // Offline, deterministic PNG covers (`covers.spec` asserts them); production keeps `live`.
+    env: { COVER_FETCHER: process.env.COVER_FETCHER ?? "fixture" },
   },
 });
