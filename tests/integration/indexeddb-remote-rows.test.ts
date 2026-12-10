@@ -14,6 +14,7 @@ import { createIndexedDbPlantsGardenCareProfileRepository } from "@/adapters/ind
 import { createIndexedDbPlantsGardenCultureRepository } from "@/adapters/indexeddb/plants-garden-culture-repository";
 import { createIndexedDbPlantsGardenMilestoneRepository } from "@/adapters/indexeddb/plants-garden-milestone-repository";
 import { createIndexedDbPlantsGardenPlantRepository } from "@/adapters/indexeddb/plants-garden-plant-repository";
+import { createIndexedDbMemoriesGrowthStores } from "@/adapters/indexeddb/memories-growth-repositories";
 import type { RemoteRowResolution } from "@/application/ports/remote-row-store";
 
 /** A row in any synced store: the adapters store it as given. */
@@ -63,6 +64,10 @@ const STORES: [string, (db: MuniDb) => Upserting][] = [
   ["plant care profiles", createIndexedDbPlantsGardenCareProfileRepository],
   ["vegetable cultures", createIndexedDbPlantsGardenCultureRepository],
   ["vegetable milestones", createIndexedDbPlantsGardenMilestoneRepository],
+  ["souvenirs", (db) => createIndexedDbMemoriesGrowthStores(db).souvenirs],
+  ["goals", (db) => createIndexedDbMemoriesGrowthStores(db).goals],
+  ["goal check-ins", (db) => createIndexedDbMemoriesGrowthStores(db).goalCheckins],
+  ["achievements", (db) => createIndexedDbMemoriesGrowthStores(db).achievements],
 ];
 
 let counter = 0;

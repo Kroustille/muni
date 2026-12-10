@@ -1,11 +1,18 @@
 import type { ItemRepository } from "../ports/item-repository";
 import type {
-  MemoriesGrowthLocalStores,
   MemoriesGrowthPayload,
   MemoriesGrowthRemoteStore,
-  SyncedLocalStore,
+  MemoriesGrowthSyncStores,
 } from "../ports/memories-growth-repositories";
 import { RemoteStoreError } from "../ports/remote-store";
+import type { RemoteRowStore } from "../ports/remote-row-store";
+import {
+  applyPushedRows,
+  applyRemoteRows,
+  collectQueuedRows,
+  type SyncedTable,
+  type SyncedWire,
+} from "./remote-rows";
 import {
   achievementToWire,
   mergeAchievement,
@@ -39,90 +46,75 @@ export type MemoriesGrowthSyncEngine = {
   resume(): void;
 };
 
-type Codec<T, W> = {
-  toWire(row: T): W;
-  fromWire(wire: W): T;
-  merge(local: W, remote: W): W;
-};
+type Codec<T, W extends SyncedWire> = Pick<SyncedTable<T, W>, "toWire" | "fromWire" | "merge">;
 
-type Entity<T extends { id: string; deletedAt: string | null }, W> = {
-  store: SyncedLocalStore<T>;
-  codec: Codec<T, W>;
-};
+/** One synced entity: its local store (with its outbox) and how its rows map to the wire. */
+type Entity<T, W extends SyncedWire> = SyncedTable<T, W> & { outbox(): Promise<string[]> };
 
-async function collect<T extends { id: string; deletedAt: string | null }, W>(
-  entity: Entity<T, W>,
-): Promise<W[]> {
-  const ids = await entity.store.outbox();
-  const wires: W[] = [];
-  for (const id of ids) {
-    const row = await entity.store.get(id);
-    if (row !== undefined) wires.push(entity.codec.toWire(row));
-  }
-  return wires;
+function entity<T, W extends SyncedWire>(
+  store: RemoteRowStore<T> & {
+    get(id: string): Promise<T | undefined>;
+    outbox(): Promise<string[]>;
+  },
+  codec: Codec<T, W>,
+): Entity<T, W> {
+  return {
+    get: (id) => store.get(id),
+    resolveRemote: (id, resolve) => store.resolveRemote(id, resolve),
+    outbox: () => store.outbox(),
+    ...codec,
+  };
 }
 
-/**
- * Applies server rows locally. A row with a pending local edit (still in the
- * outbox) is merged per field and stays queued, so a pull never discards an
- * edit made after the last push.
- */
-async function apply<T extends { id: string; deletedAt: string | null }, W>(
-  entity: Entity<T, W>,
-  wires: W[],
-): Promise<void> {
-  if (wires.length === 0) return;
-  const pending = new Set(await entity.store.outbox());
-  for (const wire of wires) {
-    const id = (wire as { id: string }).id;
-    const local = pending.has(id) ? await entity.store.get(id) : undefined;
-    if (local === undefined) {
-      await entity.store.upsert(entity.codec.fromWire(wire), { enqueue: false });
-    } else {
-      const merged = entity.codec.merge(entity.codec.toWire(local), wire);
-      await entity.store.upsert(entity.codec.fromWire(merged), { enqueue: true });
-    }
-  }
-}
+const collect = <T, W extends SyncedWire>(table: Entity<T, W>): Promise<W[]> =>
+  collectQueuedRows(table, () => table.outbox());
 
 export function createMemoriesGrowthSyncEngine(deps: {
   meta: ItemRepository["meta"];
   remote: MemoriesGrowthRemoteStore;
-  stores: MemoriesGrowthLocalStores;
+  stores: MemoriesGrowthSyncStores;
   pullLimit: number;
   sleep: (ms: number) => Promise<void>;
 }): MemoriesGrowthSyncEngine {
-  const souvenirs: Entity<ReturnType<typeof wireToSouvenir>, SouvenirWire> = {
-    store: deps.stores.souvenirs,
-    codec: { toWire: (r) => souvenirToWire(r), fromWire: wireToSouvenir, merge: mergeSouvenir },
-  };
-  const goals: Entity<ReturnType<typeof wireToGoal>, GoalWire> = {
-    store: deps.stores.goals,
-    codec: { toWire: (r) => goalToWire(r), fromWire: wireToGoal, merge: mergeGoal },
-  };
-  const goalCheckins: Entity<ReturnType<typeof wireToGoalCheckin>, GoalCheckinWire> = {
-    store: deps.stores.goalCheckins,
-    codec: {
-      toWire: (r) => goalCheckinToWire(r),
-      fromWire: wireToGoalCheckin,
-      merge: mergeGoalCheckin,
-    },
-  };
-  const achievements: Entity<ReturnType<typeof wireToAchievement>, AchievementWire> = {
-    store: deps.stores.achievements,
-    codec: {
-      toWire: (r) => achievementToWire(r),
-      fromWire: wireToAchievement,
-      merge: mergeAchievement,
-    },
-  };
+  const souvenirs = entity(deps.stores.souvenirs, {
+    toWire: (r) => souvenirToWire(r),
+    fromWire: wireToSouvenir,
+    merge: mergeSouvenir,
+  });
+  const goals = entity(deps.stores.goals, {
+    toWire: (r) => goalToWire(r),
+    fromWire: wireToGoal,
+    merge: mergeGoal,
+  });
+  const goalCheckins = entity(deps.stores.goalCheckins, {
+    toWire: (r) => goalCheckinToWire(r),
+    fromWire: wireToGoalCheckin,
+    merge: mergeGoalCheckin,
+  });
+  const achievements = entity(deps.stores.achievements, {
+    toWire: (r) => achievementToWire(r),
+    fromWire: wireToAchievement,
+    merge: mergeAchievement,
+  });
 
+  /**
+   * Applies server rows locally. A row with a local edit the server lacks is merged per field
+   * and stays queued, so neither a push answer nor a pull discards an edit not pushed yet.
+   * Goals come before check-ins so a check-in never lands before its goal.
+   */
   async function applyAll(payload: MemoriesGrowthPayload): Promise<void> {
-    // Goals before check-ins so a check-in never lands before its goal.
-    await apply(souvenirs, payload.souvenirs);
-    await apply(goals, payload.goals);
-    await apply(goalCheckins, payload.goalCheckins);
-    await apply(achievements, payload.achievements);
+    await applyRemoteRows(souvenirs, payload.souvenirs);
+    await applyRemoteRows(goals, payload.goals);
+    await applyRemoteRows(goalCheckins, payload.goalCheckins);
+    await applyRemoteRows(achievements, payload.achievements);
+  }
+
+  /** The push answer: rows the server now holds in full leave the outbox. */
+  async function applyPushed(sent: MemoriesGrowthPayload, answer: MemoriesGrowthPayload) {
+    await applyPushedRows(souvenirs, sent.souvenirs, answer.souvenirs);
+    await applyPushedRows(goals, sent.goals, answer.goals);
+    await applyPushedRows(goalCheckins, sent.goalCheckins, answer.goalCheckins);
+    await applyPushedRows(achievements, sent.achievements, answer.achievements);
   }
 
   let paused = false;
@@ -158,14 +150,7 @@ export function createMemoriesGrowthSyncEngine(deps: {
           for (let attempt = 0; attempt < PUSH_ATTEMPTS; attempt++) {
             try {
               const merged = await deps.remote.push(payload);
-              // Clear first: rows edited again during the push are re-queued by apply().
-              await Promise.all([
-                souvenirs.store.clearOutbox(payload.souvenirs.map((r) => r.id)),
-                goals.store.clearOutbox(payload.goals.map((r) => r.id)),
-                goalCheckins.store.clearOutbox(payload.goalCheckins.map((r) => r.id)),
-                achievements.store.clearOutbox(payload.achievements.map((r) => r.id)),
-              ]);
-              await applyAll(merged);
+              await applyPushed(payload, merged);
               break;
             } catch (error) {
               if (error instanceof RemoteStoreError && error.kind === "unauthenticated") {

@@ -1,6 +1,7 @@
 import type { Achievement, AchievementWire } from "@/domain/achievement";
 import type { Goal, GoalCheckin, GoalCheckinWire, GoalWire } from "@/domain/goal";
 import type { Souvenir, SouvenirWire } from "@/domain/souvenir";
+import type { RemoteRowStore } from "./remote-row-store";
 
 export type Unsubscribe = () => void;
 
@@ -24,6 +25,14 @@ export type MemoriesGrowthLocalStores = {
   goals: GoalStore;
   goalCheckins: GoalCheckinStore;
   achievements: AchievementStore;
+};
+
+/** The local stores as the sync engine needs them: each also resolves server rows. */
+export type MemoriesGrowthSyncStores = {
+  souvenirs: SouvenirStore & RemoteRowStore<Souvenir>;
+  goals: GoalStore & RemoteRowStore<Goal>;
+  goalCheckins: GoalCheckinStore & RemoteRowStore<GoalCheckin>;
+  achievements: AchievementStore & RemoteRowStore<Achievement>;
 };
 
 /** Server (Postgres) repository for one synced 015 entity; rows exchanged as wire objects. */

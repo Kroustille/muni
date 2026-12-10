@@ -1,9 +1,11 @@
 import type {
-  MemoriesGrowthLocalStores,
+  MemoriesGrowthSyncStores,
   SyncedLocalStore,
   Unsubscribe,
 } from "@/application/ports/memories-growth-repositories";
+import type { RemoteRowStore } from "@/application/ports/remote-row-store";
 import type { MuniDb } from "./db";
+import { resolveRemoteRow } from "./remote-row";
 
 type EntityStore = "souvenirs" | "goals" | "goalCheckins" | "achievements";
 type OutboxStore = "souvenirOutbox" | "goalOutbox" | "goalCheckinOutbox" | "achievementOutbox";
@@ -13,7 +15,7 @@ function createSyncedStore<T extends { id: string; deletedAt: string | null }>(
   db: MuniDb,
   store: EntityStore,
   outbox: OutboxStore,
-): SyncedLocalStore<T> {
+): SyncedLocalStore<T> & RemoteRowStore<T> {
   const listeners = new Set<() => void>();
   const notify = (): void => {
     for (const listener of [...listeners]) listener();
@@ -46,6 +48,12 @@ function createSyncedStore<T extends { id: string; deletedAt: string | null }>(
       return (await db.getAllKeys(outbox)) as string[];
     },
 
+    async resolveRemote(id, resolve) {
+      // The row type of `store` is T: the caller pairs them in createIndexedDbMemoriesGrowthStores.
+      await resolveRemoteRow(db, store, id, resolve as never);
+      notify();
+    },
+
     async clearOutbox(ids) {
       const tx = db.transaction(outbox, "readwrite");
       await Promise.all([...ids.map((id) => tx.store.delete(id)), tx.done]);
@@ -53,7 +61,7 @@ function createSyncedStore<T extends { id: string; deletedAt: string | null }>(
   };
 }
 
-export function createIndexedDbMemoriesGrowthStores(db: MuniDb): MemoriesGrowthLocalStores {
+export function createIndexedDbMemoriesGrowthStores(db: MuniDb): MemoriesGrowthSyncStores {
   return {
     souvenirs: createSyncedStore(db, "souvenirs", "souvenirOutbox"),
     goals: createSyncedStore(db, "goals", "goalOutbox"),
