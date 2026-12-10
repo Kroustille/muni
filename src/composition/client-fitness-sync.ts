@@ -43,6 +43,7 @@ const MUTATION_METHODS = [
   "updateTemplate",
   "deleteTemplate",
   "restoreTemplate",
+  "saveTemplateLibrary",
   "planifier",
   "unplanifier",
   "startWorkoutFromTemplate",

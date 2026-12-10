@@ -583,6 +583,7 @@
   "fitness.sessions.addTemplate": "Ajouter une séance",
   "fitness.sessions.removeExercise": "Retirer",
   "fitness.sessions.deleted": "Séance supprimée",
+  "fitness.sessions.titleRequired": "Donne un titre à cette séance pour l'enregistrer.",
   "fitness.program.title": "Bibliothèque de séances",
   "fitness.program.name": "Titre de la séance",
   "fitness.program.sessionTitle": "Titre de la séance",
