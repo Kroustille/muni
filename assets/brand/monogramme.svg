@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" data-maskable-scale="0.8">
+  <title>B · Monogramme</title>
+  <desc>Un « m » minuscule aux arches rondes de Gabarito : le soleil se lève derrière ses deux collines.</desc>
+  <!-- Stems and counters are 64 units (2 px at 16 px) wide, on the pixel grid. -->
+  <rect id="ground" width="512" height="512" fill="#F4F3F8"/>
+  <g id="motif">
+    <circle cx="256" cy="164" r="64" fill="#FF7A45"/>
+    <!-- A ground-coloured halo around the letter tucks the sun behind it. -->
+    <path fill="none" stroke="#F4F3F8" stroke-width="96" d="M128 192V416M128 288a64 64 0 0 1 128 0V416M256 288a64 64 0 0 1 128 0V416"/>
+    <path fill="none" stroke="#171A2F" stroke-width="64" d="M128 192V416M128 288a64 64 0 0 1 128 0V416M256 288a64 64 0 0 1 128 0V416"/>
+  </g>
+</svg>

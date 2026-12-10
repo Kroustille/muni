@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" data-maskable-scale="0.8">
+  <title>A · Lever</title>
+  <desc>L'aube se lève sur la mer : un soleil aube entre le ciel d'encre et une mer plume de nuit, avec son reflet.</desc>
+  <!-- Edges sit on the 16 px grid (32 units per pixel) so the favicon stays crisp. -->
+  <rect id="ground" width="512" height="512" fill="#171A2F"/>
+  <g id="motif">
+    <!-- The sea runs past the edges so it stays full bleed when the motif is scaled down. -->
+    <rect x="-256" y="288" width="1024" height="640" fill="#2A2756"/>
+    <path fill="#FF7A45" d="M96 288a160 160 0 0 1 320 0z"/>
+    <rect x="160" y="320" width="192" height="32" rx="16" fill="#FF7A45"/>
+    <rect x="192" y="384" width="128" height="32" rx="16" fill="#FF7A45"/>
+  </g>
+</svg>
