@@ -234,7 +234,7 @@ function ScanPanel({ onIsbn }: { onIsbn: (isbn: string) => void }) {
         </p>
       </div>
 
-      <p className="text-sm text-sourdine">{t("books.scan.hint")}</p>
+      {problem === null ? <p className="text-sm text-sourdine">{t("books.scan.hint")}</p> : null}
       <Button
         type="button"
         variant="secondary"
