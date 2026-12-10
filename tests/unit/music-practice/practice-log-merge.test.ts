@@ -47,7 +47,11 @@ describe("merging a day log's exercises one by one (two devices, one log)", () =
     };
     const undone = wire({
       exerciseIds: [E1],
-      fieldsUpdatedAt: { ...both.fieldsUpdatedAt, exerciseIds: at(30), [exerciseStampKey(E2)]: at(30) },
+      fieldsUpdatedAt: {
+        ...both.fieldsUpdatedAt,
+        exerciseIds: at(30),
+        [exerciseStampKey(E2)]: at(30),
+      },
     });
     const stale = wire({ ...both, fieldsUpdatedAt: { ...both.fieldsUpdatedAt } });
     expect(mergePracticeLog(stale, undone).exercise_ids).toEqual([E1]);
@@ -79,9 +83,14 @@ describe("merging a day log's exercises one by one (two devices, one log)", () =
     });
     // E1 was never tapped: the later array drops it; E2 was tapped and stays.
     expect(mergePracticeLog(removedLater, tapped).exercise_ids).toEqual([E2]);
-    expect(mergePracticeLog(wire({ exerciseIds: [E3], fieldsUpdatedAt: {} }), wire({
-      exerciseIds: [E3],
-      fieldsUpdatedAt: {},
-    })).exercise_ids).toEqual([E3]);
+    expect(
+      mergePracticeLog(
+        wire({ exerciseIds: [E3], fieldsUpdatedAt: {} }),
+        wire({
+          exerciseIds: [E3],
+          fieldsUpdatedAt: {},
+        }),
+      ).exercise_ids,
+    ).toEqual([E3]);
   });
 });

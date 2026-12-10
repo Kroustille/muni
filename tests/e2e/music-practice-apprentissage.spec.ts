@@ -16,7 +16,9 @@ test.describe("music practice apprentissage", () => {
       page.locator('[data-testid^="exercise-row-"]').filter({ hasText: "Gamme pentatonique" }),
     ).toBeVisible();
 
-    await expect(page.getByTestId("plan-pick-exercise").locator("option", { hasText: "Gamme pentatonique" })).toHaveCount(1);
+    await expect(
+      page.getByTestId("plan-pick-exercise").locator("option", { hasText: "Gamme pentatonique" }),
+    ).toHaveCount(1);
     await page.getByTestId("plan-pick-exercise").selectOption({ label: "Gamme pentatonique" });
     await page.getByTestId("plan-add-assignment").click();
     await page.getByTestId("plan-save").click();

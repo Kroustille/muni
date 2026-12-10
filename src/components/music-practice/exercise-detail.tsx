@@ -77,7 +77,9 @@ export function ExerciseDetail({ id }: { id: string }) {
         getPracticeInstrumentUseCases(),
       ]);
       setNotes((await exerciseUc.getExercise(id))?.notes ?? "");
-      setInstruments((await instrumentUc.listInstruments()).filter((row) => row.deletedAt === null));
+      setInstruments(
+        (await instrumentUc.listInstruments()).filter((row) => row.deletedAt === null),
+      );
       await refresh();
     })();
   }, [id, refresh]);
@@ -167,7 +169,10 @@ export function ExerciseDetail({ id }: { id: string }) {
     summary.count > 0 ? tPlural("musicPractice.exercise.practiceDays", summary.count) : null,
   ].filter((part): part is string => part !== null);
 
-  const lastLine = summary.severalInstruments
+  // Someone who plays one instrument never reads its name; with several, each day says which.
+  const nameInstruments =
+    summary.severalInstruments || (instruments.length > 1 && summary.lastByInstrument.length > 0);
+  const lastLine = nameInstruments
     ? t("musicPractice.exercise.lastPractisedPerInstrument").replace(
         "{list}",
         summary.lastByInstrument
@@ -364,9 +369,7 @@ export function ExerciseDetail({ id }: { id: string }) {
               <ul className="divide-y divide-trait rounded-card border border-trait bg-carte">
                 {summary.entries.map((entry) => {
                   const day = formatCalendarDateFr(entry.date, today);
-                  const instrument = summary.severalInstruments
-                    ? instrumentName(entry.instrumentId)
-                    : null;
+                  const instrument = nameInstruments ? instrumentName(entry.instrumentId) : null;
                   return (
                     <li
                       key={`${entry.date}|${entry.instrumentId ?? ""}`}

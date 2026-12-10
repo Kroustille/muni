@@ -15,6 +15,8 @@ async function signInReady(page: Page): Promise<void> {
 async function quickAdd(page: Page, testId: string, text: string): Promise<void> {
   await page.getByTestId(testId).fill(text);
   await page.getByTestId(testId).press("Enter");
+  // The field empties once saved; typing the next name earlier would be wiped.
+  await expect(page.getByTestId(testId)).toHaveValue("");
 }
 
 /** Every field in `scope` has an accessible name (no « mysterious empty input »). */
@@ -56,7 +58,8 @@ test.describe("« Pratiqué aujourd'hui » on an exercise", () => {
     await expect(today).toHaveAttribute("aria-pressed", "true");
     await expect(toast(page)).toContainText(t("musicPractice.exercise.practisedToast"));
     await expect(historyEntries(page)).toHaveCount(1);
-    await expect(page.getByTestId("exercise-meta")).toContainText("Guitare");
+    // A single instrument is never named (it would be noise).
+    await expect(page.getByTestId("exercise-meta")).toHaveText("1 jour de pratique");
 
     // A second tap removes the day; the same day never counts twice.
     await today.click();
@@ -84,7 +87,9 @@ test.describe("« Pratiqué aujourd'hui » on an exercise", () => {
         "false",
       );
       await page.getByTestId("exercise-practised-today").click();
-      await toast(page).getByRole("button", { name: t("action.cancel") }).click();
+      await toast(page)
+        .getByRole("button", { name: t("action.cancel") })
+        .click();
       await expect(page.getByTestId("exercise-practised-today")).toHaveAttribute(
         "aria-pressed",
         "false",

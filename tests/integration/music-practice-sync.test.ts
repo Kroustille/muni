@@ -199,8 +199,14 @@ describe("music practice sync", () => {
       learningPieces: [],
     };
 
-    await sync.push(userId, { ...empty, logs: [tap(impro, `${Date.UTC(2025, 11, 31, 8)}-0-phone`)] });
-    await sync.push(userId, { ...empty, logs: [tap(arpeges, `${Date.UTC(2025, 11, 31, 9)}-0-desk`)] });
+    await sync.push(userId, {
+      ...empty,
+      logs: [tap(impro, `${Date.UTC(2025, 11, 31, 8)}-0-phone`)],
+    });
+    await sync.push(userId, {
+      ...empty,
+      logs: [tap(arpeges, `${Date.UTC(2025, 11, 31, 9)}-0-desk`)],
+    });
 
     const pulled = await sync.pull(userId, null, 100);
     const day = pulled.logs.filter((row) => row.id === id);

@@ -147,7 +147,11 @@ describe("the day's log a tap joins (per day and instrument)", () => {
   });
 
   it("prefers the plain session, then joins a piece session or an improvisation of that day", () => {
-    const piece = log("2", { practicedAt: "2026-06-15", instrumentId: GUITAR, learningPieceId: PIECE });
+    const piece = log("2", {
+      practicedAt: "2026-06-15",
+      instrumentId: GUITAR,
+      learningPieceId: PIECE,
+    });
     const impro = log("3", {
       practicedAt: "2026-06-15",
       instrumentId: GUITAR,
@@ -229,7 +233,11 @@ describe("which instrument a tap records", () => {
       }),
     ).toEqual({ kind: "direct", instrumentId: GUITAR });
     expect(
-      resolveTapInstrument({ exerciseInstrumentId: null, instrumentIds: [], lastUsedInstrumentId: null }),
+      resolveTapInstrument({
+        exerciseInstrumentId: null,
+        instrumentIds: [],
+        lastUsedInstrumentId: null,
+      }),
     ).toEqual({ kind: "direct", instrumentId: null });
   });
 

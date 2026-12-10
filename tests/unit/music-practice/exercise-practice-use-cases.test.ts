@@ -185,7 +185,9 @@ describe("« Pratiqué aujourd'hui » on an exercise", () => {
       note: "en lydien",
     });
     expect(edited.kind).toBe("noted");
-    expect(edited.log.notes).toBe("Arpèges : tempo 90\nImpro sur la gamme de la mineur : en lydien");
+    expect(edited.log.notes).toBe(
+      "Arpèges : tempo 90\nImpro sur la gamme de la mineur : en lydien",
+    );
 
     const unchanged = await useCases.markExercisePractised({
       ...exercise,
