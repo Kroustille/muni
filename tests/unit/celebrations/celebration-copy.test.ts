@@ -77,11 +77,11 @@ describe("celebration copy (« tu », warm, short)", () => {
     ).toBe("Objectif atteint : 12 films et séries en 2026.");
   });
 
-  it("a tap opens the item, or Objectifs for a goal", () => {
+  it("a tap opens the item, the réalisation, or the goal", () => {
     expect(celebrationHref(base)).toBe("/items/1");
     expect(
       celebrationHref({ ...base, kind: "goal_reached", target: { kind: "goal", id: "g" } }),
-    ).toBe("/progression");
+    ).toBe("/progression/objectifs/g");
     expect(
       celebrationHref({
         ...base,

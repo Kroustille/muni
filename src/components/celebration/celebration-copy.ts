@@ -37,10 +37,14 @@ export function celebrationLine(line: CelebrationLine | null): string | null {
   return t(key).replace("{count}", String(line.count));
 }
 
-/** Where a tap on the toast leads: the item's read view, a 015 réalisation, or Objectifs. */
+/** Where a tap on the toast leads: the item's read view, a 015 réalisation, or the goal. */
 export function celebrationHref(celebration: Celebration): string {
-  if (celebration.target.kind === "achievement") {
-    return `/progression/realisations/${celebration.target.id}`;
+  switch (celebration.target.kind) {
+    case "achievement":
+      return `/progression/realisations/${celebration.target.id}`;
+    case "goal":
+      return `/progression/objectifs/${celebration.target.id}`;
+    default:
+      return `/items/${celebration.target.id}`;
   }
-  return celebration.target.kind === "item" ? `/items/${celebration.target.id}` : "/progression";
 }

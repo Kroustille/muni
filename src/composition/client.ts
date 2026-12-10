@@ -404,8 +404,8 @@ function buildClientContext(): Promise<ClientContext> {
       now: nowMs,
       linkTargets: { getItem: (id) => repository.get(id) },
       scheduleSync,
-      // 015 US3 (Objectifs) is not merged yet: goal réalisations stay unearned until
-      // `completedGoals` is connected to the goal use cases' `listCompleted`.
+      // 015 US3: reached goals earn the `goals_completed` réalisations.
+      completedGoals: (range) => goals.goalUseCases.listCompleted(range),
     });
     achievementTriggers = achievements.triggers;
     void achievementTriggers.appStarted();
