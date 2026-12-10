@@ -96,7 +96,8 @@ async function signInControlled(page: Page): Promise<void> {
 /** Lets React render whatever the last event changed before a negative assertion. */
 const afterRender = (page: Page) =>
   page.evaluate(
-    () => new Promise<void>((resolve) => setTimeout(() => requestAnimationFrame(() => resolve()), 50)),
+    () =>
+      new Promise<void>((resolve) => setTimeout(() => requestAnimationFrame(() => resolve()), 50)),
   );
 
 /** The user switches to another app, then comes back (headless pages never hide by themselves). */
@@ -143,9 +144,7 @@ test("an open app coming back to the foreground offers « Recharger » for a new
   await expect(banner(page).getByRole("status")).toHaveText(t("appUpdate.ready"));
   await expectClearOfTabBar(page);
 
-  await expect(
-    banner(page).getByRole("button", { name: t("appUpdate.reload") }),
-  ).toBeVisible();
+  await expect(banner(page).getByRole("button", { name: t("appUpdate.reload") })).toBeVisible();
   await expect(banner(page).getByRole("button", { name: t("appUpdate.dismiss") })).toBeVisible();
   // « Recharger » has its own test below. Here the new worker is still waiting: while a
   // signed-in page is open it does not take over (a plain reload then hands it control in
@@ -234,6 +233,8 @@ test("a first visit stays quiet when the worker first takes control; a later dep
   });
   await expect(banner(page)).toBeVisible({ timeout: 15_000 });
 
-  await banner(page).getByRole("button", { name: t("appUpdate.dismiss") }).click();
+  await banner(page)
+    .getByRole("button", { name: t("appUpdate.dismiss") })
+    .click();
   await expect(banner(page)).toHaveCount(0);
 });

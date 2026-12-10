@@ -109,7 +109,9 @@ export function createBrowserServiceWorkerUpdates(): ServiceWorkerUpdates {
         const response = await fetch(url, { cache: "no-store" });
         if (!response.ok) return null;
         const source = await response.text();
-        return scripts.every((path) => spellings(path).some((spelling) => source.includes(spelling)));
+        return scripts.every((path) =>
+          spellings(path).some((spelling) => source.includes(spelling)),
+        );
       } catch {
         return null;
       }

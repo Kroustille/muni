@@ -268,7 +268,6 @@ describe("app update watcher: detection", () => {
   });
 });
 
-
 describe("app update watcher: update checks", () => {
   it("does not check at start: the browser checks the worker when the page loads", () => {
     const { browser, watcher } = setup();

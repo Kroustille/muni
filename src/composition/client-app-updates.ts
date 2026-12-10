@@ -1,4 +1,7 @@
-import { createBrowserPageLifecycle, createBrowserServiceWorkerUpdates } from "../adapters/browser/app-updates";
+import {
+  createBrowserPageLifecycle,
+  createBrowserServiceWorkerUpdates,
+} from "../adapters/browser/app-updates";
 import {
   createAppUpdateWatcher,
   type AppUpdateWatcher,
