@@ -12,10 +12,12 @@ concurrency:
 env:
   REGISTRY: ghcr.io
   IMAGE_NAME: ghcr.io/kroustille/muni
+# Runners are pinned to ubuntu-24.04: since ubuntu-latest moved to 26.04, `playwright install
+# --with-deps` fails there on some images (Playwright 1.65 does not list 26.04 yet).
 jobs:
   checks:
     name: Static checks
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
 
@@ -41,7 +43,7 @@ jobs:
 
   build:
     name: Build app
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     needs: checks
     steps:
       - uses: actions/checkout@v7
@@ -72,7 +74,7 @@ jobs:
 
   unit:
     name: Unit & integration (coverage)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     needs: checks
     services:
       postgres:
@@ -130,7 +132,7 @@ jobs:
 
   e2e:
     name: E2E (shard ${{ matrix.shard }}/${{ matrix.total }})
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     needs: build
     strategy:
       fail-fast: false
@@ -208,7 +210,7 @@ jobs:
 
   docker:
     needs: [checks, build, unit, e2e]
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions:
       contents: read
       packages: write
