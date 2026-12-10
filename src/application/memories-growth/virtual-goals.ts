@@ -74,6 +74,12 @@ export function virtualGoalsFrom(input: {
     ...input.watchGoals.filter(usable).map((row) => project("watch_goal", row)),
   ];
   return goals.sort((a, b) =>
-    a.year !== b.year ? b.year - a.year : a.source === b.source ? 0 : a.source === "reading_goal" ? -1 : 1,
+    a.year !== b.year
+      ? b.year - a.year
+      : a.source === b.source
+        ? 0
+        : a.source === "reading_goal"
+          ? -1
+          : 1,
   );
 }

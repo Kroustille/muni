@@ -72,12 +72,12 @@ describe("goal result lines (never framed as failure)", () => {
   });
 
   it("closes an unmet period warmly", () => {
-    expect(
-      goalResultLine(buildGoal({ periodKind: "year" }), progress(8, 12), "ended"),
-    ).toBe("8 sur 12 — belle année de lecture");
-    expect(
-      goalResultLine(buildGoal({ metric: "recipes" }), progress(2, 5), "ended"),
-    ).toBe("2 sur 5 — beau mois en cuisine");
+    expect(goalResultLine(buildGoal({ periodKind: "year" }), progress(8, 12), "ended")).toBe(
+      "8 sur 12 — belle année de lecture",
+    );
+    expect(goalResultLine(buildGoal({ metric: "recipes" }), progress(2, 5), "ended")).toBe(
+      "2 sur 5 — beau mois en cuisine",
+    );
     expect(
       goalResultLine(
         buildGoal({ targetKind: "checkin_count", metric: null, periodKind: "week" }),

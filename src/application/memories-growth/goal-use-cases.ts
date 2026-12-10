@@ -340,7 +340,10 @@ export function createGoalUseCases(deps: GoalUseCasesDeps): GoalUseCases {
   }
 
   /** Writes only the fields whose value changed, each with a fresh HLC stamp. */
-  async function applyChanges(current: Goal, changes: Partial<Pick<Goal, GoalField>>): Promise<Goal> {
+  async function applyChanges(
+    current: Goal,
+    changes: Partial<Pick<Goal, GoalField>>,
+  ): Promise<Goal> {
     const changed = (Object.keys(changes) as GoalField[]).filter(
       (field) => changes[field] !== current[field],
     );
@@ -610,7 +613,9 @@ export function createGoalUseCases(deps: GoalUseCasesDeps): GoalUseCases {
           title: goal.title,
           completedOn: progress.completedOn!,
         }))
-        .sort((a, b) => (a.completedOn < b.completedOn ? -1 : a.completedOn > b.completedOn ? 1 : 0));
+        .sort((a, b) =>
+          a.completedOn < b.completedOn ? -1 : a.completedOn > b.completedOn ? 1 : 0,
+        );
     },
 
     async listActiveProgress() {

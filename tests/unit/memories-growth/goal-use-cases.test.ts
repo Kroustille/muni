@@ -16,9 +16,9 @@ import { buildGoal, buildGoalCheckin, buildSouvenir } from "./fixtures";
 const NOW = Date.parse("2026-11-19T23:30:00Z");
 const TODAY = "2026-11-20";
 
-class MemoryStore<T extends { id: string; deletedAt: string | null }>
-  implements SyncedLocalStore<T>
-{
+class MemoryStore<
+  T extends { id: string; deletedAt: string | null },
+> implements SyncedLocalStore<T> {
   readonly rows = new Map<string, T>();
   readonly listeners = new Set<() => void>();
   constructor(initial: T[] = []) {
@@ -185,7 +185,11 @@ describe("createGoal", () => {
       endDate: "2027-02-28",
       targetKind: "done",
     });
-    expect(goal).toMatchObject({ startDate: "2026-11-10", endDate: "2027-02-28", targetCount: null });
+    expect(goal).toMatchObject({
+      startDate: "2026-11-10",
+      endDate: "2027-02-28",
+      targetCount: null,
+    });
     await expectGoalError(
       useCases.createGoal({
         title: "x",
@@ -215,7 +219,10 @@ describe("createGoal", () => {
   it("validates title, metric and target", async () => {
     const { useCases, goals } = setup();
     const base = { periodKind: "month", targetKind: "domain_count", metric: "books" } as const;
-    await expectGoalError(useCases.createGoal({ ...base, title: "   ", targetCount: 3 }), "title_required");
+    await expectGoalError(
+      useCases.createGoal({ ...base, title: "   ", targetCount: 3 }),
+      "title_required",
+    );
     await expectGoalError(
       useCases.createGoal({ ...base, title: "x".repeat(201), targetCount: 3 }),
       "title_too_long",
@@ -224,8 +231,14 @@ describe("createGoal", () => {
       useCases.createGoal({ ...base, title: "Lire", metric: null, targetCount: 3 }),
       "metric_required",
     );
-    await expectGoalError(useCases.createGoal({ ...base, title: "Lire", targetCount: 0 }), "target_required");
-    await expectGoalError(useCases.createGoal({ ...base, title: "Lire", targetCount: 2.5 }), "target_required");
+    await expectGoalError(
+      useCases.createGoal({ ...base, title: "Lire", targetCount: 0 }),
+      "target_required",
+    );
+    await expectGoalError(
+      useCases.createGoal({ ...base, title: "Lire", targetCount: 2.5 }),
+      "target_required",
+    );
     await expectGoalError(
       useCases.createGoal({ ...base, title: "Lire", targetCount: 10_000 }),
       "target_too_large",
@@ -261,7 +274,10 @@ describe("updateGoal", () => {
       targetCount: 3,
     });
     tick();
-    const updated = await useCases.updateGoal(created.id, { title: "Lire 4 livres", targetCount: 4 });
+    const updated = await useCases.updateGoal(created.id, {
+      title: "Lire 4 livres",
+      targetCount: 4,
+    });
     expect(updated).toMatchObject({ title: "Lire 4 livres", targetCount: 4 });
     expect(compareHlc(updated.fieldsUpdatedAt.title!, created.fieldsUpdatedAt.title!)).toBe(1);
     expect(updated.fieldsUpdatedAt.metric).toBe(created.fieldsUpdatedAt.metric);
@@ -301,8 +317,14 @@ describe("updateGoal", () => {
     expect(
       await useCases.updateGoal(goal.id, { targetKind: "checkin_count", targetCount: 5 }),
     ).toMatchObject({ targetKind: "checkin_count", metric: null, targetCount: 5 });
-    await expectGoalError(useCases.updateGoal(goal.id, { targetKind: "domain_count" }), "metric_required");
-    await expectGoalError(useCases.updateGoal("b0000000-0000-4000-8000-00000000dead", { title: "x" }), "not_found");
+    await expectGoalError(
+      useCases.updateGoal(goal.id, { targetKind: "domain_count" }),
+      "metric_required",
+    );
+    await expectGoalError(
+      useCases.updateGoal("b0000000-0000-4000-8000-00000000dead", { title: "x" }),
+      "not_found",
+    );
   });
 });
 
@@ -335,7 +357,10 @@ describe("status, deletion and reflection", () => {
     );
     expect((await useCases.getGoal(goal.id))?.reflectionDue).toBe(false);
     expect((await useCases.saveReflection(goal.id, "   ")).reflection).toBeNull();
-    await expectGoalError(useCases.saveReflection(goal.id, "x".repeat(5_001)), "reflection_too_long");
+    await expectGoalError(
+      useCases.saveReflection(goal.id, "x".repeat(5_001)),
+      "reflection_too_long",
+    );
     const dismissed = await useCases.dismissReflectionPrompt(goal.id);
     expect(dismissed.reflectionPromptDismissedAt).toBe(new Date(NOW).toISOString());
     expect((await useCases.getGoal(goal.id))?.reflectionDue).toBe(false);
@@ -354,7 +379,12 @@ describe("check-ins", () => {
   it("adds dated check-ins (today by default) that count toward progress", async () => {
     const { useCases } = setup({ goals: [manual] });
     const first = await useCases.addCheckin(manual.id);
-    expect(first).toMatchObject({ goalId: manual.id, occurredOn: TODAY, note: null, deletedAt: null });
+    expect(first).toMatchObject({
+      goalId: manual.id,
+      occurredOn: TODAY,
+      note: null,
+      deletedAt: null,
+    });
     await useCases.addCheckin(manual.id, { occurredOn: "2026-11-03", note: "  Pain complet " });
     const detail = await useCases.getGoal(manual.id);
     expect(detail?.progress).toMatchObject({ count: 2, isComplete: true, completedOn: TODAY });
@@ -373,10 +403,22 @@ describe("check-ins", () => {
   it("refuses future days, days outside the period, long notes and measured goals", async () => {
     const measured = buildGoal({ id: "b0000000-0000-4000-8000-0000000000aa" });
     const { useCases, checkins } = setup({ goals: [manual, measured] });
-    await expectGoalError(useCases.addCheckin(manual.id, { occurredOn: "2026-11-21" }), "future_date");
-    await expectGoalError(useCases.addCheckin(manual.id, { occurredOn: "2026-10-31" }), "outside_period");
-    await expectGoalError(useCases.addCheckin(manual.id, { occurredOn: "2026-02-30" }), "invalid_date");
-    await expectGoalError(useCases.addCheckin(manual.id, { note: "x".repeat(1_001) }), "note_too_long");
+    await expectGoalError(
+      useCases.addCheckin(manual.id, { occurredOn: "2026-11-21" }),
+      "future_date",
+    );
+    await expectGoalError(
+      useCases.addCheckin(manual.id, { occurredOn: "2026-10-31" }),
+      "outside_period",
+    );
+    await expectGoalError(
+      useCases.addCheckin(manual.id, { occurredOn: "2026-02-30" }),
+      "invalid_date",
+    );
+    await expectGoalError(
+      useCases.addCheckin(manual.id, { note: "x".repeat(1_001) }),
+      "note_too_long",
+    );
     await expectGoalError(useCases.addCheckin(measured.id), "checkin_not_allowed");
     await expectGoalError(useCases.addCheckin("b0000000-0000-4000-8000-00000000dead"), "not_found");
     expect(checkins.rows.size).toBe(0);
@@ -389,7 +431,10 @@ describe("check-ins", () => {
     expect((await useCases.getGoal(manual.id))?.checkins).toEqual([]);
     await useCases.restoreCheckin(checkin.id);
     expect((await useCases.getGoal(manual.id))?.progress.count).toBe(1);
-    await expectGoalError(useCases.deleteCheckin("c0000000-0000-4000-8000-00000000dead"), "not_found");
+    await expectGoalError(
+      useCases.deleteCheckin("c0000000-0000-4000-8000-00000000dead"),
+      "not_found",
+    );
   });
 });
 
@@ -511,9 +556,9 @@ describe("listCompleted (Fil de vie)", () => {
       { goalId: octoberArchived.id, title: "Octobre", completedOn: "2026-10-12" },
       { goalId: november.id, title: november.title, completedOn: "2026-11-02" },
     ]);
-    expect(await useCases.listCompleted({ startDate: "2026-11-01", endDate: "2026-11-30" })).toEqual([
-      { goalId: november.id, title: november.title, completedOn: "2026-11-02" },
-    ]);
+    expect(
+      await useCases.listCompleted({ startDate: "2026-11-01", endDate: "2026-11-30" }),
+    ).toEqual([{ goalId: november.id, title: november.title, completedOn: "2026-11-02" }]);
   });
 });
 

@@ -66,7 +66,12 @@ export const METRIC_DOMAIN: Record<Exclude<GoalMetric, "souvenirs">, RecapDomain
 };
 
 /** Practice logs, finished compositions and performed sets — not tracks listened to (R5). */
-const PRACTICE_LINES = new Set(["practice_session", "improvisation", "composition_finished", "dj_performed"]);
+const PRACTICE_LINES = new Set([
+  "practice_session",
+  "improvisation",
+  "composition_finished",
+  "dj_performed",
+]);
 
 /** Days counted for `goal`: its period up to today; null while the period has not started. */
 export function goalProgressRange(
@@ -182,7 +187,8 @@ export async function computeGoalsProgress(
 ): Promise<Map<string, GoalProgress>> {
   const started = goals.filter((goal) => goalProgressRange(goal, deps.today) !== null);
   const domainGoals = started.filter(
-    (goal) => goal.targetKind === "domain_count" && goal.metric !== null && goal.metric !== "souvenirs",
+    (goal) =>
+      goal.targetKind === "domain_count" && goal.metric !== null && goal.metric !== "souvenirs",
   );
   const needsSouvenirs = started.some(
     (goal) => goal.targetKind === "domain_count" && goal.metric === "souvenirs",
@@ -192,9 +198,19 @@ export async function computeGoalsProgress(
   const readEvents = async (): Promise<RecapAchievement[]> => {
     if (domainGoals.length === 0) return [];
     const ranges = domainGoals.map((goal) => goalProgressRange(goal, deps.today)!);
-    const startDate = ranges.reduce((min, range) => (range.startDate < min ? range.startDate : min), ranges[0]!.startDate);
-    const endDate = ranges.reduce((max, range) => (range.endDate > max ? range.endDate : max), ranges[0]!.endDate);
-    const domains = [...new Set(domainGoals.map((goal) => METRIC_DOMAIN[goal.metric as Exclude<GoalMetric, "souvenirs">]))];
+    const startDate = ranges.reduce(
+      (min, range) => (range.startDate < min ? range.startDate : min),
+      ranges[0]!.startDate,
+    );
+    const endDate = ranges.reduce(
+      (max, range) => (range.endDate > max ? range.endDate : max),
+      ranges[0]!.endDate,
+    );
+    const domains = [
+      ...new Set(
+        domainGoals.map((goal) => METRIC_DOMAIN[goal.metric as Exclude<GoalMetric, "souvenirs">]),
+      ),
+    ];
     return deps.domainEvents.list({ startDate, endDate, timeZone: deps.timeZone }, domains);
   };
 

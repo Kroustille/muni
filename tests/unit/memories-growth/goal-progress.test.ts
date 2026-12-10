@@ -20,8 +20,7 @@ import { buildGoal, buildGoalCheckin, buildSouvenir } from "./fixtures";
 const TODAY = "2026-11-20";
 
 let counter = 0;
-const uuid = (): string =>
-  `e0000000-0000-4000-8000-${String((counter += 1)).padStart(12, "0")}`;
+const uuid = (): string => `e0000000-0000-4000-8000-${String((counter += 1)).padStart(12, "0")}`;
 
 function event(
   domainId: RecapDomainId,
@@ -49,13 +48,14 @@ function deps(
     today?: string;
   } = {},
 ) {
-  const list = vi.fn(async (range: { startDate: string; endDate: string }, domains?: readonly RecapDomainId[]) =>
-    (options.events ?? []).filter(
-      (row) =>
-        row.occurredOn >= range.startDate &&
-        row.occurredOn <= range.endDate &&
-        (domains === undefined || domains.includes(row.domainId)),
-    ),
+  const list = vi.fn(
+    async (range: { startDate: string; endDate: string }, domains?: readonly RecapDomainId[]) =>
+      (options.events ?? []).filter(
+        (row) =>
+          row.occurredOn >= range.startDate &&
+          row.occurredOn <= range.endDate &&
+          (domains === undefined || domains.includes(row.domainId)),
+      ),
   );
   const value: GoalProgressDeps = {
     domainEvents: { list },
@@ -91,13 +91,21 @@ describe("goal period helpers", () => {
   });
 
   it("keys a period so a later one celebrates again", () => {
-    expect(goalPeriodKey(buildGoal({ periodKind: "year", startDate: "2026-01-01", endDate: "2026-12-31" }))).toBe("2026");
+    expect(
+      goalPeriodKey(
+        buildGoal({ periodKind: "year", startDate: "2026-01-01", endDate: "2026-12-31" }),
+      ),
+    ).toBe("2026");
     expect(goalPeriodKey(buildGoal())).toBe("2026-11");
     expect(
-      goalPeriodKey(buildGoal({ periodKind: "week", startDate: "2026-11-16", endDate: "2026-11-22" })),
+      goalPeriodKey(
+        buildGoal({ periodKind: "week", startDate: "2026-11-16", endDate: "2026-11-22" }),
+      ),
     ).toBe("2026-11-16..2026-11-22");
     expect(
-      goalPeriodKey(buildGoal({ periodKind: "custom", startDate: "2026-11-03", endDate: "2027-01-15" })),
+      goalPeriodKey(
+        buildGoal({ periodKind: "custom", startDate: "2026-11-03", endDate: "2027-01-15" }),
+      ),
     ).toBe("2026-11-03..2027-01-15");
   });
 });
@@ -136,9 +144,9 @@ describe("computeGoalProgress — domain_count", () => {
     expect(progress.count).toBe(4);
     expect(progress.isComplete).toBe(true);
     expect(progress.completedOn).toBe("2026-11-12");
-    expect(progress.countedEvents.map((row) => row.kind === "domain" && row.achievement.title)).toEqual(
-      ["D", "C", "B", "A"],
-    );
+    expect(
+      progress.countedEvents.map((row) => row.kind === "domain" && row.achievement.title),
+    ).toEqual(["D", "C", "B", "A"]);
   });
 
   it("never counts events after today, even inside the period", async () => {
@@ -216,7 +224,12 @@ describe("computeGoalProgress — domain_count", () => {
   it("counts movies like récap: each film and each episode watched", async () => {
     const recapDeps = createRecapTestDeps();
     const film = updateItem(
-      makeItem({ type: "movie", status: "watched", title: "Anatomie d'une chute", watchedAt: "2026-11-02" }),
+      makeItem({
+        type: "movie",
+        status: "watched",
+        title: "Anatomie d'une chute",
+        watchedAt: "2026-11-02",
+      }),
       { fieldsUpdatedAt: { status: "2026-11-02T20:00:00.000Z" } },
     );
     const series = makeItem({
@@ -259,7 +272,12 @@ describe("computeGoalProgress — check-ins", () => {
       checkins: [
         buildGoalCheckin({ id: uuid(), goalId, occurredOn: "2026-11-03" }),
         buildGoalCheckin({ id: uuid(), goalId, occurredOn: "2026-10-28" }),
-        buildGoalCheckin({ id: uuid(), goalId, occurredOn: "2026-11-05", deletedAt: "2026-11-06T08:00:00.000Z" }),
+        buildGoalCheckin({
+          id: uuid(),
+          goalId,
+          occurredOn: "2026-11-05",
+          deletedAt: "2026-11-06T08:00:00.000Z",
+        }),
         buildGoalCheckin({ id: uuid(), goalId: uuid(), occurredOn: "2026-11-05" }),
         buildGoalCheckin({ id: uuid(), goalId, occurredOn: "2026-11-10", note: "Pain complet" }),
       ],
@@ -268,7 +286,12 @@ describe("computeGoalProgress — check-ins", () => {
       buildGoal({ targetKind: "checkin_count", metric: null, targetCount: 2 }),
       d,
     );
-    expect(progress).toMatchObject({ count: 2, target: 2, isComplete: true, completedOn: "2026-11-10" });
+    expect(progress).toMatchObject({
+      count: 2,
+      target: 2,
+      isComplete: true,
+      completedOn: "2026-11-10",
+    });
     expect(progress.countedEvents[0]).toMatchObject({ kind: "checkin", note: "Pain complet" });
   });
 
@@ -300,7 +323,11 @@ describe("computeGoalsProgress", () => {
   it("reads each source once for many goals and keys results by goal id", async () => {
     const souvenirs = vi.fn(async () => [buildSouvenir({ occurredOn: "2026-11-03" })]);
     const { deps: d, list } = deps({
-      events: [event("book", "2026-10-15"), event("book", "2026-11-02"), event("movie", "2026-11-04")],
+      events: [
+        event("book", "2026-10-15"),
+        event("book", "2026-11-02"),
+        event("movie", "2026-11-04"),
+      ],
     });
     const books = buildGoal({ id: uuid() });
     const octoberBooks = buildGoal({ id: uuid(), startDate: "2026-10-01", endDate: "2026-10-31" });
