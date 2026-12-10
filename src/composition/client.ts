@@ -2,7 +2,11 @@ import { createPlatformBrowserBarcodeScanner } from "../adapters/browser/barcode
 import { createCameraBarcodeFrameSource } from "../adapters/browser/camera-barcode-frame-source";
 import { createBrowserConnectivity } from "../adapters/browser/connectivity";
 import { createBrowserLocalDataWiper } from "../adapters/browser/local-data-wiper";
-import type { BarcodeScanner } from "../application/ports/barcode-scanner";
+import type {
+  BarcodeCameraControls,
+  BarcodeCameraState,
+  BarcodeScanner,
+} from "../application/ports/barcode-scanner";
 import { createHttpAuthGateway } from "../adapters/http/auth-gateway";
 import { createHttpRemoteStore } from "../adapters/http/remote-store";
 import { createUuidIdGenerator } from "../adapters/browser/id-generator";
@@ -698,13 +702,25 @@ export function startClientSync(): Promise<void> {
   });
 }
 
-export function createBookBarcodeScanner(video: HTMLVideoElement): {
+export function createBookBarcodeScanner(
+  video: HTMLVideoElement,
+  options: { onCameraState?: (state: BarcodeCameraState) => void } = {},
+): {
   scanner: BarcodeScanner;
+  /** Zoom and torch, once the camera reports them through `onCameraState`. */
+  camera: BarcodeCameraControls;
   stopTracks(): void;
 } {
-  const frameSource = createCameraBarcodeFrameSource({ video });
+  const frameSource = createCameraBarcodeFrameSource({
+    video,
+    onCameraState: options.onCameraState,
+  });
   return {
     scanner: createPlatformBrowserBarcodeScanner({ frameSource }),
+    camera: {
+      setZoom: (level) => frameSource.setZoom(level),
+      setTorch: (on) => frameSource.setTorch(on),
+    },
     stopTracks: () => frameSource.stopTracks(),
   };
 }
