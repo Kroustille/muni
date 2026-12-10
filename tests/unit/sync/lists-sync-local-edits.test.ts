@@ -103,9 +103,11 @@ describe("list items and local edits made during a request", () => {
       notes: "Plus d'ail",
       fields_updated_at: { ...recipe.fieldsUpdatedAt, notes: `${T0 + 9000}-0-device-b` },
     };
+    // Another tab's item use cases: the tap is not queued behind this sync's writes.
+    const otherTab = createItemUseCases({ repository, idGenerator, now });
     let cooking: Promise<unknown> | undefined;
     const cook = () =>
-      (cooking ??= recordRecipeCooked(repository, { itemId: recipe.id, cookedOn: "2026-01-01" }));
+      (cooking ??= recordRecipeCooked(otherTab, { itemId: recipe.id, cookedOn: "2026-01-01" }));
 
     await engine.run();
     await cooking;

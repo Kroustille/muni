@@ -9,7 +9,11 @@ import { createIndexedDbPlantsGardenPlantRepository } from "@/adapters/indexeddb
 import { createPlantsRecapRepository } from "@/application/plants-garden/plants-recap-query";
 import { createRecapUseCases, type RecapUseCases } from "@/application/recap/recap-use-cases";
 import { emptyMusicPracticeRecapRepository } from "@/application/ports/music-practice-recap-repository";
-import { recordRecipeCooked, type RecordRecipeCookedInput } from "@/application/recipes/record-cooked";
+import {
+  recordRecipeCooked,
+  type RecordRecipeCookedInput,
+} from "@/application/recipes/record-cooked";
+import { getItemUseCases } from "./client";
 
 let recapUseCases: Promise<RecapUseCases> | undefined;
 
@@ -34,7 +38,10 @@ export function getRecapUseCases(): Promise<RecapUseCases> {
   return recapUseCases;
 }
 
+/**
+ * Through the app's item use cases: the cook is stamped by the device clock, serialized with the
+ * other item writes and sync answers, and wakes the sync like any other local write.
+ */
 export async function recordRecipeCookedOnClient(input: RecordRecipeCookedInput) {
-  const deps = await buildRecapDeps();
-  return recordRecipeCooked(deps.items, input);
+  return recordRecipeCooked(await getItemUseCases(), input);
 }

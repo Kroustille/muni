@@ -1,6 +1,6 @@
 import { isValidCookedDate } from "@/domain/item-recipe";
-import { updateItem, type Item } from "@/domain/item";
-import type { ItemRepository } from "@/application/ports/item-repository";
+import type { Item } from "@/domain/item";
+import type { ItemUseCases } from "@/application/items";
 import { localTodayDateKey } from "@/application/recap/period";
 
 export type RecordRecipeCookedInput = {
@@ -13,11 +13,19 @@ export type RecordRecipeCookedResult =
   | { ok: true; item: Item }
   | { ok: false; error: "not_found" | "not_recipe" | "invalid_date" | "future_date" };
 
+/** The item use cases a cook is written through. */
+export type RecipeCookedItems = Pick<ItemUseCases, "getItem" | "updateItem">;
+
+/**
+ * Adds a cook to a recipe through the item use cases, so it is stamped by the device's clock
+ * like every other item write and announced to sync. Cooks are only ever added: the merge keeps
+ * the cooks of every device (union of `cooked_dates`).
+ */
 export async function recordRecipeCooked(
-  repo: ItemRepository,
+  items: RecipeCookedItems,
   input: RecordRecipeCookedInput,
 ): Promise<RecordRecipeCookedResult> {
-  const item = await repo.get(input.itemId);
+  const item = await items.getItem(input.itemId);
   if (item == null) return { ok: false, error: "not_found" };
   if (item.type !== "recipe" || item.deletedAt != null) return { ok: false, error: "not_recipe" };
 
@@ -32,12 +40,6 @@ export async function recordRecipeCooked(
     return { ok: true, item };
   }
 
-  const stamp = new Date().toISOString();
-  const nextDates = [...existing, cookedOn];
-  const updated = updateItem(item, {
-    cookedDates: nextDates,
-    fieldsUpdatedAt: { ...item.fieldsUpdatedAt, cookedDates: stamp },
-  });
-  await repo.put(updated, { enqueue: true });
+  const updated = await items.updateItem(item.id, { cookedDates: [...existing, cookedOn] });
   return { ok: true, item: updated };
 }
