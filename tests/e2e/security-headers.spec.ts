@@ -21,63 +21,104 @@ test("serves the security headers on /", async ({ request }) => {
   expect(headers["x-content-type-options"]).toBe("nosniff");
   expect(headers["referrer-policy"]).toBe("strict-origin-when-cross-origin");
   expect(headers["permissions-policy"]).toBe("camera=(self), microphone=(), geolocation=()");
-  expect(headers["x-robots-tag"]).toBe("noindex, nofollow");
+  expect(headers["x-robots-tag"]).toBe("noindex, nofollow, noarchive");
   expect(headers["x-powered-by"]).toBeUndefined();
+  // Every page also carries the robots meta tag (root layout metadata).
+  expect(await response.text()).toMatch(/<meta name="robots" content="noindex, nofollow"\s*\/?>/);
 });
 
-/** CSP violations reported by the page (event) or the browser (console). */
-async function watchCsp(page: Page): Promise<() => Promise<string[]>> {
-  const consoleViolations: string[] = [];
+test("robots.txt disallows every crawler everywhere", async ({ request }) => {
+  const response = await request.get("/robots.txt");
+  expect(response.status()).toBe(200);
+  const body = await response.text();
+  expect(body).toMatch(/User-Agent: \*/i);
+  expect(body).toMatch(/^Disallow: \/$/m);
+  expect(body).not.toMatch(/^Allow:/m);
+});
+
+test("every kind of response says noindex, nofollow, noarchive", async ({ request }) => {
+  const html = await (await request.get("/sign-in")).text();
+  const script = html.match(/\/_next\/static\/[^"']+\.js/)?.[0];
+  expect(script, "a /_next/static script in the sign-in page").toBeTruthy();
+  const paths = [
+    "/sign-in",
+    "/robots.txt",
+    "/manifest.webmanifest",
+    "/sw.js",
+    "/icon.svg",
+    script!,
+    "/api/auth/session",
+    "/api/sync/pull?limit=10",
+    "/api/covers/book?ol=1&size=s",
+    "/no-such-page",
+  ];
+  for (const path of paths) {
+    const response = await request.get(path, { maxRedirects: 0 });
+    expect(response.headers()["x-robots-tag"], `${path} (${response.status()})`).toBe(
+      "noindex, nofollow, noarchive",
+    );
+  }
+});
+
+/** CSP violations of every page the test visits, as the page (event) or browser (console) report them. */
+async function watchCsp(page: Page): Promise<string[]> {
+  const violations: string[] = [];
   page.on("console", (message) => {
     const text = message.text();
     if (/Content Security Policy|Refused to (load|execute|compile|connect|apply|frame)/i.test(text)) {
-      consoleViolations.push(text);
+      violations.push(text);
     }
   });
+  // A binding survives navigations; the listener is added before any page script runs.
+  await page.exposeFunction("reportCspViolation", (text: string) => violations.push(text));
   await page.addInitScript(() => {
-    const store: string[] = [];
-    (window as unknown as { __csp: string[] }).__csp = store;
     document.addEventListener("securitypolicyviolation", (event) => {
-      store.push(`${event.violatedDirective} ${event.blockedURI}`);
+      (window as unknown as { reportCspViolation(text: string): void }).reportCspViolation(
+        `${event.violatedDirective} ${event.blockedURI} at ${event.sourceFile}:${event.lineNumber}:${event.columnNumber} on ${location.pathname}`,
+      );
     });
   });
-  return async () => {
-    const fromPage = await page
-      .evaluate(() => (window as unknown as { __csp?: string[] }).__csp ?? [])
-      .catch(() => []);
-    return [...consoleViolations, ...fromPage];
-  };
+  return violations;
 }
 
-test("the main screens, the scanner and the service worker run without CSP violations", async ({
-  page,
-}) => {
-  const violations = await watchCsp(page);
+test.describe("on a phone", () => {
+  // The barcode button lives in the quick-add field on phones.
+  test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 
-  await page.goto("/sign-in");
-  await expect(page.getByLabel(t("signIn.email"))).toBeVisible();
-  await signIn(page);
-  const registered = await page.evaluate(async () => {
-    const registration = await navigator.serviceWorker.ready;
-    return Boolean(registration.active);
+  test("the main screens, the scanner and the service worker run without CSP violations", async ({
+    page,
+  }) => {
+    const violations = await watchCsp(page);
+
+    await page.goto("/sign-in");
+    await expect(page.getByLabel(t("signIn.email"))).toBeVisible();
+    await signIn(page);
+    const registered = await page.evaluate(async () => {
+      const registration = await navigator.serviceWorker.ready;
+      return Boolean(registration.active);
+    });
+    expect(registered).toBe(true);
+
+    await addItem(page, "book", "Le Petit Prince");
+    await openItem(page, "Le Petit Prince");
+
+    for (const path of ["/", "/lists/books", "/souvenirs", "/progression", "/settings"]) {
+      await page.goto(path);
+      await expect(page.getByTestId("nav-quick-add")).toBeVisible();
+      await page.waitForLoadState("networkidle");
+    }
+
+    const wasm = page.waitForResponse((response) => /\.wasm(\?|$)/.test(response.url()));
+    await page.getByTestId("nav-quick-add").click();
+    await quickAdd
+      .sheet(page)
+      .getByRole("button", { name: t("quickAdd.scan") })
+      .click();
+    await expect(page.getByRole("dialog", { name: t("books.scan.title") })).toBeVisible();
+    expect((await wasm).status()).toBe(200);
+    // Let the scanner compile the module and decode a few frames.
+    await page.waitForTimeout(1_500);
+
+    expect(violations).toEqual([]);
   });
-  expect(registered).toBe(true);
-
-  await addItem(page, "book", "Le Petit Prince");
-  await openItem(page, "Le Petit Prince");
-
-  for (const path of ["/", "/lists/books", "/souvenirs", "/progression", "/settings"]) {
-    await page.goto(path);
-    await expect(page.getByTestId("nav-quick-add")).toBeVisible();
-  }
-
-  const wasm = page.waitForResponse((response) => /\.wasm(\?|$)/.test(response.url()));
-  await page.getByTestId("nav-quick-add").click();
-  await quickAdd.sheet(page).getByRole("button", { name: t("quickAdd.scan") }).click();
-  await expect(page.getByRole("dialog", { name: t("books.scan.title") })).toBeVisible();
-  expect((await wasm).status()).toBe(200);
-  // Let the scanner compile the module and decode a few frames.
-  await page.waitForTimeout(1_500);
-
-  expect(await violations()).toEqual([]);
 });

@@ -43,7 +43,7 @@ export function securityHeaders({ dev }: { dev: boolean }): SecurityHeader[] {
     { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
     // The book barcode scanner needs the camera; nothing needs the microphone or location.
     { key: "Permissions-Policy", value: "camera=(self), microphone=(), geolocation=()" },
-    // Private app: keep it out of search engines.
-    { key: "X-Robots-Tag", value: "noindex, nofollow" },
+    // Private app: never indexed, followed or archived (with robots.txt and the meta tag).
+    { key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" },
   ];
 }

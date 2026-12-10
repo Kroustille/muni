@@ -31,6 +31,8 @@ const newsreader = Newsreader({
 
 export const metadata = {
   title: fr["app.name"],
+  // Private app: every page says noindex, nofollow (X-Robots-Tag and robots.txt agree).
+  robots: { index: false, follow: false },
   icons: {
     icon: [{ url: "/icon.svg", type: "image/svg+xml" }],
     apple: "/icons/icon-192.png",

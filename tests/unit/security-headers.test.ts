@@ -14,7 +14,7 @@ describe("security headers", () => {
       "X-Content-Type-Options": "nosniff",
       "Referrer-Policy": "strict-origin-when-cross-origin",
       "Permissions-Policy": "camera=(self), microphone=(), geolocation=()",
-      "X-Robots-Tag": "noindex, nofollow",
+      "X-Robots-Tag": "noindex, nofollow, noarchive",
     });
     expect(headers["Content-Security-Policy"]).toBe(contentSecurityPolicy({ dev: false }));
   });
