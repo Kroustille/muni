@@ -8,15 +8,19 @@ test.describe("fitness session library", () => {
     await page.getByRole("button", { name: /Ajouter une séance/i }).click();
     await page.getByTestId("fitness-session-template-title").fill("Force 3x");
     await context.setOffline(true);
-    // Save writes locally, then navigates to /fitness; wait for that navigation
-    // request so reconnecting cannot interrupt the write.
-    const leaving = page.waitForRequest(
-      (request) => request.isNavigationRequest() && new URL(request.url()).pathname === "/fitness",
-    );
+    // Save writes locally, then routes to /fitness: client-side when the route data is
+    // already prefetched or cached, else through a browser navigation (which fails offline).
+    // Either one starts once the write is done, so reconnecting cannot interrupt it.
+    const leaving = Promise.race([
+      page.waitForURL(/\/fitness$/),
+      page.waitForRequest(
+        (request) =>
+          request.isNavigationRequest() && new URL(request.url()).pathname === "/fitness",
+      ),
+    ]);
     await page.getByTestId("fitness-session-library-save").click();
     await leaving;
-    // The template is written locally while offline. The post-save route change
-    // needs the network today, so verify persistence after reconnecting.
+    // The template is written locally while offline; verify it persisted after reconnecting.
     await context.setOffline(false);
     await page.goto("/fitness/sessions");
     await expect

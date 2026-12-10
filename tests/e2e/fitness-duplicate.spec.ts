@@ -8,15 +8,15 @@ test("duplicates workout from history", async ({ page }) => {
   await page.goto("/fitness");
   await page.getByTestId("fitness-free-workout").click();
   await page.getByTestId("fitness-workout-complete").click();
-  // Completing writes asynchronously; duplicating is refused while a workout
-  // is still in progress, so retry until the completion has landed.
-  await expect(async () => {
-    await page.goto("/fitness/history");
-    await page
-      .getByRole("button", { name: /Dupliquer/i })
-      .first()
-      .click();
-    await expect(page).toHaveURL(/\/fitness\/workout\//, { timeout: 2_000 });
-  }).toPass({ timeout: 15_000 });
+  // Duplicating is refused while a workout is in progress. The finished notice shows once
+  // the completion is written; reloading the app before that would abort the write.
+  await expect(page.getByTestId("fitness-workout-finished")).toBeVisible();
+  await page.goto("/fitness/history");
+  await page
+    .getByRole("button", { name: /Dupliquer/i })
+    .first()
+    .click();
+  await expect(page).toHaveURL(/\/fitness\/workout\//);
   await expect(page.getByTestId("fitness-workout-editor")).toBeVisible();
+  await expect(page.getByTestId("fitness-workout-complete")).toBeVisible();
 });
