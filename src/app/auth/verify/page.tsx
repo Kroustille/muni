@@ -34,10 +34,11 @@ export default async function VerifyPage({ searchParams }: VerifyPageProps) {
       <div className="flex w-full max-w-sm flex-col gap-6">
         <div className="flex flex-col gap-3">
           <h1>{t("signIn.title")}</h1>
-          <p className="text-base text-sourdine">
-            {beforeEmail}
-            <strong className="font-semibold break-all text-encre">{identity.email}</strong>
-            {afterEmail}
+          {/* The email on its own line, so it only wraps when it cannot fit at all. */}
+          <p className="flex flex-col gap-1 text-base text-sourdine">
+            <span>{beforeEmail.trim()}</span>
+            <strong className="text-lg font-semibold break-words text-encre">{identity.email}</strong>
+            {afterEmail.trim() ? <span>{afterEmail.trim()}</span> : null}
           </p>
         </div>
         <div className="flex flex-col gap-2">

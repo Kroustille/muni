@@ -21,9 +21,8 @@ test("opening a magic link only asks to confirm; the button signs in", async ({ 
   await page.goto(link);
   await page.reload();
   await expect(page).toHaveURL(/\/auth\/verify\?token=/);
-  await expect(
-    page.getByText(t("verify.signInAs").replace("{email}", email), { exact: true }),
-  ).toBeVisible();
+  await expect(page.getByText(t("verify.signInAs").replace("{email}", "").trim())).toBeVisible();
+  await expect(page.getByText(email, { exact: true })).toBeVisible();
   expect((await page.request.get("/api/auth/session")).status()).toBe(401);
 
   await page.getByRole("button", { name: t("verify.confirm") }).click();
