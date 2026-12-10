@@ -46,7 +46,9 @@ const meta: MetaStore = {
 };
 
 let idCounter = 0;
-const idGenerator = { newId: () => `00000000-0000-4000-8000-${String(++idCounter).padStart(12, "0")}` };
+const idGenerator = {
+  newId: () => `00000000-0000-4000-8000-${String(++idCounter).padStart(12, "0")}`,
+};
 const now = () => new Date("2026-06-15T10:00:00.000Z").getTime();
 
 describe("music practice use cases", () => {
@@ -109,6 +111,20 @@ describe("music practice use cases", () => {
     expect(cancelled.status).toBe("cancelled");
   });
 
+  it("cancels a DJ set through a detached method, as the write wrapper calls it", async () => {
+    const uc = createDjSetUseCases({
+      djSets: djSets as MusicPracticeDjSetRepository,
+      meta,
+      idGenerator,
+      now,
+    });
+    const created = await uc.createDjSet({ title: "Rooftop" });
+    const { cancelDjSet } = uc;
+    const cancelled = await cancelDjSet(created.id);
+    expect(cancelled.status).toBe("cancelled");
+    expect((await djSets.get(created.id))?.status).toBe("cancelled");
+  });
+
   it("manages apprentissage plan and mark done today", async () => {
     const instrumentUc = createPracticeInstrumentUseCases({
       instruments: instruments as MusicPracticeInstrumentRepository,
@@ -143,14 +159,20 @@ describe("music practice use cases", () => {
     });
 
     const instrument = await instrumentUc.createQuick({ name: "Guitare" });
-    const exercise = await exerciseUc.createQuick({ title: "Arpèges", instrumentId: instrument.id });
+    const exercise = await exerciseUc.createQuick({
+      title: "Arpèges",
+      instrumentId: instrument.id,
+    });
     const plan = await planUc.createPlan({ name: "Semaine" });
     await planUc.upsertPlan({
       ...plan,
       assignments: [buildPlanAssignment({ exerciseId: exercise.id })],
     });
     const piece = await pieceUc.createPiece({ title: "Blackbird" });
-    const log = await logUc.markDoneToday({ exerciseIds: [exercise.id], learningPieceId: piece.id });
+    const log = await logUc.markDoneToday({
+      exerciseIds: [exercise.id],
+      learningPieceId: piece.id,
+    });
     expect(log.practicedAt).toBe("2026-06-15");
     const updatedPiece = await pieceUc.getLearningPiece(piece.id);
     expect(updatedPiece?.lastPracticedAt).toBe("2026-06-15");

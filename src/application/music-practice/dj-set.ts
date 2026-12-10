@@ -58,7 +58,7 @@ export function createDjSetUseCases(deps: DjSetUseCasesDeps): DjSetUseCases {
     return deps.djSets.upsert(djSetSchema.parse(djSet) as DjSet);
   }
 
-  return {
+  const useCases: DjSetUseCases = {
     listDjSets: () => deps.djSets.list(),
     getDjSet: (id) => deps.djSets.get(id),
 
@@ -157,9 +157,8 @@ export function createDjSetUseCases(deps: DjSetUseCasesDeps): DjSetUseCases {
       return save(next);
     },
 
-    async cancelDjSet(id) {
-      return this.updateDjSet(id, { status: "cancelled" });
-    },
+    // Callers detach the methods (the composition wraps each write), so no `this` here.
+    cancelDjSet: (id) => useCases.updateDjSet(id, { status: "cancelled" }),
 
     async transitionPlannedToPerformed(id, performedAt) {
       const current = await deps.djSets.get(id);
@@ -201,4 +200,5 @@ export function createDjSetUseCases(deps: DjSetUseCasesDeps): DjSetUseCases {
       });
     },
   };
+  return useCases;
 }
