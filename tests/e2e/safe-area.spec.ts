@@ -74,11 +74,15 @@ test("every screen starts below the status bar and sticky headers pin right unde
   ]);
   await expect(page).toHaveURL("/");
 
-  for (const path of ["/", "/library", "/lists/books", "/more", "/settings", "/souvenirs"]) {
+  for (const path of ["/", "/library", "/lists/books", "/pratiques", "/settings", "/souvenirs"]) {
     await page.goto(path);
     await expect(heading(page)).toBeVisible();
     expect(await top(heading(page)), path).toBeGreaterThanOrEqual(STATUS_BAR);
   }
+
+  // Aujourd'hui's Réglages gear sits in the header, below the status bar too.
+  await page.goto("/");
+  expect(await top(page.getByTestId("today-settings"))).toBeGreaterThanOrEqual(STATUS_BAR);
 
   // An item detail: its back link and « Modifier » sit at the very top of the screen.
   await page.goto("/lists/books");

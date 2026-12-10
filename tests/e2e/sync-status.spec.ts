@@ -80,6 +80,10 @@ const listActions = (page: Page) => [
   page.getByTestId("list-menu"),
 ];
 
+/** On desktop the line shares the sidebar's foot with Réglages (amended ui-routes, 2026-12-10). */
+const sidebarFoot = (page: Page, viewport: string) =>
+  viewport === "desktop" ? [page.getByTestId("sidebar-settings")] : [];
+
 /** Holds every sync request until `release()`: the run stays in « Synchronisation… ». */
 async function holdSync(page: Page): Promise<() => void> {
   let release!: () => void;
@@ -104,7 +108,7 @@ for (const { name, size } of VIEWPORTS) {
 
     await expect(statusLine(page)).toHaveAttribute("data-state", "idle");
     await context.setOffline(true);
-    await expectClear(page, t("sync.offline"), listActions(page));
+    await expectClear(page, t("sync.offline"), [...listActions(page), ...sidebarFoot(page, name)]);
 
     await context.setOffline(false);
     await openItem(page, "Les Années");
