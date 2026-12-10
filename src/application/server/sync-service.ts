@@ -1,5 +1,6 @@
 import { merge } from "@/domain/merge";
 import { itemWireSchema, type ItemWire } from "@/domain/item";
+import { finishDateIsAfter, latestServerFinishDate } from "@/domain/item-finish";
 import type { ServerItemRepository } from "@/application/ports/server-item-repository";
 import type { ServerCookbookRepository } from "@/application/ports/cookbook-repository";
 import { assertRecipeCookbookRefs } from "./cookbook-sync-service";
@@ -46,7 +47,14 @@ function formatZodIssues(error: { issues: { message: string }[] }): string {
   return messages.length > 0 ? messages.join("; ") : "validation failed";
 }
 
-export function validatePushItems(items: unknown[]): ItemWire[] {
+/** A book's finish day may not be after tomorrow in UTC (item-finish.ts). */
+function finishDateIssue(wire: ItemWire, now: Date): string | null {
+  const day = wire.finished_on;
+  if (day == null || !finishDateIsAfter(day, latestServerFinishDate(now))) return null;
+  return "finished_on must not be in the future";
+}
+
+export function validatePushItems(items: unknown[], now: Date = new Date()): ItemWire[] {
   const rowErrors: RowError[] = [];
   const validated: ItemWire[] = [];
 
@@ -75,6 +83,11 @@ export function validatePushItems(items: unknown[]): ItemWire[] {
       });
       continue;
     }
+    const finishIssue = finishDateIssue(parsed.data, now);
+    if (finishIssue !== null) {
+      rowErrors.push({ index, id, message: finishIssue });
+      continue;
+    }
     validated.push(parsed.data);
   }
 
@@ -95,7 +108,7 @@ export function createSyncService(deps: SyncServiceDeps): SyncService {
   return {
     async push(userId, items) {
       assertUserId(userId);
-      const validated = validatePushItems(items);
+      const validated = validatePushItems(items, now());
 
       if (cookbooks !== undefined) {
         await assertRecipeCookbookRefs(userId, validated, cookbooks);

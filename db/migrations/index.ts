@@ -23,6 +23,7 @@ import * as m0020FitnessScheduledSnapshots from "./0020_fitness_scheduled_snapsh
 import * as m0021MemoriesGrowthTables from "./0021_memories_growth_tables";
 import * as m0022CoverCache from "./0022_cover_cache";
 import * as m0023MagicLinkCodes from "./0023_magic_link_codes";
+import * as m0024ItemFinishDate from "./0024_item_finish_date";
 
 const migrations: Record<string, Migration> = {
   "0001_auth": m0001Auth,
@@ -48,6 +49,7 @@ const migrations: Record<string, Migration> = {
   "0021_memories_growth_tables": m0021MemoriesGrowthTables,
   "0022_cover_cache": m0022CoverCache,
   "0023_magic_link_codes": m0023MagicLinkCodes,
+  "0024_item_finish_date": m0024ItemFinishDate,
 };
 
 export const migrationProvider: MigrationProvider = {

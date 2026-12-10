@@ -71,6 +71,8 @@ function toWire(row: Selectable<Items>): ItemWire {
     cookbook_id: row.cookbook_id,
     source_page: row.source_page,
     cooked_dates: row.cooked_dates as ItemWire["cooked_dates"],
+    finished_on: row.finished_on,
+    finish_date_unknown: row.finish_date_unknown,
     server_updated_at: toIso(row.server_updated_at),
   };
 }
@@ -136,6 +138,8 @@ function toRow(userId: string, wire: ItemWire): Insertable<Items> {
     cookbook_id: wire.cookbook_id ?? null,
     source_page: wire.source_page ?? null,
     cooked_dates: toJsonColumn(wire.cooked_dates ?? null),
+    finished_on: wire.finished_on ?? null,
+    finish_date_unknown: wire.finish_date_unknown ?? false,
     server_updated_at: wire.server_updated_at,
   };
 }
@@ -228,6 +232,8 @@ function createRepo(db: DbOrTrx, inTransaction: boolean): ServerItemRepository {
               cookbook_id: values.cookbook_id,
               source_page: values.source_page,
               cooked_dates: values.cooked_dates,
+              finished_on: values.finished_on,
+              finish_date_unknown: values.finish_date_unknown,
               server_updated_at: values.server_updated_at,
             }),
           )

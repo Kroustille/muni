@@ -218,6 +218,8 @@ export interface Items {
   director: string | null;
   episode_progress: Json | null;
   fields_updated_at: Json;
+  finish_date_unknown: Generated<boolean>;
+  finished_on: string | null;
   franchise_id: string | null;
   franchise_name: string | null;
   franchise_order: number | null;
