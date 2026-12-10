@@ -1,10 +1,16 @@
 import { ITEM_TITLE_MAX_LENGTH, type Item, type ItemPatch } from "@/domain/item";
 import {
+  clearedFinishDatePatch,
+  finishDateChoiceOf,
+  finishDatePatch,
+  type FinishableType,
+  type FinishDateChoice,
+} from "@/domain/item-finish";
+import {
   loanReturnPatch,
   pagesReadApplicable,
   validateLoanPair,
 } from "@/application/books/book-pause-lending";
-import { defaultWatchedAtForStatus } from "@/application/movies/movie-status-rules";
 import {
   bookPagesReadFromValues,
   type BookFieldValues,
@@ -57,7 +63,21 @@ export function itemToBookValues(item: Item): BookFieldValues {
         : "",
     loanedTo: item.loanedTo ?? "",
     loanedAt: item.loanedAt ?? "",
+    finish: finishDateChoiceOf(item, todayIsoDate()),
   };
+}
+
+/**
+ * Finish-date side of a form save: the « Terminé quand ? » answer while finished (none left
+ * unanswered keeps what is stored), cleared on any other status.
+ */
+function finishFromValues(
+  type: FinishableType,
+  finished: boolean,
+  finish: FinishDateChoice | null | undefined,
+): ItemPatch {
+  if (!finished) return clearedFinishDatePatch(type);
+  return finish ? finishDatePatch(type, finish, todayIsoDate()) : {};
 }
 
 export function bookValuesToPatch(
@@ -88,7 +108,7 @@ export function bookValuesToPatch(
   patch.pagesRead = pagesRead;
   patch.loanedTo = optionalText(values.loanedTo);
   patch.loanedAt = optionalText(values.loanedAt);
-  return patch;
+  return { ...patch, ...finishFromValues("book", values.status === "read", values.finish) };
 }
 
 export function clearBookLoanInValues(values: BookFieldValues): BookFieldValues {
@@ -121,6 +141,7 @@ export function itemToMovieValues(item: Item): MovieFieldValues {
         ? String(item.franchiseOrder)
         : "",
     watchedAt: item.watchedAt ?? "",
+    finish: finishDateChoiceOf(item, todayIsoDate()),
   };
 }
 
@@ -133,11 +154,8 @@ export function movieValuesToPatch(values: MovieFieldValues): ItemPatch {
   };
   if (values.status === "watched") {
     patch.rating = values.rating;
-    const watchedAt = optionalText(values.watchedAt);
-    patch.watchedAt = watchedAt ?? defaultWatchedAtForStatus("watched", todayIsoDate());
-  } else {
-    patch.watchedAt = null;
   }
+  Object.assign(patch, finishFromValues("movie", values.status === "watched", values.finish));
   const tags = values.tags.map((tag) => tag.trim()).filter((tag) => tag !== "");
   patch.tags = tags.length === 0 ? null : tags;
   patch.franchiseName = optionalText(values.franchiseName);

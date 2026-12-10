@@ -2,6 +2,7 @@
 
 import { pagesReadApplicable } from "@/application/books/book-pause-lending";
 import { statusesFor, type BookStatus, type Item, type ItemPatch } from "@/domain/item";
+import { localCalendarDate } from "@/domain/music-practice-dates";
 import type { BookFieldValues } from "@/components/fields";
 import { MultilineField } from "@/components/fields";
 import { BookEditionsSection } from "@/components/books/book-editions-section";
@@ -18,6 +19,7 @@ import { Button } from "@/components/ui/Button";
 import { Select } from "@/components/ui/Select";
 import { TextField } from "@/components/ui/TextField";
 import { t, type MessageKey } from "@/i18n";
+import { FinishDateChoice } from "./finish-date-choice";
 import { FormSection } from "./form-section";
 import { bookLoanReturnPatch, clearBookLoanInValues, type FieldValues } from "./item-detail-shared";
 
@@ -96,7 +98,11 @@ export function BookDetailSections({
           value={book.status}
           onChange={(event) => {
             const status = event.target.value as BookStatus;
-            change({ status, pagesRead: pagesReadApplicable(status) ? book.pagesRead : "" });
+            change({
+              status,
+              pagesRead: pagesReadApplicable(status) ? book.pagesRead : "",
+              finish: status === "read" ? (book.finish ?? { kind: "today" }) : null,
+            });
             onClearPagesReadError();
           }}
         />
@@ -114,10 +120,18 @@ export function BookDetailSections({
           />
         ) : null}
         {book.status === "read" ? (
-          <div className="flex flex-col gap-1">
-            <span className="text-sm text-muted">{t("field.rating")}</span>
-            <StarRating value={book.rating} onChange={(rating) => change({ rating })} />
-          </div>
+          <>
+            <FinishDateChoice
+              type="book"
+              value={book.finish ?? null}
+              todayKey={localCalendarDate()}
+              onChange={(finish) => change({ finish })}
+            />
+            <div className="flex flex-col gap-1">
+              <span className="text-sm text-muted">{t("field.rating")}</span>
+              <StarRating value={book.rating} onChange={(rating) => change({ rating })} />
+            </div>
+          </>
         ) : null}
         <MultilineField
           label={t("field.notes")}

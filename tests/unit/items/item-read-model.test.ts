@@ -61,6 +61,17 @@ describe("statusChipLabel", () => {
     expect(statusChipLabel(make({ type: "book", status: "read" }), CTX)).toBe("Lu");
   });
 
+  it("says the day a book was finished, or that it is unknown", () => {
+    expect(statusChipLabel(make({ type: "book", status: "read", finishedOn: "2019-03-12" }), CTX))
+      .toBe("Lu le 12 mars 2019");
+    expect(
+      statusChipLabel(make({ type: "book", status: "read", finishDateUnknown: true }), CTX),
+    ).toBe("Lu, date inconnue");
+    expect(
+      statusChipLabel(make({ type: "movie", status: "watched", finishDateUnknown: true }), CTX),
+    ).toBe("Vu, date inconnue");
+  });
+
   it("shows the page while reading and the next episode of a series", () => {
     expect(statusChipLabel(make({ type: "book", status: "reading", pagesRead: 212 }), CTX)).toBe(
       "En cours · p. 212",
@@ -78,7 +89,7 @@ describe("statusChipLabel", () => {
   it("uses the watch date of a film", () => {
     expect(
       statusChipLabel(make({ type: "movie", status: "watched", watchedAt: "2026-03-15" }), CTX),
-    ).toBe("Vu en mars 2026");
+    ).toBe("Vu le 15 mars");
   });
 
   it("covers shopping, recipes and tracks", () => {
@@ -124,19 +135,28 @@ describe("quick status", () => {
     expect(statusChangePatch(book, "paused", CTX.todayKey)).toEqual({
       status: "paused",
       pagesRead: 40,
+      finishedOn: null,
+      finishDateUnknown: false,
     });
     expect(statusChangePatch(book, "read", CTX.todayKey)).toEqual({
       status: "read",
       pagesRead: null,
+      finishedOn: "2026-12-09",
+      finishDateUnknown: false,
     });
+    expect(
+      statusChangePatch({ ...book, status: "read", finishedOn: "2019-03-12" }, "reading", CTX.todayKey),
+    ).toEqual({ status: "reading", pagesRead: 40, finishedOn: null, finishDateUnknown: false });
     const film = make({ type: "movie", mediaKind: "film", status: "to_watch" });
     expect(statusChangePatch(film, "watched", CTX.todayKey)).toEqual({
       status: "watched",
       watchedAt: "2026-12-09",
+      finishDateUnknown: false,
     });
     expect(statusChangePatch(film, "paused", CTX.todayKey)).toEqual({
       status: "paused",
       watchedAt: null,
+      finishDateUnknown: false,
     });
     expect(
       statusChangePatch(

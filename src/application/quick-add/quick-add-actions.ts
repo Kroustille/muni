@@ -1,7 +1,13 @@
 import type { ItemUseCases } from "@/application/items";
 import type { BookCatalogHit } from "@/application/ports/book-catalog-lookup";
 import { DEFAULT_ACTIVITY_TIMEZONE, toLocalDateKey } from "@/application/shared/activity-days";
-import type { Item, ItemPatch, ItemStatus, ItemType, MediaKind } from "@/domain/item";
+import type { Item, ItemStatus, ItemType, MediaKind } from "@/domain/item";
+import {
+  finishDateChoiceOf,
+  finishDateForStatus,
+  finishDatePatch,
+  type FinishDateChoice,
+} from "@/domain/item-finish";
 
 import type { QuickAddCatalogPort } from "./quick-add-catalog";
 import { splitTrackQuery, trimQuery, type CatalogHit, type ManualKind } from "./quick-add-query";
@@ -40,6 +46,8 @@ export type AddedItem = {
   status: ItemStatus | null;
   mediaKind: MediaKind | null;
   title: string;
+  /** « Terminé quand ? » answer once Lu / Vu; null otherwise. */
+  finish: FinishDateChoice | null;
 };
 
 export type AddedSouvenir = { target: "souvenir"; id: string; title: string };
@@ -61,8 +69,10 @@ export type QuickAddActions = {
   addCatalogHit(result: CatalogHit): Promise<AddedItem>;
   /** Title-only add (« Livre « … » sans fiche », courses, souvenir dated today…). */
   addManual(kind: ManualKind, query: string, options?: { artist?: string }): Promise<AddedEntry>;
-  /** The optional second tap: one status write on the item just added. */
+  /** The optional second tap: one status write on the item just added (Lu / Vu dated today). */
   setStatus(entry: AddedItem, status: ItemStatus): Promise<AddedItem>;
+  /** « Terminé quand ? » / « Vu quand ? » after Lu / Vu: another day or « Je ne sais plus ». */
+  setFinishDate(entry: AddedItem, choice: FinishDateChoice): Promise<AddedItem>;
 };
 
 /** Inline status choice after an add (ui-routes « After add »); empty when the type has none. */
@@ -81,16 +91,6 @@ export function statusChoicesFor(entry: Pick<AddedItem, "itemType" | "mediaKind"
   }
 }
 
-function toAdded(item: Item): AddedItem {
-  return {
-    target: "item",
-    id: item.id,
-    itemType: item.type,
-    status: item.status,
-    mediaKind: item.mediaKind,
-    title: item.title,
-  };
-}
 
 function orNull<T>(value: T | undefined): T | null {
   return value === undefined ? null : value;
@@ -106,6 +106,18 @@ export function createQuickAddActions({
   const today = (): string =>
     toLocalDateKey(new Date(now()).toISOString(), timeZone) ??
     new Date(now()).toISOString().slice(0, 10);
+
+  function toAdded(item: Item): AddedItem {
+    return {
+      target: "item",
+      id: item.id,
+      itemType: item.type,
+      status: item.status,
+      mediaKind: item.mediaKind,
+      title: item.title,
+      finish: finishDateChoiceOf(item, today()),
+    };
+  }
 
   async function fullBookHit(hit: BookCatalogHit): Promise<BookCatalogHit> {
     try {
@@ -200,13 +212,19 @@ export function createQuickAddActions({
   }
 
   async function setStatus(entry: AddedItem, status: ItemStatus): Promise<AddedItem> {
-    const patch: ItemPatch = { status };
-    if (entry.itemType === "movie") {
-      patch.watchedAt = status === "watched" ? today() : null;
-    }
-    const updated = await items.updateItem(entry.id, patch);
-    return { ...entry, status: updated.status };
+    const finish = finishDateForStatus(entry.itemType, status, today());
+    const updated = await items.updateItem(entry.id, { status, ...finish });
+    return { ...entry, status: updated.status, finish: finishDateChoiceOf(updated, today()) };
   }
 
-  return { addCatalogHit, addManual, setStatus };
+  async function setFinishDate(entry: AddedItem, choice: FinishDateChoice): Promise<AddedItem> {
+    if (entry.itemType !== "book" && entry.itemType !== "movie") return entry;
+    const updated = await items.updateItem(
+      entry.id,
+      finishDatePatch(entry.itemType, choice, today()),
+    );
+    return { ...entry, finish: finishDateChoiceOf(updated, today()) };
+  }
+
+  return { addCatalogHit, addManual, setStatus, setFinishDate };
 }

@@ -29,6 +29,9 @@ test.describe("movie pause and watched date", () => {
     await expect(page.getByLabel(t("field.status"))).toHaveValue("paused");
 
     await page.getByLabel(t("field.status")).selectOption({ label: t("status.watched") });
+    // « Vu quand ? »: Aujourd'hui by default, « Une autre date » opens the day.
+    await expect(page.getByTestId("finish-date-today")).toHaveAttribute("aria-pressed", "true");
+    await page.getByTestId("finish-date-other").click();
     await expect(page.getByLabel(t("movies.watchedAt"))).toBeVisible();
     await page.getByLabel(t("movies.watchedAt")).fill("2026-03-15");
     await saveItem(page);

@@ -229,6 +229,10 @@
   "detail.quickActions": "Actions rapides",
   "detail.status.readIn": "Lu en {date}",
   "detail.status.watchedIn": "Vu en {date}",
+  "detail.status.readOn": "Lu le {date}",
+  "detail.status.watchedOn": "Vu le {date}",
+  "detail.status.readUnknown": "Lu, date inconnue",
+  "detail.status.watchedUnknown": "Vu, date inconnue",
   "detail.status.withPage": "{status} · p. {page}",
   "detail.status.withEpisode": "{status} · {episode}",
   "detail.status.inCart": "Dans le panier",
@@ -1081,5 +1085,12 @@
   "quickAdd.announce.shopping": "Ajouté à tes courses",
   "quickAdd.announce.souvenir": "Souvenir enregistré",
   "quickAdd.announce.status": "Statut : {status}",
-  "quickAdd.souvenirMeta": "Souvenir · {date}"
+  "quickAdd.souvenirMeta": "Souvenir · {date}",
+  "finishDate.question.book": "Terminé quand ?",
+  "finishDate.question.movie": "Vu quand ?",
+  "finishDate.today": "Aujourd'hui",
+  "finishDate.other": "Une autre date",
+  "finishDate.unknown": "Je ne sais plus",
+  "finishDate.day": "Date de fin de lecture",
+  "finishDate.future": "Choisis aujourd'hui ou un jour passé."
 }

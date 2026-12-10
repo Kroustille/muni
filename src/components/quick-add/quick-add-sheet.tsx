@@ -32,6 +32,7 @@ import {
 } from "@/application/quick-add/quick-add-query";
 import { DEFAULT_ACTIVITY_TIMEZONE, toLocalDateKey } from "@/application/shared/activity-days";
 import { getQuickAddUseCases } from "@/composition/client";
+import { FinishDateChoice } from "@/components/items/finish-date-choice";
 import { Chip } from "@/components/ui/Chip";
 import { Sheet } from "@/components/ui/Sheet";
 import { Button } from "@/components/ui/Button";
@@ -40,6 +41,10 @@ import { buttonClasses } from "@/components/ui/button-styles";
 import { useOnline } from "@/components/use-online";
 import { normalizeText } from "@/domain/text";
 import { ITEM_TITLE_MAX_LENGTH, type ItemStatus } from "@/domain/item";
+import {
+  finishedStatusFor,
+  type FinishDateChoice as FinishDateChoiceValue,
+} from "@/domain/item-finish";
 import { t, tPlural } from "@/i18n";
 
 import { BookScanButton } from "./book-scan-entry";
@@ -239,7 +244,15 @@ function QuickAddPanel({ session, onClose }: { session: QuickAddSession; onClose
     );
   };
 
-  /** Status choice, « Compléter », artist field or error under a row. */
+  const changeFinishDate = (key: string, entry: AddedItem, choice: FinishDateChoiceValue) => {
+    if (useCases === null) return;
+    void useCases.actions.setFinishDate(entry, choice).then(
+      (updated) => setRows((current) => ({ ...current, [key]: { phase: "added", entry: updated } })),
+      () => setRows((current) => ({ ...current, [key]: { phase: "error" } })),
+    );
+  };
+
+  /** Status choice (then « Terminé quand ? »), « Compléter », artist field or error under a row. */
   const rowExtras = (key: string, kind?: ManualKind) => {
     const phase = rows[key];
     if (phase?.phase === "error") {
@@ -283,6 +296,17 @@ function QuickAddPanel({ session, onClose }: { session: QuickAddSession; onClose
             choices={statusChoicesFor(entry)}
             value={entry.status}
             onChange={(status) => changeStatus(key, entry, status)}
+          />
+        ) : null}
+        {entry.target === "item" &&
+        (entry.itemType === "book" || entry.itemType === "movie") &&
+        entry.status === finishedStatusFor(entry.itemType) ? (
+          <FinishDateChoice
+            key={entry.id}
+            type={entry.itemType}
+            value={entry.finish}
+            todayKey={todayKey}
+            onChange={(choice) => changeFinishDate(key, entry, choice)}
           />
         ) : null}
         <Link

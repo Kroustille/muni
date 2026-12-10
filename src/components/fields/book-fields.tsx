@@ -8,6 +8,7 @@ import {
   validatePagesRead,
 } from "@/application/books/book-pause-lending";
 import { defaultStatus, statusesFor, type BookStatus } from "@/domain/item";
+import type { FinishDateChoice } from "@/domain/item-finish";
 import { Select } from "@/components/ui/Select";
 import { TextField } from "@/components/ui/TextField";
 import { t, type MessageKey } from "@/i18n";
@@ -34,6 +35,8 @@ export type BookFieldValues = {
   pagesRead: string;
   loanedTo: string;
   loanedAt: string;
+  /** « Terminé quand ? » while Lu; null when unanswered (read before the question existed). */
+  finish?: FinishDateChoice | null;
 };
 
 export const emptyBookFieldValues = (): BookFieldValues => ({

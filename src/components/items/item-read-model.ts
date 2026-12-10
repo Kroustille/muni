@@ -1,11 +1,9 @@
 import { normalizePagesReadForStatus } from "@/application/books/book-pause-lending";
 import { coverPathFor } from "@/application/covers/cover-path";
-import {
-  allowedMovieStatuses,
-  defaultWatchedAtForStatus,
-} from "@/application/movies/movie-status-rules";
-import { fieldStampToLocalDateKey } from "@/application/shared/activity-days";
+import { allowedMovieStatuses } from "@/application/movies/movie-status-rules";
+import { finishDayOf } from "@/application/shared/finish-day";
 import { statusesFor, type Item, type ItemPatch, type ItemStatus } from "@/domain/item";
+import { finishDateForStatus, recordedFinishDate } from "@/domain/item-finish";
 import type { DomainId } from "@/components/list-type-visual";
 import { LIST_TYPE_VISUAL } from "@/components/list-type-visual";
 import { formatCalendarDateFr } from "@/i18n/format";
@@ -63,15 +61,6 @@ export function shortMonthYear(dateKey: string): string {
   return monthYear.format(new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, 1)));
 }
 
-function finishedDateKey(item: Item, timeZone: string): string | null {
-  if (item.type === "movie" && item.watchedAt) return item.watchedAt;
-  const stamp =
-    item.type === "book"
-      ? (item.fieldsUpdatedAt.read ?? item.fieldsUpdatedAt.status)
-      : (item.fieldsUpdatedAt.watched ?? item.fieldsUpdatedAt.status);
-  return stamp ? fieldStampToLocalDateKey(stamp, timeZone) : null;
-}
-
 const statusLabel = (status: ItemStatus): string => t(`status.${status}` as MessageKey);
 
 /** Status chip of the hero: « Lu en nov. 2026 », « En cours · p. 212 », « En cours · S2E3 ». */
@@ -90,10 +79,20 @@ export function statusChipLabel(item: Item, ctx: ReadContext): string | null {
     (item.type === "book" && item.status === "read") ||
     (item.type === "movie" && item.status === "watched");
   if (finished) {
-    const day = finishedDateKey(item, ctx.timeZone);
-    if (day === null) return statusLabel(item.status);
-    const template = item.type === "book" ? "detail.status.readIn" : "detail.status.watchedIn";
-    return fill(t(template), { date: shortMonthYear(day) });
+    const book = item.type === "book";
+    const recorded = recordedFinishDate(item);
+    if (recorded?.kind === "unknown") {
+      return t(book ? "detail.status.readUnknown" : "detail.status.watchedUnknown");
+    }
+    if (recorded?.kind === "date") {
+      const template = book ? "detail.status.readOn" : "detail.status.watchedOn";
+      return fill(t(template), { date: formatCalendarDateFr(recorded.date, ctx.todayKey) });
+    }
+    // Finished before « Terminé quand ? »: the month of the status change.
+    const finish = finishDayOf(item, ctx.timeZone);
+    if (finish?.kind !== "dated") return statusLabel(item.status);
+    const template = book ? "detail.status.readIn" : "detail.status.watchedIn";
+    return fill(t(template), { date: shortMonthYear(finish.day) });
   }
   if (item.type === "book" && item.pagesRead != null && item.status !== "to_read") {
     return fill(t("detail.status.withPage"), {
@@ -122,24 +121,20 @@ export function quickStatusOptions(item: Item): StatusOption[] {
   }));
 }
 
-/** Single-field status write from read mode, with the same side effects as the edit form. */
+/**
+ * Single-field status write from read mode, with the same side effects as the edit form: Lu / Vu
+ * is dated today (« Terminé quand ? » then offers another day), any other status clears it.
+ */
 export function statusChangePatch(item: Item, status: ItemStatus, todayKey: string): ItemPatch {
+  const finish = finishDateForStatus(item.type, status, todayKey);
   if (item.type === "book") {
     return {
       status,
       pagesRead: normalizePagesReadForStatus(status as never, item.pagesRead),
+      ...finish,
     };
   }
-  if (item.type === "movie") {
-    return {
-      status,
-      watchedAt:
-        status === "watched"
-          ? (item.watchedAt ?? defaultWatchedAtForStatus(status, todayKey))
-          : null,
-    };
-  }
-  return { status };
+  return { status, ...finish };
 }
 
 /** Stars are shown (and editable) once the work is finished, or always for artists. */
@@ -233,11 +228,6 @@ export function informationRows(
             ? fill(t("detail.saga"), { name: item.franchiseName, order: item.franchiseOrder })
             : item.franchiseName
           : null,
-      ),
-      row(
-        "watchedAt",
-        "movies.watchedAt",
-        item.watchedAt ? formatCalendarDateFr(item.watchedAt, ctx.todayKey) : null,
       ),
       row("catalogRating", "field.catalogRating", item.catalogRating),
       row("imdb", "field.imdbId", item.imdbId),

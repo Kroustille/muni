@@ -4,6 +4,7 @@ import type { CreateItemExtra } from "@/application/items";
 import { allowedMovieStatuses } from "@/application/movies/movie-status-rules";
 import { defaultWatchedAtForStatus } from "@/application/movies/movie-status-rules";
 import { defaultStatus, type MediaKind, type MovieStatus } from "@/domain/item";
+import type { FinishDateChoice } from "@/domain/item-finish";
 import { Select } from "@/components/ui/Select";
 import { TextField } from "@/components/ui/TextField";
 import { t, type MessageKey } from "@/i18n";
@@ -39,6 +40,8 @@ export type MovieFieldValues = {
   franchiseName: string;
   franchiseOrder: string;
   watchedAt: string;
+  /** « Vu quand ? » while Vu; when set it decides `watchedAt`, null leaves an old film alone. */
+  finish?: FinishDateChoice | null;
 };
 
 export const emptyMovieFieldValues = (): MovieFieldValues => ({

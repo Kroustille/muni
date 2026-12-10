@@ -4,6 +4,7 @@ import { Check, Minus, Plus } from "lucide-react";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { getCookbookUseCases } from "@/composition/client";
 import type { Item, ItemPatch, ItemStatus } from "@/domain/item";
+import { finishDateChoiceOf, finishDatePatch, finishedStatusFor } from "@/domain/item-finish";
 import { localCalendarDate } from "@/domain/music-practice-dates";
 import { domainColor, LIST_TYPE_VISUAL } from "@/components/list-type-visual";
 import { LinkedSection } from "@/components/links/linked-section";
@@ -18,6 +19,7 @@ import { IconButton } from "@/components/ui/IconButton";
 import { SegmentedTabList } from "@/components/ui/SegmentedTabs";
 import { Stars } from "@/components/ui/Stars";
 import { t } from "@/i18n";
+import { FinishDateChoice } from "./finish-date-choice";
 import { ItemEpisodes, NextEpisodeAction } from "./item-episodes";
 import { ItemQuotes } from "./item-quotes";
 import {
@@ -189,6 +191,19 @@ function QuickActions({
             }}
           />
         </div>
+      ) : null}
+      {(item.type === "book" || item.type === "movie") &&
+      item.status !== null &&
+      item.status === finishedStatusFor(item.type) ? (
+        <FinishDateChoice
+          key={item.id}
+          type={item.type}
+          value={finishDateChoiceOf(item, ctx.todayKey)}
+          todayKey={ctx.todayKey}
+          onChange={(choice) =>
+            void onSave(finishDatePatch(item.type as "book" | "movie", choice, ctx.todayKey))
+          }
+        />
       ) : null}
       {pagesStepperApplies(item) ? <PagesStepper item={item} onSave={onSave} /> : null}
       {series ? <NextEpisodeAction item={item} onSave={onSave} /> : null}

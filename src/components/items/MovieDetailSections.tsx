@@ -15,6 +15,7 @@ import { Select } from "@/components/ui/Select";
 import { TextField } from "@/components/ui/TextField";
 import { localCalendarDate } from "@/domain/music-practice-dates";
 import { t, type MessageKey } from "@/i18n";
+import { FinishDateChoice } from "./finish-date-choice";
 import { FormSection } from "./form-section";
 import type { FieldValues } from "./item-detail-shared";
 
@@ -71,23 +72,17 @@ export function MovieDetailSections({
             const status = event.target.value as MovieStatus;
             change({
               status,
-              watchedAt:
-                status !== "watched"
-                  ? ""
-                  : movie.watchedAt.trim() === ""
-                    ? localCalendarDate()
-                    : movie.watchedAt,
+              finish: status === "watched" ? (movie.finish ?? { kind: "today" }) : null,
             });
           }}
         />
         {movie.status === "watched" ? (
           <>
-            <TextField
-              label={t("movies.watchedAt")}
-              type="date"
-              value={movie.watchedAt}
-              onChange={(event) => change({ watchedAt: event.target.value })}
-              autoComplete="off"
+            <FinishDateChoice
+              type="movie"
+              value={movie.finish ?? null}
+              todayKey={localCalendarDate()}
+              onChange={(finish) => change({ finish })}
             />
             <div className="flex flex-col gap-1">
               <span className="text-sm text-muted">{t("field.rating")}</span>

@@ -5,6 +5,7 @@ import {
   createQuickAddActions,
   QuickAddInputError,
   statusChoicesFor,
+  type AddedItem,
   type QuickAddSouvenirPort,
 } from "@/application/quick-add/quick-add-actions";
 import type { QuickAddCatalogPort } from "@/application/quick-add/quick-add-catalog";
@@ -149,6 +150,50 @@ describe("catalog adds", () => {
     expect((await ctx.repository.get(added.id))?.watchedAt).toBe("2026-12-10");
     await ctx.actions.setStatus(added, "to_watch");
     expect((await ctx.repository.get(added.id))?.watchedAt).toBeNull();
+  });
+
+  it("« Terminé quand ? »: Lu is today by default, then another day or « Je ne sais plus »", async () => {
+    const added = await ctx.actions.addManual("book", "L'Étranger");
+    const read = await ctx.actions.setStatus(added as AddedItem, "read");
+    expect(read.finish).toEqual({ kind: "today" });
+    expect(await ctx.repository.get(added.id)).toMatchObject({
+      finishedOn: "2026-12-10",
+      finishDateUnknown: false,
+    });
+
+    const old = await ctx.actions.setFinishDate(read, { kind: "date", date: "2019-03-12" });
+    expect(old.finish).toEqual({ kind: "date", date: "2019-03-12" });
+    expect((await ctx.repository.get(added.id))?.finishedOn).toBe("2019-03-12");
+
+    const someday = await ctx.actions.setFinishDate(old, { kind: "unknown" });
+    expect(someday.finish).toEqual({ kind: "unknown" });
+    expect(await ctx.repository.get(added.id)).toMatchObject({
+      status: "read",
+      finishedOn: null,
+      finishDateUnknown: true,
+    });
+
+    const back = await ctx.actions.setStatus(someday, "reading");
+    expect(back.finish).toBeNull();
+    expect(await ctx.repository.get(added.id)).toMatchObject({
+      finishedOn: null,
+      finishDateUnknown: false,
+    });
+  });
+
+  it("« Vu quand ? » records « Je ne sais plus » on a film without a watch day", async () => {
+    const added = await ctx.actions.addCatalogHit({
+      kind: "movie",
+      key: "movie:Q3",
+      hit: { wikidataId: "Q3", title: "Le Mépris", mediaKind: "film" },
+    });
+    const watched = await ctx.actions.setStatus(added, "watched");
+    await ctx.actions.setFinishDate(watched, { kind: "unknown" });
+    expect(await ctx.repository.get(added.id)).toMatchObject({
+      status: "watched",
+      watchedAt: null,
+      finishDateUnknown: true,
+    });
   });
 
   it("adds music artists and tracks from MusicBrainz hits", async () => {
