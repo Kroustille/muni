@@ -39,9 +39,15 @@ export type AppUpdateWatcherDeps = {
  * Watches for a new deployed version while the app stays open.
  *
  * With `skipWaiting` + `clientsClaim`, a new worker takes control of open pages at once and
- * `controllerchange` fires. The very first install fires it too, on a page nothing controlled:
- * that page already runs the current code, so a change only counts when a worker controlled
- * the page before it. The first install still counts as control, so a later deploy is offered.
+ * `controllerchange` fires. Two cases fire it on a page that already runs the current code:
+ * - the very first install, on a page nothing controlled: a change only counts when a worker
+ *   controlled the page before it (the first install then counts as control, so a later deploy
+ *   is offered);
+ * - a cold start after a deploy: the page loads the new code from the network, then the
+ *   browser's own update check installs the new worker, which takes over. So the new worker's
+ *   build is compared with the page's before anything is offered.
+ * A newer worker that stays waiting (the active one still busy) is offered as soon as it is
+ * installed, with the same build check: the reload loads the new code either way.
  */
 export function createAppUpdateWatcher({
   worker,
@@ -93,13 +99,25 @@ export function createAppUpdateWatcher({
     scheduleNextCheck();
   }
 
-  function onControllerChange(): void {
-    const wasControlled = controlled;
-    controlled = worker.hasController();
-    if (!wasControlled || state !== "current") return;
+  /** Offers the reload unless the new worker was built from this page's own code. */
+  async function offerIfNewerBuild(scriptURL: string): Promise<void> {
+    if (state !== "current") return;
+    const sameBuild = await worker.isBuildOfThisPage(scriptURL).catch(() => null);
+    if (sameBuild === true || state !== "current") return;
     state = "ready";
     cancelTimer();
     notify();
+  }
+
+  function onControllerChange(scriptURL: string | null): void {
+    const wasControlled = controlled;
+    controlled = worker.hasController();
+    if (!wasControlled || scriptURL === null) return;
+    void offerIfNewerBuild(scriptURL);
+  }
+
+  function onUpdateInstalled(scriptURL: string): void {
+    void offerIfNewerBuild(scriptURL);
   }
 
   return {
@@ -111,6 +129,7 @@ export function createAppUpdateWatcher({
       lastCheckAt = clock.now();
       unsubscribers = [
         worker.onControllerChange(onControllerChange),
+        worker.onUpdateInstalled(onUpdateInstalled),
         page.onVisibilityChange(onVisibilityChange),
       ];
       scheduleNextCheck();

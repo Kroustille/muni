@@ -10,14 +10,21 @@ import type { PageLifecycle, ServiceWorkerUpdates } from "@/application/ports/ap
 import { createFakeClock } from "../celebrations/fake-clock";
 
 const MINUTE = 60_000;
+const SW = "https://muni.test/sw.js";
+
+/** Lets the watcher's build check (a promise) settle. */
+const flush = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 
 /** Service worker container and page double: tests fire the browser events by hand. */
 function createFakeBrowser({ controlled = true, visible = true } = {}) {
   let controller = controlled;
   let isVisible = visible;
-  const controllerListeners = new Set<() => void>();
+  const controllerListeners = new Set<(scriptURL: string | null) => void>();
+  const installedListeners = new Set<(scriptURL: string) => void>();
   const visibilityListeners = new Set<(visible: boolean) => void>();
   const checkForUpdate = vi.fn(async () => {});
+  /** By default every new worker comes from another build than the page's. */
+  const isBuildOfThisPage = vi.fn(async (_scriptURL: string): Promise<boolean | null> => false);
   const reload = vi.fn();
 
   const worker: ServiceWorkerUpdates = {
@@ -27,6 +34,11 @@ function createFakeBrowser({ controlled = true, visible = true } = {}) {
       controllerListeners.add(listener);
       return () => controllerListeners.delete(listener);
     },
+    onUpdateInstalled(listener) {
+      installedListeners.add(listener);
+      return () => installedListeners.delete(listener);
+    },
+    isBuildOfThisPage,
   };
   const page: PageLifecycle = {
     isVisible: () => isVisible,
@@ -41,17 +53,23 @@ function createFakeBrowser({ controlled = true, visible = true } = {}) {
     worker,
     page,
     checkForUpdate,
+    isBuildOfThisPage,
     reload,
     /** A worker (new or first) takes control of the page. */
-    takeControl() {
+    takeControl(scriptURL: string | null = SW) {
       controller = true;
-      for (const listener of [...controllerListeners]) listener();
+      for (const listener of [...controllerListeners]) listener(scriptURL);
+    },
+    /** A newer worker finished installing beside the active one. */
+    installUpdate(scriptURL = SW) {
+      for (const listener of [...installedListeners]) listener(scriptURL);
     },
     setVisible(next: boolean) {
       isVisible = next;
       for (const listener of [...visibilityListeners]) listener(next);
     },
-    listenerCount: () => controllerListeners.size + visibilityListeners.size,
+    listenerCount: () =>
+      controllerListeners.size + installedListeners.size + visibilityListeners.size,
   };
 }
 
@@ -67,7 +85,7 @@ function setup(options?: { controlled?: boolean; visible?: boolean }) {
 }
 
 describe("app update watcher: detection", () => {
-  it("offers the new version when a new worker takes over a page that was already controlled", () => {
+  it("offers the new version when a worker of another build takes over a controlled page", async () => {
     const { browser, watcher } = setup({ controlled: true });
     const listener = vi.fn();
     watcher.subscribe(listener);
@@ -75,50 +93,112 @@ describe("app update watcher: detection", () => {
     expect(watcher.state()).toBe("current");
 
     browser.takeControl();
+    await flush();
 
+    expect(browser.isBuildOfThisPage).toHaveBeenCalledWith(SW);
     expect(watcher.state()).toBe("ready");
     expect(listener).toHaveBeenCalledTimes(1);
   });
 
-  it("stays silent when the very first install claims an uncontrolled page", () => {
+  it("stays silent when the very first install claims an uncontrolled page", async () => {
     const { browser, watcher } = setup({ controlled: false });
     const listener = vi.fn();
     watcher.subscribe(listener);
     watcher.start();
 
     browser.takeControl();
+    await flush();
 
+    expect(browser.isBuildOfThisPage).not.toHaveBeenCalled();
     expect(watcher.state()).toBe("current");
     expect(listener).not.toHaveBeenCalled();
   });
 
-  it("offers a later version to a page the first install claimed", () => {
+  it("offers a later version to a page the first install claimed", async () => {
     const { browser, watcher } = setup({ controlled: false });
     watcher.start();
     browser.takeControl();
+    await flush();
 
     browser.takeControl();
+    await flush();
 
     expect(watcher.state()).toBe("ready");
   });
 
-  it("ignores worker changes before start and after stop", () => {
+  it("stays silent when the new worker was built from this page's code (cold start after a deploy)", async () => {
+    const { browser, watcher } = setup({ controlled: true });
+    browser.isBuildOfThisPage.mockResolvedValue(true);
+    watcher.start();
+
+    browser.installUpdate();
+    browser.takeControl();
+    await flush();
+
+    expect(browser.isBuildOfThisPage).toHaveBeenCalledTimes(2);
+    expect(watcher.state()).toBe("current");
+  });
+
+  it("offers the new version once a newer worker is installed, even if it waits to take over", async () => {
+    const { browser, watcher } = setup({ controlled: true });
+    watcher.start();
+
+    browser.installUpdate("https://muni.test/sw.js?v=2");
+    await flush();
+
+    expect(browser.isBuildOfThisPage).toHaveBeenCalledWith("https://muni.test/sw.js?v=2");
+    expect(watcher.state()).toBe("ready");
+  });
+
+  it("offers the new version when the build cannot be read", async () => {
+    const { browser, watcher } = setup({ controlled: true });
+    browser.isBuildOfThisPage.mockResolvedValueOnce(null);
+    browser.isBuildOfThisPage.mockRejectedValueOnce(new Error("offline"));
+    watcher.start();
+
+    browser.takeControl();
+    await flush();
+    expect(watcher.state()).toBe("ready");
+
+    const other = setup({ controlled: true });
+    other.browser.isBuildOfThisPage.mockRejectedValueOnce(new Error("offline"));
+    other.watcher.start();
+    other.browser.installUpdate();
+    await flush();
+    expect(other.watcher.state()).toBe("ready");
+  });
+
+  it("ignores a controller change without a controller script", async () => {
+    const { browser, watcher } = setup({ controlled: true });
+    watcher.start();
+    browser.takeControl(null);
+    await flush();
+    expect(browser.isBuildOfThisPage).not.toHaveBeenCalled();
+    expect(watcher.state()).toBe("current");
+  });
+
+  it("ignores worker changes before start and after stop", async () => {
     const { browser, watcher } = setup({ controlled: true });
     browser.takeControl();
+    browser.installUpdate();
+    await flush();
     expect(watcher.state()).toBe("current");
 
     watcher.start();
     watcher.stop();
     browser.takeControl();
+    browser.installUpdate();
+    await flush();
 
     expect(watcher.state()).toBe("current");
     expect(browser.listenerCount()).toBe(0);
   });
 
-  it("keeps a dismissal for the rest of the session, even when another version lands", () => {
+  it("keeps a dismissal for the rest of the session, even when another version lands", async () => {
     const { browser, watcher } = setup({ controlled: true });
     watcher.start();
     browser.takeControl();
+    await flush();
     const listener = vi.fn();
     watcher.subscribe(listener);
 
@@ -127,11 +207,34 @@ describe("app update watcher: detection", () => {
     expect(listener).toHaveBeenCalledTimes(1);
 
     browser.takeControl();
+    browser.installUpdate();
     watcher.stop();
     watcher.start();
     browser.takeControl();
+    await flush();
     expect(watcher.state()).toBe("dismissed");
     expect(listener).toHaveBeenCalledTimes(1);
+    expect(browser.isBuildOfThisPage).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not let a late build check undo a dismissal", async () => {
+    const { browser, watcher } = setup({ controlled: true });
+    let answer: (sameBuild: boolean) => void = () => {};
+    browser.isBuildOfThisPage.mockImplementationOnce(
+      () => new Promise<boolean>((resolve) => (answer = resolve)),
+    );
+    watcher.start();
+    browser.installUpdate(); // slow check, still pending
+    browser.takeControl(); // answers first: another build
+    await flush();
+    expect(watcher.state()).toBe("ready");
+
+    watcher.dismiss();
+    answer(false);
+    await flush();
+
+    expect(browser.isBuildOfThisPage).toHaveBeenCalledTimes(2);
+    expect(watcher.state()).toBe("dismissed");
   });
 
   it("dismissing before any update does nothing", () => {
@@ -141,10 +244,11 @@ describe("app update watcher: detection", () => {
     expect(watcher.state()).toBe("current");
   });
 
-  it("reloads the page only when asked", () => {
+  it("reloads the page only when asked", async () => {
     const { browser, watcher } = setup({ controlled: true });
     watcher.start();
     browser.takeControl();
+    await flush();
     expect(browser.reload).not.toHaveBeenCalled();
 
     watcher.reload();
@@ -152,16 +256,18 @@ describe("app update watcher: detection", () => {
     expect(browser.reload).toHaveBeenCalledTimes(1);
   });
 
-  it("stops notifying an unsubscribed listener", () => {
+  it("stops notifying an unsubscribed listener", async () => {
     const { browser, watcher } = setup({ controlled: true });
     const listener = vi.fn();
     const unsubscribe = watcher.subscribe(listener);
     unsubscribe();
     watcher.start();
     browser.takeControl();
+    await flush();
     expect(listener).not.toHaveBeenCalled();
   });
 });
+
 
 describe("app update watcher: update checks", () => {
   it("does not check at start: the browser checks the worker when the page loads", () => {
@@ -260,10 +366,11 @@ describe("app update watcher: update checks", () => {
     expect(pendingTimers()).toBe(1);
   });
 
-  it("stops checking once a new version is ready", () => {
+  it("stops checking once a new version is ready", async () => {
     const { browser, watcher, advance, pendingTimers } = setup({ controlled: true });
     watcher.start();
     browser.takeControl();
+    await flush();
     expect(pendingTimers()).toBe(0);
 
     advance(3 * UPDATE_CHECK_INTERVAL_MS);
@@ -277,7 +384,7 @@ describe("app update watcher: update checks", () => {
     watcher.start();
     watcher.start();
     expect(pendingTimers()).toBe(1);
-    expect(browser.listenerCount()).toBe(2);
+    expect(browser.listenerCount()).toBe(3);
 
     watcher.stop();
     watcher.stop();
