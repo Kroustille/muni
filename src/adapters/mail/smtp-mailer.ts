@@ -13,13 +13,17 @@ export interface SmtpMailerOptions {
   from: string;
   user?: string;
   password?: string;
+  /** Refuse to send unless the server upgrades the connection with STARTTLS. */
+  requireTls?: boolean;
 }
 
 export function createSmtpMailer(options: SmtpMailerOptions): Mailer {
   const transport = nodemailer.createTransport({
     host: options.host,
     port: options.port,
-    secure: false,
+    // Implicit TLS on 465 (SMTPS); other ports upgrade with STARTTLS when the server offers it.
+    secure: options.port === 465,
+    requireTLS: options.requireTls ?? false,
     auth:
       options.user !== undefined
         ? { user: options.user, pass: options.password ?? "" }

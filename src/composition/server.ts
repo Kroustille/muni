@@ -148,6 +148,7 @@ export function createServerContainer(
       from: config.smtp.from,
       user: config.smtp.user,
       password: config.smtp.password,
+      requireTls: config.smtp.requireTls,
     }),
     tokens,
     ids,

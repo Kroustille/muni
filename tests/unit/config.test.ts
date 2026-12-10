@@ -32,6 +32,7 @@ describe("loadConfig", () => {
       user: undefined,
       password: undefined,
       from: "Muni <no-reply@muni.local>",
+      requireTls: false,
     });
     expect(config.google).toEqual({
       clientId: "client-id",
@@ -118,5 +119,61 @@ describe("loadConfig", () => {
     expect(() => loadConfig({ ...validEnv, COVER_FIXTURE_LATENCY_MS: "-1" })).toThrow(
       "COVER_FIXTURE_LATENCY_MS",
     );
+  });
+
+  describe("auth hardening", () => {
+    it("allows every email and trusts no proxy when the variables are unset or empty", () => {
+      expect(loadConfig(validEnv).auth).toEqual({ allowedEmails: undefined, trustProxy: false });
+      expect(loadConfig({ ...validEnv, ALLOWED_EMAILS: "", TRUST_PROXY: "" }).auth).toEqual({
+        allowedEmails: undefined,
+        trustProxy: false,
+      });
+      expect(loadConfig({ ...validEnv, ALLOWED_EMAILS: " , " }).auth.allowedEmails).toBeUndefined();
+    });
+
+    it("parses ALLOWED_EMAILS as a trimmed, lowercased, comma-separated list", () => {
+      const config = loadConfig({
+        ...validEnv,
+        ALLOWED_EMAILS: " Ada@Example.test ,grace@example.test,, ADA@example.test ",
+      });
+
+      expect(config.auth.allowedEmails).toEqual(["ada@example.test", "grace@example.test"]);
+    });
+
+    it("rejects an ALLOWED_EMAILS entry that is not an email", () => {
+      expect(() =>
+        loadConfig({ ...validEnv, ALLOWED_EMAILS: "ada@example.test, not-an-email" }),
+      ).toThrow("ALLOWED_EMAILS");
+    });
+
+    it.each([
+      ["1", true],
+      ["true", true],
+      ["0", false],
+      ["false", false],
+    ])("reads TRUST_PROXY=%s as %s", (value, expected) => {
+      expect(loadConfig({ ...validEnv, TRUST_PROXY: value }).auth.trustProxy).toBe(expected);
+    });
+
+    it("rejects an unknown TRUST_PROXY value", () => {
+      expect(() => loadConfig({ ...validEnv, TRUST_PROXY: "yes please" })).toThrow("TRUST_PROXY");
+    });
+
+    it.each([
+      [undefined, false],
+      ["", false],
+      ["false", false],
+      ["0", false],
+      ["true", true],
+      ["1", true],
+    ])("reads SMTP_REQUIRE_TLS=%s as %s", (value, expected) => {
+      expect(loadConfig({ ...validEnv, SMTP_REQUIRE_TLS: value }).smtp.requireTls).toBe(expected);
+    });
+
+    it("rejects an unknown SMTP_REQUIRE_TLS value", () => {
+      expect(() => loadConfig({ ...validEnv, SMTP_REQUIRE_TLS: "maybe" })).toThrow(
+        "SMTP_REQUIRE_TLS",
+      );
+    });
   });
 });

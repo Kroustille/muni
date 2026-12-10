@@ -23,6 +23,32 @@ const postgresUrl = z.string().refine((value) => {
   }
 }, "must be a PostgreSQL URL");
 
+/** Unset or empty is false; anything other than 1/true/0/false fails fast. */
+const envFlag = z
+  .enum(["1", "true", "0", "false", ""])
+  .optional()
+  .transform((value) => value === "1" || value === "true");
+
+/**
+ * Comma-separated sign-up allowlist, trimmed, lowercased and de-duplicated. Unset or empty
+ * means everyone may sign up (dev and e2e); each entry must be an email.
+ */
+const allowedEmails = z
+  .string()
+  .optional()
+  .transform((value) =>
+    [
+      ...new Set(
+        (value ?? "")
+          .split(",")
+          .map((entry) => entry.trim().toLowerCase())
+          .filter((entry) => entry !== ""),
+      ),
+    ],
+  )
+  .pipe(z.array(z.string().email("must list emails separated by commas")))
+  .transform((emails) => (emails.length === 0 ? undefined : emails));
+
 const envSchema = z
   .object({
     DATABASE_URL: postgresUrl,
@@ -36,6 +62,11 @@ const envSchema = z
     SMTP_USER: optionalString,
     SMTP_PASSWORD: optionalString,
     SMTP_FROM: z.string().min(1),
+    /** Refuse to send without STARTTLS (production); local Mailpit has no TLS. */
+    SMTP_REQUIRE_TLS: envFlag,
+    ALLOWED_EMAILS: allowedEmails,
+    /** Behind one reverse proxy (Caddy): read the client IP from X-Forwarded-For. */
+    TRUST_PROXY: envFlag,
     GOOGLE_CLIENT_ID: optionalString,
     GOOGLE_CLIENT_SECRET: optionalString,
     /** `fixture`: offline cover fetchers for e2e runs (016 covers). */
@@ -80,6 +111,13 @@ export interface ServerConfig {
     readonly user: string | undefined;
     readonly password: string | undefined;
     readonly from: string;
+    readonly requireTls: boolean;
+  };
+  readonly auth: {
+    /** Emails allowed to create an account; undefined lets everyone sign up. */
+    readonly allowedEmails: readonly string[] | undefined;
+    /** Read the client IP from the rightmost X-Forwarded-For entry (one proxy hop). */
+    readonly trustProxy: boolean;
   };
   readonly google: { readonly clientId: string; readonly clientSecret: string } | undefined;
   readonly covers: {
@@ -109,6 +147,11 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
       user: parsed.SMTP_USER,
       password: parsed.SMTP_PASSWORD,
       from: parsed.SMTP_FROM,
+      requireTls: parsed.SMTP_REQUIRE_TLS,
+    },
+    auth: {
+      allowedEmails: parsed.ALLOWED_EMAILS,
+      trustProxy: parsed.TRUST_PROXY,
     },
     google:
       parsed.GOOGLE_CLIENT_ID !== undefined && parsed.GOOGLE_CLIENT_SECRET !== undefined
