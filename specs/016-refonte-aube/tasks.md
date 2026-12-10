@@ -76,6 +76,15 @@
 
 **Checkpoint — Fondations**: every screen in Aube, every route reachable, CI green. 015 US1 may start on the new components.
 
+### Amendment 2026-12-10 — Pratiques replaces Plus (owner decision, [contracts/ui-routes.md](contracts/ui-routes.md))
+
+- [x] T1691 [US1] Unit tests: `tests/unit/navigation/route-map.test.ts` (new slots, one active slot per page incl. `/settings` → Aujourd'hui and `/more` → Pratiques, hub entries), `tests/unit/practices/practice-activity.test.ts`, `tests/unit/navigation/practice-rows.test.ts`, `formatDaysAgoFr` in `tests/unit/i18n/format.test.ts`
+- [x] T1692 [US1] `src/application/practices/practice-activity.ts`: offline last-activity read models (Sport: in progress, last session; Musique: last log or composition session; Plantes: last watering, else plant count)
+- [x] T1693 [US1] `src/components/nav-config.ts`: `PRACTICES_NAV` slot, `PRACTICE_ENTRIES` (data-driven, each with its activity source), `LOOK_BACK_ENTRIES`, `LIBRARY_SEARCH`, `SETTINGS_LINK`; `/more` in `ROUTE_ENTRY_POINTS`
+- [x] T1694 [US1] Pratiques hub `src/app/(app)/pratiques/page.tsx`; `/more` permanent redirect (supersedes T1634's Plus page)
+- [x] T1695 [US1] « Regarder en arrière » tiles on the Fil de vie (`src/components/hub/LookBackSection.tsx`); Réglages gear in the Aujourd'hui header; `SidebarNav.tsx` mirrors the tree with Réglages at its foot
+- [x] T1696 [US1] E2E: `navigation.spec.ts` (one tap per practice, activity lines, look-back, search, gear, `/more`, active slots, desktop sidebar), `safe-area.spec.ts` (gear below the status bar), `sync-status.spec.ts` (line clears Réglages), `music-practice-sync.spec.ts`; docs (contract amendment, design spec § 9 and decision 10)
+
 ---
 
 ## Phase 5: User Story 3 — Note anything in two or three gestures (P1) 🎯 Noter
@@ -208,4 +217,4 @@ Phases 1–6 (Fondations + quick-add + calm lists) = « je trouve tout et je not
 
 ## Counts
 
-90 tasks: Setup 3 · Foundational 12 · US2 12 · US1 11 · US3 8 · US4 8 · US5 13 · US6 7 · US7 6 · US8 6 · Polish 4.
+96 tasks: Setup 3 · Foundational 12 · US2 12 · US1 11 (+ 6 in the 2026-12-10 amendment) · US3 8 · US4 8 · US5 13 · US6 7 · US7 6 · US8 6 · Polish 4.

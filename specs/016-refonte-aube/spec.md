@@ -215,9 +215,9 @@ When the user marks a book as read, a film as watched, finishes a series or reac
 
 **Navigation**
 
-- **FR-009**: Mobile MUST show a bottom bar with exactly five slots — **Aujourd'hui** (`/`), **Bibliothèque** (`/library`), **Ajouter** (+, opens quick-add), **Souvenirs** (`/souvenirs` and `/progression`), **Plus** (`/more`) — visible on every main screen and hidden in edit mode and while a sheet is open.
+- **FR-009**: Mobile MUST show a bottom bar with exactly five slots — **Aujourd'hui** (`/`), **Bibliothèque** (`/library`), **Ajouter** (+, opens quick-add), **Souvenirs** (`/souvenirs` and `/progression`), **Plus** (`/more`) — visible on every main screen and hidden in edit mode and while a sheet is open. *Amended 2026-12-10 (owner decision, [contracts/ui-routes.md](contracts/ui-routes.md)): the fifth slot is **Pratiques** (`/pratiques`); `/more` redirects there.*
 - **FR-010**: **Bibliothèque** MUST list Livres, Films et séries, Musique (Artistes, Morceaux as two rows), Recettes and Courses with a short status line each, plus a search entry to `/search`.
-- **FR-011**: **Plus** MUST list Plantes, Sport, Pratique musicale, Récap, Statistiques de lecture, Statistiques films et séries, Recherche and Réglages (017 adds Personnes and Lieux).
+- **FR-011**: **Plus** MUST list Plantes, Sport, Pratique musicale, Récap, Statistiques de lecture, Statistiques films et séries, Recherche and Réglages (017 adds Personnes and Lieux). *Amended 2026-12-10: **Pratiques** lists Sport, Musique and Plantes, each with an offline last-activity line; Récap and the statistics move to the Souvenirs hub (« Regarder en arrière »), Recherche stays in Bibliothèque, Réglages becomes a gear on Aujourd'hui (desktop: sidebar foot).*
 - **FR-012**: The Souvenirs slot MUST host 015's screens under one set of tabs: **Fil de vie · Souvenirs · Objectifs · Réalisations** (routes unchanged).
 - **FR-013**: Every route in [contracts/ui-routes.md](contracts/ui-routes.md) MUST have at least one in-app entry point; each top-level destination MUST be reachable within 2 taps from any main screen on mobile.
 - **FR-014**: Desktop (≥ `md`) MUST show a sidebar with the same grouping and an **Ajouter** button; no floating + button.

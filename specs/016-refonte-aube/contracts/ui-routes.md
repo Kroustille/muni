@@ -2,49 +2,51 @@
 
 **Applies to**: FR-009–FR-015 (navigation), FR-019–FR-036 (quick-add, lists, detail), FR-041–FR-046 (Aujourd'hui, celebrations). French UI only. Supersedes the shell paragraph of [001 ui-routes](../../001-typed-lists-companion/contracts/ui-routes.md) and the navigation section of [015 ui-routes](../../015-memories-growth/contracts/ui-routes.md).
 
-Source of truth in code: `src/components/nav-config.ts` (`NAV_SLOTS`, `LIBRARY_ENTRIES`, `MORE_ENTRIES`, `SOUVENIRS_TABS`, `ROUTE_ENTRY_POINTS`). The reachability unit test (`tests/unit/navigation/route-map.test.ts`) walks every `page.tsx` under `src/app/(app)` and fails if a route is missing from `ROUTE_ENTRY_POINTS`.
+Source of truth in code: `src/components/nav-config.ts` (`NAV_SLOTS`, `SETTINGS_LINK`, `LIBRARY_SEARCH`, `LIBRARY_ENTRIES`, `LOOK_BACK_ENTRIES`, `PRACTICE_ENTRIES`, `ROUTE_ENTRY_POINTS`) and `src/components/hub-tabs-config.ts` (`SOUVENIRS_TABS`). The reachability unit test (`tests/unit/navigation/route-map.test.ts`) walks every `page.tsx` under `src/app/(app)` and fails if a route is missing from `ROUTE_ENTRY_POINTS`, or if a page lights up anything but exactly one slot.
+
+> **Amendment — 2026-12-10, owner decision.** Sport and music practice were hard to reach under « Plus ». The fifth slot becomes **Pratiques** (`/pratiques`): Sport, Musique and Plantes one tap away, each with a last-activity line read offline from the device. « Plus » is gone and its other entries move to where they belong: **« Regarder en arrière »** (Récap, Statistiques de lecture, Statistiques films et séries) becomes a section of the Souvenirs hub and their routes light up Souvenirs; **Recherche** lives only in Bibliothèque (the search entry atop the hub and atop its sidebar section), which `/search` lights up; **Réglages** becomes a gear on Aujourd'hui (mobile) and a quiet link at the sidebar's foot. `/settings` lights up **Aujourd'hui**: its gear lives there, so the bar shows the way back, and every page keeps exactly one active slot. `/more` stays as a permanent redirect to `/pratiques` (old links, bookmarks, the installed PWA). The sections below are updated in place; the 2026-12-09 version is in git history.
 
 ## Bottom bar (mobile, < `md`)
 
 | Slot | Label | Icon | Target | Active when |
 |---|---|---|---|---|
-| 1 | Aujourd'hui | `Sunrise` | `/` | `/` |
-| 2 | Bibliothèque | `LibraryBig` | `/library` | `/library`, `/lists/*`, `/music/*`, `/items/*`, `/search` |
+| 1 | Aujourd'hui | `Sunrise` | `/` | `/`, `/settings` |
+| 2 | Bibliothèque | `LibraryBig` | `/library` | `/library`, `/lists/*`, `/music/*`, `/items/*`, `/search`, `/books`, `/movies` (not their `/insights`) |
 | 3 | Ajouter (accessible name; no visible label) | `Plus` in a 48×48 `aube` tile | opens quick-add (preset from route) | — |
-| 4 | Souvenirs | `Feather` | `/souvenirs` | `/souvenirs*`, `/progression*` |
-| 5 | Plus | `Ellipsis` | `/more` | `/more`, `/plants*`, `/fitness*`, `/music-practice*`, `/recap`, `/books/insights`, `/movies/insights`, `/settings` (017: `/people*`, `/places*`) |
+| 4 | Souvenirs | `Feather` | `/souvenirs` | `/souvenirs*`, `/progression*`, `/recap`, `/books/insights`, `/movies/insights` |
+| 5 | Pratiques | `Sprout` | `/pratiques` | `/pratiques`, `/more` (redirect), `/fitness*`, `/music-practice*`, `/plants*` (020 « Projets » adds its route) |
 
 - Active slot: icon and label in `encre`, label weight 600; inactive: `sourdine`. Labels 11 px Figtree, never truncated at 320 px.
 - Hidden on: item edit mode (`?edit=1`), while a Sheet is open, `/sign-in`.
-- `data-testid`: `nav-slot-today`, `nav-slot-library`, `nav-quick-add` (kept), `nav-slot-souvenirs`, `nav-slot-more`.
+- `data-testid`: `nav-slot-today`, `nav-slot-library`, `nav-quick-add` (kept), `nav-slot-souvenirs`, `nav-slot-pratiques`.
+- 017's Personnes and Lieux, once built, need a home of their own (they were planned under Plus).
 
 ## Top-level destinations (SC-004: ≤ 2 taps from any main screen)
 
 | # | Destination | Route | Path (mobile) |
 |---|---|---|---|
 | 1 | Aujourd'hui | `/` | Aujourd'hui |
-| 2 | Bibliothèque | `/library` | Bibliothèque |
-| 3 | Livres | `/lists/books` | Bibliothèque → Livres |
-| 4 | Films et séries | `/lists/movies` | Bibliothèque → Films et séries |
-| 5 | Artistes | `/music/artists` | Bibliothèque → Artistes |
-| 6 | Morceaux | `/music/tracks` | Bibliothèque → Morceaux |
-| 7 | Recettes | `/lists/recipes` | Bibliothèque → Recettes |
-| 8 | Courses | `/lists/shopping` | Bibliothèque → Courses |
-| 9 | Recherche | `/search` | Bibliothèque → search entry (or Plus → Recherche) |
-| 10 | Fil de vie | `/souvenirs` | Souvenirs |
-| 11 | Souvenirs (liste) | `/souvenirs/liste` | Souvenirs → tab |
-| 12 | Objectifs | `/progression` | Souvenirs → tab |
-| 13 | Réalisations | `/progression/realisations` | Souvenirs → tab |
-| 14 | Plus | `/more` | Plus |
-| 15 | Plantes | `/plants` | Plus → Plantes |
-| 16 | Sport | `/fitness` | Plus → Sport |
-| 17 | Pratique musicale | `/music-practice` | Plus → Pratique musicale |
-| 18 | Récap | `/recap` | Plus → Récap |
-| 19 | Statistiques de lecture | `/books/insights` | Plus → Statistiques de lecture |
-| 20 | Statistiques films et séries | `/movies/insights` | Plus → Statistiques films et séries |
-| 21 | Réglages | `/settings` | Plus → Réglages |
-| 22 | Personnes *(017)* | `/people` | Plus → Personnes |
-| 23 | Lieux *(017)* | `/places` | Plus → Lieux |
+| 2 | Réglages | `/settings` | Aujourd'hui → gear (desktop: sidebar foot) |
+| 3 | Bibliothèque | `/library` | Bibliothèque |
+| 4 | Recherche | `/search` | Bibliothèque → search entry |
+| 5 | Livres | `/lists/books` | Bibliothèque → Livres |
+| 6 | Films et séries | `/lists/movies` | Bibliothèque → Films et séries |
+| 7 | Artistes | `/music/artists` | Bibliothèque → Artistes |
+| 8 | Morceaux | `/music/tracks` | Bibliothèque → Morceaux |
+| 9 | Recettes | `/lists/recipes` | Bibliothèque → Recettes |
+| 10 | Courses | `/lists/shopping` | Bibliothèque → Courses |
+| 11 | Fil de vie | `/souvenirs` | Souvenirs |
+| 12 | Souvenirs (liste) | `/souvenirs/liste` | Souvenirs → tab |
+| 13 | Objectifs | `/progression` | Souvenirs → tab |
+| 14 | Réalisations | `/progression/realisations` | Souvenirs → tab |
+| 15 | Récap | `/recap` | Souvenirs → Regarder en arrière → Récap |
+| 16 | Statistiques de lecture | `/books/insights` | Souvenirs → Regarder en arrière → Lecture |
+| 17 | Statistiques films et séries | `/movies/insights` | Souvenirs → Regarder en arrière → Films et séries |
+| 18 | Pratiques | `/pratiques` | Pratiques |
+| 19 | Sport | `/fitness` | Pratiques → Sport |
+| 20 | Musique (pratique musicale) | `/music-practice` | Pratiques → Musique |
+| 21 | Plantes | `/plants` | Pratiques → Plantes |
+| 22 | Projets *(020)* | its own route | Pratiques → Projets |
 
 ## Secondary routes and their entry points
 
@@ -52,11 +54,13 @@ Source of truth in code: `src/components/nav-config.ts` (`NAV_SLOTS`, `LIBRARY_E
 |---|---|
 | `/items/[id]` | any list row, search result, Liés row, Aujourd'hui En cours card, fil de vie entry |
 | `/books`, `/movies` | redirects (kept) |
+| `/more` | permanent redirect to `/pratiques` (amendment 2026-12-10) |
 | `/plants/potager`, `/plants/potager/[id]`, `/plants/[id]` | Plantes hub SegmentedTabs **Plantes · Potager** (replaces the text link); rows |
 | `/fitness/sessions`, `/fitness/history` | Sport hub links (existing) |
 | `/fitness/settings` | **new** gear IconButton « Réglages du sport » in the Sport hub header (route was unlinked) |
 | `/fitness/workout/[id]`, `/fitness/exercises/[exerciseId]/progression` | Sport hub / workout screens (existing) |
 | `/music-practice/compositions*`, `/dj-sets*`, `/apprentissage*` | Pratique musicale hub tabs (existing) |
+| `/fitness/workout/[id]` (in progress) | also the Pratiques Sport row, while its line reads « Séance en cours · Reprendre » |
 | `/souvenirs/[id]`, `/progression/objectifs/*`, `/progression/realisations/[id]` | 015 screens (rows, + buttons) |
 | `/people/[id]`, `/places/[id]` *(017)* | chips and Liés rows anywhere; hub rows |
 
@@ -70,24 +74,31 @@ Source of truth in code: `src/components/nav-config.ts` (`NAV_SLOTS`, `LIBRARY_E
    - group heading « Musique »: Artistes — « 9 artistes »; Morceaux — « 4 à écouter »
    - Recettes — « 12 recettes »
    - Courses — « 5 à acheter » (or « Liste vide »)
-4. Desktop: same content as a page; the sidebar also lists the entries.
+4. Desktop: same content as a page; the sidebar also lists Recherche and the entries.
 
-## Plus (`/more`)
+## Pratiques (`/pratiques`) — amendment 2026-12-10
 
-Grouped ListRows (`data-testid="more-entry-{key}"`):
+Title « Pratiques », then one ListRow per practice (`data-testid="practice-entry-{fitness|music-practice|plants}"`), one column on mobile, two on desktop: domain icon tile, label, **last-activity line**, chevron. The line is read from IndexedDB only (works offline), refreshed when a sync run ends, blank until the first read, and falls back to the static hint when there is nothing to tell:
 
-- **Au quotidien**: Plantes · Sport · Pratique musicale
-- **Regarder en arrière**: Récap · Statistiques de lecture · Statistiques films et séries
-- **Ton carnet** *(017)*: Personnes · Lieux
-- **Muni**: Recherche · Réglages
+| Row | Line (first that applies) | Fallback hint |
+|---|---|---|
+| Sport → `/fitness` | workout in progress: « Séance en cours · Reprendre » (the row then leads to `/fitness/workout/[id]`) · else last completed workout: « Dernière séance {when} » | « Séances, programme et historique » |
+| Musique → `/music-practice` | latest practice log or composition session (`lastWorkedAt`): « Pratiqué {when} » | « Compositions, DJ sets et apprentissage » |
+| Plantes → `/plants` | latest watering across plants: « Dernier arrosage {when} » · else « {n} plante(s) » | « Arrosage, soins et potager » |
+
+`{when}`: « aujourd'hui », « hier », « il y a 3 jours » within the week, then « le 3 déc. » (`formatDaysAgoFr`); days after today (another device's clock) are ignored. Watering has no schedule in 013, so « à arroser » is not offered. Calm wording only: no streak, no « en retard ».
+
+Data-driven: each `PRACTICE_ENTRIES` item in `nav-config.ts` carries its route, label, icon, hint and `activity` (`read(context, today)` returning `none | ongoing | last | count`, plus the message keys). 020 adds « Projets » with one entry there.
 
 ## Souvenirs slot
 
 One SegmentedTabs bar (route links, `aria-current="page"`) on the four 015 screens: **Fil de vie** (`/souvenirs`) · **Souvenirs** (`/souvenirs/liste`) · **Objectifs** (`/progression`) · **Réalisations** (`/progression/realisations`). Testids keep 015's (`souvenirs-tab-*`, `progression-tab-*`). On these routes the + presets **Souvenir** (Objectifs/Réalisations keep their own « Nouvel objectif » / « Ajouter une réalisation » buttons).
 
+**« Regarder en arrière »** *(amendment 2026-12-10)*: on the Fil de vie, between the tabs and the filters, a surtitle and one row of three compact tiles (`data-testid="look-back-{recap|books-insights|movies-insights}"`): Récap · Lecture · Films et séries on a phone (icon over label), full labels on desktop; the accessible name is always the full one (« Statistiques de lecture »). `/recap`, `/books/insights` and `/movies/insights` light up the Souvenirs slot.
+
 ## Desktop sidebar (≥ `md`)
 
-Top: **Ajouter** button (primary, `data-testid="sidebar-quick-add"`). Then: Aujourd'hui · Bibliothèque (nested: Livres, Films et séries, Artistes, Morceaux, Recettes, Courses) · Souvenirs · then the Plus groups flattened (Plantes, Sport, Pratique musicale, Récap, Statistiques ×2, Personnes, Lieux) · Recherche · Réglages. No floating +.
+Top: **Ajouter** button (primary, `data-testid="sidebar-quick-add"`). Then the bar's tree: Aujourd'hui · **Bibliothèque** (nested: Recherche, Livres, Films et séries, Artistes, Morceaux, Recettes, Courses) · **Souvenirs** (nested: Récap, Statistiques de lecture, Statistiques films et séries) · **Pratiques** (nested: Sport, Musique, Plantes). The most specific link is the current one: a nested entry on its route, else the section heading (e.g. `/souvenirs/liste`). Foot: **Réglages**, a quiet `sourdine` link (`data-testid="sidebar-settings"`, current on `/settings` instead of Aujourd'hui), then the sync status line. No floating +.
 
 ## Quick-add sheet
 
@@ -143,6 +154,8 @@ Sheet with a search field « Chercher dans tout Muni » and kind chips (Tout · 
 ## Aujourd'hui (`/`)
 
 Order and visibility per research R13. Testids: `today-greeting`, `today-capture`, `today-celebration`, `on-this-day-card` (015), `today-in-progress`, `today-week`, `today-idea`, `today-quote`, `today-welcome`.
+
+- Réglages *(amendment 2026-12-10)*: a quiet gear IconButton link at the top right of the greeting header, accessible name « Réglages », 44×44 target, inside `pt-safe` like the rest of the screen (`data-testid="today-settings"`); mobile only, desktop has the sidebar's foot link.
 
 - Capture field: a button styled as a field, `+` in an `aube-pale` tile, text « Qu'est-ce que tu veux retenir ? ».
 - Ce jour-là card: `aube-pale` → `carte` gradient, surtitle « Ce jour-là · il y a 1 an » in `aube-texte`, title (Gabarito 700), text (Newsreader italic), chips (mood in `aube` fill; people/places from 017), « Masquer pour aujourd'hui ».

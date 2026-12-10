@@ -1,7 +1,7 @@
 # Muni — design specification « Aube »
 
 **Status:** locked for implementation (Valentin 2026-12-09)
-**Last updated:** 2026-12-09
+**Last updated:** 2026-12-10 (navigation: Pratiques replaces Plus, decision 10)
 **Scope:** visual identity, tone of voice and UI system. Behaviour and acceptance live in [`specs/016-refonte-aube`](../specs/016-refonte-aube/spec.md); this document is the reference for tokens, type, motifs and component rules.
 **Supersedes:** the « ink + teal / Fraunces » specification of 2026-10-16 (see [§ 14 History](#14-history)).
 
@@ -154,7 +154,7 @@ Rules: never Newsreader for app-authored copy; never more than one Display per s
 ## 5. Iconography
 
 - **Lucide**, stroke 1.75, 24 px in navigation, 20 px inline, 16 px in chips.
-- Navigation: `Sunrise` Aujourd'hui · `LibraryBig` Bibliothèque · `Plus` Ajouter · `Feather` Souvenirs · `Ellipsis` Plus.
+- Navigation: `Sunrise` Aujourd'hui · `LibraryBig` Bibliothèque · `Plus` Ajouter · `Feather` Souvenirs · `Sprout` Pratiques; `Settings` (gear) for Réglages.
 - Domain icons per § 3.2. Avoid `Sparkles` (reads as "AI feature").
 - Every icon-only control has a French accessible name; decorative icons are `aria-hidden`.
 
@@ -209,13 +209,15 @@ All hand-built with Tailwind in `src/components/ui/` (constitution: no component
 | | Mobile (< 768 px) | Desktop (≥ 768 px) |
 |---|---|---|
 | Job | Capture and glance | Browse and curate |
-| Navigation | Bottom bar, five slots: **Aujourd'hui · Bibliothèque · + · Souvenirs · Plus** | Sidebar with the same tree (Bibliothèque lists nested, Plus entries flattened) and an **Ajouter** button; no floating + |
-| Hubs | `/library` (livres, films et séries, artistes, morceaux, recettes, courses + search), `/more` (plantes, sport, pratique musicale, récap, statistiques, recherche, réglages; personnes and lieux with 017), Souvenirs tabs (fil de vie, souvenirs, objectifs, réalisations) | same pages, wider column (max ~ 4xl) |
+| Navigation | Bottom bar, five slots: **Aujourd'hui · Bibliothèque · + · Souvenirs · Pratiques**; Réglages is a gear at the top right of Aujourd'hui | Sidebar with the same tree (Bibliothèque with Recherche and the lists, Souvenirs with « Regarder en arrière », Pratiques with its practices) and an **Ajouter** button; Réglages as a quiet link at the foot, above the sync line; no floating + |
+| Hubs | `/library` (search entry on top, then livres, films et séries, artistes, morceaux, recettes, courses), Souvenirs tabs (fil de vie, souvenirs, objectifs, réalisations) with « Regarder en arrière » (récap, statistiques de lecture, statistiques films et séries) on the fil de vie, `/pratiques` (sport, musique, plantes, each with its last-activity line; projets with 020) | same pages, wider column (max ~ 4xl) |
 | Lists | Full-width rows, tabs, Filtres sheet | Same, with list + detail split (row click opens the read view on the right) |
 | Detail | Read view; « Modifier » → edit mode with a sticky save bar, bottom bar hidden | Read view in the split panel |
 | Sheets | Bottom sheets | Centred dialogs |
 
-Rule: **no page without an entry point**; every top-level destination is within 2 taps on mobile ([016 ui-routes](../specs/016-refonte-aube/contracts/ui-routes.md)).
+Rule: **no page without an entry point**; every top-level destination is within 2 taps on mobile, and every page lights up exactly one slot (`/settings` lights up Aujourd'hui, where its gear lives) ([016 ui-routes](../specs/016-refonte-aube/contracts/ui-routes.md)).
+
+Pratiques rows say what happened last, read from the device so they work offline: « Dernière séance hier », « Séance en cours · Reprendre », « Pratiqué il y a 3 jours », « Dernier arrosage aujourd'hui ». Facts, never reproaches: no streak, no « en retard », no count of missed days; with nothing to tell, the row keeps its plain hint.
 
 ---
 
@@ -256,7 +258,7 @@ Rule: **no page without an entry point**; every top-level destination is within 
 
 Tracked in [016 tasks](../specs/016-refonte-aube/tasks.md) (T1601–T1690).
 
-- [ ] **Fondations** — tokens and fonts (`globals.css`, `layout.tsx`), components in `src/components/ui/`, five-slot navigation, Bibliothèque and Plus, French date/plural helpers (`src/i18n/format.ts`), tutoiement.
+- [ ] **Fondations** — tokens and fonts (`globals.css`, `layout.tsx`), components in `src/components/ui/`, five-slot navigation, Bibliothèque and Pratiques, French date/plural helpers (`src/i18n/format.ts`), tutoiement.
 - [ ] **Noter** — unified quick-add, calm lists with swipe, covers through `/api/covers/*`, read-first detail page with Liés.
 - [ ] **Accompagner** — Aujourd'hui home, discreet celebrations, daily quote.
 - [ ] **Personnes & Lieux** — [spec 017](../specs/017-personnes-lieux/spec.md) (plume chips, Liés, « Relier à… »).
@@ -271,11 +273,12 @@ Tracked in [016 tasks](../specs/016-refonte-aube/tasks.md) (T1601–T1690).
 | 2 | Accent | One warm accent `aube` for actions and joy; `plume` for selection and links |
 | 3 | Fonts | Gabarito · Figtree · Newsreader italic (user's words) |
 | 4 | Rules | One action colour per screen; no red except errors; covers wherever available; French dates; tu; correct plurals |
-| 5 | Mobile nav | Aujourd'hui · Bibliothèque · + · Souvenirs · Plus |
+| 5 | Mobile nav | Aujourd'hui · Bibliothèque · + · Souvenirs · Plus *(amended 2026-12-10: Plus → **Pratiques**, see row 10)* |
 | 6 | Covers | Open Library and Wikidata/Commons through Muni's server only |
 | 7 | Links | Typed links + backlinks (« Liés », « Relier à… »); no graph view, no `[[ ]]` |
 | 8 | Themes | Light and dark both designed; Clair · Sombre · Système kept |
 | 9 | Contrast tokens | `aube-vif`, `aube-texte`, `controle`, `erreur`, `erreur-pale` added to meet AA |
+| 10 | Pratiques *(2026-12-10)* | The fifth slot is **Pratiques** (`/pratiques`, `Sprout`): sport, musique, plantes one tap away with an offline last-activity line. « Plus » is gone: Récap and statistics go to Souvenirs (« Regarder en arrière »), Recherche to Bibliothèque, Réglages to a gear on Aujourd'hui (sidebar foot on desktop); `/more` redirects |
 
 ---
 
@@ -283,6 +286,7 @@ Tracked in [016 tasks](../specs/016-refonte-aube/tasks.md) (T1601–T1690).
 
 - **2026-10-16 — « ink + teal » (superseded 2026-12-09).** Cool ink neutrals (#0f172a on #f4f6f8) with a teal accent (#0d9488 / #14b8a6 dark), Fraunces headings and Source Sans 3 body, Lucide icons, a colour stripe per list type on home cards, airy density, Clair/Sombre/Système theme control and the desktop sidebar shell. Rolled out by spec 005 (phases A–F). Kept from it: Lucide, the theme control, the desktop sidebar and split view, motion tokens and the calm raven. Replaced: palette, fonts, home cards, rating tier colours, bottom navigation.
 - **2026-12-09 — « Aube ».** This document.
+- **2026-12-10 — Pratiques.** Owner decision: the « Plus » slot becomes « Pratiques » so sport and music practice are one tap from the hub; its other entries move to Souvenirs, Bibliothèque and Aujourd'hui (§ 9, decision 10).
 
 ---
 
