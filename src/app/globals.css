@@ -348,6 +348,11 @@ body {
   opacity: 0;
 }
 
+/* « Nouvelle version » banner: rises in like the celebration toast. */
+.app-update-banner {
+  animation: celebration-rise-in var(--motion-duration-normal) var(--motion-ease-out);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -368,5 +373,10 @@ body {
     animation-name: celebration-fade-in;
     animation-duration: var(--motion-duration-normal) !important;
     transition-duration: var(--motion-duration-fast) !important;
+  }
+
+  .app-update-banner {
+    animation-name: celebration-fade-in;
+    animation-duration: var(--motion-duration-normal) !important;
   }
 }

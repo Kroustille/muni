@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { AppUpdateBanner } from "@/components/AppUpdateBanner";
 import { BottomNav } from "@/components/BottomNav";
 import { CelebrationToast } from "@/components/celebration/celebration-toast";
 import { SidebarNav } from "@/components/SidebarNav";
@@ -18,6 +19,8 @@ export function AppShell({ children }: { children: ReactNode }) {
       </div>
       {/* 016 US8: one celebration toast for the whole app, above the bottom bar. */}
       <CelebrationToast />
+      {/* A new deployed version took over: offer « Recharger » (never reloads by itself). */}
+      <AppUpdateBanner />
     </div>
   );
 }
