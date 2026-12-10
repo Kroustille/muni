@@ -14,7 +14,12 @@ export default defineConfig({
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
   },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  projects: [
+    { name: "chromium", use: { ...devices["Desktop Chrome"] }, grepInvert: /@perf/ },
+    // Wall-clock budgets (`@perf`, SC-010), one at a time. CI runs this project on its own once a
+    // shard is done (ci.yml): next to a second worker, a throttled page load times the CPU left.
+    { name: "perf", use: { ...devices["Desktop Chrome"] }, grep: /@perf/, workers: 1 },
+  ],
   webServer: {
     command: skipWebServerBuild ? "yarn start" : "yarn run build && yarn run start",
     url: `http://localhost:${port}`,

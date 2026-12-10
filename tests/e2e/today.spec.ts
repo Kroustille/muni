@@ -160,69 +160,88 @@ test("Ta semaine stays hidden in a week without activity, and so does the welcom
   await expect(page.getByTestId("today-quote")).toHaveCount(0);
 });
 
-test("SC-010: every block in under 1 s offline with 1 000 items and 200 souvenirs at 4× CPU", async ({
-  page,
-  context,
-}) => {
-  test.slow();
-  await signIn(page);
+/**
+ * SC-010 (016): Aujourd'hui shows every block in < 1 s offline with 1 000 items and 200
+ * souvenirs, CPU throttled 4×. Measured from the navigation start of an offline reload (shell from
+ * the service worker, IndexedDB reads, today's 014 snapshot computed again) to `muni:today-ready`.
+ *
+ * Method: the best of 3 such reloads, in the `perf` project, which CI runs alone after the rest of
+ * a shard (ci.yml). The throttled load is CPU-bound from start to finish, so one sample taken next
+ * to another Playwright worker on CI's 4 vCPUs measured the CPU left over, not the page: 2.0–2.9 s
+ * now and then for a build that reads 0.75–1.25 s, every phase stretched alike, while the service
+ * worker was already running and IndexedDB opened in a few ms. Contention only ever adds time and
+ * a slower Today slows every reload, so the fastest of 3 drops the noise and keeps the signal.
+ */
+test(
+  "SC-010: every block in under 1 s offline with 1 000 items and 200 souvenirs at 4× CPU",
+  { tag: "@perf" },
+  async ({ page, context }) => {
+    test.slow();
+    await signIn(page);
 
-  const fixtures = todayFixtures();
-  const bulk = Array.from({ length: 1000 - fixtures.items.length }, (_, index) => {
-    switch (index % 4) {
-      case 0:
-        return buildItem(
-          { type: "book", title: `Livre ${index}`, status: "read", createdAt: STALE_ISO },
-          { status: STALE_ISO },
-        );
-      case 1:
-        return buildItem({
-          type: "movie",
-          title: `Film ${index}`,
-          status: "to_watch",
-          mediaKind: "film",
-        });
-      case 2:
-        return buildItem({
-          type: "recipe",
-          title: `Recette ${index}`,
-          cookedDates: ["2025-03-02"],
-        });
-      default:
-        return buildItem({ type: "shopping", title: `Article ${index}` });
+    const fixtures = todayFixtures();
+    const bulk = Array.from({ length: 1000 - fixtures.items.length }, (_, index) => {
+      switch (index % 4) {
+        case 0:
+          return buildItem(
+            { type: "book", title: `Livre ${index}`, status: "read", createdAt: STALE_ISO },
+            { status: STALE_ISO },
+          );
+        case 1:
+          return buildItem({
+            type: "movie",
+            title: `Film ${index}`,
+            status: "to_watch",
+            mediaKind: "film",
+          });
+        case 2:
+          return buildItem({
+            type: "recipe",
+            title: `Recette ${index}`,
+            cookedDates: ["2025-03-02"],
+          });
+        default:
+          return buildItem({ type: "shopping", title: `Article ${index}` });
+      }
+    });
+    const souvenirs = Array.from({ length: 200 }, (_, index) =>
+      buildSouvenir(`Souvenir ${index}`, parisDateKey(-7 * (index + 1))),
+    );
+    await seedLocal(page, {
+      items: [...fixtures.items, ...bulk],
+      bookQuotes: [fixtures.quote],
+      souvenirs,
+    });
+
+    // Cache the shell, then time offline opens of Aujourd'hui on a throttled CPU.
+    await page.evaluate(() => navigator.serviceWorker.ready);
+    await page.reload();
+    await expect(page.getByTestId("today-quote")).toBeVisible();
+    await context.setOffline(true);
+    const cdp = await context.newCDPSession(page);
+    const samples: number[] = [];
+    for (let run = 0; run < 3; run++) {
+      await seedLocal(page, {}); // each measured load computes a fresh 014 snapshot
+      await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
+      await page.reload();
+      for (const id of ["today-in-progress", "today-week", "today-idea", "today-quote"]) {
+        await expect(page.getByTestId(id)).toBeVisible();
+      }
+      samples.push(
+        await page.evaluate(
+          () => performance.getEntriesByName("muni:today-ready")[0]?.startTime ?? Number.NaN,
+        ),
+      );
+      await cdp.send("Emulation.setCPUThrottlingRate", { rate: 1 });
     }
-  });
-  const souvenirs = Array.from({ length: 200 }, (_, index) =>
-    buildSouvenir(`Souvenir ${index}`, parisDateKey(-7 * (index + 1))),
-  );
-  await seedLocal(page, {
-    items: [...fixtures.items, ...bulk],
-    bookQuotes: [fixtures.quote],
-    souvenirs,
-  });
+    await context.setOffline(false);
 
-  // Cache the shell, then measure an offline open of Aujourd'hui on a throttled CPU.
-  await page.evaluate(() => navigator.serviceWorker.ready);
-  await page.reload();
-  await expect(page.getByTestId("today-quote")).toBeVisible();
-  await seedLocal(page, {}); // a fresh 014 snapshot is computed again in the measured load
-  await context.setOffline(true);
-  const cdp = await context.newCDPSession(page);
-  await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
-
-  await page.reload();
-  for (const id of ["today-in-progress", "today-week", "today-idea", "today-quote"]) {
-    await expect(page.getByTestId(id)).toBeVisible();
-  }
-  const readyAt = await page.evaluate(
-    () => performance.getEntriesByName("muni:today-ready")[0]?.startTime ?? Number.NaN,
-  );
-  await cdp.send("Emulation.setCPUThrottlingRate", { rate: 1 });
-  await context.setOffline(false);
-
-  console.log(`SC-010 Aujourd'hui ready after ${Math.round(readyAt)} ms`);
-  // SC-010 is 1 s. Shared CI runners are slower than a phone-class device before the 4× throttle
-  // and noisy (855–2009 ms measured there for the same build), so CI only guards against real
-  // regressions with twice the budget; local runs hold the criterion itself.
-  expect(readyAt).toBeLessThan(process.env.CI ? 2000 : 1000);
-});
+    const readyAt = Math.min(...samples); // NaN when a load never set the mark
+    console.log(
+      `SC-010 Aujourd'hui ready after ${Math.round(readyAt)} ms (best of ${samples.map(Math.round).join(", ")} ms)`,
+    );
+    // Locally the criterion itself. CI's shared runners read 0.75–1.25 s for the same build, so CI
+    // allows 1.5 s: a Today twice as slow still fails there on all but the fastest runners.
+    expect(readyAt).toBeLessThan(process.env.CI ? 1500 : 1000);
+  },
+);
