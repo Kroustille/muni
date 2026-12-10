@@ -44,7 +44,7 @@ needs a manual `node dist/db/migrate.js down` in the `migrate` container first.
    	request_body {
    		max_size 10MB
    	}
-   	# The app sends its own security headers; this one also covers the proxy's error pages.
+   	# The app sends its own security headers; these apply to its answers (not to proxy 502s).
    	header {
    		X-Robots-Tag "noindex, nofollow, noarchive"
    		-Server
