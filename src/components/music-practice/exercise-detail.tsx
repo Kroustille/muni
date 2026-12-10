@@ -13,6 +13,7 @@ import { MultilineField } from "@/components/fields/multiline-field";
 import { InstrumentChooser } from "@/components/music-practice/instrument-chooser";
 import { PractisedToggle } from "@/components/music-practice/practised-toggle";
 import { usePracticeTap } from "@/components/music-practice/use-practice-tap";
+import { useOnLogsChange } from "@/components/music-practice/use-logs-change";
 import { useUndoDelete } from "@/components/UndoToast";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -85,6 +86,7 @@ export function ExerciseDetail({ id }: { id: string }) {
   }, [id, refresh]);
 
   const practice = usePracticeTap({ instruments, logs, onChanged: refresh });
+  useOnLogsChange(() => void refresh());
 
   const summary = summarizeExercisePractice(logs, { id, title: exercise?.title ?? "" }, today);
 

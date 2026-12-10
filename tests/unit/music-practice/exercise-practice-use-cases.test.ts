@@ -331,3 +331,27 @@ describe("editing an exercise", () => {
     );
   });
 });
+
+describe("following the logs from an open screen", () => {
+  it("passes the store's change listener through, so a pull from another device refreshes it", () => {
+    const listeners: (() => void)[] = [];
+    const unsubscribe = () => {};
+    const logs = {
+      subscribe: (listener: () => void) => {
+        listeners.push(listener);
+        return unsubscribe;
+      },
+    } as unknown as MusicPracticeLogRepository;
+    const useCases = createPracticeLogUseCases({
+      logs,
+      learningPieces: {} as MusicPracticeLearningPieceRepository,
+      meta,
+      idGenerator: { newId: () => "x" },
+      now: () => 0,
+    });
+    let calls = 0;
+    expect(useCases.subscribeLogs(() => (calls += 1))).toBe(unsubscribe);
+    listeners.forEach((listener) => listener());
+    expect(calls).toBe(1);
+  });
+});

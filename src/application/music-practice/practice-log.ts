@@ -1,4 +1,7 @@
-import type { MusicPracticeLogRepository } from "@/application/ports/music-practice-log-repository";
+import type {
+  MusicPracticeLogRepository,
+  Unsubscribe,
+} from "@/application/ports/music-practice-log-repository";
 import type { MusicPracticeLearningPieceRepository } from "@/application/ports/music-practice-learning-piece-repository";
 import type { MetaStore } from "@/application/ports/item-repository";
 import type { IdGenerator } from "@/application/ports/id-generator";
@@ -81,6 +84,8 @@ export type PracticeLogUseCases = {
    */
   unmarkExercisePractised(input: UnmarkExercisePractisedInput): Promise<PracticeLog[]>;
   restoreLog(id: string): Promise<PracticeLog>;
+  /** Calls `listener` after each change of the device's logs, a pull from another device included. */
+  subscribeLogs(listener: () => void): Unsubscribe;
 };
 
 export function createPracticeLogUseCases(deps: PracticeLogUseCasesDeps): PracticeLogUseCases {
@@ -264,6 +269,8 @@ export function createPracticeLogUseCases(deps: PracticeLogUseCasesDeps): Practi
         }) as PracticeLog,
       );
     },
+
+    subscribeLogs: (listener) => deps.logs.subscribe(listener),
 
     async restoreLog(id) {
       const current = await deps.logs.get(id);

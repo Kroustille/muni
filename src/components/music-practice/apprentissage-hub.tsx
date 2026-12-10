@@ -10,7 +10,10 @@ import {
   getPracticeLogUseCases,
   getPracticePlanUseCases,
 } from "@/composition/client";
-import { hydrateTodayExercises, resolveTodayExercises } from "@/application/music-practice/practice-today";
+import {
+  hydrateTodayExercises,
+  resolveTodayExercises,
+} from "@/application/music-practice/practice-today";
 import { localCalendarDate } from "@/domain/music-practice-dates";
 import {
   isExercisePractisedOn,
@@ -30,6 +33,7 @@ import { PlanEditor } from "@/components/music-practice/plan-editor";
 import { InstrumentChooser } from "@/components/music-practice/instrument-chooser";
 import { PractisedToggle } from "@/components/music-practice/practised-toggle";
 import { usePracticeTap } from "@/components/music-practice/use-practice-tap";
+import { useOnLogsChange } from "@/components/music-practice/use-logs-change";
 
 /** A search field over a handful of rows is noise: it shows from this many rows on. */
 const SEARCH_MIN_ROWS = 6;
@@ -42,7 +46,9 @@ export function ApprentissageHub() {
   const [exercises, setExercises] = useState<PracticeExercise[]>([]);
   const [pieces, setPieces] = useState<LearningPiece[]>([]);
   const [logs, setLogs] = useState<PracticeLog[]>([]);
-  const [todayRows, setTodayRows] = useState<{ exercise: PracticeExercise; assignmentId: string }[]>([]);
+  const [todayRows, setTodayRows] = useState<
+    { exercise: PracticeExercise; assignmentId: string }[]
+  >([]);
   const [instrumentName, setInstrumentName] = useState("");
   const [exerciseTitle, setExerciseTitle] = useState("");
   const [pieceTitle, setPieceTitle] = useState("");
@@ -73,6 +79,7 @@ export function ApprentissageHub() {
   useEffect(() => {
     void refresh();
   }, []);
+  useOnLogsChange(() => void refresh());
 
   const filteredExercises = useMemo(() => {
     const q = normalizeText(exerciseSearch.trim());
@@ -99,7 +106,10 @@ export function ApprentissageHub() {
         ? ""
         : last === today
           ? t("musicPractice.exercise.practisedToday")
-          : t("musicPractice.exercise.lastPractised").replace("{when}", formatDaysAgoFr(last, today));
+          : t("musicPractice.exercise.lastPractised").replace(
+              "{when}",
+              formatDaysAgoFr(last, today),
+            );
     return [instrumentLabel(row.instrumentId), practice].filter(Boolean).join(" · ");
   };
 
@@ -163,7 +173,9 @@ export function ApprentissageHub() {
                   <div>
                     <div className="font-medium">{exercise.title}</div>
                     {exercise.instrumentId && (
-                      <div className="text-xs text-muted">{instrumentLabel(exercise.instrumentId)}</div>
+                      <div className="text-xs text-muted">
+                        {instrumentLabel(exercise.instrumentId)}
+                      </div>
                     )}
                   </div>
                   <PractisedToggle
