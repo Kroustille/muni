@@ -11,7 +11,7 @@ import { parseArgs } from "node:util";
 import { chromium } from "@playwright/test";
 
 /** The direction shipped in public/. To switch: change this line, rerun, commit public/. */
-const DIRECTION = "signet";
+const DIRECTION = "regard";
 
 const USAGE = `Usage: node scripts/dev/render-icons.mjs [--direction <name>] [--out <dir>]
        node scripts/dev/render-icons.mjs --boards <dir> [--directions <a,b,…>] [--fonts-from <.next dir>]

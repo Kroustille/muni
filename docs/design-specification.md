@@ -177,7 +177,7 @@ Rules: never Newsreader for app-authored copy; never more than one Display per s
 
 - **L'aube** — a `aube-pale` → `carte` gradient (160°) and a light `aube` border mark *moments*: Ce jour-là, moments forts in the fil de vie, celebrations, a just-added row. Nowhere else.
 - **Le fil** — the fil de vie is a vertical 2 px `trait` thread with 10 px dots in the entry's domain colour; moments forts get the aube motif.
-- **La plume** — the `Feather` icon stands for souvenirs and celebrations; the calm raven illustration (single colour, `encre`/`sourdine`) appears only in empty states and the app icon.
+- **La plume** — the `Feather` icon stands for souvenirs and celebrations; the calm raven illustration (single colour, `encre`/`sourdine`) appears only in empty states. The app icon is « Regard » (`assets/brand/regard.svg`): the raven's bust in profile, in `encre` on an `aube` sky, its eye holding the dawn light.
 - **Couvertures** — real covers and posters wherever the catalogs have them (served by Muni's server), otherwise a typographic cover: domain colour, title in Gabarito, a soft inset spine shadow.
 - **La voix** — Newsreader italic with a 3 px left rule in the domain colour for quotes and impressions.
 
