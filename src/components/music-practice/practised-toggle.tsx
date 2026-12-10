@@ -46,11 +46,16 @@ export function PractisedToggle({
       data-testid={testId}
       className={[
         BASE,
-        iconOnly ? "size-11" : SIZE[size],
+        iconOnly ? "size-11 rounded-full" : SIZE[size],
         fullWidth ? "w-full" : "",
-        pressed
-          ? "border-plume bg-plume-pale text-plume"
-          : "border-trait bg-carte text-encre hover:border-sourdine",
+        // In a row the icon alone carries the state: no box drawn inside the row's own border.
+        iconOnly
+          ? pressed
+            ? "border-transparent bg-plume-pale text-plume"
+            : "border-transparent text-sourdine hover:text-encre"
+          : pressed
+            ? "border-plume bg-plume-pale text-plume"
+            : "border-trait bg-carte text-encre hover:border-sourdine",
       ]
         .filter(Boolean)
         .join(" ")}
