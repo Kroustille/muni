@@ -15,10 +15,16 @@ export type PracticeExerciseUseCasesDeps = {
   now: () => number;
 };
 
+export type PracticeExercisePatch = Partial<
+  Pick<PracticeExercise, "title" | "instrumentId" | "category" | "notes">
+>;
+
 export type PracticeExerciseUseCases = {
   listExercises(): Promise<PracticeExercise[]>;
   getExercise(id: string): Promise<PracticeExercise | undefined>;
   upsertExercise(exercise: PracticeExercise): Promise<PracticeExercise>;
+  /** Field edits from the detail page: each changed field gets its own stamp (per-field LWW). */
+  updateExercise(id: string, patch: PracticeExercisePatch): Promise<PracticeExercise>;
   deleteExercise(id: string): Promise<PracticeExercise>;
   createQuick(input: { title: string; instrumentId?: string | null }): Promise<PracticeExercise>;
   restoreExercise(id: string): Promise<PracticeExercise>;
@@ -59,6 +65,32 @@ export function createPracticeExerciseUseCases(
           fieldsUpdatedAt: { ...exercise.fieldsUpdatedAt, title: stamp },
         }) as PracticeExercise,
       );
+    },
+
+    async updateExercise(id, patch) {
+      const current = await deps.exercises.get(id);
+      if (current === undefined || current.deletedAt !== null) {
+        throw new Error("exercise not found");
+      }
+      const stamp = await hlc.nextFieldStamp();
+      const next: PracticeExercise = { ...current, fieldsUpdatedAt: { ...current.fieldsUpdatedAt } };
+      const assign = <K extends keyof PracticeExercisePatch>(
+        key: K,
+        value: PracticeExercise[K] | undefined,
+      ) => {
+        if (value === undefined) return;
+        next[key] = value;
+        next.fieldsUpdatedAt[key] = stamp;
+      };
+      const optionalText = (value: string | null | undefined) =>
+        value === undefined ? undefined : value === null || value.trim() === "" ? null : value.trim();
+      assign("title", patch.title?.trim());
+      assign("instrumentId", patch.instrumentId);
+      assign("category", optionalText(patch.category));
+      assign("notes", optionalText(patch.notes));
+      const err = validatePracticeExercise(next);
+      if (err !== null) throw new Error(err);
+      return deps.exercises.upsert(practiceExerciseSchema.parse(next) as PracticeExercise);
     },
 
     async deleteExercise(id) {

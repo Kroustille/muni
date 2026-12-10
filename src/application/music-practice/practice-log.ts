@@ -4,7 +4,12 @@ import type { MetaStore } from "@/application/ports/item-repository";
 import type { IdGenerator } from "@/application/ports/id-generator";
 import { practiceLogSchema, validatePracticeLog, type PracticeLog } from "@/domain/practice-log";
 import { learningPieceSchema } from "@/domain/learning-piece";
-import { localCalendarDate } from "@/domain/music-practice-dates";
+import { localCalendarDate, validateDateNotFuture } from "@/domain/music-practice-dates";
+import {
+  findDaySessionLog,
+  isEmptySessionLog,
+  logsWithExerciseOn,
+} from "@/domain/music-practice/exercise-practice";
 import { createMusicPracticeHlc } from "./hlc";
 
 export type PracticeLogUseCasesDeps = {
@@ -23,12 +28,34 @@ export type MarkDoneTodayInput = {
   notes?: string | null;
 };
 
+export type MarkExercisePractisedInput = {
+  exerciseId: string;
+  /** The exercise's instrument: the session it joins is the day's one for that instrument. */
+  instrumentId: string | null;
+  /** Calendar day, default today; never in the future. */
+  date?: string;
+};
+
+export type MarkExercisePractisedResult =
+  | { kind: "recorded"; log: PracticeLog }
+  /** That day already lists the exercise: nothing written, the day counts once. */
+  | { kind: "already"; log: PracticeLog };
+
+export type UnmarkExercisePractisedInput = { exerciseId: string; date?: string };
+
 export type PracticeLogUseCases = {
   listLogs(): Promise<PracticeLog[]>;
   getLog(id: string): Promise<PracticeLog | undefined>;
   upsertLog(log: PracticeLog): Promise<PracticeLog>;
   deleteLog(id: string): Promise<PracticeLog>;
   markDoneToday(input: MarkDoneTodayInput): Promise<PracticeLog>;
+  /**
+   * « Pratiqué aujourd'hui » (one tap): adds the exercise to the day's session for its instrument,
+   * creating that session when there is none (see `domain/music-practice/exercise-practice`).
+   */
+  markExercisePractised(input: MarkExercisePractisedInput): Promise<MarkExercisePractisedResult>;
+  /** Undo: takes the exercise out of that day's logs and deletes a session it leaves empty. */
+  unmarkExercisePractised(input: UnmarkExercisePractisedInput): Promise<PracticeLog[]>;
   restoreLog(id: string): Promise<PracticeLog>;
 };
 
@@ -78,6 +105,72 @@ export function createPracticeLogUseCases(deps: PracticeLogUseCasesDeps): Practi
       if (err !== null) throw new Error(err);
       const saved = await deps.logs.upsert(log);
       await touchLearningPiece(saved);
+      return saved;
+    },
+
+    async markExercisePractised(input) {
+      const today = localCalendarDate(deps.now());
+      const date = input.date ?? today;
+      const future = validateDateNotFuture(date, today);
+      if (future !== null) throw new Error(future);
+      const logs = await deps.logs.list();
+      const existing = logsWithExerciseOn(logs, input.exerciseId, date)[0];
+      if (existing !== undefined) return { kind: "already", log: existing };
+
+      const stamp = await hlc.nextFieldStamp();
+      const session = findDaySessionLog(logs, date, input.instrumentId);
+      if (session !== undefined) {
+        const joined = practiceLogSchema.parse({
+          ...session,
+          exerciseIds: [...session.exerciseIds, input.exerciseId],
+          fieldsUpdatedAt: { ...session.fieldsUpdatedAt, exerciseIds: stamp },
+        }) as PracticeLog;
+        return { kind: "recorded", log: await deps.logs.upsert(joined) };
+      }
+
+      const created = practiceLogSchema.parse({
+        id: deps.idGenerator.newId(),
+        practicedAt: date,
+        practiceKind: "structured",
+        instrumentId: input.instrumentId,
+        exerciseIds: [input.exerciseId],
+        learningPieceId: null,
+        durationMinutes: null,
+        notes: null,
+        deletedAt: null,
+        fieldsUpdatedAt: {
+          practicedAt: stamp,
+          practiceKind: stamp,
+          instrumentId: stamp,
+          exerciseIds: stamp,
+          learningPieceId: stamp,
+        },
+      }) as PracticeLog;
+      const err = validatePracticeLog(created, today);
+      if (err !== null) throw new Error(err);
+      return { kind: "recorded", log: await deps.logs.upsert(created) };
+    },
+
+    async unmarkExercisePractised(input) {
+      const date = input.date ?? localCalendarDate(deps.now());
+      const touched = logsWithExerciseOn(await deps.logs.list(), input.exerciseId, date);
+      const saved: PracticeLog[] = [];
+      for (const log of touched) {
+        const stamp = await hlc.nextFieldStamp();
+        const remaining: PracticeLog = {
+          ...log,
+          exerciseIds: log.exerciseIds.filter((id) => id !== input.exerciseId),
+          fieldsUpdatedAt: { ...log.fieldsUpdatedAt, exerciseIds: stamp },
+        };
+        const next = isEmptySessionLog(remaining)
+          ? {
+              ...remaining,
+              deletedAt: new Date(deps.now()).toISOString(),
+              fieldsUpdatedAt: { ...remaining.fieldsUpdatedAt, deletedAt: stamp },
+            }
+          : remaining;
+        saved.push(await deps.logs.upsert(practiceLogSchema.parse(next) as PracticeLog));
+      }
       return saved;
     },
 
