@@ -25,8 +25,8 @@ export default async function SignInPage({ searchParams }: SignInPageProps) {
   const googleSignInEnabled = Boolean(process.env.GOOGLE_CLIENT_ID);
 
   return (
-    // The brand and the form form one group, centred a little above the middle.
-    <main className="flex min-h-dvh items-center justify-center p-4 pb-[max(1rem,8dvh)]">
+    // Brand and form as one group in the upper part of the screen, clear of the phone keyboard.
+    <main className="flex min-h-dvh justify-center px-4 pt-[max(2.5rem,14dvh)] pb-10">
       <div className="flex w-full max-w-sm flex-col gap-10">
         <BrandMark />
         <SignInForm notice={noticeFor(error)} googleSignInEnabled={googleSignInEnabled} />
