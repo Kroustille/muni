@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, type ReactNode } from "react";
-import type { FitnessWorkoutLog, LoggedExercise } from "@/domain/fitness/workout-log";
+import { useId, useState } from "react";
+import type { FitnessWorkoutLog, LoggedExercise, SetRow } from "@/domain/fitness/workout-log";
 import { resolveSetInputLayout, type SetField } from "@/domain/fitness/set-input-layout";
+import { formatSetField, readSetFieldInput } from "@/domain/fitness/field-input";
 import { ExercisePicker } from "@/components/fitness/exercise-picker";
 import {
   exerciseNameFromCatalog,
@@ -14,6 +15,7 @@ import { buttonClasses } from "@/components/ui/button-styles";
 import { t } from "@/i18n";
 
 type WorkoutLogEditorProps = {
+  /** The editor owns the sets once mounted: give it `key={workout.id}`. */
   workout: FitnessWorkoutLog;
   prExerciseIds: Set<string>;
   onUpdate: (loggedExercises: LoggedExercise[]) => void;
@@ -37,6 +39,35 @@ function fieldLabel(field: SetField): string {
   }
 }
 
+/** What a field accepts, said when the value typed does not fit. */
+function fieldHint(field: SetField): string {
+  switch (field) {
+    case "reps":
+      return t("fitness.workout.hint.reps");
+    case "charge":
+      return t("fitness.workout.hint.charge");
+    case "duration":
+      return t("fitness.workout.hint.duration");
+    case "distanceNote":
+      return t("fitness.workout.hint.distanceNote");
+    default:
+      return t("fitness.workout.hint.rpe");
+  }
+}
+
+/** The keypad each field opens: whole numbers, decimals (comma) or text. */
+const INPUT_MODE: Record<SetField, "numeric" | "decimal" | "text"> = {
+  reps: "numeric",
+  rpe: "numeric",
+  charge: "decimal",
+  duration: "decimal",
+  distanceNote: "text",
+};
+
+const DISTANCE_NOTE_MAX = 500;
+
+const sameSet = (a: SetRow, b: SetRow) => JSON.stringify(a) === JSON.stringify(b);
+
 export function WorkoutLogEditor({
   workout,
   prExerciseIds,
@@ -45,15 +76,15 @@ export function WorkoutLogEditor({
   onAbandon,
   onRecovery,
 }: WorkoutLogEditorProps) {
+  const baseId = useId();
   const [pickerOpen, setPickerOpen] = useState(false);
   const [showRecovery, setShowRecovery] = useState(false);
   const catalogById = useExerciseCatalogMap();
   const [loggedExercises, setLoggedExercises] = useState(workout.loggedExercises);
   const [expandedSets, setExpandedSets] = useState<Set<string>>(() => new Set());
-
-  useEffect(() => {
-    setLoggedExercises(workout.loggedExercises);
-  }, [workout.id, workout.loggedExercises]);
+  // What is typed in each field, as typed: a value a field refuses stays on screen with its
+  // hint and is never saved; the set keeps its last valid value.
+  const [typed, setTyped] = useState<Record<string, string>>({});
 
   const commitLoggedExercises = (next: LoggedExercise[]) => {
     setLoggedExercises(next);
@@ -73,6 +104,10 @@ export function WorkoutLogEditor({
   };
 
   const setKey = (exIndex: number, setIndex: number) => `${exIndex}-${setIndex}`;
+  const fieldKey = (exIndex: number, setIndex: number, field: SetField) =>
+    `${exIndex}-${setIndex}-${field}`;
+  const isRefused = (key: string, field: SetField) =>
+    typed[key] !== undefined && !readSetFieldInput({}, field, typed[key]).ok;
 
   const toggleExpanded = (key: string) => {
     setExpandedSets((prev) => {
@@ -83,120 +118,56 @@ export function WorkoutLogEditor({
     });
   };
 
-  const renderField = (
-    field: SetField,
-    exercise: LoggedExercise,
-    exIndex: number,
-    setIndex: number,
-  ) => {
-    const set = exercise.sets[setIndex];
-    if (set === undefined) return null;
+  const typeInField = (exIndex: number, setIndex: number, field: SetField, value: string) => {
+    setTyped((prev) => ({ ...prev, [fieldKey(exIndex, setIndex, field)]: value }));
+    const exercise = loggedExercises[exIndex];
+    const set = exercise?.sets[setIndex];
+    if (exercise === undefined || set === undefined) return;
+    const read = readSetFieldInput(set, field, value);
+    if (!read.ok || sameSet(read.set, set)) return;
+    const sets = [...exercise.sets];
+    sets[setIndex] = read.set;
+    updateExercise(exIndex, { ...exercise, sets });
+  };
 
+  /** Leaving a valid field shows the stored value again (« 42.5 » reads « 42,5 »). */
+  const leaveField = (key: string, field: SetField) => {
+    setTyped((prev) => {
+      const value = prev[key];
+      if (value === undefined || !readSetFieldInput({}, field, value).ok) return prev;
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
+  };
+
+  const renderField = (field: SetField, set: SetRow, exIndex: number, setIndex: number) => {
     const label = fieldLabel(field);
-    const wrap = (key: string, input: ReactNode) => (
-      <label key={key} className="flex min-w-0 flex-col gap-0.5">
+    const key = fieldKey(exIndex, setIndex, field);
+    const refused = isRefused(key, field);
+    const hintId = `${baseId}-${key}-hint`;
+    return (
+      <label key={field} className="flex min-w-0 flex-col gap-0.5">
         <span className="text-[10px] font-medium uppercase tracking-wide text-muted">{label}</span>
-        {input}
-      </label>
-    );
-
-    if (field === "reps") {
-      return wrap(
-        "reps",
-        <input
-          type="number"
-          min={0}
-          placeholder={label}
-          className="w-full rounded border border-border px-2 py-1 text-sm"
-          value={set.reps ?? ""}
-          data-testid="fitness-set-reps"
-          onChange={(e) => {
-            const sets = [...exercise.sets];
-            sets[setIndex] = { ...set, reps: e.target.value ? Number(e.target.value) : undefined };
-            updateExercise(exIndex, { ...exercise, sets });
-          }}
-        />,
-      );
-    }
-    if (field === "charge") {
-      return wrap(
-        "charge",
-        <input
-          type="number"
-          min={0}
-          step="0.5"
-          placeholder={label}
-          className="w-full rounded border border-border px-2 py-1 text-sm"
-          value={set.chargeKg ?? ""}
-          data-testid="fitness-set-charge"
-          onChange={(e) => {
-            const sets = [...exercise.sets];
-            sets[setIndex] = {
-              ...set,
-              chargeKg: e.target.value ? Number(e.target.value) : undefined,
-            };
-            updateExercise(exIndex, { ...exercise, sets });
-          }}
-        />,
-      );
-    }
-    if (field === "duration") {
-      return wrap(
-        "duration",
-        <input
-          type="number"
-          min={0}
-          placeholder={label}
-          className="w-full rounded border border-border px-2 py-1 text-sm"
-          value={set.durationSeconds !== undefined ? set.durationSeconds / 60 : ""}
-          data-testid="fitness-set-duration"
-          onChange={(e) => {
-            const sets = [...exercise.sets];
-            const minutes = e.target.value ? Number(e.target.value) : undefined;
-            sets[setIndex] = {
-              ...set,
-              durationSeconds: minutes !== undefined ? Math.round(minutes * 60) : undefined,
-            };
-            updateExercise(exIndex, { ...exercise, sets });
-          }}
-        />,
-      );
-    }
-    if (field === "distanceNote") {
-      return wrap(
-        "distanceNote",
         <input
           type="text"
+          inputMode={INPUT_MODE[field]}
+          pattern={INPUT_MODE[field] === "numeric" ? "[0-9]*" : undefined}
+          enterKeyHint="next"
+          autoComplete="off"
+          maxLength={field === "distanceNote" ? DISTANCE_NOTE_MAX : undefined}
           placeholder={label}
-          className="w-full rounded border border-border px-2 py-1 text-sm"
-          value={set.distanceNote ?? ""}
-          onChange={(e) => {
-            const sets = [...exercise.sets];
-            sets[setIndex] = {
-              ...set,
-              distanceNote: e.target.value.trim() || undefined,
-            };
-            updateExercise(exIndex, { ...exercise, sets });
-          }}
-        />,
-      );
-    }
-    return wrap(
-      "rpe",
-      <input
-        type="number"
-        min={1}
-        max={10}
-        placeholder={label}
-        className="w-full rounded border border-border px-2 py-1 text-sm"
-        value={set.rpe ?? ""}
-        onChange={(e) => {
-          const sets = [...exercise.sets];
-          sets[setIndex] = { ...set, rpe: e.target.value ? Number(e.target.value) : undefined };
-          updateExercise(exIndex, { ...exercise, sets });
-        }}
-        data-testid="fitness-set-rpe"
-      />,
+          aria-invalid={refused || undefined}
+          aria-describedby={refused ? hintId : undefined}
+          className={`w-full rounded border px-2 py-1 text-sm ${
+            refused ? "border-erreur ring-1 ring-erreur" : "border-border"
+          }`}
+          value={typed[key] ?? formatSetField(set, field)}
+          data-testid={field === "distanceNote" ? undefined : `fitness-set-${field}`}
+          onChange={(e) => typeInField(exIndex, setIndex, field, e.target.value)}
+          onBlur={() => leaveField(key, field)}
+        />
+      </label>
     );
   };
 
@@ -224,10 +195,13 @@ export function WorkoutLogEditor({
             {exercise.sets.length === 0 && (
               <p className="mb-2 text-xs text-muted">{t("fitness.workout.noSets")}</p>
             )}
-            {exercise.sets.map((_, setIndex) => {
+            {exercise.sets.map((set, setIndex) => {
               const key = setKey(exIndex, setIndex);
               const expanded = expandedSets.has(key);
               const fields = [...layout.visibleFields, ...(expanded ? layout.collapsedFields : [])];
+              const refused = fields.filter((field) =>
+                isRefused(fieldKey(exIndex, setIndex, field), field),
+              );
               return (
                 <div key={setIndex} className="mb-2 space-y-1">
                   <div
@@ -236,8 +210,18 @@ export function WorkoutLogEditor({
                       gridTemplateColumns: `repeat(${Math.max(fields.length, 1)}, minmax(0, 1fr))`,
                     }}
                   >
-                    {fields.map((field) => renderField(field, exercise, exIndex, setIndex))}
+                    {fields.map((field) => renderField(field, set, exIndex, setIndex))}
                   </div>
+                  {refused.map((field) => (
+                    <p
+                      key={field}
+                      id={`${baseId}-${fieldKey(exIndex, setIndex, field)}-hint`}
+                      className="text-xs font-medium text-erreur"
+                      data-testid="fitness-set-hint"
+                    >
+                      {fieldHint(field)} {t("fitness.workout.hint.notSaved")}
+                    </p>
+                  ))}
                   {layout.collapsedFields.length > 0 && (
                     <button
                       type="button"

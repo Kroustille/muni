@@ -14,10 +14,10 @@ import {
   defaultFitnessUserSettings,
   fitnessSkipRecordSchema,
   fitnessWorkoutLogSchema,
-  validateLoggedExercises,
   type FitnessWorkoutLog,
   type LoggedExercise,
 } from "@/domain/fitness/workout-log";
+import { sanitizeLoggedExercises } from "@/domain/fitness/field-input";
 import { createFitnessHlc } from "./hlc";
 import { localCalendarDate } from "./today";
 
@@ -88,6 +88,14 @@ export function createFitnessWorkoutUseCases(
   deps: FitnessWorkoutUseCasesDeps,
 ): FitnessWorkoutUseCases {
   const hlc = createFitnessHlc(deps.meta, deps.idGenerator, deps.now);
+  // Writes run one after the other: two saves in flight never read the same row or tick the
+  // clock together, so the later save always lands last, with the later stamp.
+  let queue: Promise<unknown> = Promise.resolve();
+  const serialized = <T>(task: () => Promise<T>): Promise<T> => {
+    const run = queue.then(task, task);
+    queue = run.catch(() => undefined);
+    return run;
+  };
   const assertSingleInProgress = async (): Promise<void> => {
     const existing = await deps.workouts.getInProgress();
     if (existing !== undefined) {
@@ -95,7 +103,7 @@ export function createFitnessWorkoutUseCases(
     }
   };
 
-  return {
+  const useCases: FitnessWorkoutUseCases = {
     getWorkout: (id) => deps.workouts.get(id),
     listWorkouts: () => deps.workouts.list(),
     listSkips: () => deps.skips.list(),
@@ -240,14 +248,13 @@ export function createFitnessWorkoutUseCases(
     },
 
     async updateLoggedExercises(id, loggedExercises) {
-      const validationError = validateLoggedExercises(loggedExercises);
-      if (validationError !== null) throw new Error(validationError);
       const current = await deps.workouts.get(id);
       if (current === undefined) throw new Error("workout not found");
       const stamp = await hlc.nextFieldStamp();
       const next = {
         ...current,
-        loggedExercises,
+        // An invalid value is dropped on its own: the rest of the workout is still saved.
+        loggedExercises: sanitizeLoggedExercises(loggedExercises),
         fieldsUpdatedAt: { ...current.fieldsUpdatedAt, loggedExercises: stamp },
       };
       return deps.workouts.upsert(fitnessWorkoutLogSchema.parse(next) as FitnessWorkoutLog);
@@ -306,4 +313,24 @@ export function createFitnessWorkoutUseCases(
       }
     },
   };
+
+  const writes: Record<string, unknown> = { ...useCases };
+  for (const key of WORKOUT_WRITES) {
+    const write = useCases[key] as (...args: unknown[]) => Promise<unknown>;
+    writes[key] = (...args: unknown[]) => serialized(() => write(...args));
+  }
+  return writes as FitnessWorkoutUseCases;
 }
+
+const WORKOUT_WRITES = [
+  "startWorkoutFromTemplate",
+  "startFreeWorkout",
+  "completeWorkout",
+  "abandonWorkout",
+  "skipScheduledSession",
+  "updateLoggedExercises",
+  "updateRecovery",
+  "duplicateWorkoutAsTemplate",
+  "deleteWorkout",
+  "applyRemoteWorkouts",
+] as const satisfies readonly (keyof FitnessWorkoutUseCases)[];

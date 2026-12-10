@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { createFitnessWorkoutUseCases } from "@/application/fitness/workout";
+import { compareHlc } from "@/domain/clock";
 import type { FitnessSessionTemplate } from "@/domain/fitness/session-template";
 import type { FitnessScheduledSession } from "@/domain/fitness/scheduled-session";
 import type { FitnessWorkoutLog } from "@/domain/fitness/workout-log";
@@ -147,6 +148,60 @@ describe("fitness workout use cases", () => {
     expect(dup.title).toBe(free.title);
     await uc.deleteWorkout(dup.id);
     expect((await workouts.get(dup.id))?.deletedAt).not.toBeNull();
+  });
+
+  it("saves every valid field when one set holds an out-of-range value", async () => {
+    const { uc, workouts } = createUc();
+    const started = await uc.startFreeWorkout();
+
+    const saved = await uc.updateLoggedExercises(started.id, [
+      {
+        exerciseId: "souleve-de-terre",
+        nameFrSnapshot: "Soulevé de terre",
+        sets: [
+          { reps: 8, chargeKg: 100, rpe: 11 },
+          { reps: 6, chargeKg: 110, rpe: 8 },
+        ],
+      },
+      { exerciseId: "pompes", nameFrSnapshot: "Pompes", sets: [{ reps: 8.5 }, { reps: 12 }] },
+    ]);
+
+    const expected = [
+      [
+        { reps: 8, chargeKg: 100 },
+        { reps: 6, chargeKg: 110, rpe: 8 },
+      ],
+      [{}, { reps: 12 }],
+    ];
+    expect(saved.loggedExercises.map((exercise) => exercise.sets)).toEqual(expected);
+    const stored = await workouts.get(started.id);
+    expect(stored?.loggedExercises.map((exercise) => exercise.sets)).toEqual(expected);
+  });
+
+  it("runs concurrent saves one after the other: the last one wins, stamped later", async () => {
+    const { uc, workouts } = createUc();
+    const started = await uc.startFreeWorkout();
+    const upsert = workouts.upsert;
+    let calls = 0;
+    // The first write is slow, as an IndexedDB transaction can be.
+    workouts.upsert = async (row, options) => {
+      calls += 1;
+      if (calls === 1) await new Promise((resolve) => setTimeout(resolve, 20));
+      return upsert(row, options);
+    };
+    const sets = (reps: number) => [
+      { exerciseId: "pompes", nameFrSnapshot: "Pompes", sets: [{ reps }] },
+    ];
+
+    const [first, second] = await Promise.all([
+      uc.updateLoggedExercises(started.id, sets(5)),
+      uc.updateLoggedExercises(started.id, sets(6)),
+    ]);
+
+    expect((await workouts.get(started.id))?.loggedExercises[0]?.sets).toEqual([{ reps: 6 }]);
+    expect(
+      compareHlc(second.fieldsUpdatedAt.loggedExercises!, first.fieldsUpdatedAt.loggedExercises!),
+    ).toBe(1);
   });
 
   it("applies remote workouts without enqueue", async () => {

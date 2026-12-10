@@ -3,15 +3,20 @@
 import { useEffect, useMemo, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { WorkoutLogEditor } from "@/components/fitness/workout-log-editor";
+import { Button } from "@/components/ui/Button";
+import { Toast } from "@/components/ui/Toast";
 import { getFitnessWorkoutUseCases } from "@/composition/client";
+import { createLatestValueSaver } from "@/application/fitness/latest-value-saver";
 import { personalRecordExerciseIds } from "@/domain/fitness/progression";
-import type { FitnessWorkoutLog } from "@/domain/fitness/workout-log";
+import type { FitnessWorkoutLog, LoggedExercise } from "@/domain/fitness/workout-log";
+import { t } from "@/i18n";
 
 export default function FitnessWorkoutPage() {
   const params = useParams<{ id: string }>();
   const router = useRouter();
   const [workout, setWorkout] = useState<FitnessWorkoutLog | undefined>();
   const [allLogs, setAllLogs] = useState<FitnessWorkoutLog[]>([]);
+  const [saveFailed, setSaveFailed] = useState(false);
 
   useEffect(() => {
     void getFitnessWorkoutUseCases().then(async (uc) => {
@@ -21,6 +26,23 @@ export default function FitnessWorkoutPage() {
       setAllLogs(logs);
     });
   }, [params.id]);
+
+  // One write at a time, the latest sets last; a failed write says so and can be retried.
+  const setsSaver = useMemo(
+    () =>
+      createLatestValueSaver<LoggedExercise[]>({
+        save: async (loggedExercises) => {
+          const uc = await getFitnessWorkoutUseCases();
+          await uc.updateLoggedExercises(params.id, loggedExercises);
+        },
+        onError: (error) => {
+          console.error("Sport: sets not saved", error);
+          setSaveFailed(true);
+        },
+        onSaved: () => setSaveFailed(false),
+      }),
+    [params.id],
+  );
 
   const prIds = useMemo(
     () => (workout === undefined ? new Set<string>() : personalRecordExerciseIds(workout, allLogs)),
@@ -32,14 +54,12 @@ export default function FitnessWorkoutPage() {
   return (
     <div className="mx-auto max-w-lg p-4">
       <WorkoutLogEditor
+        key={workout.id}
         workout={workout}
         prExerciseIds={prIds}
         onUpdate={(loggedExercises) => {
           setWorkout((prev) => (prev === undefined ? prev : { ...prev, loggedExercises }));
-          void getFitnessWorkoutUseCases().then(async (uc) => {
-            const updated = await uc.updateLoggedExercises(workout.id, loggedExercises);
-            setWorkout(updated);
-          });
+          void setsSaver.save(loggedExercises);
         }}
         onComplete={async () => {
           const uc = await getFitnessWorkoutUseCases();
@@ -57,6 +77,16 @@ export default function FitnessWorkoutPage() {
           setWorkout(updated);
         }}
       />
+      {saveFailed ? (
+        <Toast
+          message={t("fitness.workout.saveFailed")}
+          action={
+            <Button type="button" variant="secondary" onClick={() => void setsSaver.retry()}>
+              {t("fitness.action.retry")}
+            </Button>
+          }
+        />
+      ) : null}
     </div>
   );
 }
