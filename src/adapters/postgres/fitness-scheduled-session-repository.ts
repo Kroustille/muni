@@ -26,7 +26,9 @@ function toDomain(row: Selectable<FitnessScheduledSessionRow>): FitnessScheduled
     template_exercises_snapshot:
       row.template_exercises_snapshot === null
         ? null
-        : (toJsonArray(row.template_exercises_snapshot) as FitnessScheduledSessionWire["template_exercises_snapshot"]),
+        : (toJsonArray(
+            row.template_exercises_snapshot,
+          ) as FitnessScheduledSessionWire["template_exercises_snapshot"]),
     deleted_at: row.deleted_at === null ? null : toIso(row.deleted_at),
     fields_updated_at: row.fields_updated_at as FitnessScheduledSessionWire["fields_updated_at"],
     server_updated_at: toIso(row.server_updated_at),
@@ -74,10 +76,10 @@ function createRepo(db: DbOrTrx, inTransaction: boolean): ServerFitnessScheduled
       return ids.filter((id) => byId.has(id)).map((id) => toDomain(byId.get(id)!));
     },
 
-    async upsert(userId, scheduled) {
+    async upsert(userId, scheduled, serverTime) {
       if (!inTransaction) throw new Error("upsert must run inside transaction");
       const wire = fitnessScheduledSessionToWire(scheduled);
-      const serverUpdatedAt = wire.server_updated_at ?? new Date().toISOString();
+      const serverUpdatedAt = serverTime ?? wire.server_updated_at ?? new Date().toISOString();
       const values = toRow(
         userId,
         { ...wire, server_updated_at: serverUpdatedAt },
@@ -114,7 +116,11 @@ function createRepo(db: DbOrTrx, inTransaction: boolean): ServerFitnessScheduled
         query = query.where("server_updated_at", ">", since);
       }
       const rows = await query.execute();
-      return rows.map(toDomain);
+      // Each row carries its server time: the pull cursor is made of them.
+      return rows.map((row) => ({
+        ...toDomain(row),
+        serverUpdatedAt: toIso(row.server_updated_at),
+      }));
     },
   };
 }

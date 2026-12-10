@@ -5,6 +5,7 @@ import type { FitnessRemoteStore } from "../ports/fitness-remote-store";
 
 const PUSH_ATTEMPTS = 2;
 const BACKOFF_MS = 1_000;
+const MAX_PULL_PAGES = 20;
 
 export type FitnessSyncEngine = {
   run(): Promise<{ quarantined: { id: string; message: string }[] }>;
@@ -64,11 +65,15 @@ export function createFitnessSyncEngine(deps: {
           }
         }
 
+        // Page after page while a table filled its page (015 memories-growth does the same).
         const cursorKey: MetaKey = "fitnessPullCursor";
-        const since = (await deps.meta.get(cursorKey)) ?? null;
-        const pulled = await deps.remote.pull(since, deps.pullLimit);
-        await deps.sync.applyRemote(pulled);
-        if (pulled.cursor) await deps.meta.set(cursorKey, pulled.cursor);
+        for (let page = 0; page < MAX_PULL_PAGES; page++) {
+          const since = (await deps.meta.get(cursorKey)) ?? null;
+          const pulled = await deps.remote.pull(since, deps.pullLimit);
+          await deps.sync.applyRemote(pulled);
+          if (pulled.cursor) await deps.meta.set(cursorKey, pulled.cursor);
+          if (!pulled.hasMore) break;
+        }
       } finally {
         running = false;
       }

@@ -13,7 +13,12 @@ export type FitnessPullResult = {
   skipRecords: FitnessSkipRecordWire[];
   settings: FitnessUserSettingsWire[];
   cursor: string;
+  /** A table filled its page: pull again from `cursor` (absent from older servers). */
+  hasMore?: boolean;
 };
+
+/** A row read on the server with the time it was last written there (the pull cursor). */
+export type ServerStamped<T> = T & { serverUpdatedAt: string };
 
 export type FitnessRemoteStore = {
   push(body: {

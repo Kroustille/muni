@@ -166,4 +166,59 @@ describe("fitness sync engine", () => {
     const result = await engine.run();
     expect(result.quarantined[0]?.message).toBe("invalid");
   });
+
+  it("pulls page after page while the server has more (A6)", async () => {
+    const metaRepo = new InMemoryItemRepository();
+    const applied: string[] = [];
+    const sync = {
+      collectPushPayload: async () => ({
+        sessionTemplates: [],
+        scheduledSessions: [],
+        workoutLogs: [],
+        skipRecords: [],
+        settings: [],
+      }),
+      applyPushed: async () => undefined,
+      applyRemote: async (payload: { workoutLogs: { id: string }[] }) => {
+        applied.push(...payload.workoutLogs.map((row) => row.id));
+      },
+    };
+    const pages: Record<string, { ids: string[]; cursor: string; hasMore: boolean }> = {
+      start: { ids: ["w1", "w2"], cursor: "t2", hasMore: true },
+      t2: { ids: ["w3", "w4"], cursor: "t4", hasMore: true },
+      t4: { ids: ["w5"], cursor: "t9", hasMore: false },
+    };
+    const asked: (string | null)[] = [];
+    const engine = createFitnessSyncEngine({
+      meta: metaRepo.meta,
+      remote: {
+        push: async () => {
+          throw new Error("nothing to push");
+        },
+        pull: async (since, limit) => {
+          asked.push(since);
+          expect(limit).toBe(2);
+          const page = pages[since ?? "start"]!;
+          return {
+            sessionTemplates: [],
+            scheduledSessions: [],
+            workoutLogs: page.ids.map((id) => ({ id })) as never,
+            skipRecords: [],
+            settings: [],
+            cursor: page.cursor,
+            hasMore: page.hasMore,
+          };
+        },
+      },
+      sync: sync as never,
+      pullLimit: 2,
+      sleep: async () => {},
+    });
+
+    await engine.run();
+
+    expect(asked).toEqual([null, "t2", "t4"]);
+    expect(applied).toEqual(["w1", "w2", "w3", "w4", "w5"]);
+    expect(await metaRepo.meta.get("fitnessPullCursor")).toBe("t9");
+  });
 });

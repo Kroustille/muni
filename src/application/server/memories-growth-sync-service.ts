@@ -14,6 +14,7 @@ import {
   wireToGoal,
 } from "@/domain/goal";
 import { mergeSouvenir, souvenirWireSchema } from "@/domain/souvenir";
+import { pullCursor } from "./pull-cursor";
 import { SyncAuthError, SyncValidationError, type RowError } from "./sync-service";
 
 /** Server side of `/api/sync/memories-growth/*` (015). Mirrors 013 plants-garden sync. */
@@ -110,32 +111,8 @@ async function pushRows<W extends { id: string; server_updated_at?: string | nul
   });
 }
 
-/**
- * Each table is paged independently. If any table returned a full page, the
- * cursor must not pass that table's last row, or its remaining rows would be
- * skipped; rows already sent from other tables are simply re-sent (idempotent).
- */
-export function pullCursor(
-  pages: readonly { server_updated_at?: string | null }[][],
-  limit: number,
-  since: string | null,
-): { cursor: string; hasMore: boolean } {
-  const lastStamp = (page: readonly { server_updated_at?: string | null }[]) =>
-    page.at(-1)?.server_updated_at ?? null;
-  const fullPageEnds = pages
-    .filter((page) => page.length >= limit)
-    .map(lastStamp)
-    .filter((stamp): stamp is string => stamp !== null)
-    .sort();
-  if (fullPageEnds.length > 0) return { cursor: fullPageEnds[0]!, hasMore: true };
-  const latest = pages
-    .flat()
-    .map((row) => row.server_updated_at ?? null)
-    .filter((stamp): stamp is string => stamp !== null)
-    .sort()
-    .at(-1);
-  return { cursor: latest ?? since ?? "", hasMore: false };
-}
+// Moved to a shared module (fitness pages its tables the same way); re-exported unchanged.
+export { pullCursor };
 
 export function createMemoriesGrowthSyncService(
   deps: MemoriesGrowthServerRepositories & { now?: () => Date },

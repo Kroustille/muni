@@ -27,7 +27,9 @@ function toDomain(row: Selectable<FitnessWorkoutLogRow>): FitnessWorkoutLog {
     started_at: toIso(row.started_at),
     completed_at: row.completed_at === null ? null : toIso(row.completed_at),
     catalog_version: row.catalog_version,
-    logged_exercises: toJsonArray(row.logged_exercises) as FitnessWorkoutLogWire["logged_exercises"],
+    logged_exercises: toJsonArray(
+      row.logged_exercises,
+    ) as FitnessWorkoutLogWire["logged_exercises"],
     recovery: row.recovery as FitnessWorkoutLogWire["recovery"],
     deleted_at: row.deleted_at === null ? null : toIso(row.deleted_at),
     fields_updated_at: row.fields_updated_at as FitnessWorkoutLogWire["fields_updated_at"],
@@ -81,11 +83,15 @@ function createRepo(db: DbOrTrx, inTransaction: boolean): ServerFitnessWorkoutRe
       return ids.filter((id) => byId.has(id)).map((id) => toDomain(byId.get(id)!));
     },
 
-    async upsert(userId, log) {
+    async upsert(userId, log, serverTime) {
       if (!inTransaction) throw new Error("upsert must run inside transaction");
       const wire = fitnessWorkoutLogToWire(log);
-      const serverUpdatedAt = wire.server_updated_at ?? new Date().toISOString();
-      const values = toRow(userId, { ...wire, server_updated_at: serverUpdatedAt }, serverUpdatedAt);
+      const serverUpdatedAt = serverTime ?? wire.server_updated_at ?? new Date().toISOString();
+      const values = toRow(
+        userId,
+        { ...wire, server_updated_at: serverUpdatedAt },
+        serverUpdatedAt,
+      );
       await db
         .insertInto("fitness_workout_log")
         .values(values)
@@ -122,11 +128,17 @@ function createRepo(db: DbOrTrx, inTransaction: boolean): ServerFitnessWorkoutRe
         query = query.where("server_updated_at", ">", since);
       }
       const rows = await query.execute();
-      return rows.map(toDomain);
+      // Each row carries its server time: the pull cursor is made of them.
+      return rows.map((row) => ({
+        ...toDomain(row),
+        serverUpdatedAt: toIso(row.server_updated_at),
+      }));
     },
   };
 }
 
-export function createPostgresFitnessWorkoutRepository(db: Kysely<DB>): ServerFitnessWorkoutRepository {
+export function createPostgresFitnessWorkoutRepository(
+  db: Kysely<DB>,
+): ServerFitnessWorkoutRepository {
   return createRepo(db, false);
 }

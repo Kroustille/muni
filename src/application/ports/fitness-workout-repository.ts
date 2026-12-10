@@ -1,4 +1,5 @@
 import type { FitnessWorkoutLog } from "@/domain/fitness/workout-log";
+import type { ServerStamped } from "./fitness-remote-store";
 
 export type Unsubscribe = () => void;
 
@@ -15,6 +16,11 @@ export interface FitnessWorkoutRepository {
 export interface ServerFitnessWorkoutRepository {
   transaction<T>(fn: (repo: ServerFitnessWorkoutRepository) => Promise<T>): Promise<T>;
   findByIds(userId: string, ids: string[]): Promise<FitnessWorkoutLog[]>;
-  upsert(userId: string, log: FitnessWorkoutLog): Promise<FitnessWorkoutLog>;
-  pullSince(userId: string, since: Date | null, limit: number): Promise<FitnessWorkoutLog[]>;
+  /** `serverTime`: when the server writes the row (the pull cursor); now by default. */
+  upsert(userId: string, log: FitnessWorkoutLog, serverTime?: string): Promise<FitnessWorkoutLog>;
+  pullSince(
+    userId: string,
+    since: Date | null,
+    limit: number,
+  ): Promise<ServerStamped<FitnessWorkoutLog>[]>;
 }

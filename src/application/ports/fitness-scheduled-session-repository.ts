@@ -1,4 +1,5 @@
 import type { FitnessScheduledSession } from "@/domain/fitness/scheduled-session";
+import type { ServerStamped } from "./fitness-remote-store";
 
 export type Unsubscribe = () => void;
 
@@ -6,7 +7,10 @@ export interface FitnessScheduledSessionRepository {
   get(id: string): Promise<FitnessScheduledSession | undefined>;
   list(): Promise<FitnessScheduledSession[]>;
   listForDate(calendarDate: string): Promise<FitnessScheduledSession[]>;
-  upsert(row: FitnessScheduledSession, options?: { enqueue?: boolean }): Promise<FitnessScheduledSession>;
+  upsert(
+    row: FitnessScheduledSession,
+    options?: { enqueue?: boolean },
+  ): Promise<FitnessScheduledSession>;
   subscribe(listener: () => void): Unsubscribe;
   outbox(): Promise<string[]>;
   clearOutbox(ids: string[]): Promise<void>;
@@ -15,6 +19,15 @@ export interface FitnessScheduledSessionRepository {
 export interface ServerFitnessScheduledSessionRepository {
   transaction<T>(fn: (repo: ServerFitnessScheduledSessionRepository) => Promise<T>): Promise<T>;
   findByIds(userId: string, ids: string[]): Promise<FitnessScheduledSession[]>;
-  upsert(userId: string, row: FitnessScheduledSession): Promise<FitnessScheduledSession>;
-  pullSince(userId: string, since: Date | null, limit: number): Promise<FitnessScheduledSession[]>;
+  /** `serverTime`: when the server writes the row (the pull cursor); now by default. */
+  upsert(
+    userId: string,
+    row: FitnessScheduledSession,
+    serverTime?: string,
+  ): Promise<FitnessScheduledSession>;
+  pullSince(
+    userId: string,
+    since: Date | null,
+    limit: number,
+  ): Promise<ServerStamped<FitnessScheduledSession>[]>;
 }

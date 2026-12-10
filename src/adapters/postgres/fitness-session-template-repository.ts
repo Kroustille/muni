@@ -21,7 +21,9 @@ function toDomain(row: Selectable<FitnessSessionTemplateRow>): FitnessSessionTem
     id: row.id,
     title: row.title,
     sort_order: row.sort_order,
-    template_exercises: toJsonArray(row.template_exercises) as FitnessSessionTemplateWire["template_exercises"],
+    template_exercises: toJsonArray(
+      row.template_exercises,
+    ) as FitnessSessionTemplateWire["template_exercises"],
     deleted_at: row.deleted_at === null ? null : toIso(row.deleted_at),
     fields_updated_at: row.fields_updated_at as FitnessSessionTemplateWire["fields_updated_at"],
     server_updated_at: toIso(row.server_updated_at),
@@ -67,11 +69,15 @@ function createRepo(db: DbOrTrx, inTransaction: boolean): ServerFitnessSessionTe
       return ids.filter((id) => byId.has(id)).map((id) => toDomain(byId.get(id)!));
     },
 
-    async upsert(userId, template) {
+    async upsert(userId, template, serverTime) {
       if (!inTransaction) throw new Error("upsert must run inside transaction");
       const wire = fitnessSessionTemplateToWire(template);
-      const serverUpdatedAt = wire.server_updated_at ?? new Date().toISOString();
-      const values = toRow(userId, { ...wire, server_updated_at: serverUpdatedAt }, serverUpdatedAt);
+      const serverUpdatedAt = serverTime ?? wire.server_updated_at ?? new Date().toISOString();
+      const values = toRow(
+        userId,
+        { ...wire, server_updated_at: serverUpdatedAt },
+        serverUpdatedAt,
+      );
       await db
         .insertInto("fitness_session_template")
         .values(values)
@@ -101,7 +107,11 @@ function createRepo(db: DbOrTrx, inTransaction: boolean): ServerFitnessSessionTe
         query = query.where("server_updated_at", ">", since);
       }
       const rows = await query.execute();
-      return rows.map(toDomain);
+      // Each row carries its server time: the pull cursor is made of them.
+      return rows.map((row) => ({
+        ...toDomain(row),
+        serverUpdatedAt: toIso(row.server_updated_at),
+      }));
     },
   };
 }

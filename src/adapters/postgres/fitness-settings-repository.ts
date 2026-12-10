@@ -66,11 +66,15 @@ function createRepo(db: DbOrTrx, inTransaction: boolean): ServerFitnessSettingsR
       return ids.filter((id) => byId.has(id)).map((id) => toDomain(byId.get(id)!));
     },
 
-    async upsert(userId, settings) {
+    async upsert(userId, settings, serverTime) {
       if (!inTransaction) throw new Error("upsert must run inside transaction");
       const wire = fitnessUserSettingsToWire(settings);
-      const serverUpdatedAt = wire.server_updated_at ?? new Date().toISOString();
-      const values = toRow(userId, { ...wire, server_updated_at: serverUpdatedAt }, serverUpdatedAt);
+      const serverUpdatedAt = serverTime ?? wire.server_updated_at ?? new Date().toISOString();
+      const values = toRow(
+        userId,
+        { ...wire, server_updated_at: serverUpdatedAt },
+        serverUpdatedAt,
+      );
       await db
         .insertInto("fitness_user_settings")
         .values(values)
@@ -100,11 +104,17 @@ function createRepo(db: DbOrTrx, inTransaction: boolean): ServerFitnessSettingsR
         query = query.where("server_updated_at", ">", since);
       }
       const rows = await query.execute();
-      return rows.map(toDomain);
+      // Each row carries its server time: the pull cursor is made of them.
+      return rows.map((row) => ({
+        ...toDomain(row),
+        serverUpdatedAt: toIso(row.server_updated_at),
+      }));
     },
   };
 }
 
-export function createPostgresFitnessSettingsRepository(db: Kysely<DB>): ServerFitnessSettingsRepository {
+export function createPostgresFitnessSettingsRepository(
+  db: Kysely<DB>,
+): ServerFitnessSettingsRepository {
   return createRepo(db, false);
 }
