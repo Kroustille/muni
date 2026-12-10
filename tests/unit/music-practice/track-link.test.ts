@@ -19,8 +19,7 @@ function memoryItemRepo(initial: Item[] = []): ItemRepository {
   return {
     meta,
     get: (id) => Promise.resolve(store.get(id)),
-    query: async (q) =>
-      [...store.values()].filter((row) => (q?.type ? row.type === q.type : true)),
+    query: async (q) => [...store.values()].filter((row) => (q?.type ? row.type === q.type : true)),
     put: async (item, _options) => {
       store.set(item.id, item);
     },
@@ -30,6 +29,9 @@ function memoryItemRepo(initial: Item[] = []): ItemRepository {
     },
     outbox: () => Promise.resolve([]),
     clearOutbox: () => Promise.resolve(),
+    resolveRemote: async (id, resolve) => {
+      store.set(id, resolve(store.get(id)).row);
+    },
   };
 }
 

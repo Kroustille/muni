@@ -1,6 +1,7 @@
 import type { ItemQuery, ItemRepository, MetaStore } from "../../application/ports/item-repository";
 import type { Item } from "../../domain/item";
 import type { MuniDb } from "./db";
+import { resolveRemoteRow } from "./remote-row";
 
 /** Persists full domain `Item` documents; book catalog and library fields ride on the stored object. */
 export function createIndexedDbItemRepository(db: MuniDb): ItemRepository {
@@ -36,6 +37,10 @@ export function createIndexedDbItemRepository(db: MuniDb): ItemRepository {
         await tx.done.catch(() => undefined);
         throw error;
       }
+      notify();
+    },
+    async resolveRemote(id, resolve) {
+      await resolveRemoteRow(db, "items", id, resolve);
       notify();
     },
     async query(query: ItemQuery = {}) {

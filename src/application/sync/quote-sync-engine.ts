@@ -49,15 +49,6 @@ export type QuoteSyncEngine = {
   resume(): void;
 };
 
-function wireBody<TWire extends QuoteWireBase>(wire: TWire): Omit<TWire, "server_updated_at"> {
-  const { server_updated_at: _serverUpdatedAt, ...body } = wire;
-  return body;
-}
-
-function wiresEqualBody<TWire extends QuoteWireBase>(a: TWire, b: TWire): boolean {
-  return JSON.stringify(wireBody(a)) === JSON.stringify(wireBody(b));
-}
-
 function rowErrorMessage(errors: RowError[], index: number, id: string): string {
   const match = errors.find((error) => error.index === index || error.id === id);
   if (match?.message) return match.message;
@@ -136,19 +127,15 @@ export function createQuoteSyncEngine<TQuote, TWire extends QuoteWireBase>({
     }
     if (batch.length === 0) return true;
 
-    const pushed = await pushWithRetry(batch.map((entry) => entry.wire), quarantined);
+    const pushed = await pushWithRetry(
+      batch.map((entry) => entry.wire),
+      quarantined,
+    );
     if (pushed === null) return false;
 
+    // Rows the server now holds in full leave the outbox; a row edited again while the push
+    // was on the wire keeps that edit and stays queued (applyRemote resolves each one).
     await quotes.applyRemote(pushed);
-
-    const cleared: string[] = [];
-    for (const entry of batch) {
-      const merged = pushed.find((row) => row.id === entry.id);
-      if (merged !== undefined && wiresEqualBody(merged, entry.wire)) {
-        cleared.push(entry.id);
-      }
-    }
-    if (cleared.length > 0) await repository.clearOutbox(cleared);
 
     return true;
   }

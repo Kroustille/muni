@@ -1,6 +1,7 @@
 import type { MovieQuote } from "@/domain/movie-quote";
 import type { MovieQuoteRepository, Unsubscribe } from "@/application/ports/movie-quote-repository";
 import type { MuniDb } from "./db";
+import { resolveRemoteRow } from "./remote-row";
 
 export function createIndexedDbMovieQuoteRepository(db: MuniDb): MovieQuoteRepository {
   const listeners = new Map<string, Set<() => void>>();
@@ -44,6 +45,11 @@ export function createIndexedDbMovieQuoteRepository(db: MuniDb): MovieQuoteRepos
       }
       notify(quote.movieItemId);
       return quote;
+    },
+
+    async resolveRemote(id, resolve) {
+      const { row } = await resolveRemoteRow(db, "movieQuotes", id, resolve);
+      notify(row.movieItemId);
     },
 
     subscribe(movieItemId, listener) {

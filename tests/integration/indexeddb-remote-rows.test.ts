@@ -15,10 +15,14 @@ import { createIndexedDbPlantsGardenCultureRepository } from "@/adapters/indexed
 import { createIndexedDbPlantsGardenMilestoneRepository } from "@/adapters/indexeddb/plants-garden-milestone-repository";
 import { createIndexedDbPlantsGardenPlantRepository } from "@/adapters/indexeddb/plants-garden-plant-repository";
 import { createIndexedDbMemoriesGrowthStores } from "@/adapters/indexeddb/memories-growth-repositories";
+import { createIndexedDbItemRepository } from "@/adapters/indexeddb/item-repository";
+import { createIndexedDbBookQuoteRepository } from "@/adapters/indexeddb/book-quote-repository";
+import { createIndexedDbMovieQuoteRepository } from "@/adapters/indexeddb/movie-quote-repository";
+import { createIndexedDbCookbookRepository } from "@/adapters/indexeddb/cookbook-repository";
 import type { RemoteRowResolution } from "@/application/ports/remote-row-store";
 
-/** A row in any synced store: the adapters store it as given. */
-type Row = { id: string; title: string; deletedAt: null };
+/** A row in any synced store: the adapters store it as given (quotes notify by their item). */
+type Row = { id: string; title: string; deletedAt: null; bookItemId: string; movieItemId: string };
 
 /** What the test needs of a synced IndexedDB store, whatever its own write method is called. */
 type SyncedStore = {
@@ -37,51 +41,85 @@ type Upserting = {
   upsert(row: never, options?: { enqueue?: boolean }): Promise<unknown>;
   outbox(): Promise<string[]>;
   resolveRemote(id: string, resolve: never): Promise<void>;
-  subscribe(listener: () => void): unknown;
+  subscribe(...args: never[]): unknown;
 };
 
-/** Writes through `upsert`, queued unless `{ enqueue: false }`, like the use cases. */
-function upserting(store: Upserting, enqueue = true): SyncedStore {
-  return {
-    get: (id) => store.get(id) as Promise<Row | undefined>,
-    write: (row) => store.upsert(row as never, { enqueue }),
-    outbox: () => store.outbox(),
-    resolveRemote: (id, resolve) => store.resolveRemote(id, resolve as never),
-    subscribe: (listener) => store.subscribe(listener) as () => void,
+/**
+ * Writes through `upsert`, queued unless `{ enqueue: false }`, like the use cases. `scope` is the
+ * key a store notifies by, if any (a quote's book or film).
+ */
+function upserting(
+  create: (db: MuniDb) => Upserting,
+  scope?: keyof Row,
+): (db: MuniDb, enqueue?: boolean) => SyncedStore {
+  return (db, enqueue = true) => {
+    const store = create(db);
+    return {
+      get: (id) => store.get(id) as Promise<Row | undefined>,
+      write: (row) => store.upsert(row as never, { enqueue }),
+      outbox: () => store.outbox(),
+      resolveRemote: (id, resolve) => store.resolveRemote(id, resolve as never),
+      subscribe: (listener) =>
+        (scope === undefined
+          ? store.subscribe(listener as never)
+          : store.subscribe(edited[scope] as never, listener as never)) as () => void,
+    };
   };
 }
 
-const STORES: [string, (db: MuniDb) => Upserting][] = [
-  ["music compositions", createIndexedDbMusicPracticeCompositionRepository],
-  ["DJ sets", createIndexedDbMusicPracticeDjSetRepository],
-  ["practice instruments", createIndexedDbMusicPracticeInstrumentRepository],
-  ["practice exercises", createIndexedDbMusicPracticeExerciseRepository],
-  ["practice plans", createIndexedDbMusicPracticePlanRepository],
-  ["practice logs", createIndexedDbMusicPracticeLogRepository],
-  ["learning pieces", createIndexedDbMusicPracticeLearningPieceRepository],
-  ["plants", createIndexedDbPlantsGardenPlantRepository],
-  ["plant care events", createIndexedDbPlantsGardenCareEventRepository],
-  ["plant care profiles", createIndexedDbPlantsGardenCareProfileRepository],
-  ["vegetable cultures", createIndexedDbPlantsGardenCultureRepository],
-  ["vegetable milestones", createIndexedDbPlantsGardenMilestoneRepository],
-  ["souvenirs", (db) => createIndexedDbMemoriesGrowthStores(db).souvenirs],
-  ["goals", (db) => createIndexedDbMemoriesGrowthStores(db).goals],
-  ["goal check-ins", (db) => createIndexedDbMemoriesGrowthStores(db).goalCheckins],
-  ["achievements", (db) => createIndexedDbMemoriesGrowthStores(db).achievements],
+/** The item store writes through `put`. */
+function items(db: MuniDb, enqueue = true): SyncedStore {
+  const store = createIndexedDbItemRepository(db);
+  return {
+    get: (id) => store.get(id) as Promise<Row | undefined>,
+    write: (row) => store.put(row as never, { enqueue }),
+    outbox: () => store.outbox(),
+    resolveRemote: (id, resolve) => store.resolveRemote(id, resolve as never),
+    subscribe: (listener) => store.subscribe(listener),
+  };
+}
+
+const STORES: [string, (db: MuniDb, enqueue?: boolean) => SyncedStore][] = [
+  ["list items", items],
+  ["book quotes", upserting(createIndexedDbBookQuoteRepository, "bookItemId")],
+  ["movie quotes", upserting(createIndexedDbMovieQuoteRepository, "movieItemId")],
+  ["cookbooks", upserting(createIndexedDbCookbookRepository)],
+  ["music compositions", upserting(createIndexedDbMusicPracticeCompositionRepository)],
+  ["DJ sets", upserting(createIndexedDbMusicPracticeDjSetRepository)],
+  ["practice instruments", upserting(createIndexedDbMusicPracticeInstrumentRepository)],
+  ["practice exercises", upserting(createIndexedDbMusicPracticeExerciseRepository)],
+  ["practice plans", upserting(createIndexedDbMusicPracticePlanRepository)],
+  ["practice logs", upserting(createIndexedDbMusicPracticeLogRepository)],
+  ["learning pieces", upserting(createIndexedDbMusicPracticeLearningPieceRepository)],
+  ["plants", upserting(createIndexedDbPlantsGardenPlantRepository)],
+  ["plant care events", upserting(createIndexedDbPlantsGardenCareEventRepository)],
+  ["plant care profiles", upserting(createIndexedDbPlantsGardenCareProfileRepository)],
+  ["vegetable cultures", upserting(createIndexedDbPlantsGardenCultureRepository)],
+  ["vegetable milestones", upserting(createIndexedDbPlantsGardenMilestoneRepository)],
+  ["souvenirs", upserting((db) => createIndexedDbMemoriesGrowthStores(db).souvenirs)],
+  ["goals", upserting((db) => createIndexedDbMemoriesGrowthStores(db).goals)],
+  ["goal check-ins", upserting((db) => createIndexedDbMemoriesGrowthStores(db).goalCheckins)],
+  ["achievements", upserting((db) => createIndexedDbMemoriesGrowthStores(db).achievements)],
 ];
 
 let counter = 0;
 const freshName = () => `muni-remote-rows-${Date.now()}-${counter++}`;
 
 const ID = "44444444-4444-4444-8444-444444444444";
-const served: Row = { id: ID, title: "server", deletedAt: null };
-const edited: Row = { id: ID, title: "edited here", deletedAt: null };
+const edited: Row = {
+  id: ID,
+  title: "edited here",
+  deletedAt: null,
+  bookItemId: "55555555-5555-4555-8555-555555555555",
+  movieItemId: "66666666-6666-4666-8666-666666666666",
+};
+const served: Row = { ...edited, title: "server" };
 
 describe.each(STORES)("IndexedDB %s: server rows", (_name, create) => {
   it("resolves a server row in one transaction: a local write issued meanwhile lands after it", async () => {
     const db = await openMuniDb(freshName());
-    const store = upserting(create(db));
-    await upserting(create(db), false).write(served);
+    const store = create(db);
+    await create(db, false).write(served);
 
     let seen: Row | undefined;
     const resolving = store.resolveRemote(ID, (local) => {
@@ -99,7 +137,7 @@ describe.each(STORES)("IndexedDB %s: server rows", (_name, create) => {
 
   it("queues or dequeues the row as resolved, and tells its listeners", async () => {
     const db = await openMuniDb(freshName());
-    const store = upserting(create(db));
+    const store = create(db);
     let notified = 0;
     store.subscribe(() => notified++);
     await store.write(edited);
@@ -116,7 +154,7 @@ describe.each(STORES)("IndexedDB %s: server rows", (_name, create) => {
 
   it("writes nothing when the resolution throws", async () => {
     const db = await openMuniDb(freshName());
-    const store = upserting(create(db));
+    const store = create(db);
     await store.write(edited);
 
     await expect(

@@ -1,5 +1,6 @@
 import type { MovieQuote } from "@/domain/movie-quote";
 import type { MovieQuoteRepository, Unsubscribe } from "@/application/ports/movie-quote-repository";
+import type { RemoteRowResolution } from "@/application/ports/remote-row-store";
 
 export class InMemoryMovieQuoteRepository implements MovieQuoteRepository {
   private readonly quotes = new Map<string, MovieQuote>();
@@ -38,6 +39,18 @@ export class InMemoryMovieQuoteRepository implements MovieQuoteRepository {
 
   async outbox(): Promise<string[]> {
     return [...this.pending];
+  }
+
+  /** Reads, resolves and writes in one step, like the IndexedDB transaction. */
+  async resolveRemote(
+    id: string,
+    resolve: (local: MovieQuote | undefined) => RemoteRowResolution<MovieQuote>,
+  ): Promise<void> {
+    const { row, queued } = resolve(this.quotes.get(id));
+    this.quotes.set(row.id, row);
+    if (queued) this.pending.add(row.id);
+    else this.pending.delete(row.id);
+    this.notify(movieItemIdOf(row));
   }
 
   async clearOutbox(ids: string[]): Promise<void> {

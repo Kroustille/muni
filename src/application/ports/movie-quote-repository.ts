@@ -1,8 +1,9 @@
 import type { MovieQuote } from "@/domain/movie-quote";
+import type { RemoteRowStore } from "./remote-row-store";
 
 export type Unsubscribe = () => void;
 
-export interface MovieQuoteRepository {
+export interface MovieQuoteRepository extends RemoteRowStore<MovieQuote> {
   get(id: string): Promise<MovieQuote | undefined>;
   listByMovie(movieItemId: string): Promise<MovieQuote[]>;
   /** Every live quote across films and series (Aujourd'hui « Une citation »). */

@@ -12,6 +12,7 @@ import { createUpsertCookbook } from "./upsert-cookbook";
 import { searchCookbooks as filterCookbooks } from "./search-cookbooks";
 import type { IdGenerator } from "@/application/ports/id-generator";
 import type { Cookbook } from "@/domain/cookbook";
+import { resolveRemoteWire } from "@/application/sync/remote-rows";
 
 export type CookbookUseCasesDeps = {
   repository: CookbookRepository;
@@ -27,6 +28,12 @@ export type CookbookUseCases = {
   getCookbook(id: string): Promise<Cookbook | undefined>;
   applyRemote(rows: CookbookWire[]): Promise<void>;
   subscribe(listener: () => void): () => void;
+};
+
+const COOKBOOK_CODEC = {
+  toWire: (cookbook: Cookbook) => cookbookToWire(cookbook),
+  fromWire: wireToCookbook,
+  merge: mergeCookbook,
 };
 
 export function createCookbookUseCases(deps: CookbookUseCasesDeps): CookbookUseCases {
@@ -64,15 +71,13 @@ export function createCookbookUseCases(deps: CookbookUseCasesDeps): CookbookUseC
         const id = await deviceId();
         let clock = await loadClock();
         for (const remote of rows) {
-          const local = await deps.repository.get(remote.id);
-          const merged =
-            local === undefined
-              ? remote
-              : mergeCookbook(cookbookToWire(local), remote);
           for (const stamp of Object.values(remote.fields_updated_at)) {
             clock = receiveHlc(clock, stamp, id, deps.now());
           }
-          await deps.repository.upsert(wireToCookbook(merged), { enqueue: false });
+          // A cookbook edited here since its last push keeps those edits and stays queued.
+          await deps.repository.resolveRemote(remote.id, (local) =>
+            resolveRemoteWire(COOKBOOK_CODEC, local, remote),
+          );
         }
         if (clock !== null) await deps.meta.set("hlcState", formatHlc(clock));
       }),

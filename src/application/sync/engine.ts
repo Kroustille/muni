@@ -1,11 +1,7 @@
 import { itemToWire, itemWireSchema, type ItemWire } from "../../domain/item";
 import type { ItemUseCases } from "../items";
 import type { ItemRepository } from "../ports/item-repository";
-import {
-  RemoteStoreError,
-  type RemoteStore,
-  type RowError,
-} from "../ports/remote-store";
+import { RemoteStoreError, type RemoteStore, type RowError } from "../ports/remote-store";
 
 const PUSH_ATTEMPTS_PER_RUN = 2;
 const INITIAL_BACKOFF_MS = 1_000;
@@ -30,15 +26,6 @@ export type SyncEngine = {
   readonly paused: boolean;
   resume(): void;
 };
-
-function wireBody(wire: ItemWire): Omit<ItemWire, "server_updated_at"> {
-  const { server_updated_at: _serverUpdatedAt, ...body } = wire;
-  return body;
-}
-
-function wiresEqualBody(a: ItemWire, b: ItemWire): boolean {
-  return JSON.stringify(wireBody(a)) === JSON.stringify(wireBody(b));
-}
 
 function rowErrorMessage(errors: RowError[], index: number, id: string): string {
   const match = errors.find((error) => error.index === index || error.id === id);
@@ -124,19 +111,15 @@ export function createSyncEngine({
 
     if (batch.length === 0) return true;
 
-    const pushed = await pushWithRetry(batch.map((entry) => entry.wire), quarantined);
+    const pushed = await pushWithRetry(
+      batch.map((entry) => entry.wire),
+      quarantined,
+    );
     if (pushed === null) return false;
 
+    // Rows the server now holds in full leave the outbox; a row edited again while the push
+    // was on the wire keeps that edit and stays queued (applyRemote resolves each one).
     await items.applyRemote(pushed);
-
-    const cleared: string[] = [];
-    for (const entry of batch) {
-      const merged = pushed.find((row) => row.id === entry.id);
-      if (merged !== undefined && wiresEqualBody(merged, entry.wire)) {
-        cleared.push(entry.id);
-      }
-    }
-    if (cleared.length > 0) await repository.clearOutbox(cleared);
 
     return true;
   }

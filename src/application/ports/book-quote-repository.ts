@@ -1,8 +1,9 @@
 import type { BookQuote } from "@/domain/book-quote";
+import type { RemoteRowStore } from "./remote-row-store";
 
 export type Unsubscribe = () => void;
 
-export interface BookQuoteRepository {
+export interface BookQuoteRepository extends RemoteRowStore<BookQuote> {
   get(id: string): Promise<BookQuote | undefined>;
   listByBook(bookItemId: string): Promise<BookQuote[]>;
   /** Every live quote across books (Aujourd'hui « Une citation »). */

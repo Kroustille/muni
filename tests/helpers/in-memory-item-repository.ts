@@ -7,6 +7,7 @@ import type {
   MetaValues,
   Unsubscribe,
 } from "../../src/application/ports/item-repository";
+import type { RemoteRowResolution } from "../../src/application/ports/remote-row-store";
 
 export class InMemoryItemRepository implements ItemRepository {
   private readonly items = new Map<string, Item>();
@@ -42,6 +43,18 @@ export class InMemoryItemRepository implements ItemRepository {
 
   async outbox(): Promise<string[]> {
     return [...this.pending];
+  }
+
+  /** Reads, resolves and writes in one step, like the IndexedDB transaction. */
+  async resolveRemote(
+    id: string,
+    resolve: (local: Item | undefined) => RemoteRowResolution<Item>,
+  ): Promise<void> {
+    const { row, queued } = resolve(this.items.get(id));
+    this.items.set(row.id, row);
+    if (queued) this.pending.add(row.id);
+    else this.pending.delete(row.id);
+    for (const listener of [...this.listeners]) listener();
   }
 
   async clearOutbox(ids: string[]): Promise<void> {

@@ -1,8 +1,9 @@
 import type { Cookbook } from "@/domain/cookbook";
+import type { RemoteRowStore } from "./remote-row-store";
 
 export type Unsubscribe = () => void;
 
-export interface CookbookRepository {
+export interface CookbookRepository extends RemoteRowStore<Cookbook> {
   get(id: string): Promise<Cookbook | undefined>;
   listAll(): Promise<Cookbook[]>;
   upsert(cookbook: Cookbook, options?: { enqueue?: boolean }): Promise<Cookbook>;

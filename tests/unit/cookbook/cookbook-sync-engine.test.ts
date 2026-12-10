@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { createCookbookSyncEngine } from "@/application/cookbook-sync";
+import { createCookbookUseCases } from "@/application/cookbooks/cookbook-use-cases";
 import { cookbookToWire } from "@/domain/cookbook";
 import { InMemoryItemRepository } from "../../helpers/in-memory-item-repository";
 import { createMemoryCookbookRepository } from "../../helpers/memory-cookbook-repository";
@@ -22,16 +23,24 @@ describe("cookbook sync engine", () => {
       },
       { enqueue: true },
     );
+    const cookbooks = createCookbookUseCases({
+      repository,
+      meta: metaRepo.meta,
+      idGenerator: { newId: () => "device-a" },
+      now: () => Date.parse("2026-01-02T00:00:00.000Z"),
+    });
     const engine = createCookbookSyncEngine({
       repository,
       meta: metaRepo.meta,
       remote: {
-        push: async (cookbooks) => cookbooks.map((c) => ({ ...c, server_updated_at: new Date().toISOString() })),
+        push: async (cookbooks) =>
+          cookbooks.map((c) => ({ ...c, server_updated_at: new Date().toISOString() })),
         pull: async () => ({ cookbooks: [], cursor: "" }),
       },
       cookbooks: {
         applyRemote: async (rows) => {
           applied.push(...rows);
+          await cookbooks.applyRemote(rows);
         },
       },
       pullLimit: 10,

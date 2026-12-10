@@ -14,6 +14,7 @@ import {
 } from "../domain/item";
 import { DEFAULT_LIST_SORT, type ListSort, sortItemsForList } from "../domain/list-sort";
 import { merge } from "../domain/merge";
+import { resolveRemoteWire } from "./sync/remote-rows";
 import { normalizeText } from "../domain/text";
 import { readingActivityFieldStamps } from "./books/reading-activity";
 import { watchActivityFieldStamps } from "./movies/watch-activity";
@@ -58,10 +59,7 @@ export type ItemUseCases = {
   deleteItem(id: string): Promise<void>;
   restoreItem(id: string): Promise<void>;
   getItem(id: string): Promise<Item | undefined>;
-  listItems(
-    type: ItemType,
-    options?: { status?: ItemStatus; sort?: ListSort },
-  ): Promise<Item[]>;
+  listItems(type: ItemType, options?: { status?: ItemStatus; sort?: ListSort }): Promise<Item[]>;
   counts(): Promise<Record<ItemType, number>>;
   recent(limit: number): Promise<Item[]>;
   recommenders(prefix: string): Promise<string[]>;
@@ -77,12 +75,10 @@ export type ItemUseCases = {
     extra?: Omit<CreateItemExtra, "recipeSource">,
     source?: RecipeSourcePayload,
   ): Promise<Item>;
-  updateRecipe(
-    id: string,
-    patch: ItemPatch,
-    source?: RecipeSourcePayload,
-  ): Promise<Item>;
+  updateRecipe(id: string, patch: ItemPatch, source?: RecipeSourcePayload): Promise<Item>;
 };
+
+const ITEM_CODEC = { toWire: (item: Item) => itemToWire(item), fromWire: wireToItem, merge };
 
 const byNewest = (a: Item, b: Item): number =>
   a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0;
@@ -200,8 +196,7 @@ export function createItemUseCases({
         await cookbooks.upsertCookbook({
           id: cookbookId,
           title: existing.title,
-          author:
-            source.cookbookAuthor !== undefined ? source.cookbookAuthor : existing.author,
+          author: source.cookbookAuthor !== undefined ? source.cookbookAuthor : existing.author,
           isbn: source.cookbookIsbn !== undefined ? source.cookbookIsbn : existing.isbn,
         });
       }
@@ -321,8 +316,7 @@ export function createItemUseCases({
 
     upsertMovieFromCatalog: (input) => serialized(() => upsertMovieFromCatalog(input)),
 
-    upsertMusicArtistFromCatalog: (input) =>
-      serialized(() => upsertMusicArtistFromCatalog(input)),
+    upsertMusicArtistFromCatalog: (input) => serialized(() => upsertMusicArtistFromCatalog(input)),
 
     upsertMusicTrackFromCatalog: (input) => serialized(() => upsertMusicTrackFromCatalog(input)),
 
@@ -343,12 +337,13 @@ export function createItemUseCases({
         const id = await deviceId();
         let clock = await loadClock();
         for (const remote of rows) {
-          const local = await repository.get(remote.id);
-          const merged = local === undefined ? remote : merge(itemToWire(local), remote);
           for (const stamp of Object.values(remote.fields_updated_at)) {
             clock = receiveHlc(clock, stamp, id, now());
           }
-          await repository.put(wireToItem(merged), { enqueue: false });
+          // An item edited here since its last push keeps those edits and stays queued.
+          await repository.resolveRemote(remote.id, (local) =>
+            resolveRemoteWire(ITEM_CODEC, local, remote),
+          );
         }
         if (clock !== null) await repository.meta.set("hlcState", formatHlc(clock));
       }),

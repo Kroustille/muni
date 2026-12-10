@@ -38,22 +38,24 @@ type RowOf<S extends SyncedRowStore> = MuniDbSchema[S]["value"];
 /**
  * Reads row `id` of `store` and writes what `resolve` returns in one readwrite transaction over
  * the rows and their outbox: a local write issued meanwhile waits for it, so it is never
- * overwritten.
+ * overwritten. Returns what was written.
  */
 export async function resolveRemoteRow<S extends SyncedRowStore>(
   db: MuniDb,
   store: S,
   id: string,
   resolve: (local: RowOf<S> | undefined) => RemoteRowResolution<RowOf<S>>,
-): Promise<void> {
+): Promise<RemoteRowResolution<RowOf<S>>> {
   // The store names are checked by the signature; idb cannot type a transaction over a union.
   const outboxStore = OUTBOX_OF[store];
   const tx = (db as unknown as IDBPDatabase).transaction([store, outboxStore], "readwrite");
   const done = tx.done;
+  let resolution: RemoteRowResolution<RowOf<S>>;
   try {
     const rows = tx.objectStore(store);
     const outbox = tx.objectStore(outboxStore);
-    const { row, queued } = resolve((await rows.get(id)) as RowOf<S> | undefined);
+    resolution = resolve((await rows.get(id)) as RowOf<S> | undefined);
+    const { row, queued } = resolution;
     await rows.put(row);
     if (queued) await outbox.put({ id: row.id });
     else await outbox.delete(row.id);
@@ -67,4 +69,5 @@ export async function resolveRemoteRow<S extends SyncedRowStore>(
     throw error;
   }
   await done;
+  return resolution;
 }

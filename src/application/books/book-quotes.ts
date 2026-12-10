@@ -10,6 +10,7 @@ import {
 import type { IdGenerator } from "../ports/id-generator";
 import type { ItemRepository, Unsubscribe } from "../ports/item-repository";
 import type { BookQuoteRepository } from "../ports/book-quote-repository";
+import { resolveRemoteWire } from "../sync/remote-rows";
 
 export type BookQuoteUseCasesDeps = {
   quotes: BookQuoteRepository;
@@ -25,10 +26,7 @@ export type BookQuotePatch = {
 
 export type BookQuoteUseCases = {
   listQuotes(bookItemId: string): Promise<BookQuote[]>;
-  addQuote(
-    bookItemId: string,
-    input: { text: string; page?: number | null },
-  ): Promise<BookQuote>;
+  addQuote(bookItemId: string, input: { text: string; page?: number | null }): Promise<BookQuote>;
   updateQuote(id: string, patch: BookQuotePatch): Promise<BookQuote>;
   deleteQuote(id: string): Promise<void>;
   softDeleteQuotesForBook(bookItemId: string): Promise<void>;
@@ -37,6 +35,12 @@ export type BookQuoteUseCases = {
 };
 
 const sameValue = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
+
+const BOOK_QUOTE_CODEC = {
+  toWire: (quote: BookQuote) => bookQuoteToWire(quote),
+  fromWire: wireToBookQuote,
+  merge: mergeBookQuote,
+};
 
 export function createBookQuoteUseCases({
   quotes,
@@ -163,15 +167,13 @@ export function createBookQuoteUseCases({
         const id = await deviceId();
         let clock = await loadClock();
         for (const remote of rows) {
-          const local = await quotes.get(remote.id);
-          const merged =
-            local === undefined
-              ? remote
-              : mergeBookQuote(bookQuoteToWire(local), remote);
           for (const stamp of Object.values(remote.fields_updated_at)) {
             clock = receiveHlc(clock, stamp, id, now());
           }
-          await quotes.upsert(wireToBookQuote(merged), { enqueue: false });
+          // A quote edited here since its last push keeps those edits and stays queued.
+          await quotes.resolveRemote(remote.id, (local) =>
+            resolveRemoteWire(BOOK_QUOTE_CODEC, local, remote),
+          );
         }
         if (clock !== null) await items.meta.set("hlcState", formatHlc(clock));
       }),

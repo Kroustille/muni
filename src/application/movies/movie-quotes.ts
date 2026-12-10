@@ -10,6 +10,7 @@ import {
 import type { IdGenerator } from "../ports/id-generator";
 import type { ItemRepository, Unsubscribe } from "../ports/item-repository";
 import type { MovieQuoteRepository } from "../ports/movie-quote-repository";
+import { resolveRemoteWire } from "../sync/remote-rows";
 
 export type MovieQuoteUseCasesDeps = {
   quotes: MovieQuoteRepository;
@@ -37,6 +38,12 @@ export type MovieQuoteUseCases = {
 };
 
 const sameValue = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
+
+const MOVIE_QUOTE_CODEC = {
+  toWire: (quote: MovieQuote) => movieQuoteToWire(quote),
+  fromWire: wireToMovieQuote,
+  merge: mergeMovieQuote,
+};
 
 export function createMovieQuoteUseCases({
   quotes,
@@ -163,15 +170,13 @@ export function createMovieQuoteUseCases({
         const id = await deviceId();
         let clock = await loadClock();
         for (const remote of rows) {
-          const local = await quotes.get(remote.id);
-          const merged =
-            local === undefined
-              ? remote
-              : mergeMovieQuote(movieQuoteToWire(local), remote);
           for (const stamp of Object.values(remote.fields_updated_at)) {
             clock = receiveHlc(clock, stamp, id, now());
           }
-          await quotes.upsert(wireToMovieQuote(merged), { enqueue: false });
+          // A quote edited here since its last push keeps those edits and stays queued.
+          await quotes.resolveRemote(remote.id, (local) =>
+            resolveRemoteWire(MOVIE_QUOTE_CODEC, local, remote),
+          );
         }
         if (clock !== null) await items.meta.set("hlcState", formatHlc(clock));
       }),

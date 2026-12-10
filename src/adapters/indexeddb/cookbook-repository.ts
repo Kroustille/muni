@@ -1,6 +1,7 @@
 import type { Cookbook } from "@/domain/cookbook";
 import type { CookbookRepository, Unsubscribe } from "@/application/ports/cookbook-repository";
 import type { MuniDb } from "./db";
+import { resolveRemoteRow } from "./remote-row";
 
 export function createIndexedDbCookbookRepository(db: MuniDb): CookbookRepository {
   const listeners = new Set<() => void>();
@@ -52,6 +53,11 @@ export function createIndexedDbCookbookRepository(db: MuniDb): CookbookRepositor
 
     async outbox() {
       return (await db.getAllKeys("cookbookOutbox")) as string[];
+    },
+
+    async resolveRemote(id, resolve) {
+      await resolveRemoteRow(db, "cookbooks", id, resolve);
+      notify();
     },
 
     async clearOutbox(ids) {

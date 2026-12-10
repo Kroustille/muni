@@ -1,5 +1,6 @@
 import type { Item, ItemStatus, ItemType } from "../../domain/item";
 import type { ReadingGoal } from "../../domain/reading-goal";
+import type { RemoteRowStore } from "./remote-row-store";
 
 export type ItemQuery = {
   type?: ItemType;
@@ -33,7 +34,7 @@ export interface MetaStore {
 
 export type Unsubscribe = () => void;
 
-export interface ItemRepository {
+export interface ItemRepository extends RemoteRowStore<Item> {
   get(id: string): Promise<Item | undefined>;
   put(item: Item, options: { enqueue: boolean }): Promise<void>;
   query(query?: ItemQuery): Promise<Item[]>;

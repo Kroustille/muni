@@ -1,5 +1,6 @@
 import type { BookQuote } from "@/domain/book-quote";
 import type { BookQuoteRepository, Unsubscribe } from "@/application/ports/book-quote-repository";
+import type { RemoteRowResolution } from "@/application/ports/remote-row-store";
 
 export class InMemoryBookQuoteRepository implements BookQuoteRepository {
   private readonly quotes = new Map<string, BookQuote>();
@@ -38,6 +39,18 @@ export class InMemoryBookQuoteRepository implements BookQuoteRepository {
 
   async outbox(): Promise<string[]> {
     return [...this.pending];
+  }
+
+  /** Reads, resolves and writes in one step, like the IndexedDB transaction. */
+  async resolveRemote(
+    id: string,
+    resolve: (local: BookQuote | undefined) => RemoteRowResolution<BookQuote>,
+  ): Promise<void> {
+    const { row, queued } = resolve(this.quotes.get(id));
+    this.quotes.set(row.id, row);
+    if (queued) this.pending.add(row.id);
+    else this.pending.delete(row.id);
+    this.notify(bookItemIdOf(row));
   }
 
   async clearOutbox(ids: string[]): Promise<void> {

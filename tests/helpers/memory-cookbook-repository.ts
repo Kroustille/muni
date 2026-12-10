@@ -1,9 +1,7 @@
 import type { Cookbook } from "@/domain/cookbook";
 import type { CookbookRepository } from "@/application/ports/cookbook-repository";
 
-export function createMemoryCookbookRepository(
-  seed: Cookbook[] = [],
-): CookbookRepository {
+export function createMemoryCookbookRepository(seed: Cookbook[] = []): CookbookRepository {
   const store = new Map(seed.map((row) => [row.id, row]));
   const outbox = new Set<string>();
   const listeners = new Set<() => void>();
@@ -26,6 +24,13 @@ export function createMemoryCookbookRepository(
       return () => listeners.delete(listener);
     },
     outbox: async () => [...outbox],
+    resolveRemote: async (id, resolve) => {
+      const { row, queued } = resolve(store.get(id));
+      store.set(row.id, row);
+      if (queued) outbox.add(row.id);
+      else outbox.delete(row.id);
+      for (const listener of listeners) listener();
+    },
     clearOutbox: async (ids) => {
       for (const id of ids) outbox.delete(id);
     },

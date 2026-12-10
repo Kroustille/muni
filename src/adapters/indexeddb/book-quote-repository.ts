@@ -1,6 +1,7 @@
 import type { BookQuote } from "@/domain/book-quote";
 import type { BookQuoteRepository, Unsubscribe } from "@/application/ports/book-quote-repository";
 import type { MuniDb } from "./db";
+import { resolveRemoteRow } from "./remote-row";
 
 export function createIndexedDbBookQuoteRepository(db: MuniDb): BookQuoteRepository {
   const listeners = new Map<string, Set<() => void>>();
@@ -44,6 +45,11 @@ export function createIndexedDbBookQuoteRepository(db: MuniDb): BookQuoteReposit
       }
       notify(quote.bookItemId);
       return quote;
+    },
+
+    async resolveRemote(id, resolve) {
+      const { row } = await resolveRemoteRow(db, "bookQuotes", id, resolve);
+      notify(row.bookItemId);
     },
 
     subscribe(bookItemId, listener) {

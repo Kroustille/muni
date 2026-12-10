@@ -300,7 +300,8 @@ describe("applyRemote", () => {
     expect(merged.title).toBe("La Peste (local)");
     expect(merged.author).toBe("A. Camus");
     expect(merged.fieldsUpdatedAt.author).toBe(future);
-    expect(await ctx.repository.outbox()).toEqual([]);
+    // The server row lacks the local title: the merged item is queued to push it.
+    expect(await ctx.repository.outbox()).toEqual([created.id]);
   });
 
   it("applies a remote deletion that is newer than the local state", async () => {
