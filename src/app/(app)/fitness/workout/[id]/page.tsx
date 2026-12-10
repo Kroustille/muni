@@ -43,6 +43,21 @@ export default function FitnessWorkoutPage() {
       }),
     [params.id],
   );
+  const recoverySaver = useMemo(
+    () =>
+      createLatestValueSaver<FitnessWorkoutLog["recovery"]>({
+        save: async (recovery) => {
+          const uc = await getFitnessWorkoutUseCases();
+          await uc.updateRecovery(params.id, recovery);
+        },
+        onError: (error) => {
+          console.error("Sport: recovery not saved", error);
+          setSaveFailed(true);
+        },
+        onSaved: () => setSaveFailed(false),
+      }),
+    [params.id],
+  );
 
   const prIds = useMemo(
     () => (workout === undefined ? new Set<string>() : personalRecordExerciseIds(workout, allLogs)),
@@ -71,17 +86,20 @@ export default function FitnessWorkoutPage() {
           await uc.abandonWorkout(workout.id);
           router.push("/fitness");
         }}
-        onRecovery={async (recovery) => {
-          const uc = await getFitnessWorkoutUseCases();
-          const updated = await uc.updateRecovery(workout.id, recovery);
-          setWorkout(updated);
+        onRecovery={(recovery) => {
+          setWorkout((prev) => (prev === undefined ? prev : { ...prev, recovery }));
+          void recoverySaver.save(recovery);
         }}
       />
       {saveFailed ? (
         <Toast
           message={t("fitness.workout.saveFailed")}
           action={
-            <Button type="button" variant="secondary" onClick={() => void setsSaver.retry()}>
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => void setsSaver.retry().then(() => recoverySaver.retry())}
+            >
               {t("fitness.action.retry")}
             </Button>
           }

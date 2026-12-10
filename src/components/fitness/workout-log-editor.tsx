@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useId, useState } from "react";
 import type { FitnessWorkoutLog, LoggedExercise, SetRow } from "@/domain/fitness/workout-log";
 import { resolveSetInputLayout, type SetField } from "@/domain/fitness/set-input-layout";
-import { formatSetField, readSetFieldInput } from "@/domain/fitness/field-input";
+import { formatSetField, readRecoveryInput, readSetFieldInput } from "@/domain/fitness/field-input";
 import { ExercisePicker } from "@/components/fitness/exercise-picker";
 import {
   exerciseNameFromCatalog,
@@ -85,6 +85,9 @@ export function WorkoutLogEditor({
   // What is typed in each field, as typed: a value a field refuses stays on screen with its
   // hint and is never saved; the set keeps its last valid value.
   const [typed, setTyped] = useState<Record<string, string>>({});
+  const [recovery, setRecovery] = useState(workout.recovery);
+  const [energyTyped, setEnergyTyped] = useState<string | null>(null);
+  const energyRefused = energyTyped !== null && !readRecoveryInput(null, "energy", energyTyped).ok;
 
   const commitLoggedExercises = (next: LoggedExercise[]) => {
     setLoggedExercises(next);
@@ -291,18 +294,40 @@ export function WorkoutLogEditor({
           <label className="block text-xs">
             {t("fitness.recovery.energy")}
             <input
-              type="number"
-              min={1}
-              max={5}
-              className="mt-1 w-full rounded border border-border px-2 py-1"
-              defaultValue={workout.recovery?.energy ?? ""}
-              onChange={(e) =>
-                onRecovery({
-                  energy: Number(e.target.value),
-                })
-              }
+              type="text"
+              inputMode="numeric"
+              pattern="[0-9]*"
+              autoComplete="off"
+              aria-invalid={energyRefused || undefined}
+              aria-describedby={energyRefused ? `${baseId}-energy-hint` : undefined}
+              className={`mt-1 w-full rounded border px-2 py-1 ${
+                energyRefused ? "border-erreur ring-1 ring-erreur" : "border-border"
+              }`}
+              value={energyTyped ?? (recovery?.energy === undefined ? "" : String(recovery.energy))}
+              data-testid="fitness-recovery-energy"
+              onChange={(e) => {
+                const value = e.target.value;
+                setEnergyTyped(value);
+                // Emptied means no score (never 0); the other check-in fields are kept.
+                const read = readRecoveryInput(recovery, "energy", value);
+                if (!read.ok || JSON.stringify(read.recovery) === JSON.stringify(recovery)) return;
+                setRecovery(read.recovery);
+                onRecovery(read.recovery);
+              }}
+              onBlur={() => {
+                if (energyTyped !== null && !energyRefused) setEnergyTyped(null);
+              }}
             />
           </label>
+          {energyRefused ? (
+            <p
+              id={`${baseId}-energy-hint`}
+              className="mt-1 text-xs font-medium text-erreur"
+              data-testid="fitness-recovery-hint"
+            >
+              {t("fitness.recovery.hint.energy")} {t("fitness.workout.hint.notSaved")}
+            </p>
+          ) : null}
         </section>
       )}
       <ExercisePicker

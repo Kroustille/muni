@@ -629,6 +629,7 @@
   "fitness.recovery.energy": "Énergie",
   "fitness.recovery.soreness": "Courbatures",
   "fitness.recovery.note": "Note",
+  "fitness.recovery.hint.energy": "L'énergie va de 1 à 5.",
   "fitness.settings.title": "Réglages entraînement",
   "fitness.settings.chargeUnit": "Unité de charge",
   "fitness.settings.adherence": "Suivi d'assiduité",

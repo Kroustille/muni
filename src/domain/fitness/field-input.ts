@@ -1,5 +1,11 @@
 import type { SetField } from "./set-input-layout";
-import { setRowSchema, type LoggedExercise, type SetRow } from "./workout-log";
+import {
+  recoveryCheckInSchema,
+  setRowSchema,
+  type LoggedExercise,
+  type RecoveryCheckIn,
+  type SetRow,
+} from "./workout-log";
 
 /**
  * What a person types in a workout field, read one field at a time: a value the schema refuses
@@ -101,4 +107,31 @@ export function sanitizeLoggedExercises(exercises: LoggedExercise[]): LoggedExer
     nameFrSnapshot: exercise.nameFrSnapshot.trim() || exercise.exerciseId,
     sets: exercise.sets.map((set) => sanitizeSetRow(set as Record<string, unknown>)),
   }));
+}
+
+export type RecoveryScoreField = "sleep" | "energy" | "soreness";
+
+export type RecoveryRead = { ok: true; recovery: RecoveryCheckIn | null } | { ok: false };
+
+/**
+ * Writes one score (1 to 5) of a recovery check-in and keeps every other field. Emptied, the
+ * score is removed (never 0); a check-in left with nothing is null.
+ */
+export function readRecoveryInput(
+  recovery: RecoveryCheckIn | null,
+  field: RecoveryScoreField,
+  typed: string,
+): RecoveryRead {
+  const raw = typed.trim();
+  const next: RecoveryCheckIn = { ...recovery };
+  if (raw.length === 0) {
+    delete next[field];
+  } else {
+    const value = parseWhole(raw);
+    if (value === null || !recoveryCheckInSchema.shape[field].safeParse(value).success) {
+      return { ok: false };
+    }
+    next[field] = value;
+  }
+  return { ok: true, recovery: Object.keys(next).length === 0 ? null : next };
 }
