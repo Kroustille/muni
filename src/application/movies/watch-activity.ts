@@ -1,5 +1,7 @@
 import type { Item, ItemPatch } from "@/domain/item";
 import { statusesFor } from "@/domain/item";
+import { recordedFinishDate } from "@/domain/item-finish";
+import { datedFinishDay } from "@/application/shared/finish-day";
 import {
   activityStatusTransitionStamp,
   DEFAULT_ACTIVITY_TIMEZONE,
@@ -19,14 +21,17 @@ function isMovieStatus(value: string | null | undefined): boolean {
 const watchActivityRules: ActivityDayRules<"movie"> = {
   itemType: "movie",
   collectActivityDays(item, days, timeZone) {
+    // A watched film with an answered « Vu quand ? » is dated by that answer alone.
+    const recorded = recordedFinishDate(item);
+    const answered = recorded !== null && recorded.kind !== "unrecorded";
+
     const statusAt = item.fieldsUpdatedAt.status;
-    if (statusAt && isMovieStatus(item.status)) {
+    if (statusAt && isMovieStatus(item.status) && !answered) {
       addFieldStampActivityDay(days, statusAt, timeZone);
     }
 
-    if (item.watchedAt) {
-      days.add(item.watchedAt);
-    }
+    const finished = datedFinishDay(item, timeZone);
+    if (finished !== null) days.add(finished);
 
     const episodeAt = item.fieldsUpdatedAt.episodeProgress;
     if (episodeAt) {
@@ -39,12 +44,8 @@ const watchActivityRules: ActivityDayRules<"movie"> = {
       }
     }
 
-    if (item.status === "watched" && statusAt) {
-      addFieldStampActivityDay(days, statusAt, timeZone);
-    }
-
     const watchedStamp = item.fieldsUpdatedAt.watched;
-    if (watchedStamp) {
+    if (watchedStamp && !answered) {
       addFieldStampActivityDay(days, watchedStamp, timeZone);
     }
   },

@@ -5,6 +5,9 @@ import { moviesRecapContributor } from "@/application/recap/contributors/movies-
 import { makeItem } from "../../helpers/item-repository.contract";
 import { createRecapTestDeps } from "./recap-fixtures";
 
+const THIS_WEEK = { startDate: "2026-12-07", endDate: "2026-12-13", timeZone: "Europe/Paris" };
+const ADDED_TODAY = { status: "2026-12-10T10:00:00.000Z", watched: "2026-12-10T10:00:00.000Z" };
+
 describe("moviesRecapContributor", () => {
   it("emits episode lines per watchedAt", async () => {
     const deps = createRecapTestDeps();
@@ -65,6 +68,39 @@ describe("moviesRecapContributor", () => {
     });
 
     expect(rows.map((row) => row.occurredOn)).toEqual(["2026-12-09"]);
+  });
+
+  it("never dates a film watched on an unknown day", async () => {
+    const deps = createRecapTestDeps();
+    const film = updateItem(makeItem({ type: "movie", status: "watched", mediaKind: "film" }), {
+      finishDateUnknown: true,
+      fieldsUpdatedAt: ADDED_TODAY,
+    });
+    await deps.items.put(film, { enqueue: false });
+    expect(await moviesRecapContributor.collectAchievements(deps, THIS_WEEK)).toHaveLength(0);
+  });
+
+  it("ignores a stale watchedAt once the film is no longer watched", async () => {
+    const deps = createRecapTestDeps();
+    const film = makeItem({ type: "movie", status: "to_watch", watchedAt: "2026-12-09" });
+    await deps.items.put(film, { enqueue: false });
+    expect(await moviesRecapContributor.collectAchievements(deps, THIS_WEEK)).toHaveLength(0);
+  });
+
+  it("still lists the episodes of a series marked watched on an unknown day", async () => {
+    const deps = createRecapTestDeps();
+    const series = updateItem(
+      makeItem({
+        type: "movie",
+        status: "watched",
+        mediaKind: "series",
+        episodeProgress: { S1E1: { watchedAt: "2026-12-08" } },
+      }),
+      { finishDateUnknown: true, fieldsUpdatedAt: ADDED_TODAY },
+    );
+    await deps.items.put(series, { enqueue: false });
+    const rows = await moviesRecapContributor.collectAchievements(deps, THIS_WEEK);
+    expect(rows.map((row) => [row.occurredOn, row.subtitle])).toEqual([["2026-12-08", "S1E1"]]);
   });
 
   it("handles HLC fieldsUpdatedAt.watched stamps", async () => {

@@ -1,5 +1,7 @@
 import type { Item, ItemPatch } from "@/domain/item";
 import { statusesFor } from "@/domain/item";
+import { recordedFinishDate } from "@/domain/item-finish";
+import { datedFinishDay } from "@/application/shared/finish-day";
 import {
   activityStatusTransitionStamp,
   DEFAULT_ACTIVITY_TIMEZONE,
@@ -19,8 +21,13 @@ function isBookStatus(value: string | null | undefined): boolean {
 const readingActivityRules: ActivityDayRules<"book"> = {
   itemType: "book",
   collectActivityDays(item, days, timeZone) {
+    // A read book with an answered « Terminé quand ? » is dated by that answer alone: marking
+    // an old book read today is cataloguing, not reading.
+    const recorded = recordedFinishDate(item);
+    const answered = recorded !== null && recorded.kind !== "unrecorded";
+
     const statusAt = item.fieldsUpdatedAt.status;
-    if (statusAt && isBookStatus(item.status)) {
+    if (statusAt && isBookStatus(item.status) && !answered) {
       addFieldStampActivityDay(days, statusAt, timeZone);
     }
 
@@ -29,12 +36,11 @@ const readingActivityRules: ActivityDayRules<"book"> = {
       addFieldStampActivityDay(days, pagesAt, timeZone);
     }
 
-    if (item.status === "read" && statusAt) {
-      addFieldStampActivityDay(days, statusAt, timeZone);
-    }
+    const finished = datedFinishDay(item, timeZone);
+    if (finished !== null) days.add(finished);
 
     const readAt = item.fieldsUpdatedAt.read;
-    if (readAt) {
+    if (readAt && !answered) {
       addFieldStampActivityDay(days, readAt, timeZone);
     }
   },

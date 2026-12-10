@@ -5,6 +5,10 @@ import { booksRecapContributor } from "@/application/recap/contributors/books-co
 import { makeItem } from "../../helpers/item-repository.contract";
 import { createRecapTestDeps } from "./recap-fixtures";
 
+const THIS_WEEK = { startDate: "2026-12-07", endDate: "2026-12-13", timeZone: "Europe/Paris" };
+/** Added (and marked read) today: what used to date an old book as finished today. */
+const ADDED_TODAY = { status: "2026-12-10T10:00:00.000Z", read: "2026-12-10T10:00:00.000Z" };
+
 describe("booksRecapContributor", () => {
   it("emits read books in range", async () => {
     const deps = createRecapTestDeps();
@@ -34,6 +38,34 @@ describe("booksRecapContributor", () => {
       timeZone: "Europe/Paris",
     });
     expect(rows).toHaveLength(0);
+  });
+
+  it("dates a book on its explicit finish day, not on the day it was added", async () => {
+    const deps = createRecapTestDeps();
+    const book = updateItem(makeItem({ type: "book", status: "read" }), {
+      finishedOn: "2019-03-12",
+      fieldsUpdatedAt: ADDED_TODAY,
+    });
+    await deps.items.put(book, { enqueue: false });
+    expect(await booksRecapContributor.collectAchievements(deps, THIS_WEEK)).toHaveLength(0);
+    const rows = await booksRecapContributor.collectAchievements(deps, {
+      startDate: "2019-01-01",
+      endDate: "2019-12-31",
+      timeZone: "Europe/Paris",
+    });
+    expect(rows.map((row) => row.occurredOn)).toEqual(["2019-03-12"]);
+  });
+
+  it("never dates a book read on an unknown day", async () => {
+    const deps = createRecapTestDeps();
+    const book = updateItem(makeItem({ type: "book", status: "read" }), {
+      finishDateUnknown: true,
+      fieldsUpdatedAt: ADDED_TODAY,
+    });
+    await deps.items.put(book, { enqueue: false });
+    expect(await booksRecapContributor.collectAchievements(deps, THIS_WEEK)).toHaveLength(0);
+    const allTime = { startDate: "0001-01-01", endDate: "2026-12-31", timeZone: "Europe/Paris" };
+    expect(await booksRecapContributor.collectAchievements(deps, allTime)).toHaveLength(0);
   });
 
   it("maps HLC read stamps to calendar days", async () => {

@@ -8,9 +8,11 @@ import {
 } from "@/application/movies/movie-library-filters";
 import { allowedMovieStatuses } from "@/application/movies/movie-status-rules";
 import {
+  DEFAULT_ACTIVITY_TIMEZONE,
   fieldStampToEpochMs,
   fieldStampToLocalDateKey,
 } from "@/application/shared/activity-days";
+import { datedFinishDay, finishDayOf } from "@/application/shared/finish-day";
 import { filterItemsByDiscovery } from "@/application/shared/discovery-filters";
 import {
   defaultStatus,
@@ -22,6 +24,7 @@ import {
   type ItemType,
   type MediaKind,
 } from "@/domain/item";
+import { finishDateForStatus } from "@/domain/item-finish";
 import {
   DEFAULT_LIST_SORT,
   itemTypeSupportsRatingSort,
@@ -137,33 +140,30 @@ export function defaultListTab(
 // Finish dates and sorting
 // ---------------------------------------------------------------------------------------------
 
-const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
-
-/** Stamp recording when the item was finished (read, watched, listened), if any. */
-function finishStamp(item: Item): string | null {
+/** Stamp recording when a track was listened to, if any. */
+function listenedStamp(item: Item): string | null {
   const status = effectiveStatus(item);
   if (status === null || !DONE_STATUSES.has(status)) return null;
-  const stamps = item.fieldsUpdatedAt;
-  switch (item.type) {
-    case "book":
-      return stamps.read ?? stamps.status ?? null;
-    case "movie":
-      return item.watchedAt ?? stamps.watched ?? stamps.status ?? null;
-    default:
-      return stamps.status ?? null;
-  }
+  return item.fieldsUpdatedAt.status ?? null;
 }
 
-/** Calendar day (YYYY-MM-DD in `timeZone`) the item was finished, or null. */
+/**
+ * Calendar day (YYYY-MM-DD in `timeZone`) the item was finished, or null. Books and films follow
+ * « Terminé quand ? » (finish-day.ts): none when finished on an unknown day.
+ */
 export function finishedOn(item: Item, timeZone: string): string | null {
-  const stamp = finishStamp(item);
-  if (stamp === null) return null;
-  if (DATE_ONLY.test(stamp)) return stamp;
-  return fieldStampToLocalDateKey(stamp, timeZone);
+  if (item.type === "book" || item.type === "movie") return datedFinishDay(item, timeZone);
+  const stamp = listenedStamp(item);
+  return stamp === null ? null : fieldStampToLocalDateKey(stamp, timeZone);
 }
 
+/** Sort key of a finished item; null (sorted last) when its finish day is unknown. */
 function finishEpoch(item: Item): number | null {
-  const stamp = finishStamp(item);
+  if (item.type === "book" || item.type === "movie") {
+    const finish = finishDayOf(item, DEFAULT_ACTIVITY_TIMEZONE);
+    return finish?.kind === "dated" ? fieldStampToEpochMs(finish.sortInstant) : null;
+  }
+  const stamp = listenedStamp(item);
   return stamp === null ? null : fieldStampToEpochMs(stamp);
 }
 
@@ -414,7 +414,8 @@ export function statusOptionsFor(item: Item): ItemStatus[] {
 
 /**
  * Patch for a status change and the patch that undoes it. Finishing a book clears its pages read
- * (they only apply while reading); a film marked Vu is dated today unless it already has a date.
+ * (they only apply while reading); Lu / Vu is dated today (« Terminé quand ? » default, changed
+ * on the detail) and leaving it clears the finish date.
  */
 export function statusChangePatch(
   item: Item,
@@ -427,9 +428,14 @@ export function statusChangePatch(
     patch.pagesRead = null;
     undo.pagesRead = item.pagesRead;
   }
-  if (item.type === "movie" && to === "watched" && item.watchedAt === null) {
-    patch.watchedAt = todayKey;
-    undo.watchedAt = null;
+  const record = patch as Record<string, unknown>;
+  const previous = undo as Record<string, unknown>;
+  for (const [field, value] of Object.entries(finishDateForStatus(item.type, to, todayKey))) {
+    // Items stored before the finish fields existed lack them: null and false.
+    const current = item[field as keyof Item] ?? (field === "finishDateUnknown" ? false : null);
+    if (current === value) continue;
+    record[field] = value;
+    previous[field] = current;
   }
   return { patch, undo };
 }

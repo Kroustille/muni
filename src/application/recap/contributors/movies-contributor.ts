@@ -1,4 +1,4 @@
-import { fieldStampToLocalDateKey, fieldStampToSortInstant } from "@/application/shared/activity-days";
+import { finishDayOf } from "@/application/shared/finish-day";
 import type { Item } from "@/domain/item";
 import type { RecapAchievement } from "@/domain/recap";
 import { recapDateInRange } from "@/application/recap/period";
@@ -32,21 +32,11 @@ export const moviesRecapContributor: DomainRecapContributor = {
     for (const item of items) {
       if (item.deletedAt != null || item.type !== "movie") continue;
 
-      // One finish line per film: `watchedAt` if set, else the status transition day.
-      if (item.watchedAt) {
-        pushIfInRange(achievements, range, item, item.watchedAt, item.watchedAt);
-      } else if (item.status === "watched") {
-        const watchedStamp = item.fieldsUpdatedAt.watched ?? item.fieldsUpdatedAt.status;
-        const day = watchedStamp ? fieldStampToLocalDateKey(watchedStamp, range.timeZone) : null;
-        if (watchedStamp && day != null) {
-          pushIfInRange(
-            achievements,
-            range,
-            item,
-            day,
-            fieldStampToSortInstant(watchedStamp),
-          );
-        }
+      // One finish line per watched film or series: `watchedAt`, else the legacy status day;
+      // none when it was watched on an unknown day (« Je ne sais plus »).
+      const finish = finishDayOf(item, range.timeZone);
+      if (finish?.kind === "dated") {
+        pushIfInRange(achievements, range, item, finish.day, finish.sortInstant);
       }
 
       if (item.episodeProgress) {

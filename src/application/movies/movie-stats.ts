@@ -1,5 +1,5 @@
 import type { Item } from "@/domain/item";
-import { fieldStampToEpochMs } from "@/application/shared/activity-days";
+import { datedFinishDay } from "@/application/shared/finish-day";
 import { DEFAULT_WATCH_TIMEZONE } from "./watch-activity";
 import {
   countMoviesFinishedInYear,
@@ -25,37 +25,18 @@ export type MovieYearInReview = {
   longestStreak: number;
 };
 
-function localYear(iso: string, timeZone: string): number {
-  const ms = fieldStampToEpochMs(iso);
-  if (ms == null) return Number.NaN;
-  return Number(
-    new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric" }).format(new Date(ms)),
-  );
-}
-
-function localMonth(iso: string, timeZone: string): number {
-  const ms = fieldStampToEpochMs(iso);
-  if (ms == null) return Number.NaN;
-  return Number(
-    new Intl.DateTimeFormat("en-CA", { timeZone, month: "numeric" }).format(new Date(ms)),
-  );
-}
-
-function finishedAt(item: Item): string | null {
-  if (item.type !== "movie" || item.status !== "watched") return null;
-  return item.fieldsUpdatedAt.watched ?? item.fieldsUpdatedAt.status ?? item.watchedAt ?? null;
+/** The day it was watched (`watchedAt`, else the legacy status day); null on an unknown day. */
+function finishedOn(item: Item, timeZone: string): string | null {
+  return item.type === "movie" ? datedFinishDay(item, timeZone) : null;
 }
 
 function watchedMoviesInYear(items: readonly Item[], year: number, timeZone: string): Item[] {
-  return items.filter((item) => {
-    if (item.type !== "movie" || item.deletedAt != null) return false;
-    const at = finishedAt(item);
-    if (at == null) return false;
-    if (/^\d{4}-\d{2}-\d{2}$/.test(at)) {
-      return at.startsWith(`${year}-`);
-    }
-    return localYear(at, timeZone) === year;
-  }) as Item[];
+  return items.filter(
+    (item) =>
+      item.type === "movie" &&
+      item.deletedAt == null &&
+      finishedOn(item, timeZone)?.startsWith(`${year}-`) === true,
+  );
 }
 
 function tally(values: (string | null | undefined)[]): CountRow[] {
@@ -80,12 +61,9 @@ export function computeMovieStats(
     count: 0,
   }));
   for (const item of watched) {
-    const at = finishedAt(item);
-    if (!at) continue;
-    const month = /^\d{4}-\d{2}-\d{2}$/.test(at)
-      ? Number(at.slice(5, 7)) - 1
-      : localMonth(at, timeZone) - 1;
-    monthCounts[month].count += 1;
+    const day = finishedOn(item, timeZone);
+    if (!day) continue;
+    monthCounts[Number(day.slice(5, 7)) - 1].count += 1;
   }
   return {
     year,

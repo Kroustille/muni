@@ -1,4 +1,4 @@
-import type { Item, ItemPatch, ItemType } from "./item";
+import type { Item, ItemPatch, ItemStatus, ItemType } from "./item";
 
 /**
  * When a book was read or a film / series watched (002 / 003, « Terminé quand ? »).
@@ -107,6 +107,21 @@ export function finishDatePatch(
 /** Patch for an item leaving Lu / Vu: the finish day goes with it. */
 export function clearedFinishDatePatch(type: FinishableType): ItemPatch {
   return { [finishDateField(type)]: null, finishDateUnknown: false };
+}
+
+/**
+ * Finish-date side of a status change: entering Lu / Vu dates it today (the one-tap default of
+ * « Terminé quand ? »), any other status clears it. Empty for types without a finish.
+ */
+export function finishDateForStatus(
+  type: ItemType,
+  status: ItemStatus | null,
+  todayKey: string,
+): ItemPatch {
+  if (type !== "book" && type !== "movie") return {};
+  return status === finishedStatusFor(type)
+    ? finishDatePatch(type, { kind: "today" }, todayKey)
+    : clearedFinishDatePatch(type);
 }
 
 /** The answer matching what is stored, to show it selected; null when nothing was answered. */

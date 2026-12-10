@@ -13,9 +13,16 @@ export type ItemCelebrations = {
   withoutCelebrations<T>(task: () => Promise<T>): Promise<T>;
 };
 
-/** Only a status (or the film/series kind) can move an item in or out of a done state. */
+/**
+ * Only a status, the film/series kind or the finish day (« Terminé quand ? ») can move an item
+ * in or out of a celebrated done state.
+ */
 const mayChangeDoneState = (patch: ItemPatch): boolean =>
-  patch.status !== undefined || patch.mediaKind !== undefined;
+  patch.status !== undefined ||
+  patch.mediaKind !== undefined ||
+  patch.finishedOn !== undefined ||
+  patch.watchedAt !== undefined ||
+  patch.finishDateUnknown !== undefined;
 
 export function createItemCelebrations(triggers: CelebrationTriggers): ItemCelebrations {
   let bulkDepth = 0;

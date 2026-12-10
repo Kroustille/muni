@@ -1,13 +1,7 @@
-import { fieldStampToLocalDateKey, fieldStampToSortInstant } from "@/application/shared/activity-days";
-import type { Item } from "@/domain/item";
 import type { RecapAchievement } from "@/domain/recap";
 import { recapDateInRange } from "@/application/recap/period";
-import type { DomainRecapContributor, RecapDateRange, RecapDeps } from "@/application/recap/contributor-types";
-
-function bookFinishedInstant(item: Item): string | null {
-  if (item.type !== "book" || item.status !== "read") return null;
-  return item.fieldsUpdatedAt.read ?? item.fieldsUpdatedAt.status ?? null;
-}
+import type { DomainRecapContributor } from "@/application/recap/contributor-types";
+import { finishDayOf } from "@/application/shared/finish-day";
 
 export const booksRecapContributor: DomainRecapContributor = {
   domainId: "book",
@@ -16,15 +10,14 @@ export const booksRecapContributor: DomainRecapContributor = {
     const achievements: RecapAchievement[] = [];
     for (const item of items) {
       if (item.deletedAt != null) continue;
-      const instant = bookFinishedInstant(item);
-      if (instant == null) continue;
-      const occurredOn = fieldStampToLocalDateKey(instant, range.timeZone);
-      if (occurredOn == null) continue;
-      if (!recapDateInRange(occurredOn, range.startDate, range.endDate)) continue;
+      // Explicit day, else the legacy status day; a book read on an unknown day is no event.
+      const finish = finishDayOf(item, range.timeZone);
+      if (finish?.kind !== "dated") continue;
+      if (!recapDateInRange(finish.day, range.startDate, range.endDate)) continue;
       achievements.push({
         domainId: "book",
-        occurredOn,
-        sortInstant: fieldStampToSortInstant(instant),
+        occurredOn: finish.day,
+        sortInstant: finish.sortInstant,
         title: item.title,
         sourceItemId: item.id,
         deepLinkHref: `/items/${item.id}`,

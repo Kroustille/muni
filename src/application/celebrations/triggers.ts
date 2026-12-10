@@ -7,6 +7,8 @@ import type {
 } from "@/application/ports/celebrations";
 import { DEFAULT_ACTIVITY_TIMEZONE, toLocalDateKey } from "@/application/shared/activity-days";
 import type { Item } from "@/domain/item";
+import { recordedFinishDate } from "@/domain/item-finish";
+import { localCalendarDate } from "@/domain/music-practice-dates";
 import type { Celebration, CelebrationKind, CelebrationLine } from "./celebration";
 import type { CelebrationQueue } from "./celebration-queue";
 
@@ -37,12 +39,36 @@ export type ItemChange =
   | { type: "retract"; key: string };
 
 /**
- * What one write means for celebrations: the item entered a done state (celebrate), left it
- * (undo, status changed back, deletion: retract), or neither.
+ * The finish counts as today's: « Aujourd'hui », or a status just set before « Terminé quand ? »
+ * existed. A past day or « Je ne sais plus » is cataloguing, never celebrated.
  */
-export function itemChange(before: Item | undefined, after: Item | undefined): ItemChange | null {
-  const was = doneKindOf(before);
-  const now = doneKindOf(after);
+function finishedToday(item: Item, todayKeys: readonly string[]): boolean {
+  const recorded = recordedFinishDate(item);
+  if (recorded === null || recorded.kind === "unknown") return false;
+  return recorded.kind === "unrecorded" || todayKeys.includes(recorded.date);
+}
+
+/** The done state an item celebrates: done, and finished today. */
+function celebratedKindOf(
+  item: Item | undefined,
+  todayKeys: readonly string[],
+): ItemCelebrationKind | null {
+  const kind = doneKindOf(item);
+  return kind !== null && finishedToday(item!, todayKeys) ? kind : null;
+}
+
+/**
+ * What one write means for celebrations: the item entered a done state finished today
+ * (celebrate), left it (undo, status changed back, finish moved to another day, deletion:
+ * retract), or neither. `todayKeys`: the user's calendar day (device and récap time zones).
+ */
+export function itemChange(
+  before: Item | undefined,
+  after: Item | undefined,
+  todayKeys: readonly string[],
+): ItemChange | null {
+  const was = celebratedKindOf(before, todayKeys);
+  const now = celebratedKindOf(after, todayKeys);
   if (after !== undefined && now !== null && now !== was) {
     return { type: "celebrate", kind: now, key: itemCelebrationKey(now, after.id), item: after };
   }
@@ -151,9 +177,20 @@ export function createCelebrationTriggers({
     }
   }
 
+  /** Today in the récap time zone and on the device (« Aujourd'hui » uses the device's day). */
+  function todayKeys(): string[] {
+    const nowMs = now();
+    const keys = [localCalendarDate(nowMs)];
+    const zoned = Number.isFinite(nowMs)
+      ? toLocalDateKey(new Date(nowMs).toISOString(), timeZone)
+      : null;
+    if (zoned !== null) keys.push(zoned);
+    return keys;
+  }
+
   return {
     itemWritten(before, after, origin) {
-      const change = itemChange(before, after);
+      const change = itemChange(before, after, todayKeys());
       if (change === null) return Promise.resolve();
       if (change.type === "retract") return inOrder(() => queue.retract(change.key));
       if (origin !== "local") return Promise.resolve();

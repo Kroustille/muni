@@ -1,16 +1,18 @@
 import type { BookMood, Item } from "@/domain/item";
-import { fieldStampToEpochMs } from "@/application/shared/activity-days";
+import { DEFAULT_ACTIVITY_TIMEZONE, fieldStampToEpochMs } from "@/application/shared/activity-days";
+import { datedFinishDay } from "@/application/shared/finish-day";
 
 export type SuggestMoviesOptions = {
   now?: Date;
   random?: () => number;
 };
 
+/** Taste signal: watched in the last 12 months by its finish day; an unknown day still counts. */
 function isWatchedInLastYear(item: Item, cutoff: Date): boolean {
   if (item.type !== "movie" || item.status !== "watched") return false;
-  const watchedAt = item.fieldsUpdatedAt.watched ?? item.fieldsUpdatedAt.status;
-  if (!watchedAt) return true;
-  const ms = fieldStampToEpochMs(watchedAt);
+  const day = datedFinishDay(item, DEFAULT_ACTIVITY_TIMEZONE);
+  if (day === null) return true;
+  const ms = fieldStampToEpochMs(day);
   return ms == null ? true : ms >= cutoff.getTime();
 }
 
@@ -18,9 +20,8 @@ function mostRecentWatchedMood(movies: readonly Item[]): BookMood | null {
   const withMood = movies.filter(
     (item) => item.type === "movie" && item.status === "watched" && item.mood !== null,
   );
-  withMood.sort((a, b) =>
-    (b.fieldsUpdatedAt.watched ?? "").localeCompare(a.fieldsUpdatedAt.watched ?? ""),
-  );
+  const day = (item: Item) => datedFinishDay(item, DEFAULT_ACTIVITY_TIMEZONE) ?? "";
+  withMood.sort((a, b) => day(b).localeCompare(day(a)));
   return withMood[0]?.mood ?? null;
 }
 

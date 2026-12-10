@@ -1,6 +1,6 @@
 import type { Item } from "@/domain/item";
 import { DEFAULT_READING_TIMEZONE, deriveReadingActivityDays } from "./reading-activity";
-import { fieldStampToLocalDateKey } from "@/application/shared/activity-days";
+import { datedFinishDay } from "@/application/shared/finish-day";
 
 export type HeatmapCell = {
   date: string;
@@ -57,12 +57,7 @@ function yearBounds(year: number): { from: string; to: string } {
   return { from: `${year}-01-01`, to: `${year}-12-31` };
 }
 
-function timestampInYear(stamp: string, year: number, timeZone: string): boolean {
-  const key = fieldStampToLocalDateKey(stamp, timeZone);
-  return key != null && key.startsWith(`${year}-`);
-}
-
-/** Books whose first `read` stamp falls in `year` (FR-D01 progress). */
+/** Books read in `year` per their finish day (FR-D01 progress); an unknown day never counts. */
 export function countBooksFinishedInYear(
   items: readonly Item[],
   year: number,
@@ -70,11 +65,8 @@ export function countBooksFinishedInYear(
 ): number {
   let count = 0;
   for (const item of items) {
-    if (item.type !== "book" || item.deletedAt != null || item.status !== "read") continue;
-    const readAt = item.fieldsUpdatedAt.read ?? item.fieldsUpdatedAt.status;
-    if (readAt && timestampInYear(readAt, year, timeZone)) {
-      count += 1;
-    }
+    if (item.type !== "book" || item.deletedAt != null) continue;
+    if (datedFinishDay(item, timeZone)?.startsWith(`${year}-`)) count += 1;
   }
   return count;
 }

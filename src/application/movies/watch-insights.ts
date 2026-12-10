@@ -1,6 +1,6 @@
 import type { Item } from "@/domain/item";
 import { DEFAULT_WATCH_TIMEZONE, deriveWatchActivityDays } from "./watch-activity";
-import { fieldStampToLocalDateKey } from "@/application/shared/activity-days";
+import { datedFinishDay } from "@/application/shared/finish-day";
 
 export type HeatmapCell = {
   date: string;
@@ -56,11 +56,7 @@ function yearBounds(year: number): { from: string; to: string } {
   return { from: `${year}-01-01`, to: `${year}-12-31` };
 }
 
-function timestampInYear(stamp: string, year: number, timeZone: string): boolean {
-  const key = fieldStampToLocalDateKey(stamp, timeZone);
-  return key != null && key.startsWith(`${year}-`);
-}
-
+/** Films and series watched in `year` per their finish day; an unknown day never counts. */
 export function countMoviesFinishedInYear(
   items: readonly Item[],
   year: number,
@@ -68,11 +64,8 @@ export function countMoviesFinishedInYear(
 ): number {
   let count = 0;
   for (const item of items) {
-    if (item.type !== "movie" || item.deletedAt != null || item.status !== "watched") continue;
-    const watchedAt = item.fieldsUpdatedAt.watched ?? item.fieldsUpdatedAt.status;
-    if (watchedAt && timestampInYear(watchedAt, year, timeZone)) {
-      count += 1;
-    }
+    if (item.type !== "movie" || item.deletedAt != null) continue;
+    if (datedFinishDay(item, timeZone)?.startsWith(`${year}-`)) count += 1;
   }
   return count;
 }

@@ -158,6 +158,40 @@ describe("loadWeekSentence", () => {
     });
   });
 
+  it("ignores books and films added this week but finished long ago or on an unknown day", async () => {
+    const addedToday = { status: "2026-12-09T09:00:00.000Z" };
+    const items = [
+      updateItem(makeItem({ type: "book", status: "read" }), {
+        finishedOn: "2019-03-12",
+        fieldsUpdatedAt: { ...addedToday, read: addedToday.status },
+      }),
+      updateItem(makeItem({ type: "book", status: "read" }), {
+        finishDateUnknown: true,
+        fieldsUpdatedAt: { ...addedToday, read: addedToday.status },
+      }),
+      updateItem(makeItem({ type: "movie", status: "watched", mediaKind: "film" }), {
+        finishDateUnknown: true,
+        fieldsUpdatedAt: { ...addedToday, watched: addedToday.status },
+      }),
+      updateItem(makeItem({ type: "movie", status: "watched", mediaKind: "film" }), {
+        watchedAt: "2001-05-04",
+        fieldsUpdatedAt: { ...addedToday, watched: addedToday.status },
+      }),
+    ];
+    const deps = { ...createRecapTestDeps(), items: snapshotItemQuery(items) };
+    expect(await loadWeekSentence(deps, "2026-12-09")).toBeNull();
+
+    // « Aujourd'hui » still counts this week.
+    const readToday = updateItem(makeItem({ type: "book", status: "read" }), {
+      finishedOn: "2026-12-09",
+      fieldsUpdatedAt: addedToday,
+    });
+    const withToday = { ...createRecapTestDeps(), items: snapshotItemQuery([...items, readToday]) };
+    expect((await loadWeekSentence(withToday, "2026-12-09"))?.activities).toEqual([
+      { kind: "book", count: 1 },
+    ]);
+  });
+
   it("is null for a week without activity", async () => {
     const items = [makeItem({ type: "book", status: "to_read" })];
     const deps = { ...createRecapTestDeps(), items: snapshotItemQuery(items) };

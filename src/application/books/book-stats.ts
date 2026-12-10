@@ -1,5 +1,5 @@
 import type { Item } from "@/domain/item";
-import { fieldStampToEpochMs } from "@/application/shared/activity-days";
+import { datedFinishDay } from "@/application/shared/finish-day";
 import { DEFAULT_READING_TIMEZONE } from "./reading-activity";
 import {
   countBooksFinishedInYear,
@@ -27,33 +27,18 @@ export type YearInReview = {
   longestStreak: number;
 };
 
-function localYear(iso: string, timeZone: string): number {
-  const ms = fieldStampToEpochMs(iso);
-  if (ms == null) return Number.NaN;
-  return Number(
-    new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric" }).format(new Date(ms)),
-  );
-}
-
-function localMonth(iso: string, timeZone: string): number {
-  const ms = fieldStampToEpochMs(iso);
-  if (ms == null) return Number.NaN;
-  return Number(
-    new Intl.DateTimeFormat("en-CA", { timeZone, month: "numeric" }).format(new Date(ms)),
-  );
-}
-
-function finishedAt(item: Item): string | null {
-  if (item.type !== "book" || item.status !== "read") return null;
-  return item.fieldsUpdatedAt.read ?? item.fieldsUpdatedAt.status ?? null;
+/** The day the book was read (explicit, else the legacy status day); null on an unknown day. */
+function finishedOn(item: Item, timeZone: string): string | null {
+  return item.type === "book" ? datedFinishDay(item, timeZone) : null;
 }
 
 function readBooksInYear(items: readonly Item[], year: number, timeZone: string): Item[] {
-  return items.filter((item) => {
-    if (item.type !== "book" || item.deletedAt != null) return false;
-    const at = finishedAt(item);
-    return at != null && localYear(at, timeZone) === year;
-  }) as Item[];
+  return items.filter(
+    (item) =>
+      item.type === "book" &&
+      item.deletedAt == null &&
+      finishedOn(item, timeZone)?.startsWith(`${year}-`) === true,
+  );
 }
 
 function tally(values: (string | null | undefined)[]): CountRow[] {
@@ -84,10 +69,9 @@ export function computeBookStats(
     count: 0,
   }));
   for (const item of read) {
-    const at = finishedAt(item);
-    if (!at) continue;
-    const month = localMonth(at, timeZone) - 1;
-    monthCounts[month].count += 1;
+    const day = finishedOn(item, timeZone);
+    if (!day) continue;
+    monthCounts[Number(day.slice(5, 7)) - 1].count += 1;
   }
   return {
     year,

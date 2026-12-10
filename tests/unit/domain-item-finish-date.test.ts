@@ -11,6 +11,7 @@ import {
 import {
   clearedFinishDatePatch,
   finishDateChoiceOf,
+  finishDateForStatus,
   finishDateIsAfter,
   finishDatePatch,
   isValidFinishDate,
@@ -196,6 +197,28 @@ describe("finishDatePatch", () => {
   it("clears both when the item leaves its finished status", () => {
     expect(clearedFinishDatePatch("book")).toEqual({ finishedOn: null, finishDateUnknown: false });
     expect(clearedFinishDatePatch("movie")).toEqual({ watchedAt: null, finishDateUnknown: false });
+  });
+});
+
+describe("finishDateForStatus", () => {
+  it("dates Lu / Vu today and clears the day on any other status", () => {
+    expect(finishDateForStatus("book", "read", "2026-12-10")).toEqual({
+      finishedOn: "2026-12-10",
+      finishDateUnknown: false,
+    });
+    expect(finishDateForStatus("book", "reading", "2026-12-10")).toEqual({
+      finishedOn: null,
+      finishDateUnknown: false,
+    });
+    expect(finishDateForStatus("movie", "watched", "2026-12-10")).toEqual({
+      watchedAt: "2026-12-10",
+      finishDateUnknown: false,
+    });
+    expect(finishDateForStatus("movie", "to_watch", "2026-12-10")).toEqual({
+      watchedAt: null,
+      finishDateUnknown: false,
+    });
+    expect(finishDateForStatus("music_track", "listened", "2026-12-10")).toEqual({});
   });
 });
 

@@ -12,11 +12,14 @@ import {
   type ItemWire,
   type NewItemInput,
 } from "../domain/item";
+import { finishDateIsAfter } from "../domain/item-finish";
 import { DEFAULT_LIST_SORT, type ListSort, sortItemsForList } from "../domain/list-sort";
+import { localCalendarDate } from "../domain/music-practice-dates";
 import { merge } from "../domain/merge";
 import { resolveRemoteWire } from "./sync/remote-rows";
 import { normalizeText } from "../domain/text";
 import { readingActivityFieldStamps } from "./books/reading-activity";
+import { DEFAULT_ACTIVITY_TIMEZONE, toLocalDateKey } from "./shared/activity-days";
 import { watchActivityFieldStamps } from "./movies/watch-activity";
 import { createUpsertBookFromCatalog } from "./books/upsert-from-catalog";
 import type { UpsertBookFromCatalogInput } from "./books/upsert-from-catalog";
@@ -82,6 +85,22 @@ const ITEM_CODEC = { toWire: (item: Item) => itemToWire(item), fromWire: wireToI
 
 const byNewest = (a: Item, b: Item): number =>
   a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0;
+
+/**
+ * « Terminé quand ? » never accepts a day after today: the later of the device's day and the
+ * récap one (writers use either), so a finish written « Aujourd'hui » always passes.
+ */
+function assertFinishDaysNotFuture(fields: Partial<Item>, nowMs: number): void {
+  const zoned = toLocalDateKey(new Date(nowMs).toISOString(), DEFAULT_ACTIVITY_TIMEZONE);
+  const local = localCalendarDate(nowMs);
+  const latest = zoned !== null && zoned > local ? zoned : local;
+  for (const field of ["finishedOn", "watchedAt"] as const) {
+    const day = fields[field];
+    if (typeof day === "string" && finishDateIsAfter(day, latest)) {
+      throw new Error(`${field} must not be in the future`);
+    }
+  }
+}
 
 const sameValue = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
 
@@ -157,6 +176,7 @@ export function createItemUseCases({
     );
     if (changed.length === 0) return applyPatch(current, {});
     applyPatch(current, fields);
+    assertFinishDaysNotFuture(Object.fromEntries(changed) as Partial<Item>, now());
     const stamp = await nextStamp();
     const patchFields = Object.fromEntries(changed) as ItemPatch;
     const activityStamps = {
@@ -217,6 +237,7 @@ export function createItemUseCases({
         }
         const createdAt = new Date(now()).toISOString();
         const item = newItem({ ...itemExtra, id: idGenerator.newId(), type, title, createdAt });
+        assertFinishDaysNotFuture(itemExtra, now());
         const stamp = await nextStamp();
         const provided = Object.entries(itemExtra)
           .filter(([, value]) => value !== undefined && value !== null)

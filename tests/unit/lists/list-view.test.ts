@@ -141,6 +141,18 @@ describe("finishedOn", () => {
     );
   });
 
+  it("uses a book's explicit finish day and shows none for an unknown day", () => {
+    const stamps = { fieldsUpdatedAt: { read: "2026-12-09T09:00:00.000Z" } };
+    expect(finishedOn(book({ status: "read", finishedOn: "2019-03-12" }, stamps), "Europe/Paris"))
+      .toBe("2019-03-12");
+    expect(
+      finishedOn(book({ status: "read", finishDateUnknown: true }, stamps), "Europe/Paris"),
+    ).toBeNull();
+    expect(
+      finishedOn(movie({ status: "watched", finishDateUnknown: true }, stamps), "Europe/Paris"),
+    ).toBeNull();
+  });
+
   it("returns null when the item is not finished or has no stamp", () => {
     expect(finishedOn(book({ status: "reading" }), "Europe/Paris")).toBeNull();
     expect(finishedOn(book({ status: "read" }), "Europe/Paris")).toBeNull();
@@ -406,8 +418,8 @@ describe("statusChangePatch", () => {
   it("clears pages read when a book is finished and restores them on undo", () => {
     const reading = book({ status: "reading", pageCount: 300, pagesRead: 120 });
     expect(statusChangePatch(reading, "read", "2026-12-09")).toEqual({
-      patch: { status: "read", pagesRead: null },
-      undo: { status: "reading", pagesRead: 120 },
+      patch: { status: "read", pagesRead: null, finishedOn: "2026-12-09" },
+      undo: { status: "reading", pagesRead: 120, finishedOn: null },
     });
     expect(statusChangePatch(reading, "paused", "2026-12-09")).toEqual({
       patch: { status: "paused" },
@@ -415,14 +427,30 @@ describe("statusChangePatch", () => {
     });
   });
 
-  it("dates a film watched today unless a date is already set", () => {
+  it("dates a film watched today (« Aujourd'hui », one tap)", () => {
     expect(statusChangePatch(movie({ status: "to_watch" }), "watched", "2026-12-09")).toEqual({
       patch: { status: "watched", watchedAt: "2026-12-09" },
       undo: { status: "to_watch", watchedAt: null },
     });
     expect(
       statusChangePatch(movie({ status: "paused", watchedAt: "2026-01-02" }), "watched", "2026-12-09"),
-    ).toEqual({ patch: { status: "watched" }, undo: { status: "paused" } });
+    ).toEqual({
+      patch: { status: "watched", watchedAt: "2026-12-09" },
+      undo: { status: "paused", watchedAt: "2026-01-02" },
+    });
+  });
+
+  it("clears the finish date when the item leaves Lu / Vu, and undo brings it back", () => {
+    const readLongAgo = book({ status: "read", finishedOn: "2019-03-12" });
+    expect(statusChangePatch(readLongAgo, "reading", "2026-12-09")).toEqual({
+      patch: { status: "reading", finishedOn: null },
+      undo: { status: "read", finishedOn: "2019-03-12" },
+    });
+    const watchedSomeday = movie({ status: "watched", finishDateUnknown: true });
+    expect(statusChangePatch(watchedSomeday, "to_watch", "2026-12-09")).toEqual({
+      patch: { status: "to_watch", finishDateUnknown: false },
+      undo: { status: "watched", finishDateUnknown: true },
+    });
   });
 });
 

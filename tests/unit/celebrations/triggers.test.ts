@@ -23,6 +23,7 @@ import { createFakeClock, createMemorySeenStore } from "./fake-clock";
 
 /** 2026-12-09 10:00 in Paris. */
 const NOW = Date.parse("2026-12-09T09:00:00.000Z");
+const TODAY = ["2026-12-09"];
 
 function setup(options: { goals?: Partial<Record<"book" | "movie", number>> } = {}) {
   const repository = new InMemoryItemRepository();
@@ -107,15 +108,39 @@ describe("doneKindOf / itemChange", () => {
   it("celebrates entering a done state, retracts leaving it, ignores the rest", () => {
     const reading = makeBookLibraryItem({ status: "reading" });
     const read = { ...reading, status: "read" as const };
-    expect(itemChange(reading, read)).toMatchObject({
+    expect(itemChange(reading, read, TODAY)).toMatchObject({
       type: "celebrate",
       kind: "book_read",
       key: `book_read:${reading.id}`,
     });
-    expect(itemChange(read, reading)).toEqual({ type: "retract", key: `book_read:${reading.id}` });
-    expect(itemChange(read, undefined)).toEqual({ type: "retract", key: `book_read:${read.id}` });
-    expect(itemChange(read, { ...read, title: "Autre" })).toBeNull();
-    expect(itemChange(reading, { ...reading, pagesRead: 12 })).toBeNull();
+    expect(itemChange(read, reading, TODAY)).toEqual({
+      type: "retract",
+      key: `book_read:${reading.id}`,
+    });
+    expect(itemChange(read, undefined, TODAY)).toEqual({
+      type: "retract",
+      key: `book_read:${read.id}`,
+    });
+    expect(itemChange(read, { ...read, title: "Autre" }, TODAY)).toBeNull();
+    expect(itemChange(reading, { ...reading, pagesRead: 12 }, TODAY)).toBeNull();
+  });
+
+  it("only celebrates a finish dated today (« Terminé quand ? »)", () => {
+    const reading = makeBookLibraryItem({ status: "reading" });
+    const readToday = { ...reading, status: "read" as const, finishedOn: "2026-12-09" };
+    const readLongAgo = { ...readToday, finishedOn: "2019-03-12" };
+    const readSomeday = { ...readToday, finishedOn: null, finishDateUnknown: true };
+    expect(itemChange(reading, readToday, TODAY)?.type).toBe("celebrate");
+    expect(itemChange(reading, readLongAgo, TODAY)).toBeNull();
+    expect(itemChange(reading, readSomeday, TODAY)).toBeNull();
+    // « Aujourd'hui » then « Je ne sais plus » in the same sheet: the queued one goes.
+    expect(itemChange(readToday, readSomeday, TODAY)).toEqual({
+      type: "retract",
+      key: `book_read:${reading.id}`,
+    });
+    const film = makeMovieLibraryItem({ status: "to_watch" });
+    const filmLongAgo = { ...film, status: "watched" as const, watchedAt: "2001-05-04" };
+    expect(itemChange(film, filmLongAgo, TODAY)).toBeNull();
   });
 });
 
@@ -197,6 +222,25 @@ describe("local single-item triggers", () => {
     ctx.queue.setBlocked(true);
     await ctx.items.updateItem(book.id, { status: "read" });
     await ctx.items.deleteItem(book.id);
+    await ctx.settle();
+    ctx.queue.setBlocked(false);
+    expect(ctx.queue.current()).toBeNull();
+  });
+
+  it("a book marked read on another day, or on an unknown day, never celebrates", async () => {
+    const old = await addBook(ctx.items, "L'Étranger");
+    const someday = await addBook(ctx.items, "La Peste");
+    await ctx.items.updateItem(old.id, { status: "read", finishedOn: "2019-03-12" });
+    await ctx.items.updateItem(someday.id, { status: "read", finishDateUnknown: true });
+    await ctx.settle();
+    expect(ctx.shown).toEqual([]);
+  });
+
+  it("changing the day of a book just marked read retracts its celebration", async () => {
+    const book = await addBook(ctx.items, "Le Mage du Kremlin");
+    ctx.queue.setBlocked(true);
+    await ctx.items.updateItem(book.id, { status: "read", finishedOn: "2026-12-09" });
+    await ctx.items.updateItem(book.id, { finishedOn: "2019-03-12" });
     await ctx.settle();
     ctx.queue.setBlocked(false);
     expect(ctx.queue.current()).toBeNull();
