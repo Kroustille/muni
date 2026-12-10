@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" data-maskable-scale="0.8">
+  <title>D · Muninn</title>
+  <desc>Muninn, le corbeau de la mémoire, perché devant le soleil levant au moment de partir : bec lourd, gorge hérissée, queue en coin.</desc>
+  <rect id="ground" width="512" height="512" fill="#F4F3F8"/>
+  <g id="motif">
+    <circle cx="214" cy="222" r="158" fill="#FF7A45"/>
+    <g transform="translate(-60 -28)">
+      <rect x="256" y="428" width="160" height="16" rx="8" fill="#171A2F"/>
+      <!-- Facing the day: heavy beak, three throat hackles, two legs, broad wedge tail. -->
+      <path fill="#171A2F" d="M474 176C450 180 422 184 396 190L402 214Q408 236 386 240Q396 262 372 266Q382 290 356 292C370 330 362 372 334 404L340 432L324 432L318 408L304 408L298 432L282 432L286 406C272 408 258 404 246 398L200 470L176 462L164 438L204 366C176 300 196 210 258 164C282 140 304 110 336 100C358 94 374 100 380 112C414 118 452 140 474 176Z"/>
+      <circle cx="350" cy="128" r="12" fill="#FF7A45"/>
+    </g>
+  </g>
+</svg>

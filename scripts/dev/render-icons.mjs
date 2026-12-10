@@ -14,7 +14,8 @@ import { chromium } from "@playwright/test";
 const DIRECTION = "signet";
 
 const USAGE = `Usage: node scripts/dev/render-icons.mjs [--direction <name>] [--out <dir>]
-       node scripts/dev/render-icons.mjs --boards <dir> [--fonts-from <.next dir>] [--brand-dir <dir>]
+       node scripts/dev/render-icons.mjs --boards <dir> [--directions <a,b,…>] [--fonts-from <.next dir>]
+                                         [--brand-dir <dir>]
 
 Without --boards, renders assets/brand/<direction>.svg (default "${DIRECTION}", the DIRECTION
 constant at the top of this script) into --out (default public/):
@@ -25,7 +26,8 @@ constant at the top of this script) into --out (default public/):
   icons/icon-512.png           rounded tile, manifest purpose "any"
   icons/icon-maskable-512.png  opaque square, motif inside the 80 % safe zone ("maskable")
 
-With --boards, writes board-<direction>.png for every assets/brand/*.svg and board-all.png:
+With --boards, writes board-<direction>.png for every assets/brand/*.svg (or only the
+--directions listed, in that order) and board-all.png with them side by side:
 the icon on light and dark iPhone home screens, the favicon in light and dark browser tabs,
 the Android adaptive crops and the sign-in brand mark. Gabarito and Figtree come from a built
 .next (default: this checkout's); without one the boards fall back to system fonts.
@@ -47,6 +49,7 @@ try {
       direction: { type: "string" },
       out: { type: "string" },
       boards: { type: "string" },
+      directions: { type: "string" },
       "fonts-from": { type: "string" },
       "brand-dir": { type: "string" },
       help: { type: "boolean", short: "h" },
@@ -406,10 +409,12 @@ async function renderBoards(page, outDir, fontsFrom) {
   const fonts = findFonts(fontsFrom);
   if (!fonts) console.log(`render-icons: no fonts in ${fontsFrom}, boards use system fonts`);
   const css = BOARD_CSS(fonts);
-  const names = readdirSync(BRAND_DIR)
-    .filter((file) => file.endsWith(".svg"))
-    .map((file) => basename(file, ".svg"))
-    .sort();
+  const names =
+    args.directions?.split(",").map((name) => name.trim()) ??
+    readdirSync(BRAND_DIR)
+      .filter((file) => file.endsWith(".svg"))
+      .map((file) => basename(file, ".svg"))
+      .sort();
   const sets = [];
   for (const name of names) sets.push(await prepare(page, readDirection(name)));
   const files = [];

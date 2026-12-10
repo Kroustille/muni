@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" data-maskable-scale="0.8">
+  <title>E · Regard</title>
+  <desc>Le buste du corbeau de profil sur le ciel de l'aube : bec lourd et fermé, barbe hérissée, et un œil qui garde la lumière.</desc>
+  <rect id="ground" width="512" height="512" fill="#FF7A45"/>
+  <g id="motif">
+    <!-- The bust runs far below the edge so it stays cropped once scaled for the maskable icon. -->
+    <path fill="#171A2F" d="M40 900V470C44 400 80 340 110 300C116 206 186 132 272 126C322 122 354 136 376 160C414 162 456 182 488 224C456 240 420 254 386 264Q402 288 380 298Q398 324 366 334Q384 362 350 370C344 402 360 452 396 512L420 900Z"/>
+    <!-- Closed beak: the mouth line lifts at the gape, a calm half-smile. -->
+    <path fill="none" stroke="#FF7A45" stroke-width="6" stroke-linecap="round" d="M392 242Q424 238 462 230"/>
+    <circle cx="296" cy="200" r="27" fill="#FF7A45"/>
+    <circle cx="305" cy="191" r="8" fill="#FFE6DA"/>
+  </g>
+</svg>
