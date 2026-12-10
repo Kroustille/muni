@@ -1,7 +1,7 @@
 "use client";
 
 import { Check, Minus, Plus } from "lucide-react";
-import { useEffect, useId, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { getCookbookUseCases } from "@/composition/client";
 import type { Item, ItemPatch, ItemStatus } from "@/domain/item";
 import { localCalendarDate } from "@/domain/music-practice-dates";
@@ -221,14 +221,18 @@ function QuickActions({
 function PagesStepper({ item, onSave }: { item: Item; onSave: ItemReadViewProps["onSave"] }) {
   const stored = item.pagesRead ?? 0;
   const [draft, setDraft] = useState(String(stored));
+  // Digits typed but not committed yet: a save landing meanwhile (the « + » tapped just before,
+  // a sync) must not replace them, or Enter would commit the stale count and lose the typed one.
+  const typing = useRef(false);
   const inputId = useId();
   const total = item.pageCount;
 
   useEffect(() => {
-    setDraft(String(item.pagesRead ?? 0));
+    if (!typing.current) setDraft(String(item.pagesRead ?? 0));
   }, [item.pagesRead]);
 
   const commit = (value: number) => {
+    typing.current = false;
     const next = clampPagesRead(value, total);
     setDraft(String(next));
     if (next !== item.pagesRead) void onSave({ pagesRead: next });
@@ -255,7 +259,10 @@ function PagesStepper({ item, onSave }: { item: Item; onSave: ItemReadViewProps[
             id={inputId}
             inputMode="numeric"
             value={draft}
-            onChange={(event) => setDraft(event.target.value.replace(/\D/g, ""))}
+            onChange={(event) => {
+              typing.current = true;
+              setDraft(event.target.value.replace(/\D/g, ""));
+            }}
             onBlur={() => commit(Number(draft || 0))}
             onKeyDown={(event) => {
               if (event.key === "Enter") {
