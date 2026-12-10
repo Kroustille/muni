@@ -35,7 +35,9 @@ export function ExercisePicker({ open, onClose, onSelect }: ExercisePickerProps)
     });
   }, [open]);
 
-  const recentIds = useMemo(() => loadRecentExerciseIds(), [open]);
+  // Read again at each opening: the exercise picked last time (the caller remembers it in
+  // onSelect) then shows under « Récemment utilisés ».
+  const recentIds = useMemo(() => (open ? loadRecentExerciseIds() : []), [open]);
   const recent = exercises.filter((e) => recentIds.includes(e.id));
 
   const filtered = useMemo(() => {

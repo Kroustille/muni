@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import { getItemUseCases, getMusicCompositionUseCases } from "@/composition/client";
 import type { Item } from "@/domain/item";
@@ -31,18 +31,18 @@ export function CompositionDetail({ id }: { id: string }) {
   const [noteDate, setNoteDate] = useState("");
   const [finishedAt, setFinishedAt] = useState("");
 
-  const refresh = async () => {
+  const refresh = useCallback(async () => {
     const uc = await getMusicCompositionUseCases();
     const row = await uc.getComposition(id);
     setComposition(row);
     if (row?.finishedAt) setFinishedAt(row.finishedAt);
     const items = await getItemUseCases();
     setTracks(await items.listItems("music_track"));
-  };
+  }, [id]);
 
   useEffect(() => {
     void refresh();
-  }, [id]);
+  }, [refresh]);
 
   if (composition === undefined) {
     return <p className="text-sm text-muted">…</p>;
@@ -53,9 +53,7 @@ export function CompositionDetail({ id }: { id: string }) {
   const saveStatus = async (status: MusicCompositionStatus) => {
     const uc = await getMusicCompositionUseCases();
     const patch =
-      status === "finished"
-        ? { status, finishedAt: finishedAt || undefined }
-        : { status };
+      status === "finished" ? { status, finishedAt: finishedAt || undefined } : { status };
     const next = await uc.updateComposition(id, patch);
     setComposition(next);
   };

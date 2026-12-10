@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import { getDjSetUseCases, getItemUseCases } from "@/composition/client";
 import type { Item } from "@/domain/item";
@@ -22,18 +22,18 @@ export function DjSetDetail({ id }: { id: string }) {
   const [lineText, setLineText] = useState("");
   const [linkLineIndex, setLinkLineIndex] = useState<number | null>(null);
 
-  const refresh = async () => {
+  const refresh = useCallback(async () => {
     const uc = await getDjSetUseCases();
     const row = await uc.getDjSet(id);
     setDjSet(row);
     if (row?.performedAt) setPerformedAt(row.performedAt);
     const items = await getItemUseCases();
     setTracks(await items.listItems("music_track"));
-  };
+  }, [id]);
 
   useEffect(() => {
     void refresh();
-  }, [id]);
+  }, [refresh]);
 
   if (djSet === undefined) return <p className="text-sm text-muted">…</p>;
 
@@ -64,7 +64,9 @@ export function DjSetDetail({ id }: { id: string }) {
   };
 
   const removeLine = async (index: number) => {
-    const setlist = djSet.setlist.filter((_, i) => i !== index).map((line, sortOrder) => ({ ...line, sortOrder }));
+    const setlist = djSet.setlist
+      .filter((_, i) => i !== index)
+      .map((line, sortOrder) => ({ ...line, sortOrder }));
     await persistSetlist(setlist);
   };
 
@@ -172,7 +174,10 @@ export function DjSetDetail({ id }: { id: string }) {
         <h2 className="text-sm font-medium">{t("musicPractice.setlist")}</h2>
         <ul className="space-y-2" data-testid="dj-set-setlist">
           {djSet.setlist.map((line, index) => (
-            <li key={`${line.sortOrder}-${line.text}`} className="rounded-lg border border-border p-2 text-sm">
+            <li
+              key={`${line.sortOrder}-${line.text}`}
+              className="rounded-lg border border-border p-2 text-sm"
+            >
               <div className="flex items-center justify-between gap-2">
                 <span>{line.text}</span>
                 <div className="flex gap-1">

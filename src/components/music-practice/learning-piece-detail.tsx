@@ -1,9 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
-import { getItemUseCases, getLearningPieceUseCases, getPracticeLogUseCases } from "@/composition/client";
+import {
+  getItemUseCases,
+  getLearningPieceUseCases,
+  getPracticeLogUseCases,
+} from "@/composition/client";
 import type { Item } from "@/domain/item";
 import type { LearningPiece, LearningPieceStatus } from "@/domain/learning-piece";
 import { learningPieceStatusLabel } from "@/components/music-practice/status-labels";
@@ -15,16 +19,16 @@ export function LearningPieceDetail({ id }: { id: string }) {
   const [piece, setPiece] = useState<LearningPiece | undefined>();
   const [tracks, setTracks] = useState<Item[]>([]);
 
-  const refresh = async () => {
+  const refresh = useCallback(async () => {
     const uc = await getLearningPieceUseCases();
     setPiece(await uc.getLearningPiece(id));
     const items = await getItemUseCases();
     setTracks(await items.listItems("music_track"));
-  };
+  }, [id]);
 
   useEffect(() => {
     void refresh();
-  }, [id]);
+  }, [refresh]);
 
   if (piece === undefined) return <p className="text-sm text-muted">…</p>;
 
@@ -60,11 +64,13 @@ export function LearningPieceDetail({ id }: { id: string }) {
         className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm"
         data-testid="learning-piece-status"
       >
-        {(["learning", "comfortable", "paused", "archived"] as LearningPieceStatus[]).map((status) => (
-          <option key={status} value={status}>
-            {learningPieceStatusLabel(status)}
-          </option>
-        ))}
+        {(["learning", "comfortable", "paused", "archived"] as LearningPieceStatus[]).map(
+          (status) => (
+            <option key={status} value={status}>
+              {learningPieceStatusLabel(status)}
+            </option>
+          ),
+        )}
       </select>
 
       <TrackLinkPicker
