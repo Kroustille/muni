@@ -39,7 +39,10 @@ function target(display: SyncStatusDisplay, now: number): SyncStatusState {
   }
 }
 
-export function settleSyncStatusDisplay(display: SyncStatusDisplay, now: number): SyncStatusDisplay {
+export function settleSyncStatusDisplay(
+  display: SyncStatusDisplay,
+  now: number,
+): SyncStatusDisplay {
   const next = target(display, now);
   if (next === display.shown) return display;
   if (next === "idle" && now - display.shownSince < MIN_VISIBLE_MS) return display;
@@ -75,9 +78,7 @@ export type SyncStatusDisplayStore = {
 };
 
 export type SyncStatusDisplayStoreDeps = {
-  subscribeRaw: (
-    listener: (state: SyncStatusState) => void,
-  ) => Promise<() => void> | (() => void);
+  subscribeRaw: (listener: (state: SyncStatusState) => void) => Promise<() => void> | (() => void);
   now?: () => number;
 };
 

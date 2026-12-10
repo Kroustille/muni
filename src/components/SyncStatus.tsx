@@ -25,7 +25,8 @@ const PLACEMENT_CLASSES = {
   // padding and the toasts clear it, so the line never sits over content or controls.
   bar: "flex h-(--nav-status) items-center justify-center gap-1.5 text-[0.6875rem] leading-none font-medium text-sourdine",
   // Foot of the desktop sidebar, below its navigation.
-  sidebar: "flex items-center gap-2 border-t border-trait px-5.5 py-3 text-xs font-medium text-sourdine",
+  sidebar:
+    "flex items-center gap-2 border-t border-trait px-5.5 py-3 text-xs font-medium text-sourdine",
 } as const;
 
 /**

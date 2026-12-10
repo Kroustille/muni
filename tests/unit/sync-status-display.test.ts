@@ -91,9 +91,7 @@ describe("sync status display timing", () => {
     );
     display = reportSyncStatus(display, "syncing", restart);
     // Past the hold, and before the new run's own delay: still the same line, no gap.
-    expect(settleSyncStatusDisplay(display, appeared + MIN_VISIBLE_MS + 10).shown).toBe(
-      "syncing",
-    );
+    expect(settleSyncStatusDisplay(display, appeared + MIN_VISIBLE_MS + 10).shown).toBe("syncing");
     expect(nextSyncStatusCheck(display)).toBeNull();
   });
 

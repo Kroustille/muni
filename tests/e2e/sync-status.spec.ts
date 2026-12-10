@@ -74,7 +74,9 @@ async function expectClear(page: Page, text: string, controls: Locator[]): Promi
 }
 
 const listActions = (page: Page) => [
-  page.locator("[data-testid=list-quick-add]:visible, [data-testid=list-quick-add-desktop]:visible"),
+  page.locator(
+    "[data-testid=list-quick-add]:visible, [data-testid=list-quick-add-desktop]:visible",
+  ),
   page.getByTestId("list-menu"),
 ];
 
