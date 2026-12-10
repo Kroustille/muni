@@ -13,6 +13,7 @@ import {
   type FitnessWorkoutLogWire,
 } from "@/domain/fitness/workout-log";
 import { hasFieldsNewerThan } from "@/domain/fitness/merge-lww";
+import type { RemoteRowResolution } from "@/application/ports/remote-row-store";
 import { InMemoryItemRepository } from "../../helpers/in-memory-item-repository";
 
 /**
@@ -45,6 +46,16 @@ function memoryStore<T extends { id: string }>() {
     outbox: async () => [...queued],
     clearOutbox: async (ids: string[]) => {
       for (const id of ids) queued.delete(id);
+    },
+    // Read, resolve and write in one step, like the IndexedDB transaction.
+    resolveRemote: async (
+      id: string,
+      resolve: (local: T | undefined) => RemoteRowResolution<T>,
+    ) => {
+      const { row, queued: stillQueued } = resolve(rows.get(id));
+      rows.set(row.id, structuredClone(row));
+      if (stillQueued) queued.add(row.id);
+      else queued.delete(row.id);
     },
   };
 }

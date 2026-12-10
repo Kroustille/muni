@@ -1,8 +1,15 @@
 import type { FitnessSessionTemplate } from "@/domain/fitness/session-template";
-import type { FitnessSessionTemplateRepository, Unsubscribe } from "@/application/ports/fitness-session-template-repository";
+import type {
+  FitnessSessionTemplateRepository,
+  Unsubscribe,
+} from "@/application/ports/fitness-session-template-repository";
+import type { RemoteRowStore } from "@/application/ports/remote-row-store";
 import type { MuniDb } from "./db";
+import { resolveRemoteRow } from "./remote-row";
 
-export function createIndexedDbFitnessSessionTemplateRepository(db: MuniDb): FitnessSessionTemplateRepository {
+export function createIndexedDbFitnessSessionTemplateRepository(
+  db: MuniDb,
+): FitnessSessionTemplateRepository & RemoteRowStore<FitnessSessionTemplate> {
   const listeners = new Set<() => void>();
   const notify = (): void => {
     for (const listener of [...listeners]) listener();
@@ -17,7 +24,10 @@ export function createIndexedDbFitnessSessionTemplateRepository(db: MuniDb): Fit
 
     async upsert(template, options = {}) {
       const enqueue = options.enqueue !== false;
-      const tx = db.transaction(["fitnessSessionTemplates", "fitnessSessionTemplateOutbox"], "readwrite");
+      const tx = db.transaction(
+        ["fitnessSessionTemplates", "fitnessSessionTemplateOutbox"],
+        "readwrite",
+      );
       await tx.objectStore("fitnessSessionTemplates").put(template);
       if (enqueue) await tx.objectStore("fitnessSessionTemplateOutbox").put({ id: template.id });
       await tx.done;
@@ -32,6 +42,16 @@ export function createIndexedDbFitnessSessionTemplateRepository(db: MuniDb): Fit
 
     async outbox() {
       return (await db.getAllKeys("fitnessSessionTemplateOutbox")) as string[];
+    },
+
+    async resolveRemote(id, resolve) {
+      await resolveRemoteRow(
+        db,
+        { rows: "fitnessSessionTemplates", outbox: "fitnessSessionTemplateOutbox" },
+        id,
+        resolve,
+      );
+      notify();
     },
 
     async clearOutbox(ids) {

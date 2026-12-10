@@ -2,12 +2,14 @@ import {
   fitnessSessionTemplateToWire,
   mergeFitnessSessionTemplate,
   wireToFitnessSessionTemplate,
+  type FitnessSessionTemplate,
   type FitnessSessionTemplateWire,
 } from "@/domain/fitness/session-template";
 import {
   fitnessScheduledSessionToWire,
   mergeFitnessScheduledSession,
   wireToFitnessScheduledSession,
+  type FitnessScheduledSession,
   type FitnessScheduledSessionWire,
 } from "@/domain/fitness/scheduled-session";
 import {
@@ -20,8 +22,11 @@ import {
   wireToFitnessSkipRecord,
   wireToFitnessUserSettings,
   wireToFitnessWorkoutLog,
+  type FitnessSkipRecord,
   type FitnessSkipRecordWire,
+  type FitnessUserSettings,
   type FitnessUserSettingsWire,
+  type FitnessWorkoutLog,
   type FitnessWorkoutLogWire,
 } from "@/domain/fitness/workout-log";
 import { hasFieldsNewerThan } from "@/domain/fitness/merge-lww";
@@ -30,6 +35,7 @@ import type { FitnessScheduledSessionRepository } from "@/application/ports/fitn
 import type { FitnessSkipRepository } from "@/application/ports/fitness-skip-repository";
 import type { FitnessSettingsRepository } from "@/application/ports/fitness-settings-repository";
 import type { FitnessWorkoutRepository } from "@/application/ports/fitness-workout-repository";
+import type { RemoteRowStore } from "@/application/ports/remote-row-store";
 
 export type FitnessSyncPayload = {
   sessionTemplates: FitnessSessionTemplateWire[];
@@ -56,52 +62,42 @@ export type FitnessSyncApply = {
 type Wire = { id: string; fields_updated_at: Record<string, string> };
 
 /** One synced table: its local store and how its rows map to the wire. */
-type SyncedTable<T, W extends Wire> = {
+type SyncedTable<T, W extends Wire> = RemoteRowStore<T> & {
   get(id: string): Promise<T | undefined>;
-  upsert(row: T, options: { enqueue: boolean }): Promise<unknown>;
-  clearOutbox(ids: string[]): Promise<void>;
   toWire(row: T): W;
   fromWire(wire: W): T;
   merge(local: W, remote: W): W;
 };
 
-/** Writes one server row; true when the local row still holds edits the server lacks. */
-async function applyRow<T, W extends Wire>(table: SyncedTable<T, W>, wire: W): Promise<boolean> {
-  const local = await table.get(wire.id);
-  if (local !== undefined) {
-    const localWire = table.toWire(local);
-    if (hasFieldsNewerThan(localWire, wire)) {
-      await table.upsert(table.fromWire(table.merge(localWire, wire)), { enqueue: true });
-      return true;
+/**
+ * Writes one server row in the transaction that reads the local row. A local row holding a field
+ * the server lacks is merged with it and stays queued; otherwise the server row replaces it and
+ * leaves the outbox, since the server holds every local field.
+ */
+function applyRow<T, W extends Wire>(table: SyncedTable<T, W>, wire: W): Promise<void> {
+  return table.resolveRemote(wire.id, (local) => {
+    if (local !== undefined) {
+      const localWire = table.toWire(local);
+      if (hasFieldsNewerThan(localWire, wire)) {
+        return { row: table.fromWire(table.merge(localWire, wire)), queued: true };
+      }
     }
-  }
-  await table.upsert(table.fromWire(wire), { enqueue: false });
-  return false;
+    return { row: table.fromWire(wire), queued: false };
+  });
 }
 
 async function applyRows<T, W extends Wire>(table: SyncedTable<T, W>, wires: W[]): Promise<void> {
   for (const wire of wires) await applyRow(table, wire);
 }
 
-async function applyPushedRows<T, W extends Wire>(
+/** The answer to a push; a pushed row it leaves out is held by the server as it was sent. */
+function applyPushedRows<T, W extends Wire>(
   table: SyncedTable<T, W>,
   sent: W[],
   answer: W[],
 ): Promise<void> {
-  const answered = new Map(answer.map((wire) => [wire.id, wire]));
-  for (const row of sent) {
-    const merged = answered.get(row.id);
-    answered.delete(row.id);
-    let pending: boolean;
-    if (merged !== undefined) {
-      pending = await applyRow(table, merged);
-    } else {
-      const local = await table.get(row.id);
-      pending = local !== undefined && hasFieldsNewerThan(table.toWire(local), row);
-    }
-    if (!pending) await table.clearOutbox([row.id]);
-  }
-  await applyRows(table, [...answered.values()]);
+  const answered = new Set(answer.map((wire) => wire.id));
+  return applyRows(table, [...answer, ...sent.filter((row) => !answered.has(row.id))]);
 }
 
 async function collect<T, W extends Wire>(
@@ -116,19 +112,18 @@ async function collect<T, W extends Wire>(
 }
 
 export function createFitnessSyncApply(deps: {
-  templates: FitnessSessionTemplateRepository;
-  scheduled: FitnessScheduledSessionRepository;
-  workouts: FitnessWorkoutRepository;
-  skips: FitnessSkipRepository;
-  settings: FitnessSettingsRepository;
+  templates: FitnessSessionTemplateRepository & RemoteRowStore<FitnessSessionTemplate>;
+  scheduled: FitnessScheduledSessionRepository & RemoteRowStore<FitnessScheduledSession>;
+  workouts: FitnessWorkoutRepository & RemoteRowStore<FitnessWorkoutLog>;
+  skips: FitnessSkipRepository & RemoteRowStore<FitnessSkipRecord>;
+  settings: FitnessSettingsRepository & RemoteRowStore<FitnessUserSettings>;
 }): FitnessSyncApply {
   const templates: SyncedTable<
     ReturnType<typeof wireToFitnessSessionTemplate>,
     FitnessSessionTemplateWire
   > = {
     get: (id) => deps.templates.get(id),
-    upsert: (row, options) => deps.templates.upsert(row, options),
-    clearOutbox: (ids) => deps.templates.clearOutbox(ids),
+    resolveRemote: (id, resolve) => deps.templates.resolveRemote(id, resolve),
     toWire: (row) => fitnessSessionTemplateToWire(row),
     fromWire: wireToFitnessSessionTemplate,
     merge: mergeFitnessSessionTemplate,
@@ -138,24 +133,21 @@ export function createFitnessSyncApply(deps: {
     FitnessScheduledSessionWire
   > = {
     get: (id) => deps.scheduled.get(id),
-    upsert: (row, options) => deps.scheduled.upsert(row, options),
-    clearOutbox: (ids) => deps.scheduled.clearOutbox(ids),
+    resolveRemote: (id, resolve) => deps.scheduled.resolveRemote(id, resolve),
     toWire: (row) => fitnessScheduledSessionToWire(row),
     fromWire: wireToFitnessScheduledSession,
     merge: mergeFitnessScheduledSession,
   };
   const workouts: SyncedTable<ReturnType<typeof wireToFitnessWorkoutLog>, FitnessWorkoutLogWire> = {
     get: (id) => deps.workouts.get(id),
-    upsert: (row, options) => deps.workouts.upsert(row, options),
-    clearOutbox: (ids) => deps.workouts.clearOutbox(ids),
+    resolveRemote: (id, resolve) => deps.workouts.resolveRemote(id, resolve),
     toWire: (row) => fitnessWorkoutLogToWire(row),
     fromWire: wireToFitnessWorkoutLog,
     merge: mergeFitnessWorkoutLog,
   };
   const skips: SyncedTable<ReturnType<typeof wireToFitnessSkipRecord>, FitnessSkipRecordWire> = {
     get: (id) => deps.skips.get(id),
-    upsert: (row, options) => deps.skips.upsert(row, options),
-    clearOutbox: (ids) => deps.skips.clearOutbox(ids),
+    resolveRemote: (id, resolve) => deps.skips.resolveRemote(id, resolve),
     toWire: (row) => fitnessSkipRecordToWire(row),
     fromWire: wireToFitnessSkipRecord,
     merge: mergeFitnessSkipRecord,
@@ -169,8 +161,7 @@ export function createFitnessSyncApply(deps: {
       const row = await deps.settings.get();
       return row?.id === id ? row : undefined;
     },
-    upsert: (row, options) => deps.settings.upsert(row, options),
-    clearOutbox: (ids) => deps.settings.clearOutbox(ids),
+    resolveRemote: (id, resolve) => deps.settings.resolveRemote(id, resolve),
     toWire: (row) => fitnessUserSettingsToWire(row),
     fromWire: wireToFitnessUserSettings,
     merge: mergeFitnessUserSettings,

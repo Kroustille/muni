@@ -1,8 +1,15 @@
 import type { FitnessWorkoutLog } from "@/domain/fitness/workout-log";
-import type { FitnessWorkoutRepository, Unsubscribe } from "@/application/ports/fitness-workout-repository";
+import type {
+  FitnessWorkoutRepository,
+  Unsubscribe,
+} from "@/application/ports/fitness-workout-repository";
+import type { RemoteRowStore } from "@/application/ports/remote-row-store";
 import type { MuniDb } from "./db";
+import { resolveRemoteRow } from "./remote-row";
 
-export function createIndexedDbFitnessWorkoutRepository(db: MuniDb): FitnessWorkoutRepository {
+export function createIndexedDbFitnessWorkoutRepository(
+  db: MuniDb,
+): FitnessWorkoutRepository & RemoteRowStore<FitnessWorkoutLog> {
   const listeners = new Set<() => void>();
   const notify = (): void => {
     for (const listener of [...listeners]) listener();
@@ -40,6 +47,16 @@ export function createIndexedDbFitnessWorkoutRepository(db: MuniDb): FitnessWork
 
     async outbox() {
       return (await db.getAllKeys("fitnessWorkoutOutbox")) as string[];
+    },
+
+    async resolveRemote(id, resolve) {
+      await resolveRemoteRow(
+        db,
+        { rows: "fitnessWorkoutLogs", outbox: "fitnessWorkoutOutbox" },
+        id,
+        resolve,
+      );
+      notify();
     },
 
     async clearOutbox(ids) {

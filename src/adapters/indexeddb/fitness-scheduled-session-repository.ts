@@ -1,8 +1,15 @@
 import type { FitnessScheduledSession } from "@/domain/fitness/scheduled-session";
-import type { FitnessScheduledSessionRepository, Unsubscribe } from "@/application/ports/fitness-scheduled-session-repository";
+import type {
+  FitnessScheduledSessionRepository,
+  Unsubscribe,
+} from "@/application/ports/fitness-scheduled-session-repository";
+import type { RemoteRowStore } from "@/application/ports/remote-row-store";
 import type { MuniDb } from "./db";
+import { resolveRemoteRow } from "./remote-row";
 
-export function createIndexedDbFitnessScheduledSessionRepository(db: MuniDb): FitnessScheduledSessionRepository {
+export function createIndexedDbFitnessScheduledSessionRepository(
+  db: MuniDb,
+): FitnessScheduledSessionRepository & RemoteRowStore<FitnessScheduledSession> {
   const listeners = new Set<() => void>();
   const notify = (): void => {
     for (const listener of [...listeners]) listener();
@@ -24,7 +31,10 @@ export function createIndexedDbFitnessScheduledSessionRepository(db: MuniDb): Fi
 
     async upsert(row, options = {}) {
       const enqueue = options.enqueue !== false;
-      const tx = db.transaction(["fitnessScheduledSessions", "fitnessScheduledSessionOutbox"], "readwrite");
+      const tx = db.transaction(
+        ["fitnessScheduledSessions", "fitnessScheduledSessionOutbox"],
+        "readwrite",
+      );
       await tx.objectStore("fitnessScheduledSessions").put(row);
       if (enqueue) await tx.objectStore("fitnessScheduledSessionOutbox").put({ id: row.id });
       await tx.done;
@@ -39,6 +49,16 @@ export function createIndexedDbFitnessScheduledSessionRepository(db: MuniDb): Fi
 
     async outbox() {
       return (await db.getAllKeys("fitnessScheduledSessionOutbox")) as string[];
+    },
+
+    async resolveRemote(id, resolve) {
+      await resolveRemoteRow(
+        db,
+        { rows: "fitnessScheduledSessions", outbox: "fitnessScheduledSessionOutbox" },
+        id,
+        resolve,
+      );
+      notify();
     },
 
     async clearOutbox(ids) {

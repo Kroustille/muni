@@ -5,9 +5,13 @@ import type {
   Unsubscribe,
 } from "@/application/ports/fitness-settings-repository";
 import type { StoredCatalogExercise } from "@/domain/fitness/catalog";
+import type { RemoteRowStore } from "@/application/ports/remote-row-store";
 import type { MuniDb } from "./db";
+import { resolveRemoteRow } from "./remote-row";
 
-export function createIndexedDbFitnessSettingsRepository(db: MuniDb): FitnessSettingsRepository {
+export function createIndexedDbFitnessSettingsRepository(
+  db: MuniDb,
+): FitnessSettingsRepository & RemoteRowStore<FitnessUserSettings> {
   const listeners = new Set<() => void>();
   const notify = (): void => {
     for (const listener of [...listeners]) listener();
@@ -36,6 +40,16 @@ export function createIndexedDbFitnessSettingsRepository(db: MuniDb): FitnessSet
 
     async outbox() {
       return (await db.getAllKeys("fitnessSettingsOutbox")) as string[];
+    },
+
+    async resolveRemote(id, resolve) {
+      await resolveRemoteRow(
+        db,
+        { rows: "fitnessUserSettings", outbox: "fitnessSettingsOutbox" },
+        id,
+        resolve,
+      );
+      notify();
     },
 
     async clearOutbox(ids) {

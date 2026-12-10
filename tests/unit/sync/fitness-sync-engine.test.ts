@@ -15,8 +15,14 @@ describe("fitness sync engine", () => {
       upsert: async (row: unknown) => row,
       subscribe: () => () => undefined,
       outbox: async () => ["11111111-1111-4111-8111-111111111111"],
-      clearOutbox: vi.fn(async () => {}),
+      clearOutbox: async () => {},
+      resolveRemote: vi.fn(
+        async (_id: string, resolve: (local: unknown) => { row: unknown; queued: boolean }) => {
+          resolutions.push(resolve(templateRow));
+        },
+      ),
     };
+    const resolutions: { row: unknown; queued: boolean }[] = [];
     const templateRow = {
       id: "11111111-1111-4111-8111-111111111111",
       title: "Force",
@@ -83,7 +89,8 @@ describe("fitness sync engine", () => {
       sleep: async () => {},
     });
     await engine.run();
-    expect(templates.clearOutbox).toHaveBeenCalled();
+    // The server answered with every local field: the row leaves the outbox.
+    expect(resolutions).toEqual([{ row: templateRow, queued: false }]);
     expect(await metaRepo.meta.get("fitnessPullCursor")).toBe("c2");
   });
 
