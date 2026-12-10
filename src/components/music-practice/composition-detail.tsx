@@ -107,24 +107,26 @@ export function CompositionDetail({ id }: { id: string }) {
         </button>
       )}
 
-      <label className="block text-sm">{t("field.status")}</label>
-      <select
-        value={composition.status}
-        disabled={deleted}
-        onChange={(e) => void saveStatus(e.target.value as MusicCompositionStatus)}
-        className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm"
-        data-testid="composition-status"
-      >
-        {ALL_STATUSES.map((status) => (
-          <option key={status} value={status}>
-            {statusLabel(status)}
-          </option>
-        ))}
-      </select>
+      <label className="flex flex-col gap-1 text-sm">
+        <span>{t("field.status")}</span>
+        <select
+          value={composition.status}
+          disabled={deleted}
+          onChange={(e) => void saveStatus(e.target.value as MusicCompositionStatus)}
+          className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm"
+          data-testid="composition-status"
+        >
+          {ALL_STATUSES.map((status) => (
+            <option key={status} value={status}>
+              {statusLabel(status)}
+            </option>
+          ))}
+        </select>
+      </label>
 
       {composition.status === "finished" && (
-        <div>
-          <label className="text-sm">{t("musicPractice.finishedAt")}</label>
+        <label className="flex flex-col gap-1 text-sm">
+          <span>{t("musicPractice.finishedAt")}</span>
           <input
             type="date"
             value={finishedAt}
@@ -133,7 +135,7 @@ export function CompositionDetail({ id }: { id: string }) {
             className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm"
             data-testid="composition-finished-at"
           />
-        </div>
+        </label>
       )}
 
       <section className="space-y-2">

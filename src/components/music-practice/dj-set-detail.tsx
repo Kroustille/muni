@@ -121,23 +121,26 @@ export function DjSetDetail({ id }: { id: string }) {
         </button>
       )}
 
-      <select
-        value={djSet.status}
-        disabled={deleted}
-        onChange={(e) => void onStatusChange(e.target.value as DjSetStatus)}
-        className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm"
-        data-testid="dj-set-status"
-      >
-        {(["planned", "performed", "cancelled"] as DjSetStatus[]).map((status) => (
-          <option key={status} value={status}>
-            {statusLabel(status)}
-          </option>
-        ))}
-      </select>
+      <label className="flex flex-col gap-1 text-sm">
+        <span>{t("field.status")}</span>
+        <select
+          value={djSet.status}
+          disabled={deleted}
+          onChange={(e) => void onStatusChange(e.target.value as DjSetStatus)}
+          className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm"
+          data-testid="dj-set-status"
+        >
+          {(["planned", "performed", "cancelled"] as DjSetStatus[]).map((status) => (
+            <option key={status} value={status}>
+              {statusLabel(status)}
+            </option>
+          ))}
+        </select>
+      </label>
 
       {(djSet.status === "performed" || djSet.status === "planned") && (
-        <div>
-          <label className="text-sm">{t("musicPractice.performedAt")}</label>
+        <label className="flex flex-col gap-1 text-sm">
+          <span>{t("musicPractice.performedAt")}</span>
           <input
             type="date"
             value={performedAt}
@@ -145,7 +148,7 @@ export function DjSetDetail({ id }: { id: string }) {
             className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm"
             data-testid="dj-set-performed-at"
           />
-        </div>
+        </label>
       )}
 
       {djSet.status === "planned" && (
@@ -181,13 +184,25 @@ export function DjSetDetail({ id }: { id: string }) {
               <div className="flex items-center justify-between gap-2">
                 <span>{line.text}</span>
                 <div className="flex gap-1">
-                  <button type="button" onClick={() => void moveLine(index, -1)} aria-label="Up">
+                  <button
+                    type="button"
+                    onClick={() => void moveLine(index, -1)}
+                    aria-label={t("musicPractice.setlist.moveUp")}
+                  >
                     ↑
                   </button>
-                  <button type="button" onClick={() => void moveLine(index, 1)} aria-label="Down">
+                  <button
+                    type="button"
+                    onClick={() => void moveLine(index, 1)}
+                    aria-label={t("musicPractice.setlist.moveDown")}
+                  >
                     ↓
                   </button>
-                  <button type="button" onClick={() => void removeLine(index)}>
+                  <button
+                    type="button"
+                    onClick={() => void removeLine(index)}
+                    aria-label={t("musicPractice.setlist.removeLine")}
+                  >
                     ×
                   </button>
                 </div>
@@ -218,6 +233,8 @@ export function DjSetDetail({ id }: { id: string }) {
         <input
           value={lineText}
           onChange={(e) => setLineText(e.target.value)}
+          placeholder={t("musicPractice.setlist.linePlaceholder")}
+          aria-label={t("musicPractice.setlist.lineText")}
           className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm"
           data-testid="dj-set-setlist-line-text"
         />

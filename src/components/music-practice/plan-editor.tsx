@@ -8,6 +8,8 @@ import { localCalendarDate } from "@/domain/music-practice-dates";
 import type { PlanAssignment, PracticePlan } from "@/domain/practice-plan";
 import type { PracticeExercise } from "@/domain/practice-exercise";
 import { buttonClasses } from "@/components/ui/button-styles";
+import { Select } from "@/components/ui/Select";
+import { TextField } from "@/components/ui/TextField";
 import { t } from "@/i18n";
 
 export function PlanEditor({
@@ -69,26 +71,24 @@ export function PlanEditor({
   return (
     <section className="space-y-3 rounded-xl border border-border p-3" data-testid="plan-editor">
       <h2 className="text-sm font-medium">{t("musicPractice.apprentissage.plan")}</h2>
-      <input
+      <TextField
+        label={t("musicPractice.plan.name")}
         value={name}
         onChange={(e) => setName(e.target.value)}
-        aria-label={t("musicPractice.plan.name")}
-        className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm"
+        className="w-full text-sm"
         data-testid="plan-name"
       />
-      <select
+      <Select
+        label={t("musicPractice.plan.pickExercise")}
         value={pickExerciseId}
         onChange={(e) => setPickExerciseId(e.target.value)}
-        className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm"
+        options={[
+          { value: "", label: t("musicPractice.plan.pickExercisePlaceholder") },
+          ...exercises.map((exercise) => ({ value: exercise.id, label: exercise.title })),
+        ]}
+        className="w-full text-sm"
         data-testid="plan-pick-exercise"
-      >
-        <option value="">—</option>
-        {exercises.map((exercise) => (
-          <option key={exercise.id} value={exercise.id}>
-            {exercise.title}
-          </option>
-        ))}
-      </select>
+      />
       <button
         type="button"
         className="rounded-lg border border-border px-3 py-2 text-sm"

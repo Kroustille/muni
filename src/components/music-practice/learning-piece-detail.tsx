@@ -54,24 +54,27 @@ export function LearningPieceDetail({ id }: { id: string }) {
         </button>
       )}
 
-      <select
-        value={piece.status}
-        disabled={deleted}
-        onChange={async (e) => {
-          const uc = await getLearningPieceUseCases();
-          setPiece(await uc.updatePiece(id, { status: e.target.value as LearningPieceStatus }));
-        }}
-        className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm"
-        data-testid="learning-piece-status"
-      >
-        {(["learning", "comfortable", "paused", "archived"] as LearningPieceStatus[]).map(
-          (status) => (
-            <option key={status} value={status}>
-              {learningPieceStatusLabel(status)}
-            </option>
-          ),
-        )}
-      </select>
+      <label className="flex flex-col gap-1 text-sm">
+        <span>{t("field.status")}</span>
+        <select
+          value={piece.status}
+          disabled={deleted}
+          onChange={async (e) => {
+            const uc = await getLearningPieceUseCases();
+            setPiece(await uc.updatePiece(id, { status: e.target.value as LearningPieceStatus }));
+          }}
+          className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm"
+          data-testid="learning-piece-status"
+        >
+          {(["learning", "comfortable", "paused", "archived"] as LearningPieceStatus[]).map(
+            (status) => (
+              <option key={status} value={status}>
+                {learningPieceStatusLabel(status)}
+              </option>
+            ),
+          )}
+        </select>
+      </label>
 
       <TrackLinkPicker
         value={piece.linkedTrackId}

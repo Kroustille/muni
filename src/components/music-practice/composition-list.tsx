@@ -73,13 +73,15 @@ export function CompositionList() {
           void quickAdd();
         }}
       >
-        <label className="text-sm font-medium">{t("musicPractice.quickAdd.title")}</label>
-        <input
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          className="rounded-lg border border-border bg-background px-3 py-2 text-sm"
-          data-testid="composition-quick-add-title"
-        />
+        <label className="flex flex-col gap-2 text-sm font-medium">
+          {t("musicPractice.quickAdd.title")}
+          <input
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            className="rounded-lg border border-border bg-background px-3 py-2 text-sm font-normal"
+            data-testid="composition-quick-add-title"
+          />
+        </label>
         <select
           value={quickStatus}
           onChange={(e) => setQuickStatus(e.target.value as MusicCompositionStatus)}
