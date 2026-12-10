@@ -179,7 +179,7 @@ describe("migration 0024_item_finish_date", () => {
       ])
       .execute();
 
-    await m0024.down(testDb.db);
+    await testDb.underSchemaLock(() => m0024.down(testDb.db));
     const columns = async () =>
       (
         await testDb.db
@@ -198,7 +198,7 @@ describe("migration 0024_item_finish_date", () => {
     ).toEqual(["Alien", "Dune", "Pain"]);
 
     // The previous release writes rows without the new columns while the new one deploys.
-    await m0024.up(testDb.db);
+    await testDb.underSchemaLock(() => m0024.up(testDb.db));
     const rows = await testDb.db
       .selectFrom("items")
       .select(["title", "finished_on", "finish_date_unknown"])

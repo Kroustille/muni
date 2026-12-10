@@ -12,6 +12,13 @@ export interface TestDatabase {
   db: Kysely<any>;
   schema: string;
   destroy(): Promise<void>;
+  /**
+   * Runs DDL on this schema outside `createTestDatabase` (a migration's `down` then `up`) under
+   * the lock every migration takes: the migrator's introspection names each column of every
+   * schema, and failed with `column "…" of relation "items" does not exist` on a column another
+   * file dropped meanwhile.
+   */
+  underSchemaLock<T>(run: () => Promise<T>): Promise<T>;
 }
 
 /**
@@ -54,6 +61,7 @@ export async function createTestDatabase(): Promise<TestDatabase> {
     db: db as Kysely<any>,
     schema,
     destroy: () => dropSchema(db, connectionString, schema),
+    underSchemaLock: (run) => withSchemaLock(connectionString, () => run()),
   };
 }
 
