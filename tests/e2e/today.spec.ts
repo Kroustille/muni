@@ -167,10 +167,10 @@ test("Ta semaine stays hidden in a week without activity, and so does the welcom
  *
  * Method: the best of 3 such reloads, in the `perf` project, which CI runs alone after the rest of
  * a shard (ci.yml). The throttled load is CPU-bound from start to finish, so one sample taken next
- * to another Playwright worker on CI's 4 vCPUs measured the CPU left over, not the page: 2.0–2.9 s
- * now and then for a build that reads 0.75–1.25 s, every phase stretched alike, while the service
- * worker was already running and IndexedDB opened in a few ms. Contention only ever adds time and
- * a slower Today slows every reload, so the fastest of 3 drops the noise and keeps the signal.
+ * to the shard's other Playwright worker timed the CPU it left: 2.0–2.9 s now and then on CI for a
+ * build that reads 0.75–1.25 s. Reproduced on pinned cores, every phase stretched alike while the
+ * service worker was already running and IndexedDB opened in a few ms. Contention only ever adds
+ * time and a slower Today slows every reload, so the fastest of 3 drops the noise, not the signal.
  */
 test(
   "SC-010: every block in under 1 s offline with 1 000 items and 200 souvenirs at 4× CPU",
