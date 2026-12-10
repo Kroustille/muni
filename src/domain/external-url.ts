@@ -18,3 +18,18 @@ export function normalizeHttpsUrl(value: string): string {
   }
   return trimmed;
 }
+
+/**
+ * The trimmed URL when it is a web address (http or https), else null: the guard before any
+ * `href` or `window.open` built from stored data, so `javascript:` or `data:` never runs.
+ */
+export function safeExternalUrl(value: string | null | undefined): string | null {
+  const trimmed = value?.trim() ?? "";
+  if (!/^https?:\/\//i.test(trimmed)) return null;
+  try {
+    const { protocol } = new URL(trimmed);
+    return protocol === "http:" || protocol === "https:" ? trimmed : null;
+  } catch {
+    return null;
+  }
+}

@@ -1,4 +1,4 @@
-import type { Item, ItemPatch } from "@/domain/item";
+import { ITEM_TITLE_MAX_LENGTH, type Item, type ItemPatch } from "@/domain/item";
 import {
   loanReturnPatch,
   pagesReadApplicable,
@@ -276,6 +276,9 @@ export function validateFieldValues(
   const trimmedTitle = values.title.trim();
   if (!trimmedTitle) {
     return { titleError: t("validation.titleRequired") };
+  }
+  if (trimmedTitle.length > ITEM_TITLE_MAX_LENGTH) {
+    return { titleError: t("validation.titleTooLong") };
   }
   if (item.type === "book") {
     const book = values as BookFieldValues;

@@ -1,5 +1,6 @@
 "use client";
 
+import { safeExternalUrl } from "@/domain/external-url";
 import { t } from "@/i18n";
 
 export type ExternalLinkActionsProps = {
@@ -8,12 +9,15 @@ export type ExternalLinkActionsProps = {
 };
 
 function openUrl(url: string): void {
-  window.open(url, "_blank", "noopener,noreferrer");
+  // Last guard before the browser: only web addresses are ever opened.
+  const safe = safeExternalUrl(url);
+  if (safe !== null) window.open(safe, "_blank", "noopener,noreferrer");
 }
 
 export function ExternalLinkActions({ spotifyUrl, soundcloudUrl }: ExternalLinkActionsProps) {
-  const spotify = spotifyUrl?.trim() ?? "";
-  const soundcloud = soundcloudUrl?.trim() ?? "";
+  // A stored javascript: or data: URL (old data, a hand-made sync push) shows no button.
+  const spotify = safeExternalUrl(spotifyUrl) ?? "";
+  const soundcloud = safeExternalUrl(soundcloudUrl) ?? "";
   if (spotify === "" && soundcloud === "") return null;
 
   return (

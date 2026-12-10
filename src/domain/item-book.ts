@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { isValidIsbn } from "./isbn";
+import { itemTextSchema, TEXT_LIST_TOO_LONG, withinTextBudget } from "./item-limits";
 import type { Item } from "./item";
 
 export const BOOK_MOODS = [
@@ -44,7 +45,7 @@ export const BOOK_ITEM_FIELD_KEYS = [
   "pace",
 ] as const satisfies readonly (keyof Item)[];
 
-const text = z.string().nullable();
+const text = itemTextSchema;
 
 export const bookItemShapeFields = {
   author: text,
@@ -52,7 +53,8 @@ export const bookItemShapeFields = {
   synopsis: text,
   genres: z
     .union([z.array(z.string()), z.null()])
-    .transform((value) => (Array.isArray(value) && value.length === 0 ? null : value)),
+    .transform((value) => (Array.isArray(value) && value.length === 0 ? null : value))
+    .refine(withinTextBudget, TEXT_LIST_TOO_LONG),
   publicationYear: z.number().int().min(1000).max(2100).nullable(),
   publisher: text,
   pageCount: z.number().int().min(1).nullable(),

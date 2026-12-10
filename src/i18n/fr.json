@@ -345,6 +345,8 @@
   "validation.titleRequired": "Le titre est obligatoire.",
   "validation.pagesReadInvalid": "Nombre de pages invalide.",
   "validation.loanInvalid": "Indique à qui le livre est prêté.",
+  "validation.titleTooLong": "Le titre peut compter 500 caractères au plus.",
+  "validation.textTooLong": "Un texte peut compter 50 000 caractères au plus. Raccourcis-le pour enregistrer.",
   "field.isbn": "ISBN",
   "field.synopsis": "Résumé",
   "field.genres": "Genres",

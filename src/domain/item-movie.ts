@@ -1,6 +1,13 @@
 import { z } from "zod";
 
+import { safeExternalUrl } from "./external-url";
 import { isValidImdbId } from "./imdb";
+import {
+  ITEM_TITLE_MAX_LENGTH,
+  itemTextSchema,
+  TEXT_LIST_TOO_LONG,
+  withinTextBudget,
+} from "./item-limits";
 import type { Item } from "./item";
 import { BOOK_MOODS, BOOK_PACES, type BookMood, type BookPace } from "./item-book";
 
@@ -45,7 +52,7 @@ export const MOVIE_ITEM_FIELD_KEYS = [
   "mediaKind",
 ] as const satisfies readonly (keyof Item)[];
 
-const text = z.string().nullable();
+const text = itemTextSchema;
 
 export const movieItemShapeFields = {
   franchiseId: text,
@@ -64,14 +71,25 @@ export const movieItemShapeFields = {
   nextEpisodeKey: text,
   streamingProviders: z
     .union([
-      z.array(z.strictObject({ name: z.string().trim().min(1), url: z.string().optional() })),
+      z.array(
+        z.strictObject({
+          name: z.string().trim().min(1).max(ITEM_TITLE_MAX_LENGTH),
+          // Rendered as a link: web addresses only (never javascript: or data:).
+          url: z
+            .string()
+            .max(2_000)
+            .refine((url) => safeExternalUrl(url) !== null, "url must be http(s)")
+            .optional(),
+        }),
+      ),
       z.null(),
     ])
     .transform((value) => (Array.isArray(value) && value.length === 0 ? null : value)),
   director: text,
   cast: z
     .union([z.array(z.string()), z.null()])
-    .transform((value) => (Array.isArray(value) && value.length === 0 ? null : value)),
+    .transform((value) => (Array.isArray(value) && value.length === 0 ? null : value))
+    .refine(withinTextBudget, TEXT_LIST_TOO_LONG),
   imdbId: text,
   releaseYear: z.number().int().min(1000).max(2100).nullable(),
   catalogRating: z.number().min(0).max(10).nullable(),

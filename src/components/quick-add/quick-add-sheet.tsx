@@ -39,7 +39,7 @@ import { TextField } from "@/components/ui/TextField";
 import { buttonClasses } from "@/components/ui/button-styles";
 import { useOnline } from "@/components/use-online";
 import { normalizeText } from "@/domain/text";
-import type { ItemStatus } from "@/domain/item";
+import { ITEM_TITLE_MAX_LENGTH, type ItemStatus } from "@/domain/item";
 import { t, tPlural } from "@/i18n";
 
 import { BookScanButton } from "./book-scan-entry";
@@ -243,9 +243,12 @@ function QuickAddPanel({ session, onClose }: { session: QuickAddSession; onClose
   const rowExtras = (key: string, kind?: ManualKind) => {
     const phase = rows[key];
     if (phase?.phase === "error") {
+      // An item title past the cap fails for that reason, not « pour l'instant ».
+      const titleTooLong =
+        kind !== undefined && kind !== "souvenir" && trimmed.length > ITEM_TITLE_MAX_LENGTH;
       return (
         <p role="alert" className="px-1 text-sm text-erreur">
-          {t("quickAdd.error")}
+          {titleTooLong ? t("validation.titleTooLong") : t("quickAdd.error")}
         </p>
       );
     }

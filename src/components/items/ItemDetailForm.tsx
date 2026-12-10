@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
-import type { Item, ItemPatch } from "@/domain/item";
+import { itemLengthIssue, type Item, type ItemPatch } from "@/domain/item";
 import {
   MusicArtistFields,
   type MusicArtistFieldValues,
@@ -86,6 +86,9 @@ export function ItemDetailForm({
   const [pagesReadError, setPagesReadError] = useState<string | undefined>();
   const [loanError, setLoanError] = useState<string | undefined>();
   const [artistError, setArtistError] = useState<string | undefined>();
+  /** A text over the 50 000-character cap: said here rather than failing on write or sync. */
+  const [textError, setTextError] = useState<string | undefined>();
+  const textErrorRef = useRef<HTMLParagraphElement>(null);
   const [saving, setSaving] = useState(false);
   const { values } = draft;
 
@@ -99,6 +102,11 @@ export function ItemDetailForm({
   useEffect(() => {
     onDirtyChange?.(serialize(draft) !== baseline.current);
   }, [draft, onDirtyChange]);
+
+  useEffect(() => {
+    // The form may be scrolled far below its top, where the message shows.
+    if (textError) textErrorRef.current?.scrollIntoView({ block: "center" });
+  }, [textError]);
 
   useEffect(() => {
     if (item.type !== "recipe" || item.cookbookId === null) return;
@@ -138,23 +146,29 @@ export function ItemDetailForm({
     if (errors.titleError || errors.artistError || errors.pagesReadError || errors.loanError) {
       return;
     }
-    setSaving(true);
-    try {
-      let updated: Item;
-      if (item.type === "recipe") {
-        const recipeValues = values as RecipeFieldValues;
-        const useCases = await getItemUseCases();
-        updated = await useCases.updateRecipe(
-          item.id,
-          recipeValuesToPatch(recipeValues),
-          recipeSourcePayloadFromValues(recipeValues),
-        );
-      } else {
-        const patch: ItemPatch = {
+    const recipeValues = item.type === "recipe" ? (values as RecipeFieldValues) : null;
+    const patch: ItemPatch = recipeValues
+      ? recipeValuesToPatch(recipeValues)
+      : {
           ...patchFromValues(item, values),
           ...(item.type === "book" ? bookDiscoveryValuesToPatch(draft.bookDiscovery) : {}),
           ...(item.type === "movie" ? movieDiscoveryValuesToPatch(draft.movieDiscovery) : {}),
         };
+    const lengthIssue = itemLengthIssue(patch);
+    if (lengthIssue === "title") setTitleError(t("validation.titleTooLong"));
+    setTextError(lengthIssue === "text" ? t("validation.textTooLong") : undefined);
+    if (lengthIssue !== null) return;
+    setSaving(true);
+    try {
+      let updated: Item;
+      if (recipeValues) {
+        const useCases = await getItemUseCases();
+        updated = await useCases.updateRecipe(
+          item.id,
+          patch,
+          recipeSourcePayloadFromValues(recipeValues),
+        );
+      } else {
         updated = await onSave(patch);
       }
       baseline.current = serialize(draft);
@@ -174,6 +188,16 @@ export function ItemDetailForm({
 
   return (
     <form id={formId} className="flex flex-col gap-4" onSubmit={onSubmit} aria-busy={saving}>
+      {textError ? (
+        <p
+          ref={textErrorRef}
+          role="alert"
+          className="text-sm text-erreur"
+          data-testid="item-text-too-long"
+        >
+          {textError}
+        </p>
+      ) : null}
       {item.type === "shopping" ? (
         <FormSection title={t("detail.section.essentials")}>
           <ShoppingFields

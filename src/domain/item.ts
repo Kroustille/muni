@@ -2,6 +2,14 @@ import { z } from "zod";
 
 import { cookedDatesSchema, isValidCookedDate } from "./item-recipe";
 import { isValidHttpsUrl } from "./external-url";
+import {
+  ITEM_TEXT_MAX_LENGTH,
+  ITEM_TITLE_MAX_LENGTH,
+  itemTextSchema,
+  TEXT_LIST_TOO_LONG,
+  textListLength,
+  withinTextBudget,
+} from "./item-limits";
 import { isValidMusicBrainzId } from "./musicbrainz";
 import {
   BOOK_ITEM_FIELD_KEYS,
@@ -32,6 +40,7 @@ import {
   type StreamingProvider,
 } from "./item-movie";
 
+export { ITEM_TEXT_MAX_LENGTH, ITEM_TITLE_MAX_LENGTH };
 export {
   BOOK_MOODS,
   BOOK_PACES,
@@ -218,12 +227,12 @@ const TYPE_SPECIFIC_FIELDS = [
 ] as const satisfies readonly (keyof Item)[];
 
 const timestamp = z.iso.datetime({ offset: true });
-const text = z.string().nullable();
+const text = itemTextSchema;
 
 const itemShape = {
   id: z.uuid(),
   type: z.enum(ITEM_TYPES),
-  title: z.string().trim().min(1),
+  title: z.string().trim().min(1).max(ITEM_TITLE_MAX_LENGTH),
   createdAt: timestamp,
   status: z.string().nullable(),
   recommendedBy: text,
@@ -231,8 +240,11 @@ const itemShape = {
   notes: text,
   quantity: text,
   checked: z.boolean(),
-  ingredients: z.array(z.strictObject({ quantity: z.string(), name: z.string() })).nullable(),
-  steps: z.array(z.string()).nullable(),
+  ingredients: z
+    .array(z.strictObject({ quantity: z.string(), name: z.string() }))
+    .refine(withinTextBudget, TEXT_LIST_TOO_LONG)
+    .nullable(),
+  steps: z.array(z.string()).refine(withinTextBudget, TEXT_LIST_TOO_LONG).nullable(),
   deletedAt: timestamp.nullable(),
   fieldsUpdatedAt: z.record(z.string(), z.string()),
   tags: z
@@ -241,7 +253,8 @@ const itemShape = {
       if (!Array.isArray(value) || value.length === 0) return null;
       const trimmed = value.map((tag) => tag.trim()).filter((tag) => tag.length > 0);
       return trimmed.length === 0 ? null : trimmed;
-    }),
+    })
+    .refine(withinTextBudget, TEXT_LIST_TOO_LONG),
   ...bookItemShapeFields,
   ...movieItemShapeFields,
   artist: text,
@@ -547,6 +560,29 @@ export type NewItemInput = {
 >;
 
 export type ItemPatch = Partial<Omit<Item, "id" | "type" | "createdAt">>;
+
+/**
+ * Which cap a set of item fields exceeds, for a French form message before the write (the
+ * schemas reject the same values): "title" over 500 characters, "text" for any free text or
+ * list of texts over 50 000.
+ */
+export function itemLengthIssue(fields: Partial<Item>): "title" | "text" | null {
+  if (typeof fields.title === "string" && fields.title.trim().length > ITEM_TITLE_MAX_LENGTH) {
+    return "title";
+  }
+  for (const [field, value] of Object.entries(fields)) {
+    if (field === "title") continue;
+    if (typeof value === "string" && value.length > ITEM_TEXT_MAX_LENGTH) return "text";
+    if (
+      Array.isArray(value) &&
+      value.every((entry) => typeof entry === "string" || field === "ingredients") &&
+      textListLength(value as Parameters<typeof textListLength>[0]) > ITEM_TEXT_MAX_LENGTH
+    ) {
+      return "text";
+    }
+  }
+  return null;
+}
 
 export function newItem(input: NewItemInput): Item {
   const candidate: Item = {

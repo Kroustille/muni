@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 
+import { safeExternalUrl } from "@/domain/external-url";
 import type { StreamingProvider } from "@/domain/item";
 import { t } from "@/i18n";
 
@@ -51,17 +52,21 @@ export function MovieStreamingSection({ imdbId }: MovieStreamingSectionProps) {
         <p className="text-sm text-muted">{t("movies.streaming.empty")}</p>
       ) : (
         <ul className="flex flex-col gap-1 text-sm">
-          {providers.map((provider) => (
-            <li key={provider.name}>
-              {provider.url ? (
-                <a href={provider.url} className="text-plume underline" target="_blank" rel="noreferrer">
-                  {provider.name}
-                </a>
-              ) : (
-                provider.name
-              )}
-            </li>
-          ))}
+          {providers.map((provider) => {
+            // Web links only: a stored javascript: or data: URL stays plain text.
+            const href = safeExternalUrl(provider.url);
+            return (
+              <li key={provider.name}>
+                {href ? (
+                  <a href={href} className="text-plume underline" target="_blank" rel="noreferrer">
+                    {provider.name}
+                  </a>
+                ) : (
+                  provider.name
+                )}
+              </li>
+            );
+          })}
         </ul>
       )}
     </section>
