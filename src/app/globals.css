@@ -104,6 +104,13 @@
   --vv-height: 100dvh;
   /* The home indicator's room, or nothing while the keyboard covers it. */
   --safe-bottom-uncovered: max(0px, env(safe-area-inset-bottom, 0px) - var(--keyboard-inset));
+  /* The bottom bar's sync status line (SyncStatus), while it shows. */
+  --nav-status: 0px;
+}
+
+/* « Hors ligne », « Synchronisation… »: the bar grows; pb-nav and the toasts clear it. */
+:root:has([data-nav-status]) {
+  --nav-status: 1.5rem;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -219,9 +226,9 @@
   color: var(--sourdine);
 }
 
-/* Bottom padding that clears the fixed mobile bottom nav and the home indicator. */
+/* Bottom padding that clears the fixed mobile bottom nav (and its sync line) and the home indicator. */
 @utility pb-nav {
-  padding-bottom: calc(4.5rem + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(4.5rem + var(--nav-status, 0px) + env(safe-area-inset-bottom, 0px));
 }
 
 @utility pb-safe {

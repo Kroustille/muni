@@ -61,7 +61,7 @@ export function CelebrationToast() {
   const line = shown === null ? null : celebrationLine(shown.line);
 
   return (
-    <div className="pointer-events-none fixed inset-x-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-50 mx-auto flex max-w-md justify-center md:inset-x-auto md:right-6 md:bottom-6 md:w-[24rem] md:max-w-none">
+    <div className="pointer-events-none fixed inset-x-4 bottom-[calc(5rem+var(--nav-status)+env(safe-area-inset-bottom))] z-50 mx-auto flex max-w-md justify-center md:inset-x-auto md:right-6 md:bottom-6 md:w-[24rem] md:max-w-none">
       <div
         data-testid={shown === null ? undefined : "celebration-toast"}
         data-state={shown === null ? undefined : leaving ? "leaving" : "shown"}

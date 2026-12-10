@@ -7,6 +7,7 @@ import { BOTTOM_NAV_END, BOTTOM_NAV_START, type NavDestination } from "@/compone
 import { useBottomNavHidden } from "@/components/nav-visibility";
 import { itemTypeFromPath } from "@/components/quick-add/item-type-from-path";
 import { useQuickAdd } from "@/components/quick-add/quick-add-context";
+import { SyncStatus } from "@/components/SyncStatus";
 import { t } from "@/i18n";
 
 function NavSlot({ destination, pathname }: { destination: NavDestination; pathname: string }) {
@@ -50,6 +51,8 @@ export function BottomNav() {
       aria-label={t("nav.bottom")}
       className="fixed inset-x-0 bottom-0 z-30 border-t border-trait bg-carte pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] md:hidden"
     >
+      {/* « Hors ligne », « Synchronisation… »: a line of the bar itself, never over the page. */}
+      <SyncStatus placement="bar" />
       <ul className="mx-auto grid h-16 max-w-xl grid-cols-5 items-stretch">
         {BOTTOM_NAV_START.map((destination) => (
           <NavSlot key={destination.href} destination={destination} pathname={pathname} />

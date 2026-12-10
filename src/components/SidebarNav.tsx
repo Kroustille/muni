@@ -22,6 +22,7 @@ import {
 import { itemTypeFromPath } from "@/components/quick-add/item-type-from-path";
 import { BrandMark } from "@/components/BrandMark";
 import { useQuickAdd } from "@/components/quick-add/quick-add-context";
+import { SyncStatus } from "@/components/SyncStatus";
 import { buttonClasses } from "@/components/ui/button-styles";
 import { t } from "@/i18n";
 
@@ -152,6 +153,7 @@ export function SidebarNav() {
           })}
         </Section>
       </nav>
+      <SyncStatus placement="sidebar" />
     </aside>
   );
 }

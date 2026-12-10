@@ -1,43 +1,55 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { CirclePause, CloudOff, RefreshCw, type LucideIcon } from "lucide-react";
+import { useSyncExternalStore } from "react";
 import { subscribeSyncStatus, type SyncStatusState } from "@/composition/client";
-import { t } from "@/i18n";
+import { createSyncStatusDisplayStore } from "@/components/sync-status-display";
+import { t, type MessageKey } from "@/i18n";
 
-function messageFor(state: SyncStatusState): string | null {
-  switch (state) {
-    case "syncing":
-      return t("sync.syncing");
-    case "offline":
-      return t("sync.offline");
-    case "paused":
-      return t("sync.paused");
-    default:
-      return null;
-  }
+const store = createSyncStatusDisplayStore({ subscribeRaw: subscribeSyncStatus });
+const idleOnServer = (): SyncStatusState => "idle";
+
+/** The sync state on screen: quiet for routine syncs (sync-status-display). */
+export function useSyncStatusDisplay(): SyncStatusState {
+  return useSyncExternalStore(store.subscribe, store.shown, idleOnServer);
 }
 
-export function SyncStatus() {
-  const [state, setState] = useState<SyncStatusState>("idle");
+const LINES: Record<Exclude<SyncStatusState, "idle">, { key: MessageKey; icon: LucideIcon }> = {
+  syncing: { key: "sync.syncing", icon: RefreshCw },
+  offline: { key: "sync.offline", icon: CloudOff },
+  paused: { key: "sync.paused", icon: CirclePause },
+};
 
-  useEffect(() => {
-    let unsubscribe: (() => void) | undefined;
-    void subscribeSyncStatus((next) => setState(next)).then((off) => {
-      unsubscribe = off;
-    });
-    return () => unsubscribe?.();
-  }, []);
+const PLACEMENT_CLASSES = {
+  // Top line of the mobile bottom bar: the bar grows by --nav-status (globals.css), and the page
+  // padding and the toasts clear it, so the line never sits over content or controls.
+  bar: "flex h-(--nav-status) items-center justify-center gap-1.5 text-[0.6875rem] leading-none font-medium text-sourdine",
+  // Foot of the desktop sidebar, below its navigation.
+  sidebar: "flex items-center gap-2 border-t border-trait px-5.5 py-3 text-xs font-medium text-sourdine",
+} as const;
 
-  const message = messageFor(state);
-  if (message === null) return null;
+/**
+ * « Synchronisation… », « Hors ligne » or « Synchronisation en pause », in a spot of its own:
+ * the bottom bar on a phone, the sidebar on desktop. Always mounted (empty while idle), so
+ * screen readers hear the line when it appears.
+ */
+export function SyncStatus({ placement }: { placement: keyof typeof PLACEMENT_CLASSES }) {
+  const state = useSyncStatusDisplay();
+  const line = state === "idle" ? null : LINES[state];
+  const Icon = line?.icon;
 
   return (
     <p
-      className="pointer-events-none fixed top-[max(0.5rem,var(--safe-top))] right-2 z-50 rounded-full border border-border bg-surface/95 px-3 py-1 text-xs text-muted shadow-sm backdrop-blur-sm md:left-60 md:right-auto"
       role="status"
       aria-live="polite"
+      aria-atomic="true"
+      data-testid="sync-status"
+      data-state={state}
+      data-nav-status={placement === "bar" && line ? "" : undefined}
+      className={line ? PLACEMENT_CLASSES[placement] : "sr-only"}
     >
-      {message}
+      {Icon ? <Icon className="size-3.5 shrink-0" strokeWidth={2} aria-hidden /> : null}
+      {line ? t(line.key) : null}
     </p>
   );
 }
