@@ -25,8 +25,14 @@ import {
   createPracticeExerciseUseCases,
   type PracticeExerciseUseCases,
 } from "../application/music-practice/exercise";
-import { createPracticePlanUseCases, type PracticePlanUseCases } from "../application/music-practice/plan";
-import { createPracticeLogUseCases, type PracticeLogUseCases } from "../application/music-practice/practice-log";
+import {
+  createPracticePlanUseCases,
+  type PracticePlanUseCases,
+} from "../application/music-practice/plan";
+import {
+  createPracticeLogUseCases,
+  type PracticeLogUseCases,
+} from "../application/music-practice/practice-log";
 import {
   createLearningPieceUseCases,
   type LearningPieceUseCases,
@@ -136,7 +142,16 @@ export function wireClientMusicPracticeSync(deps: {
     sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
   });
 
-  const wrapWrites = <T extends MusicCompositionUseCases | DjSetUseCases | PracticeInstrumentUseCases | PracticeExerciseUseCases | PracticePlanUseCases | PracticeLogUseCases | LearningPieceUseCases>(
+  const wrapWrites = <
+    T extends
+      | MusicCompositionUseCases
+      | DjSetUseCases
+      | PracticeInstrumentUseCases
+      | PracticeExerciseUseCases
+      | PracticePlanUseCases
+      | PracticeLogUseCases
+      | LearningPieceUseCases,
+  >(
     useCases: T,
   ): T => {
     const wrapped = { ...useCases };

@@ -141,6 +141,7 @@
 - [x] T1304 Hub row toggle and the plan's « Fait » follow the same rule; « Dernières séances » names the exercises and the instrument
 - [x] T1305 The « mysterious empty input » was the exercise search with no label nor placeholder: labelled, and shown from 6 rows on (same for the piece search); every music-practice field now has an accessible name
 - [x] T1306 Practice logs reach Récap, Fil de vie, Réalisations and Aujourd'hui on the device (`client-music-practice-recap.ts`; they read an empty repository before), one entry per day and instrument; no celebration per tap (achievements are insert-only with deterministic ids)
+- [x] T1308 An open exercise page or hub refreshes when the device's logs change (`subscribeLogs`), so a day practised on another device shows after the pull
 - [x] T1307 E2E at 390×844: `tests/e2e/music-practice-exercise-practised.spec.ts` (tap, offline reload, undo, yesterday, two instruments on one day, every field named)
 
 ---

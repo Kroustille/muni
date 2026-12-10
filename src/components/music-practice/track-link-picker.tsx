@@ -22,7 +22,12 @@ export type TrackLinkPickerProps = {
   testId?: string;
 };
 
-export function TrackLinkPicker({ value, onChange, tracks, testId = "track-link-picker" }: TrackLinkPickerProps) {
+export function TrackLinkPicker({
+  value,
+  onChange,
+  tracks,
+  testId = "track-link-picker",
+}: TrackLinkPickerProps) {
   const activeTracks = tracks.filter((row) => row.deletedAt === null);
   const linked = value !== null ? tracks.find((row) => row.id === value) : undefined;
 
@@ -59,7 +64,9 @@ function TrackSearchList({
   excludeId: string | null;
 }) {
   const [query, setQuery] = useState("");
-  const filtered = filterItemsForListLocalSearch(tracks, query).filter((row) => row.id !== excludeId);
+  const filtered = filterItemsForListLocalSearch(tracks, query).filter(
+    (row) => row.id !== excludeId,
+  );
 
   return (
     <>

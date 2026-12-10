@@ -11,7 +11,10 @@ export const PRACTICE_LOG_NAMESPACE = "3f6c2a9e-5b1d-4e7a-8c2f-012012012012";
  * merges, instead of two entries. Rows are keyed by user and id on the server.
  */
 export function dayLogId(date: string, instrumentId: string | null): Promise<string> {
-  return deterministicUuid(PRACTICE_LOG_NAMESPACE, `practice_log:${date}:${instrumentId ?? "none"}`);
+  return deterministicUuid(
+    PRACTICE_LOG_NAMESPACE,
+    `practice_log:${date}:${instrumentId ?? "none"}`,
+  );
 }
 
 /**
@@ -71,12 +74,8 @@ export function findDaySessionLog(
   instrumentId: string | null,
 ): PracticeLog | undefined {
   return logs
-    .filter(
-      (log) => isLive(log) && log.practicedAt === date && log.instrumentId === instrumentId,
-    )
-    .sort(
-      (a, b) => Number(!isPlainSession(a)) - Number(!isPlainSession(b)) || compareIds(a, b),
-    )[0];
+    .filter((log) => isLive(log) && log.practicedAt === date && log.instrumentId === instrumentId)
+    .sort((a, b) => Number(!isPlainSession(a)) - Number(!isPlainSession(b)) || compareIds(a, b))[0];
 }
 
 /** A structured log with nothing left to say: deleted rather than kept as an empty session. */

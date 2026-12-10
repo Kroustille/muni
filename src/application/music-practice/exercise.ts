@@ -73,7 +73,10 @@ export function createPracticeExerciseUseCases(
         throw new Error("exercise not found");
       }
       const stamp = await hlc.nextFieldStamp();
-      const next: PracticeExercise = { ...current, fieldsUpdatedAt: { ...current.fieldsUpdatedAt } };
+      const next: PracticeExercise = {
+        ...current,
+        fieldsUpdatedAt: { ...current.fieldsUpdatedAt },
+      };
       const assign = <K extends keyof PracticeExercisePatch>(
         key: K,
         value: PracticeExercise[K] | undefined,
@@ -83,7 +86,11 @@ export function createPracticeExerciseUseCases(
         next.fieldsUpdatedAt[key] = stamp;
       };
       const optionalText = (value: string | null | undefined) =>
-        value === undefined ? undefined : value === null || value.trim() === "" ? null : value.trim();
+        value === undefined
+          ? undefined
+          : value === null || value.trim() === ""
+            ? null
+            : value.trim();
       assign("title", patch.title?.trim());
       assign("instrumentId", patch.instrumentId);
       assign("category", optionalText(patch.category));

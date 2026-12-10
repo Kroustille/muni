@@ -121,10 +121,7 @@ export function CompositionList() {
             {statusLabel(status)}
           </FilterChip>
         ))}
-        <FilterChip
-          selected={statusFilter.size === 0}
-          onClick={() => setStatusFilter(new Set())}
-        >
+        <FilterChip selected={statusFilter.size === 0} onClick={() => setStatusFilter(new Set())}>
           {t("musicPractice.filter.all")}
         </FilterChip>
       </div>

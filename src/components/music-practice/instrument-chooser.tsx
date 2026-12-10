@@ -22,7 +22,12 @@ export function InstrumentChooser({
   testId = "instrument-chooser",
 }: InstrumentChooserProps) {
   return (
-    <div role="group" aria-labelledby={`${testId}-label`} className="flex flex-col gap-2" data-testid={testId}>
+    <div
+      role="group"
+      aria-labelledby={`${testId}-label`}
+      className="flex flex-col gap-2"
+      data-testid={testId}
+    >
       <p id={`${testId}-label`} className="text-sm font-medium text-sourdine">
         {t("musicPractice.exercise.whichInstrument")}
       </p>

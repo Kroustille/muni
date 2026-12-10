@@ -64,7 +64,11 @@ export function PlanEditor({
       specificDates: null,
       sortOrder: plan.assignments.length,
     };
-    await savePlan({ ...plan, name: name.trim() || plan.name, assignments: [...plan.assignments, assignment] });
+    await savePlan({
+      ...plan,
+      name: name.trim() || plan.name,
+      assignments: [...plan.assignments, assignment],
+    });
     setPickExerciseId("");
   };
 

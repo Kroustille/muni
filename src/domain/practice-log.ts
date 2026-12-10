@@ -75,7 +75,10 @@ export const practiceLogWireSchema = z.strictObject({
 
 export type PracticeLogWire = z.infer<typeof practiceLogWireSchema>;
 
-export function practiceLogToWire(log: PracticeLog, serverUpdatedAt: string | null = null): PracticeLogWire {
+export function practiceLogToWire(
+  log: PracticeLog,
+  serverUpdatedAt: string | null = null,
+): PracticeLogWire {
   const { fieldsUpdatedAt, ...rest } = log;
   return {
     ...(mapKeys(rest, snakeOf) as Omit<PracticeLogWire, "fields_updated_at" | "server_updated_at">),
