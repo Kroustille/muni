@@ -2,7 +2,8 @@
 // Signs in through a magic link (Mailpit) and screenshots routes in mobile/desktop, light/dark.
 // Run against a server started with scripts/dev/serve.sh (its APP_URL matches the port).
 import { execFileSync } from "node:child_process";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
@@ -12,12 +13,15 @@ import { chromium } from "@playwright/test";
 const USAGE = `Usage: node scripts/dev/shoot.mjs --port <p> --out <dir> [options] <route…>
 
 Signs in as --email through the magic link (Mailpit API, filtered by recipient and send
-time; never deletes mail), then screenshots each route in each variant:
+time; never deletes mail; presses « Continuer » on /auth/verify), then screenshots each
+route in each variant:
   mobile-*  390×844 @3x (touch)     desktop-*  1440×900 @1x
   *-light / *-dark: prefers-color-scheme + the app's own theme (localStorage "muni-theme")
 Pages are captured full length with the viewport grown to the document height, so the fixed
 bottom nav sits at the real bottom. The Next dev overlay is hidden; service workers are
 blocked unless --allow-sw. Files: <out>/<NN>-<route-slug>-<variant>.png
+The session cookie is kept in \${TMPDIR:-/tmp}/muni-shoot-session-<port>-<email>.json and
+reused while the server accepts it: the server sends 3 links per email per 15 minutes.
 
 Options:
   --port <p>          app port (required; 3000 refused unless --allow-3000)
@@ -135,7 +139,9 @@ async function readMagicLink(email, since) {
     }
     await new Promise((r) => setTimeout(r, 400));
   }
-  fail(`no magic link for ${email} in Mailpit (${opts.mailpit}) within 20s`);
+  fail(
+    `no magic link for ${email} in Mailpit (${opts.mailpit}) within 20s (the server sends 3 per email per 15 minutes; restart it to reset)`,
+  );
 }
 
 async function settle(page) {
@@ -189,15 +195,28 @@ async function fitToDocument(page, base) {
   return truncated;
 }
 
-const browser = await chromium.launch({ env: chromiumEnv() });
-const files = [];
-try {
-  // 1. Sign in once; every variant reuses the session cookie and the local (IndexedDB) data.
-  const signInContext = await browser.newContext({ locale: "fr-FR", timezoneId: "Europe/Paris" });
-  const signInPage = await signInContext.newPage();
+/** Restores a saved session cookie; true when the server still accepts it. */
+async function reuseSession(context, file) {
+  let cookies;
+  try {
+    cookies = JSON.parse(readFileSync(file, "utf8"));
+  } catch {
+    return false;
+  }
+  if (!Array.isArray(cookies) || cookies.length === 0) return false;
+  await context.addCookies(cookies);
+  const res = await context.request.get(`${baseUrl}/api/auth/session`);
+  if (res.ok()) return true;
+  await context.clearCookies();
+  return false;
+}
+
+/** Requests a magic link (same-origin), opens it and confirms on /auth/verify. */
+async function signInWithMagicLink(page) {
   const since = Date.now();
-  const res = await signInContext.request.post(`${baseUrl}/api/auth/magic-link`, {
+  const res = await page.context().request.post(`${baseUrl}/api/auth/magic-link`, {
     data: { email: opts.email },
+    headers: { origin: baseUrl },
   });
   if (!res.ok())
     fail(
@@ -209,7 +228,34 @@ try {
       `the magic link points to ${link.origin}, not ${baseUrl}: start the server with APP_URL=${baseUrl} (scripts/dev/serve.sh start ${port})`,
     );
   }
-  await signInPage.goto(link.href);
+  await page.goto(link.href);
+  if (new URL(page.url()).pathname.startsWith("/sign-in"))
+    fail(`the magic link was refused (landed on ${page.url()})`);
+  await Promise.all([
+    page.waitForURL((url) => url.pathname !== "/auth/verify", { timeout: 15_000 }),
+    page.locator('form[action="/auth/verify/confirm"] button[type="submit"]').click(),
+  ]);
+}
+
+const browser = await chromium.launch({ env: chromiumEnv() });
+const files = [];
+try {
+  // 1. Sign in once; every variant reuses the session cookie and the local (IndexedDB) data.
+  const signInContext = await browser.newContext({ locale: "fr-FR", timezoneId: "Europe/Paris" });
+  const signInPage = await signInContext.newPage();
+  const sessionFile = join(
+    tmpdir(),
+    `muni-shoot-session-${port}-${opts.email.replace(/[^a-zA-Z0-9]+/g, "_")}.json`,
+  );
+  if (await reuseSession(signInContext, sessionFile)) {
+    await signInPage.goto(`${baseUrl}/`);
+  } else {
+    await signInWithMagicLink(signInPage);
+    const cookies = await signInContext.cookies(baseUrl);
+    writeFileSync(sessionFile, JSON.stringify(cookies.filter((c) => c.name === "muni_session")), {
+      mode: 0o600,
+    });
+  }
   if (new URL(signInPage.url()).pathname.startsWith("/sign-in"))
     fail(`sign-in failed (landed on ${signInPage.url()})`);
   await settle(signInPage);

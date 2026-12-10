@@ -195,18 +195,31 @@ export async function requestMagicLink(page: Page, email: string): Promise<strin
   try {
     return await readMagicLink(email, since, 8_000);
   } catch {
-    // A run on an older branch may still wipe the whole inbox: ask for one more link.
+    // A run on an older branch may still wipe the whole inbox: ask for one more link
+    // (2 links per email at most, under the 3-per-15-minutes limit). The route is same-origin only.
     const again = Date.now();
-    await page.request.post("/api/auth/magic-link", { data: { email } });
+    await page.request.post("/api/auth/magic-link", {
+      data: { email },
+      headers: { origin: new URL(page.url()).origin },
+    });
     return readMagicLink(email, again);
   }
+}
+
+/**
+ * Opens a magic link and presses « Continuer » on /auth/verify: opening the link alone no
+ * longer signs in (mail scanners), only the page's same-origin POST does.
+ */
+export async function openMagicLink(page: Page, link: string): Promise<void> {
+  await page.goto(link);
+  await page.getByRole("button", { name: t("verify.confirm") }).click();
 }
 
 /** Signs in a brand-new account through its magic link; returns the account's email. */
 export async function signIn(page: Page): Promise<string> {
   const email = uniqueEmail();
   const link = await requestMagicLink(page, email);
-  await page.goto(link);
+  await openMagicLink(page, link);
   await expect(page).toHaveURL("/");
   return email;
 }

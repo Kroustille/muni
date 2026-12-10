@@ -79,8 +79,10 @@ echo "Clearing Mailpit inbox…"
 curl -fsS -X DELETE "$MAILPIT_API/api/v1/messages" >/dev/null || true
 
 echo "Requesting magic link for $SMOKE_EMAIL…"
+# The route accepts same-origin requests only: Origin must match APP_URL above.
 curl -fsS -X POST "$MAGIC_LINK_URL" \
   -H "Content-Type: application/json" \
+  -H "Origin: http://localhost:3000" \
   -d "{\"email\":\"$SMOKE_EMAIL\"}" >/dev/null
 
 echo "Waiting for SMTP delivery in Mailpit…"

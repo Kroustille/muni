@@ -33,6 +33,9 @@ Configure `.env.local` from [`.env.example`](../.env.example):
 | `SMTP_HOST` / `SMTP_PORT` | `localhost` / `1025` | Mailpit SMTP |
 | `SMTP_FROM` | `Muni <no-reply@muni.local>` | From address |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | empty | Optional; only for Google sign-in checks |
+| `ALLOWED_EMAILS` | empty | Comma-separated sign-up allowlist; empty lets anyone create an account |
+| `TRUST_PROXY` | empty | `1` behind one reverse proxy: per-IP magic-link limits read the rightmost `X-Forwarded-For` |
+| `SMTP_REQUIRE_TLS` | `false` | `true` in production: never send mail without STARTTLS |
 
 Start backing services and run the dev server (migrations apply automatically via `predev`):
 
