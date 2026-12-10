@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import {
   addItem,
+  closeQuickAdd,
   openItem,
   quickAdd,
   quickAddAddButton,
@@ -80,12 +81,20 @@ test("every screen starts below the status bar and sticky headers pin right unde
   }
 
   // An item detail: its back link and « Modifier » sit at the very top of the screen.
+  await page.goto("/lists/books");
   await addItem(page, "book", "Les Années");
   await openItem(page, "Les Années");
   expect(await top(page.getByTestId("detail-edit"))).toBeGreaterThanOrEqual(STATUS_BAR);
 
-  // Souvenirs: the month header pins at the inset, not under the status bar.
+  // Souvenirs: the month header pins at the inset, not under the status bar. A souvenir from
+  // quick add gives the Fil de vie its first month.
   await page.goto("/souvenirs");
+  await page.locator("[data-testid=nav-quick-add]:visible").click();
+  await quickAdd.input(page).fill("Pique-nique au parc");
+  const souvenirRow = quickAdd.manualRow(page, "souvenir");
+  await quickAddAddButton(souvenirRow).click();
+  await expect(souvenirRow).toHaveAttribute("data-state", "added");
+  await closeQuickAdd(page);
   const month = page.getByTestId("timeline-month").first();
   await expect(month).toBeVisible();
   await month.evaluate((section) => {
