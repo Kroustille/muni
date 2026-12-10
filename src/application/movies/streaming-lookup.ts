@@ -1,3 +1,4 @@
+import { isValidImdbId } from "@/domain/imdb";
 import type { StreamingProvider } from "@/domain/item";
 import type { CatalogCacheRepository } from "@/application/ports/catalog-cache-repository";
 import type { StreamingAvailabilityLookup } from "@/application/ports/streaming-availability-lookup";
@@ -13,7 +14,8 @@ export async function lookupMovieStreaming(
   deps: StreamingLookupDeps,
 ): Promise<StreamingProvider[]> {
   const trimmed = imdbId.trim();
-  if (trimmed === "") return [];
+  // The id becomes a catalog_cache key: never store arbitrary strings.
+  if (!isValidImdbId(trimmed)) return [];
   const now = deps.now ?? (() => new Date());
   const cached = await deps.cache.get("movie_streaming", trimmed, now());
   if (cached !== null) {

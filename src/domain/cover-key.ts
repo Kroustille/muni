@@ -1,3 +1,4 @@
+import { isValidImdbId } from "./imdb";
 import { isValidIsbn, normalizeIsbn } from "./isbn";
 import { normalizeOpenLibraryWorkKey } from "./open-library-work";
 
@@ -42,8 +43,6 @@ export const COVER_CLIENT_CACHE_NAME = "muni-covers";
 const OLCOVER_PATTERN = /^[1-9]\d{0,11}$/;
 const WORK_PATTERN = /^OL\d{1,12}W$/;
 const QID_PATTERN = /^Q\d{1,12}$/;
-const IMDB_PATTERN = /^tt\d{7,9}$/;
-
 /** Positive Open Library cover id, or undefined. */
 export function parseOlCoverId(raw: unknown): number | undefined {
   if (typeof raw === "number") {
@@ -77,7 +76,7 @@ export function parseWikidataId(raw: unknown): string | undefined {
 export function parseCoverImdbId(raw: unknown): string | undefined {
   if (typeof raw !== "string") return undefined;
   const imdb = raw.trim();
-  return IMDB_PATTERN.test(imdb) ? imdb : undefined;
+  return isValidImdbId(imdb) ? imdb : undefined;
 }
 
 /** `s` or `m`; anything else (or nothing) is the default `s`. */

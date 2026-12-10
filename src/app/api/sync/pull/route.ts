@@ -1,4 +1,5 @@
 import { resolveSessionUserId } from "@/app/api/_lib/auth-cookies";
+import { parsePullQuery } from "@/app/api/_lib/pull-query";
 import { getServerContainer } from "@/app/api/_lib/server-container";
 
 export async function GET(request: Request): Promise<Response> {
@@ -9,10 +10,9 @@ export async function GET(request: Request): Promise<Response> {
     return new Response(null, { status: 401 });
   }
 
-  const url = new URL(request.url);
-  const since = url.searchParams.has("since") ? url.searchParams.get("since") : null;
-  const limit = Number(url.searchParams.get("limit") ?? "50");
+  const query = parsePullQuery(new URL(request.url), 50);
+  if (query === null) return new Response(null, { status: 400 });
 
-  const result = await sync.pull(userId, since, limit);
+  const result = await sync.pull(userId, query.since, query.limit);
   return Response.json(result);
 }

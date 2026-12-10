@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { createNoOpStreamingAvailabilityLookup } from "@/adapters/streaming/no-op-streaming-availability-lookup";
 import { lookupMovieStreaming } from "@/application/movies/streaming-lookup";
@@ -21,5 +21,15 @@ describe("lookupMovieStreaming", () => {
     const second = await lookupMovieStreaming("tt0211915", { cache, lookup });
     expect(second).toEqual([]);
     expect(cache.store.get("movie_streaming:tt0211915")).toEqual([]);
+  });
+
+  it("never looks up nor caches something that is not an IMDb id", async () => {
+    const lookup = { lookupByImdbId: vi.fn(async () => []) };
+    const cache = { get: vi.fn(async () => null), upsert: vi.fn(async () => undefined) };
+
+    expect(await lookupMovieStreaming("anything-at-all", { cache, lookup })).toEqual([]);
+    expect(lookup.lookupByImdbId).not.toHaveBeenCalled();
+    expect(cache.get).not.toHaveBeenCalled();
+    expect(cache.upsert).not.toHaveBeenCalled();
   });
 });
