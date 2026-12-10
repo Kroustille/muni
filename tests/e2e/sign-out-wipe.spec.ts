@@ -4,6 +4,7 @@ import {
   addItem,
   locators,
   openList,
+  openMagicLink,
   requestMagicLink,
   signIn,
   t,
@@ -100,7 +101,7 @@ test.describe("signing into another account without signing out", () => {
     const emailB = uniqueEmail();
     const linkB = await requestMagicLink(page, emailB);
     await page.unroute("**/api/sync/**");
-    await page.goto(linkB);
+    await openMagicLink(page, linkB);
     await expect(page).toHaveURL("/");
 
     // The open notices the other account, wipes the device and reloads: the app shows only

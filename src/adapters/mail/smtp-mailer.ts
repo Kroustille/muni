@@ -25,9 +25,7 @@ export function createSmtpMailer(options: SmtpMailerOptions): Mailer {
     secure: options.port === 465,
     requireTLS: options.requireTls ?? false,
     auth:
-      options.user !== undefined
-        ? { user: options.user, pass: options.password ?? "" }
-        : undefined,
+      options.user !== undefined ? { user: options.user, pass: options.password ?? "" } : undefined,
   });
 
   return {

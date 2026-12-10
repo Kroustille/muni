@@ -57,27 +57,39 @@ export function SignInForm({ notice, googleSignInEnabled }: SignInFormProps) {
       <h1>{t("signIn.title")}</h1>
 
       {notice === "linkExpired" ? (
-        <p className="text-sm text-danger" role="status">{t("signIn.linkExpired")}</p>
+        <p className="text-sm text-danger" role="status">
+          {t("signIn.linkExpired")}
+        </p>
       ) : null}
 
       {notice === "notAllowed" ? (
-        <p className="text-sm text-foreground" role="status">{t("signIn.notAllowed")}</p>
+        <p className="text-sm text-foreground" role="status">
+          {t("signIn.notAllowed")}
+        </p>
       ) : null}
 
       {notice === "failed" ? (
-        <p className="text-sm text-danger" role="alert">{t("signIn.error")}</p>
+        <p className="text-sm text-danger" role="alert">
+          {t("signIn.error")}
+        </p>
       ) : null}
 
       {offline ? (
-        <p className="text-sm text-muted" role="status">{t("signIn.offline")}</p>
+        <p className="text-sm text-muted" role="status">
+          {t("signIn.offline")}
+        </p>
       ) : null}
 
       {linkSent ? (
-        <p className="text-sm text-foreground" role="status">{t("signIn.linkSent")}</p>
+        <p className="text-sm text-foreground" role="status">
+          {t("signIn.linkSent")}
+        </p>
       ) : null}
 
       {submitError ? (
-        <p className="text-sm text-danger" role="alert">{t("signIn.error")}</p>
+        <p className="text-sm text-danger" role="alert">
+          {t("signIn.error")}
+        </p>
       ) : null}
 
       <form className="flex flex-col gap-4" onSubmit={onSubmit} noValidate>

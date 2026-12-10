@@ -10,7 +10,6 @@ export const metadata: Metadata = {
   title: `${t("signIn.title")} · ${t("app.name")}`,
   // Same-origin keeps the Origin header on the confirm POST ("no-referrer" would null it).
   referrer: "same-origin",
-  robots: { index: false, follow: false },
 };
 
 type VerifyPageProps = {
@@ -37,7 +36,9 @@ export default async function VerifyPage({ searchParams }: VerifyPageProps) {
           {/* The email on its own line, so it only wraps when it cannot fit at all. */}
           <p className="flex flex-col gap-1 text-base text-sourdine">
             <span>{beforeEmail.trim()}</span>
-            <strong className="text-lg font-semibold break-words text-encre">{identity.email}</strong>
+            <strong className="text-lg font-semibold break-words text-encre">
+              {identity.email}
+            </strong>
             {afterEmail.trim() ? <span>{afterEmail.trim()}</span> : null}
           </p>
         </div>
