@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { WorkoutLogEditor } from "@/components/fitness/workout-log-editor";
 import { getFitnessWorkoutUseCases } from "@/composition/client";
 import { personalRecordExerciseIds } from "@/domain/fitness/progression";
@@ -9,6 +9,7 @@ import type { FitnessWorkoutLog } from "@/domain/fitness/workout-log";
 
 export default function FitnessWorkoutPage() {
   const params = useParams<{ id: string }>();
+  const router = useRouter();
   const [workout, setWorkout] = useState<FitnessWorkoutLog | undefined>();
   const [allLogs, setAllLogs] = useState<FitnessWorkoutLog[]>([]);
 
@@ -48,7 +49,7 @@ export default function FitnessWorkoutPage() {
         onAbandon={async () => {
           const uc = await getFitnessWorkoutUseCases();
           await uc.abandonWorkout(workout.id);
-          window.location.assign("/fitness");
+          router.push("/fitness");
         }}
         onRecovery={async (recovery) => {
           const uc = await getFitnessWorkoutUseCases();

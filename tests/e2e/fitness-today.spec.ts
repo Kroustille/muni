@@ -21,4 +21,20 @@ test.describe("fitness today", () => {
     await expect(page.getByTestId("fitness-workout-editor")).toBeVisible();
     await expect(page.getByRole("heading", { name: "Picker séance" })).toBeVisible();
   });
+
+  test("abandons a workout, back home can start a new one", async ({ page }) => {
+    await signIn(page);
+    await seedFitnessSessionLibrary(page, "Abandon");
+    await page.goto("/fitness");
+    await page.getByTestId("fitness-free-workout").click();
+    await expect(page.getByTestId("fitness-workout-editor")).toBeVisible();
+    await page.getByRole("button", { name: "Abandonner" }).click();
+
+    await expect(page).toHaveURL(/\/fitness$/);
+    await expect(page.getByTestId("fitness-home")).toBeVisible();
+    // Home reads the abandoned status: no « séance déjà en cours » refusal.
+    await page.getByTestId("fitness-free-workout").click();
+    await expect(page.getByTestId("fitness-workout-editor")).toBeVisible();
+    await expect(page.getByTestId("fitness-workout-complete")).toBeVisible();
+  });
 });

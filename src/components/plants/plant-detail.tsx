@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import {
   getPlantUseCases,
@@ -31,6 +32,7 @@ export type PlantDetailProps = {
 };
 
 export function PlantDetail({ plantId }: PlantDetailProps) {
+  const router = useRouter();
   const [plant, setPlant] = useState<Plant | undefined>();
   const [loaded, setLoaded] = useState(false);
   const [lastWatered, setLastWatered] = useState<string | null>(null);
@@ -112,7 +114,7 @@ export function PlantDetail({ plantId }: PlantDetailProps) {
     if (plant === undefined) return;
     const uc = await getPlantUseCases();
     await uc.softDeletePlant(plant.id);
-    window.location.assign("/plants");
+    router.push("/plants");
   };
 
   if (!loaded) {
@@ -195,7 +197,12 @@ export function PlantDetail({ plantId }: PlantDetailProps) {
       <PlantCareActions plantId={plant.id} onRecorded={() => void refresh()} />
       <PlantSeasonalHints plant={plant} onUpdated={setPlant} />
 
-      <Button type="button" variant="danger" data-testid="plant-delete" onClick={() => void softDelete()}>
+      <Button
+        type="button"
+        variant="danger"
+        data-testid="plant-delete"
+        onClick={() => void softDelete()}
+      >
         {t("plants.action.delete")}
       </Button>
     </div>

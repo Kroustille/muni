@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import {
   SessionLibraryEditor,
@@ -12,6 +13,7 @@ import { t } from "@/i18n";
 type DraftTemplate = SessionLibraryEditorProps["templates"][number];
 
 export default function FitnessSessionsPage() {
+  const router = useRouter();
   const [templates, setTemplates] = useState<DraftTemplate[]>([]);
 
   const loadTemplates = useCallback(async () => {
@@ -44,7 +46,7 @@ export default function FitnessSessionsPage() {
       }
     }
 
-    window.location.assign("/fitness");
+    router.push("/fitness");
   };
 
   return (

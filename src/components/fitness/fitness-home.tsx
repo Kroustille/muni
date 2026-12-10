@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Settings } from "lucide-react";
 import { useEffect, useState } from "react";
 import {
@@ -39,6 +40,7 @@ function statusLabel(status: TodayScheduledSession["status"]): string {
 }
 
 export function FitnessHome() {
+  const router = useRouter();
   const [templates, setTemplates] = useState<FitnessSessionTemplate[]>([]);
   const [scheduled, setScheduled] = useState<FitnessScheduledSession[]>([]);
   const [logs, setLogs] = useState<FitnessWorkoutLog[]>([]);
@@ -100,7 +102,7 @@ export function FitnessHome() {
         session.template,
         session.scheduled,
       );
-      window.location.assign(`/fitness/workout/${log.id}`);
+      router.push(`/fitness/workout/${log.id}`);
     } catch (e) {
       if (e instanceof Error && e.message === "WORKOUT_IN_PROGRESS") {
         setError(t("fitness.inProgress.modal"));
@@ -112,7 +114,7 @@ export function FitnessHome() {
     try {
       const workoutUseCases = await getFitnessWorkoutUseCases();
       const log = await workoutUseCases.startFreeWorkout();
-      window.location.assign(`/fitness/workout/${log.id}`);
+      router.push(`/fitness/workout/${log.id}`);
     } catch (e) {
       if (e instanceof Error && e.message === "WORKOUT_IN_PROGRESS") {
         setError(t("fitness.inProgress.modal"));
@@ -126,7 +128,7 @@ export function FitnessHome() {
     try {
       const workoutUseCases = await getFitnessWorkoutUseCases();
       const log = await workoutUseCases.startWorkoutFromTemplate(template);
-      window.location.assign(`/fitness/workout/${log.id}`);
+      router.push(`/fitness/workout/${log.id}`);
     } catch (e) {
       if (e instanceof Error && e.message === "WORKOUT_IN_PROGRESS") {
         setError(t("fitness.inProgress.modal"));
@@ -142,10 +144,7 @@ export function FitnessHome() {
           <FitnessSettingsLink />
         </header>
         <p className="mb-4 text-muted">{t("fitness.home.empty")}</p>
-        <Link
-          href="/fitness/sessions"
-          className={buttonClasses()}
-        >
+        <Link href="/fitness/sessions" className={buttonClasses()}>
           {t("fitness.home.createSessions")}
         </Link>
       </div>
@@ -200,10 +199,7 @@ export function FitnessHome() {
                 </div>
               )}
               {session.status === "in_progress" && session.workoutId && (
-                <Link
-                  href={`/fitness/workout/${session.workoutId}`}
-                  className="text-sm text-plume"
-                >
+                <Link href={`/fitness/workout/${session.workoutId}`} className="text-sm text-plume">
                   {t("fitness.today.inProgress")}
                 </Link>
               )}

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { getFitnessWorkoutUseCases } from "@/composition/client";
 import type { FitnessWorkoutLog } from "@/domain/fitness/workout-log";
@@ -9,6 +10,7 @@ import { displayDate } from "@/components/format-date";
 import { t } from "@/i18n";
 
 export default function FitnessHistoryPage() {
+  const router = useRouter();
   const [logs, setLogs] = useState<FitnessWorkoutLog[]>([]);
   const [query, setQuery] = useState("");
 
@@ -19,9 +21,10 @@ export default function FitnessHistoryPage() {
   const filtered = useMemo(() => {
     const q = normalizeText(query.trim());
     if (!q) return logs;
-    return logs.filter((log) =>
-      log.loggedExercises.some((ex) => normalizeText(ex.nameFrSnapshot).includes(q)) ||
-      normalizeText(log.title).includes(q),
+    return logs.filter(
+      (log) =>
+        log.loggedExercises.some((ex) => normalizeText(ex.nameFrSnapshot).includes(q)) ||
+        normalizeText(log.title).includes(q),
     );
   }, [logs, query]);
 
@@ -37,7 +40,10 @@ export default function FitnessHistoryPage() {
       />
       <ul className="space-y-2">
         {filtered.map((log) => (
-          <li key={log.id} className="flex items-center justify-between rounded-xl border border-border p-3">
+          <li
+            key={log.id}
+            className="flex items-center justify-between rounded-xl border border-border p-3"
+          >
             <Link href={`/fitness/workout/${log.id}`} className="text-sm font-medium">
               {log.title} — {displayDate(log.calendarDate)}
             </Link>
@@ -47,7 +53,7 @@ export default function FitnessHistoryPage() {
               onClick={async () => {
                 const uc = await getFitnessWorkoutUseCases();
                 const dup = await uc.duplicateWorkoutAsTemplate(log.id);
-                window.location.assign(`/fitness/workout/${dup.id}`);
+                router.push(`/fitness/workout/${dup.id}`);
               }}
             >
               {t("fitness.action.duplicate")}
