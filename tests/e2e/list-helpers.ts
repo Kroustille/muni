@@ -212,7 +212,12 @@ export async function requestMagicLink(page: Page, email: string): Promise<strin
  */
 export async function openMagicLink(page: Page, link: string): Promise<void> {
   await page.goto(link);
-  await page.getByRole("button", { name: t("verify.confirm") }).click();
+  // Wait for the landing page's load event, as page.goto(link) used to: specs go offline
+  // right after signing in, and a half-loaded app would miss its chunks.
+  await Promise.all([
+    page.waitForURL((url) => url.pathname !== "/auth/verify", { waitUntil: "load" }),
+    page.getByRole("button", { name: t("verify.confirm") }).click(),
+  ]);
 }
 
 /** Signs in a brand-new account through its magic link; returns the account's email. */
