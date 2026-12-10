@@ -123,7 +123,9 @@ test("the desktop sidebar fills the height below a tablet status bar", async ({ 
   expect(await top(heading(page))).toBeGreaterThanOrEqual(inset);
 });
 
-test("the sign-in page fits the screen below the status bar without scrolling", async ({ page }) => {
+test("the sign-in page fits the screen below the status bar without scrolling", async ({
+  page,
+}) => {
   await simulateInsets(page, { "--safe-top": `${STATUS_BAR}px` });
   await page.setViewportSize(PHONE);
   await page.goto("/sign-in");

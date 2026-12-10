@@ -202,11 +202,19 @@ export function ListScreen({ itemType }: ListScreenProps) {
       case "book":
       case "movie":
         return (
-          <BookMovieRow key={item.id} item={item as Item & { type: "book" | "movie" }} {...common} />
+          <BookMovieRow
+            key={item.id}
+            item={item as Item & { type: "book" | "movie" }}
+            {...common}
+          />
         );
       case "music_artist":
         return (
-          <MusicArtistRow key={item.id} item={item as Item & { type: "music_artist" }} {...common} />
+          <MusicArtistRow
+            key={item.id}
+            item={item as Item & { type: "music_artist" }}
+            {...common}
+          />
         );
       default:
         return (
