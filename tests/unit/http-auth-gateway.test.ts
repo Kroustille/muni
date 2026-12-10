@@ -83,4 +83,49 @@ describe("HTTP AuthGateway", () => {
     expect(navigate).toHaveBeenCalledWith("https://muni.test/api/auth/google");
     expect(fetch).not.toHaveBeenCalled();
   });
+
+  describe("signInWithCode", () => {
+    it("posts the email and the code as JSON, with cookies, and stays on the page", async () => {
+      const { fetch, navigate, gateway } = setup(json({ ok: true }));
+
+      await expect(gateway.signInWithCode("a@b.co", "482913")).resolves.toBe("signed_in");
+
+      const [url, init] = fetch.mock.calls[0]!;
+      expect(url).toBe("https://muni.test/api/auth/magic-link/code");
+      expect(init?.method).toBe("POST");
+      expect(init?.credentials).toBe("include");
+      expect(JSON.parse(String(init?.body))).toEqual({ email: "a@b.co", code: "482913" });
+      expect(navigate).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      [401, { error: "invalid_code" }, "invalid"],
+      [429, { error: "too_many_attempts" }, "too_many_attempts"],
+      [403, { error: "not_allowed" }, "not_allowed"],
+    ] as const)("maps %i to %s", async (status, body, expected) => {
+      const { gateway } = setup(json(body, status));
+
+      await expect(gateway.signInWithCode("a@b.co", "482913")).resolves.toBe(expected);
+    });
+
+    it("maps a 400 to a validation error", async () => {
+      const { gateway } = setup(new Response(null, { status: 400 }));
+
+      await expect(gateway.signInWithCode("a@b.co", "48")).rejects.toMatchObject({
+        kind: "validation",
+      });
+    });
+
+    it.each([
+      ["a cross-origin 403 without a body", new Response(null, { status: 403 })],
+      ["a server error", new Response(null, { status: 500 })],
+      ["no network", new TypeError("offline")],
+    ])("maps %s to a network error", async (_label, response) => {
+      const { gateway } = setup(response);
+
+      const error = await gateway.signInWithCode("a@b.co", "482913").catch((e: unknown) => e);
+      expect(error).toBeInstanceOf(RemoteStoreError);
+      expect(error).toMatchObject({ kind: "network" });
+    });
+  });
 });

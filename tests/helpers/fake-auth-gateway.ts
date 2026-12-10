@@ -1,15 +1,27 @@
-import type { AuthGateway, SessionState } from "../../src/application/ports/auth-gateway";
+import type {
+  AuthGateway,
+  CodeSignInResult,
+  SessionState,
+} from "../../src/application/ports/auth-gateway";
 
 export class FakeAuthGateway implements AuthGateway {
   state: SessionState = { status: "unauthenticated" };
   unreachable = false;
   readonly magicLinkRequests: string[] = [];
+  readonly codeAttempts: { email: string; code: string }[] = [];
+  codeResult: CodeSignInResult = "signed_in";
   googleStarts = 0;
   signOuts = 0;
 
   async startMagicLinkSignIn(email: string): Promise<void> {
     this.assertReachable();
     this.magicLinkRequests.push(email);
+  }
+
+  async signInWithCode(email: string, code: string): Promise<CodeSignInResult> {
+    this.assertReachable();
+    this.codeAttempts.push({ email, code });
+    return this.codeResult;
   }
 
   startGoogleSignIn(): void {

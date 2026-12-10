@@ -1,5 +1,24 @@
-import type { AuthGateway, Session, SessionState } from "@/application/ports/auth-gateway";
+import type {
+  AuthGateway,
+  CodeSignInResult,
+  Session,
+  SessionState,
+} from "@/application/ports/auth-gateway";
 import { RemoteStoreError } from "@/application/ports/remote-store";
+
+type CodeRefusal = Exclude<CodeSignInResult, "signed_in">;
+
+/** POST /api/auth/magic-link/code refusals: status and the `error` the body must carry. */
+const CODE_REFUSALS: Partial<Record<number, CodeRefusal>> = {
+  401: "invalid",
+  429: "too_many_attempts",
+  403: "not_allowed",
+};
+const CODE_ERRORS: Record<CodeRefusal, string> = {
+  invalid: "invalid_code",
+  too_many_attempts: "too_many_attempts",
+  not_allowed: "not_allowed",
+};
 
 export type HttpAuthGatewayDeps = {
   fetch: typeof globalThis.fetch;
@@ -43,6 +62,27 @@ export function createHttpAuthGateway(deps: HttpAuthGatewayDeps): AuthGateway {
         if (!response.ok) {
           throw new RemoteStoreError("network", [], `HTTP ${response.status}`);
         }
+      } catch (error) {
+        if (error instanceof RemoteStoreError) throw error;
+        if (isNetworkFailure(error)) throw new RemoteStoreError("network");
+        throw error;
+      }
+    },
+
+    async signInWithCode(email: string, code: string): Promise<CodeSignInResult> {
+      try {
+        const response = await fetch(joinUrl(baseUrl, "/api/auth/magic-link/code"), {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ email, code }),
+          credentials: "include",
+        });
+        if (response.ok) return "signed_in";
+        if (response.status === 400) throw new RemoteStoreError("validation");
+        const body = (await readJson(response)) as { error?: string } | undefined;
+        const result = CODE_REFUSALS[response.status];
+        if (result !== undefined && body?.error === CODE_ERRORS[result]) return result;
+        throw new RemoteStoreError("network", [], `HTTP ${response.status}`);
       } catch (error) {
         if (error instanceof RemoteStoreError) throw error;
         if (isNetworkFailure(error)) throw new RemoteStoreError("network");
