@@ -11,6 +11,8 @@ import { createPostgresUserRepository } from "@/adapters/postgres/user-repositor
 import { mergeDjSet, djSetToWire, djSetWireSchema } from "@/domain/dj-set";
 import { createMusicPracticeSyncService } from "@/application/server/music-practice-sync-service";
 import { musicCompositionToWire } from "@/domain/music-composition";
+import { dayLogId } from "@/domain/music-practice/exercise-practice";
+import { exerciseStampKey, type PracticeLogWire } from "@/domain/practice-log";
 import { buildDjSet } from "../unit/music-practice/fixtures";
 import { createTestDatabase, type TestDatabase } from "../helpers/postgres-test-db";
 
@@ -153,5 +155,57 @@ describe("music practice sync", () => {
     expect(merged?.title).toBe("Remote title");
     expect(merged?.notes).toBe("Set notes from device B");
     expect(mergeDjSet(titleEdit, notesEdit).title).toBe("Remote title");
+  });
+
+  it("keeps both devices' exercises on one day log pushed with the same derived id", async () => {
+    if (testDb === undefined) return;
+    const sync = createMusicPracticeSyncService({
+      compositions: createPostgresMusicPracticeCompositionRepository(testDb.db),
+      djSets: createPostgresMusicPracticeDjSetRepository(testDb.db),
+      instruments: createPostgresMusicPracticeInstrumentRepository(testDb.db),
+      exercises: createPostgresMusicPracticeExerciseRepository(testDb.db),
+      plans: createPostgresMusicPracticePlanRepository(testDb.db),
+      logs: createPostgresMusicPracticeLogRepository(testDb.db),
+      learningPieces: createPostgresMusicPracticeLearningPieceRepository(testDb.db),
+      now: () => NOW,
+    });
+    const id = await dayLogId("2025-12-31", null);
+    const impro = "44444444-4444-4444-8444-000000000001";
+    const arpeges = "44444444-4444-4444-8444-000000000002";
+    const tap = (exerciseId: string, stamp: string): PracticeLogWire => ({
+      id,
+      practiced_at: "2025-12-31",
+      practice_kind: "structured",
+      instrument_id: null,
+      exercise_ids: [exerciseId],
+      learning_piece_id: null,
+      duration_minutes: null,
+      notes: null,
+      deleted_at: null,
+      fields_updated_at: {
+        practiced_at: stamp,
+        exercise_ids: stamp,
+        deleted_at: stamp,
+        [exerciseStampKey(exerciseId)]: stamp,
+      },
+      server_updated_at: null,
+    });
+    const empty = {
+      compositions: [],
+      djSets: [],
+      instruments: [],
+      exercises: [],
+      plans: [],
+      learningPieces: [],
+    };
+
+    await sync.push(userId, { ...empty, logs: [tap(impro, `${Date.UTC(2025, 11, 31, 8)}-0-phone`)] });
+    await sync.push(userId, { ...empty, logs: [tap(arpeges, `${Date.UTC(2025, 11, 31, 9)}-0-desk`)] });
+
+    const pulled = await sync.pull(userId, null, 100);
+    const day = pulled.logs.filter((row) => row.id === id);
+    expect(day).toHaveLength(1);
+    expect([...day[0]!.exercise_ids].sort()).toEqual([impro, arpeges]);
+    expect(day[0]!.fields_updated_at[exerciseStampKey(impro)]).toBeDefined();
   });
 });
