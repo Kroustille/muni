@@ -79,6 +79,8 @@ function baseItem(type: Item["type"], id: string, overrides: Partial<Item> = {})
     cookbookId: null,
     sourcePage: null,
     cookedDates: null,
+    finishedOn: null,
+    finishDateUnknown: false,
     ...overrides,
   };
 }

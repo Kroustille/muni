@@ -17,6 +17,7 @@ import {
   BOOK_PACES,
   BOOK_STATUSES,
   bookItemShapeFields,
+  finishedOnSchema,
   refineBookItem,
   type BookMood,
   type BookPace,
@@ -142,6 +143,10 @@ export type Item = {
   cookbookId: string | null;
   sourcePage: string | null;
   cookedDates: string[] | null;
+  /** Books: the day it was read (« Terminé quand ? », item-finish.ts). */
+  finishedOn: string | null;
+  /** Books, films, series: finished on a day the user no longer knows. */
+  finishDateUnknown: boolean;
 };
 
 const FIELDS_BY_TYPE: Record<ItemType, readonly (keyof Item)[]> = {
@@ -217,7 +222,11 @@ const TYPE_SPECIFIC_FIELDS = [
   "cookbookId",
   "sourcePage",
   "cookedDates",
+  "finishedOn",
 ] as const satisfies readonly (keyof Item)[];
+
+/** Types whose finish day can be unknown (« Je ne sais plus »). */
+const FINISH_DATE_UNKNOWN_TYPES: readonly ItemType[] = ["book", "movie"];
 
 const timestamp = z.iso.datetime({ offset: true });
 const text = itemTextSchema;
@@ -267,6 +276,8 @@ const itemShape = {
     })
     .pipe(z.union([z.null(), z.string().max(100)])),
   cookedDates: cookedDatesSchema.nullable(),
+  // Items stored on a device before « Je ne sais plus » existed have no key: false.
+  finishDateUnknown: z.boolean().default(false),
 };
 
 function checkCrossType(value: Item, ctx: z.RefinementCtx, path: (f: string) => string): void {
@@ -285,6 +296,13 @@ function checkCrossType(value: Item, ctx: z.RefinementCtx, path: (f: string) => 
       code: "custom",
       path: [path("checked")],
       message: "checked must be false outside shopping",
+    });
+  }
+  if (value.finishDateUnknown && !FINISH_DATE_UNKNOWN_TYPES.includes(value.type)) {
+    ctx.addIssue({
+      code: "custom",
+      path: [path("finishDateUnknown")],
+      message: "finishDateUnknown must be false outside books and films",
     });
   }
   if (value.status !== null && !statusesFor(value.type).includes(value.status)) {
@@ -397,6 +415,8 @@ const SNAKE: Partial<Record<keyof Item, string>> = {
   cookbookId: "cookbook_id",
   sourcePage: "source_page",
   cookedDates: "cooked_dates",
+  finishedOn: "finished_on",
+  finishDateUnknown: "finish_date_unknown",
 };
 
 const snakeOf = (field: string): string => SNAKE[field as keyof Item] ?? field;
@@ -476,6 +496,9 @@ export const itemWireSchema = z
     cookbook_id: itemShape.cookbookId.optional(),
     source_page: itemShape.sourcePage.optional(),
     cooked_dates: itemShape.cookedDates.optional(),
+    // Without the domain defaults: a row from an older client keeps the keys absent.
+    finished_on: finishedOnSchema.optional(),
+    finish_date_unknown: z.boolean().optional(),
     server_updated_at: timestamp.nullable(),
   })
   .superRefine((wire, ctx) =>
@@ -549,6 +572,8 @@ export type NewItemInput = {
     | "cookbookId"
     | "sourcePage"
     | "cookedDates"
+    | "finishedOn"
+    | "finishDateUnknown"
   >
 >;
 
@@ -631,6 +656,8 @@ export function newItem(input: NewItemInput): Item {
     cookbookId: input.cookbookId ?? null,
     sourcePage: input.sourcePage ?? null,
     cookedDates: input.cookedDates ?? null,
+    finishedOn: input.finishedOn ?? null,
+    finishDateUnknown: input.finishDateUnknown ?? false,
   };
   return itemSchema.parse(candidate) as Item;
 }
@@ -701,6 +728,8 @@ function coalesceCatalogWireFields(
     cookbookId: wire.cookbook_id ?? null,
     sourcePage: wire.source_page ?? null,
     cookedDates: wire.cooked_dates ?? null,
+    finishedOn: wire.finished_on ?? null,
+    finishDateUnknown: wire.finish_date_unknown ?? false,
   };
 }
 
@@ -742,6 +771,8 @@ function restWithoutCatalog(
     music_brainz_recording_id,
     spotify_url,
     soundcloud_url,
+    finished_on,
+    finish_date_unknown,
     ...rest
   } = wire;
   return rest as Record<string, unknown>;

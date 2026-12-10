@@ -61,6 +61,8 @@ function recipe(overrides: Partial<RecipeItem> = {}): RecipeItem {
     cookbookId: null,
     sourcePage: null,
     cookedDates: null,
+    finishedOn: null,
+    finishDateUnknown: false,
     ...overrides,
   };
 }

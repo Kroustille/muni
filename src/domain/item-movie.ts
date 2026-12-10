@@ -50,6 +50,7 @@ export const MOVIE_ITEM_FIELD_KEYS = [
   "releaseYear",
   "catalogRating",
   "mediaKind",
+  "finishDateUnknown",
 ] as const satisfies readonly (keyof Item)[];
 
 const text = itemTextSchema;

@@ -71,6 +71,8 @@ function staleBook(id: string, title: string, days: number): Item {
     cookbookId: null,
     sourcePage: null,
     cookedDates: null,
+    finishedOn: null,
+    finishDateUnknown: false,
   };
 }
 

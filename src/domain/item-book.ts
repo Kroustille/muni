@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { isValidIsbn } from "./isbn";
+import { isValidFinishDate } from "./item-finish";
 import { itemTextSchema, TEXT_LIST_TOO_LONG, withinTextBudget } from "./item-limits";
 import type { Item } from "./item";
 
@@ -43,9 +44,17 @@ export const BOOK_ITEM_FIELD_KEYS = [
   "loanedAt",
   "mood",
   "pace",
+  "finishedOn",
+  "finishDateUnknown",
 ] as const satisfies readonly (keyof Item)[];
 
 const text = itemTextSchema;
+
+/** « Terminé quand ? »: the calendar day the book was read (item-finish.ts). */
+export const finishedOnSchema = z
+  .string()
+  .refine(isValidFinishDate, "invalid finish date")
+  .nullable();
 
 export const bookItemShapeFields = {
   author: text,
@@ -66,6 +75,8 @@ export const bookItemShapeFields = {
   loanedAt: text,
   mood: z.enum(BOOK_MOODS).nullable(),
   pace: z.enum(BOOK_PACES).nullable(),
+  // Items stored on a device before the field existed have no key: null.
+  finishedOn: finishedOnSchema.default(null),
 };
 
 export function refineBookItem(

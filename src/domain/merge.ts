@@ -31,6 +31,9 @@ const MERGED_FIELDS = [
   "soundcloud_url",
   "cookbook_id",
   "source_page",
+  "watched_at",
+  "finished_on",
+  "finish_date_unknown",
 ] as const satisfies readonly (keyof ItemWire)[];
 
 function compareValues(a: unknown, b: unknown): number {

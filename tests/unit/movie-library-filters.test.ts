@@ -61,6 +61,8 @@ function movie(tags: string[] | null, franchiseName: string | null): Item {
     cookbookId: null,
     sourcePage: null,
     cookedDates: null,
+    finishedOn: null,
+    finishDateUnknown: false,
   };
 }
 
