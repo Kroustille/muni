@@ -2,6 +2,7 @@ import { expect, test, type Page, type Request } from "@playwright/test";
 
 import {
   fillQuickAdd,
+  openMagicLink,
   openQuickAddType,
   readLocalItem,
   requestMagicLink,
@@ -25,7 +26,7 @@ const cancelButton = (page: Page) =>
 /** Signs back into an existing account (the sign-in helper always creates a new one). */
 async function signInAgain(page: Page, email: string): Promise<void> {
   const link = await requestMagicLink(page, email);
-  await page.goto(link);
+  await openMagicLink(page, link);
   await expect(page).toHaveURL("/");
 }
 
