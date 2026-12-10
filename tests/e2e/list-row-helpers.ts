@@ -87,6 +87,34 @@ export async function seedItems(page: Page, items: SeedItem[]): Promise<void> {
   }, rows);
 }
 
+/**
+ * Keeps the device store's items busy for `ms`, as a sync writing a pulled page does: one
+ * readwrite transaction stays open, so every item read or write the app issues meanwhile waits
+ * for it. Returns once the hold is in place; reloading the page drops it.
+ */
+export async function holdItemStore(page: Page, ms: number): Promise<void> {
+  await page.evaluate(
+    (holdMs) =>
+      new Promise<void>((resolve, reject) => {
+        const request = indexedDB.open("muni");
+        request.onerror = () => reject(request.error);
+        request.onsuccess = () => {
+          const db = request.result;
+          const tx = db.transaction(["items", "outbox"], "readwrite");
+          const items = tx.objectStore("items");
+          const until = performance.now() + holdMs;
+          const keepBusy = () => {
+            if (performance.now() < until) items.count().onsuccess = keepBusy;
+          };
+          keepBusy();
+          tx.oncomplete = () => db.close();
+          resolve();
+        };
+      }),
+    ms,
+  );
+}
+
 export const rows = (page: Page): Locator => page.getByTestId("list-row");
 
 export const row = (page: Page, title: string): Locator =>

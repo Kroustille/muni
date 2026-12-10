@@ -8,6 +8,7 @@ import {
   rows,
   seedItems,
   swipeRow,
+  holdItemStore,
 } from "./list-row-helpers";
 
 /** 016 US4 — calm lists (FR-027–FR-031, SC-003), at the 390×844 reference phone. */
@@ -125,6 +126,25 @@ test("swipe right moves a book to En cours, with Annuler", async ({ page }) => {
 
   await swipeRow(row(page, "Dune"), "right");
   await expect(row(page, "Dune")).toHaveCount(0);
+  await openListTab(page, "reading");
+  await expect(row(page, "Dune")).toBeVisible();
+});
+
+test("a status swipe the list shows is already saved, even with the app closed right after", async ({
+  page,
+}) => {
+  await signIn(page);
+  await seedItems(page, [{ type: "book", title: "Dune", status: "to_read" }]);
+  await openBooks(page);
+  await expect(row(page, "Dune")).toBeVisible();
+
+  // The store is busy (a sync writing): the write waits, and the row waits for the write.
+  await holdItemStore(page, 1_000);
+  await swipeRow(row(page, "Dune"), "right");
+  await expect(row(page, "Dune")).toHaveCount(0);
+  await page.reload();
+
+  await expect(page.getByRole("heading", { level: 1, name: t("list.books") })).toBeVisible();
   await openListTab(page, "reading");
   await expect(row(page, "Dune")).toBeVisible();
 });

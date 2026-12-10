@@ -11,7 +11,7 @@ import {
   signIn,
   t,
 } from "./list-helpers";
-import { openListTab, row, seedItems, setRowStatus } from "./list-row-helpers";
+import { holdItemStore, openListTab, row, seedItems, setRowStatus } from "./list-row-helpers";
 
 test("checks off a shopping item on the list", async ({ page }) => {
   await signIn(page);
@@ -25,6 +25,25 @@ test("checks off a shopping item on the list", async ({ page }) => {
   await expect(checkbox).toBeChecked();
 
   await page.reload();
+  await expect(locators.shoppingCheck(page, name)).toBeChecked();
+});
+
+test("a check the list shows is already saved, even with the app closed right after", async ({
+  page,
+}) => {
+  await signIn(page);
+  const name = "Beurre";
+  await addItem(page, "shopping", name);
+  await openList(page, "shopping");
+  const checkbox = locators.shoppingCheck(page, name);
+  await expect(checkbox).not.toBeChecked();
+
+  // The store is busy (a sync writing): the write waits, and the box waits for the write.
+  await holdItemStore(page, 1_000);
+  await checkbox.click();
+  await expect(checkbox).toBeChecked();
+  await page.reload();
+
   await expect(locators.shoppingCheck(page, name)).toBeChecked();
 });
 
