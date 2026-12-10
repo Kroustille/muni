@@ -132,6 +132,19 @@
 
 ---
 
+## Phase 10: « Pratiqué aujourd'hui » on exercises (owner follow-up, 2026-12-10)
+
+- [x] T1300 Domain rules in `src/domain/music-practice/exercise-practice.ts`: one log per day **and instrument**; a tap joins that day's log for the instrument (plain session first, else a piece or improvisation one), never counts the same day twice; chooser rules (exercise instrument, else the only one, else chips with the last used first); per-instrument last practice and days list
+- [x] T1301 `markExercisePractised` / `unmarkExercisePractised` in `practice-log.ts`: no future date (`validateDateNotFuture`), undo removes only this exercise and its note line from the right instrument's log, and deletes the log only when it then holds nothing else; optional note as a line « exercice : note » in the log `notes` (no migration)
+- [x] T1302 Two devices tapping offline the same day: the created log's id is uuidv5 of `practice_log:{day}:{instrumentId|none}`, and each exercise in `exerciseIds` merges on its own stamp (`exercise:<id>` in `fieldsUpdatedAt`) so both taps survive and a later undo still removes one (`tests/unit/music-practice/exercise-practice-two-devices.test.ts`, `practice-log-merge.test.ts`, integration in `music-practice-sync.test.ts`)
+- [x] T1303 Exercise page: « Pratiqué aujourd'hui » toggle with undo toast, « Hier », « Autre jour » and « + note », last practice per instrument, « Tes jours de pratique », instrument and notes of the exercise (`updateExercise` stamps every changed field)
+- [x] T1304 Hub row toggle and the plan's « Fait » follow the same rule; « Dernières séances » names the exercises and the instrument
+- [x] T1305 The « mysterious empty input » was the exercise search with no label nor placeholder: labelled, and shown from 6 rows on (same for the piece search); every music-practice field now has an accessible name
+- [x] T1306 Practice logs reach Récap, Fil de vie, Réalisations and Aujourd'hui on the device (`client-music-practice-recap.ts`; they read an empty repository before), one entry per day and instrument; no celebration per tap (achievements are insert-only with deterministic ids)
+- [x] T1307 E2E at 390×844: `tests/e2e/music-practice-exercise-practised.spec.ts` (tap, offline reload, undo, yesterday, two instruments on one day, every field named)
+
+---
+
 ## Dependencies (story order)
 
 ```text

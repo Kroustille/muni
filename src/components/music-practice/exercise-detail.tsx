@@ -1,7 +1,7 @@
 "use client";
 
 import { X } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import {
   getPracticeExerciseUseCases,
@@ -84,10 +84,7 @@ export function ExerciseDetail({ id }: { id: string }) {
 
   const practice = usePracticeTap({ instruments, logs, onChanged: refresh });
 
-  const summary = useMemo(
-    () => summarizeExercisePractice(logs, { id, title: exercise?.title ?? "" }, today),
-    [logs, id, exercise?.title, today],
-  );
+  const summary = summarizeExercisePractice(logs, { id, title: exercise?.title ?? "" }, today);
 
   if (exercise === undefined) return <p className="text-sm text-muted">…</p>;
 

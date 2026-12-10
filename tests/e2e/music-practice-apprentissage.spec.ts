@@ -31,10 +31,11 @@ test.describe("music practice apprentissage", () => {
     await expect(page.getByText("Blackbird")).toBeVisible();
   });
 
-  test("empty exercise copy", async ({ page }) => {
+  test("empty exercise copy, and no search field over a short list", async ({ page }) => {
     await signIn(page);
     await page.goto("/music-practice/apprentissage");
-    await page.getByTestId("exercise-search").fill("zzzz-no-match");
     await expect(page.getByTestId("exercise-empty")).toHaveText(t("musicPractice.empty.exercises"));
+    await expect(page.getByTestId("exercise-search")).toHaveCount(0);
+    await expect(page.getByTestId("piece-search")).toHaveCount(0);
   });
 });
