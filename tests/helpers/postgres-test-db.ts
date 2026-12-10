@@ -9,7 +9,6 @@ const DEFAULT_TEST_DATABASE_URL = "postgres://muni:muni@localhost:5432/muni_test
 
 export interface TestDatabase {
   // Untyped on purpose: the generated db-types.ts belongs to the adapters under test.
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   db: Kysely<any>;
   schema: string;
   destroy(): Promise<void>;
@@ -52,7 +51,6 @@ export async function createTestDatabase(): Promise<TestDatabase> {
   }
 
   return {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     db: db as Kysely<any>,
     schema,
     destroy: () => dropSchema(db, connectionString, schema),

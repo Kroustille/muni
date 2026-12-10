@@ -1,6 +1,6 @@
 import nextConfig from "eslint-config-next";
 
-export default [
+const eslintConfig = [
   {
     ignores: [
       ".next/**",
@@ -9,6 +9,11 @@ export default [
       "dist/**",
       "next-env.d.ts",
       "public/sw.js",
+      // Agents' git worktrees (full repo copies) and Playwright output: local only, gitignored.
+      ".claude/worktrees/**",
+      "test-results/**",
+      "playwright-report/**",
+      "blob-report/**",
     ],
   },
   ...nextConfig,
@@ -20,3 +25,5 @@ export default [
     },
   },
 ];
+
+export default eslintConfig;
