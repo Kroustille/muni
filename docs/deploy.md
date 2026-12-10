@@ -9,8 +9,8 @@ Image: **`ghcr.io/kroustille/muni`** (tags `:latest` and `:<git-sha>` on every p
 | Component | Role |
 |-----------|------|
 | `postgres` | PostgreSQL 16 with a persistent volume |
-| `migrate` | One-shot job: `node dist/db/migrate.js up` (same app image) |
-| `app` | Next.js standalone server on port 3000 |
+| `migrate` | One-shot job: `node dist/db/migrate.js up` (same app image), given only `DATABASE_URL` |
+| `app` | Next.js standalone server on port 3000, published on `127.0.0.1` only |
 
 Health check: `GET /api/health` → `{"status":"ok"}`.
 
@@ -18,7 +18,8 @@ Health check: `GET /api/health` → `{"status":"ok"}`.
 
 - Install Docker Engine and the Compose plugin.
 - Open **only** HTTP/HTTPS (80/443) in UFW (or your firewall). **Do not** expose PostgreSQL (5432) to the public internet; `docker-compose.prod.yml` keeps Postgres on the internal Compose network.
-- Place TLS in front of the app with **Caddy** or **nginx** reverse proxy → `http://127.0.0.1:3000` (or the host port you map in `.env`).
+- `docker-compose.prod.yml` publishes the app on **`127.0.0.1:${APP_PORT}`** only. Docker writes its own iptables rules, so a port published on `0.0.0.0` is reachable from the internet **even when UFW denies it**; keep the loopback binding if you edit the file.
+- Place TLS in front of the app with **Caddy** or **nginx** on the same host → `http://127.0.0.1:3000` (or the host port you map in `.env`). The app sends HSTS, CSP and the other security headers itself; the proxy only terminates TLS.
 
 Example Caddy snippet (operator-owned):
 
@@ -79,6 +80,8 @@ GOOGLE_CLIENT_SECRET=
 ```
 
 `DATABASE_URL` must use host **`postgres`** (the Compose service name), not `localhost`.
+
+Only `app` loads the whole `.env` (`env_file`). The `migrate` job receives **`DATABASE_URL` alone**, which Compose interpolates from the `.env` next to `docker-compose.prod.yml`: SMTP, Google and other secrets never enter that container. Keep `.env` in the same directory as the Compose file (or pass `--env-file`).
 
 ## 4. Pull and start
 

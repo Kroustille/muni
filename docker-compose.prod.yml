@@ -24,7 +24,10 @@ services:
   migrate:
     image: ${MUNI_IMAGE:-ghcr.io/kroustille/muni:latest}
     restart: "no"
-    env_file: .env
+    # Only what migrations need: SMTP, Google and session secrets stay out of this container.
+    # Compose reads DATABASE_URL from the .env next to this file (variable interpolation).
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?set DATABASE_URL in .env}
     command: ["node", "dist/db/migrate.js", "up"]
     depends_on:
       postgres:
@@ -34,8 +37,10 @@ services:
     image: ${MUNI_IMAGE:-ghcr.io/kroustille/muni:latest}
     restart: unless-stopped
     env_file: .env
+    # Loopback only: Docker publishes ports through iptables, bypassing UFW, so 0.0.0.0 would
+    # expose plain HTTP to the internet. The TLS reverse proxy on the host reaches it here.
     ports:
-      - "${APP_PORT:-3000}:3000"
+      - "127.0.0.1:${APP_PORT:-3000}:3000"
     depends_on:
       postgres:
         condition: service_healthy
