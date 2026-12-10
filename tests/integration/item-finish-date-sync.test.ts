@@ -152,7 +152,9 @@ describe("« Terminé quand ? » through sync and PostgreSQL", () => {
 });
 
 describe("migration 0024_item_finish_date", () => {
-  it("goes down and up again on a table with rows, keeping them", async () => {
+  // Down and up each wait for the shared schema lock, which every other integration file takes to
+  // migrate its own schema: under a full parallel run the wait alone can pass the 5 s default.
+  it("goes down and up again on a table with rows, keeping them", { timeout: 30_000 }, async () => {
     const at = new Date(T0).toISOString();
     const row = (id: string, type: string, title: string, extra: Record<string, unknown> = {}) => ({
       user_id: USER,
