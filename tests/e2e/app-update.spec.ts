@@ -147,8 +147,9 @@ test("an open app coming back to the foreground offers « Recharger » for a new
     banner(page).getByRole("button", { name: t("appUpdate.reload") }),
   ).toBeVisible();
   await expect(banner(page).getByRole("button", { name: t("appUpdate.dismiss") })).toBeVisible();
-  // « Recharger » has its own test below: here the new worker may still be waiting to take
-  // over, and a navigation then waits for it.
+  // « Recharger » has its own test below. Here the new worker is still waiting: while a
+  // signed-in page is open it does not take over (a plain reload then hands it control in
+  // Chromium, but under Playwright's worker instrumentation that navigation hangs).
 });
 
 test("« Recharger » reloads the app, and only when tapped", async ({ page }) => {
