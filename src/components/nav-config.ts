@@ -221,6 +221,8 @@ export type PracticeActivitySource = {
   read: (context: ClientContext, today: string) => Promise<PracticeActivity>;
   /** `last`: « Dernière séance {when} » ({when}: « hier », « il y a 3 jours », « le 3 déc. »). */
   lastKey: MessageKey;
+  /** `last` on today, when it reads better as its own sentence (« Avancé aujourd'hui »). */
+  todayKey?: MessageKey;
   /** `ongoing`: the line, and where the row leads instead of the hub. */
   ongoing?: { key: MessageKey; href: (id: string) => string };
   /** `count`: « 3 plantes ». */

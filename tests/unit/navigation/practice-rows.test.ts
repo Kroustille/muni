@@ -68,6 +68,20 @@ describe("Pratiques rows (amended ui-routes, 2026-12-10)", () => {
     );
   });
 
+  it("may say today in words of their own (020 « Avancé aujourd'hui »)", () => {
+    const plants = entry("plants");
+    const withToday: PracticeEntry = {
+      ...plants,
+      activity: { ...plants.activity, todayKey: "date.today" },
+    };
+    expect(practiceRowView(withToday, { kind: "last", date: TODAY }, TODAY).hint).toBe(
+      t("date.today"),
+    );
+    expect(practiceRowView(withToday, { kind: "last", date: "2026-12-09" }, TODAY).hint).toBe(
+      "Dernier arrosage hier",
+    );
+  });
+
   it("keep the static hint for a fact the entry has no line for", () => {
     expect(practiceRowView(entry("music-practice"), { kind: "count", count: 2 }, TODAY)).toEqual({
       hint: t("practices.musicPractice.hint"),

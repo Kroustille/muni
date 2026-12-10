@@ -88,7 +88,7 @@ Title « Pratiques », then one ListRow per practice (`data-testid="practice-ent
 
 `{when}`: « aujourd'hui », « hier », « il y a 3 jours » within the week, then « le 3 déc. » (`formatDaysAgoFr`); days after today (another device's clock) are ignored. Watering has no schedule in 013, so « à arroser » is not offered. Calm wording only: no streak, no « en retard ».
 
-Data-driven: each `PRACTICE_ENTRIES` item in `nav-config.ts` carries its route, label, icon, hint and `activity` (`read(context, today)` returning `none | ongoing | last | count`, plus the message keys). 020 adds « Projets » with one entry there.
+Data-driven: each `PRACTICE_ENTRIES` item in `nav-config.ts` carries its route, label, icon, hint and `activity` (`read(context, today)` returning `none | ongoing | last | count`, plus the message keys: `lastKey`, optional `todayKey` for a day-of sentence such as 020's « Avancé aujourd'hui », `ongoing`, `countKey`). 020 adds « Projets » with one entry there (and its route in `PRACTICES_SECTION_ROOTS`); its test id is `practice-entry-{key}`.
 
 ## Souvenirs slot
 

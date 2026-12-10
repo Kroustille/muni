@@ -17,9 +17,10 @@ export function practiceRowView(
 ): PracticeRowView {
   const fallback = { hint: t(entry.hintKey), href: entry.href };
   if (activity === null) return { hint: "", href: entry.href };
-  const { lastKey, ongoing, countKey } = entry.activity;
+  const { lastKey, todayKey, ongoing, countKey } = entry.activity;
   switch (activity.kind) {
     case "last":
+      if (todayKey && activity.date >= today) return { hint: t(todayKey), href: entry.href };
       return {
         hint: t(lastKey).replace("{when}", formatDaysAgoFr(activity.date, today)),
         href: entry.href,
