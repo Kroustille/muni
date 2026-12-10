@@ -22,7 +22,8 @@ Existing: `title`, `status`, `rating` (1–5 personal), `recommendedBy`, `notes`
 | `franchiseId` | text null | Shared uuid for saga/franchise grouping |
 | `franchiseName` | text null | Display label (denormalized for list) |
 | `franchiseOrder` | smallint null | Suggested watch order within franchise |
-| `watchedAt` | date null | Optional; default today on **vu**; editable/clearable (FR-B05) |
+| `watchedAt` | date null | Day watched (« Vu quand ? », Phase E): today on **vu** by default, or another day ≥ 1900-01-01 and never after today; null with `finishDateUnknown` (FR-B05) |
+| `finishDateUnknown` | boolean | Default `false`. `true` = watched on a day the user no longer knows (« Je ne sais plus »); then `watchedAt` is null. Same column as books (002 Phase E) |
 | `episodeProgress` | jsonb null | Only when `mediaKind === 'series'`. Map key `S{n}E{m}` → `{ watchedAt?: date }` (FR-B08) |
 | `nextEpisodeKey` | text null | Derived cache `S{n}E{m}` for UX (recomputed on write) |
 
@@ -66,7 +67,7 @@ Domain type `MovieQuote`: `{ id, movieItemId, text, context?, createdAt, deleted
 | `fields_updated_at` | jsonb | LWW |
 | `server_updated_at` | timestamptz | Sync cursor |
 
-Unique `(user_id, year)`. Progress derived: films/séries marked `watched` in year per `watchedAt` or status transition.
+Unique `(user_id, year)`. Progress derived: films/séries marked `watched` in year per their finish day (Phase E: `watchedAt`, never on an unknown day, else the legacy status transition).
 
 ## Phase D — Watch activity (derived, not a table v1)
 
@@ -76,7 +77,25 @@ Unique `(user_id, year)`. Progress derived: films/séries marked `watched` in ye
 2. `episodeProgress` key gains `watchedAt` on `D`, or
 3. Film/série marked `watched` on `D`.
 
+A watched film/série whose « Vu quand ? » was answered (Phase E) is dated by that answer alone: `watchedAt` marks its day, « Je ne sais plus » marks none, and rules 1 and 3 do not apply to it. Rule 2 (episodes) is unchanged.
+
 No session timer. Streak private + optional in UI.
+
+## Phase E — Finish date (« Vu quand ? »)
+
+Same model as books (002 data-model Phase E), reusing `watchedAt` as the finish day:
+
+| State | `watchedAt` | `finishDateUnknown` | Meaning |
+|-------|-------------|---------------------|---------|
+| Dated | `YYYY-MM-DD` | `false` | « Aujourd'hui » or « Une autre date » |
+| Unknown | null | `true` | « Je ne sais plus » |
+| Unrecorded | null | `false` | Marked Vu before `watchedAt` was always set (legacy rows) |
+
+The dating rule (`src/application/shared/finish-day.ts`) applies everywhere a watched film/série is dated: récap contributor, « Ta semaine », Fil de vie and goal progress, watch goal and stats (which now use `watchedAt` instead of the status stamp), heatmap and streak, recommendations, list row date and sort, detail status chip (« Vu le 12 mars 2019 », « Vu, date inconnue »), celebrations (only a film watched today celebrates).
+
+**Episodes**: `episodeProgress` is unchanged; each episode keeps the day it was ticked. A série marked « Je ne sais plus » still lists the episodes ticked this week in the récap.
+
+**Sync**: `watched_at` joins `MERGED_FIELDS` (it is a per-field LWW column that did not propagate to a device that already had the row); `finish_date_unknown` comes with migration `0024_item_finish_date`.
 
 ## DTOs (Phase A)
 
@@ -85,4 +104,6 @@ No session timer. Streak private + optional in UI.
 
 ## State transitions
 
-- Upsert by `imdbId` (Phase A). Episode progress only on série rows. Marking film **vu** sets optional `watchedAt` default today.
+- Upsert by `imdbId` (Phase A). Episode progress only on série rows.
+- **Vu** (quick add, add after search, detail status tabs, edit form, list swipe or action sheet): `watchedAt` = today, `finishDateUnknown` = false. « Vu quand ? » then offers « Une autre date » or « Je ne sais plus » (`watchedAt` null, `finishDateUnknown` true). Saving the edit form never redates a legacy film.
+- **Leaving Vu**: `watchedAt` null, `finishDateUnknown` false; the list undo restores both.

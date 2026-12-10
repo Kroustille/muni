@@ -284,6 +284,14 @@
 - [x] T351 [P1] Open Library title search: `lang=fr` + `editions` sub-document; show the best French edition's title, ISBN and publisher, unless only the work has a 978-2/979-10 ISBN (cache namespace `search:v3`)
 - [x] T352 [P1] Title search keeps leading articles (only whitespace and ’ normalized), prepared once in the search use case
 
+## Phase 19: Finish date — « Terminé quand ? » (2026-12-10, data-model Phase E)
+
+- [x] T353 [P1] Domain: `finishedOn` + `finishDateUnknown` on items (`src/domain/item-finish.ts`, `item-book.ts`, `item.ts`, wire mapping, `MERGED_FIELDS`) + tests `tests/unit/domain-item-finish-date.test.ts`, `domain-merge-finish-date.test.ts`
+- [x] T354 [P1] Server: migration `0024_item_finish_date` (additive, check `items_finish_date`), db-types, item repository, push validation (no day after UTC today + 1) + `tests/integration/item-finish-date-sync.test.ts`
+- [x] T355 [P1] Dating rule `src/application/shared/finish-day.ts` applied to the récap contributor, goals, stats, heatmap, recommendations, list rows, detail chip; only a finish dated today celebrates; local writes refuse a future day
+- [x] T356 [P1] UI `src/components/items/finish-date-choice.tsx` in quick add (incl. after an ISBN scan), detail status tabs and edit form; hero « Lu le … » / « Lu, date inconnue »
+- [x] T357 [P1] E2e `tests/e2e/finish-date.spec.ts` (Je ne sais plus → Lus but not Ta semaine nor récap; 12 mars 2019 → detail + 2019 récap; Aujourd'hui unchanged; detail edit and clear)
+
 ---
 
 ## Dependencies

@@ -11,6 +11,13 @@
 - Status picker includes **À lire**, **En cours**, **Lu**, **En pause** (`paused`).
 - When **En pause** or **En cours**, show optional **Pages lues** (integer ≤ `pageCount` when `pageCount` set).
 
+## Finish date — « Terminé quand ? »
+
+- Wherever a book becomes **Lu** (quick add, including after an ISBN scan; detail status tabs; edit form), a compact row **Terminé quand ?** follows with three choices: **Aujourd'hui** (default, selected: one tap as before), **Une autre date** (native date input **Date de fin de lecture**, max today) and **Je ne sais plus**. The list swipe and row action sheet stay one tap (today); the day is changed on the detail.
+- The detail hero chip says **Lu le 12 mars 2019** (day and month only in the current year) or **Lu, date inconnue**; books marked Lu before this choice keep **Lu en nov. 2026**.
+- Moving back to **En cours**, **À lire** or **En pause** clears the day.
+- A book read on another day, or on an unknown day, stays in **Lus** and its counts but never celebrates and never counts in « Ta semaine », the récap or goals of the current period (data-model Phase E). No list has a bulk status action, so none offers the choice.
+
 ## Lending
 
 - Section **Prêt** : field **Prêté à** (text) + optional date **Depuis le**.

@@ -12,7 +12,10 @@
 
 ## Watch date
 
-- On **Vu**, default **Date de visionnage** to today; editable; may be cleared.
+- On **Vu**, the watch day is today (one tap, as before). Wherever a film or série becomes **Vu** (quick add, add after search, detail status tabs, edit form), a compact row **Vu quand ?** follows with three choices: **Aujourd'hui** (default, selected), **Une autre date** (native date input **Date de visionnage**, max today) and **Je ne sais plus**. The list swipe and row action sheet stay one tap (today); the day is changed on the detail.
+- The detail hero chip says **Vu le 12 mars 2019** (day and month only in the current year) or **Vu, date inconnue**; films marked Vu before this choice keep **Vu en mars 2026**.
+- Leaving **Vu** clears the day. A film watched on another day or an unknown day never celebrates and never counts in « Ta semaine », the récap or goals of the current period (data-model Phase E).
+- Episodes keep their own day (the day each is ticked).
 
 ## Episodes (séries only)
 

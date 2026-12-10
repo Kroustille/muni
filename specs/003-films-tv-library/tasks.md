@@ -189,6 +189,13 @@
 - [x] T406 [P1] E2e honest empty search → manual add path (movies quick-add)
 - [ ] T407 [P3] Optional **TVDB** episode-list enrichment for séries — server key; research.md §18 public-apis Video entry
 
+## Phase 19: Finish date — « Vu quand ? » (2026-12-10, data-model Phase E)
+
+- [x] T408 [P1] `watchedAt` + `finishDateUnknown` as the film finish day (shared with 002 T353–T354); `watched_at` joins `MERGED_FIELDS`
+- [x] T409 [P1] Dating rule in the movies récap contributor, watch goal and stats (now by `watchedAt`), heatmap, recommendations, list rows; episodes unchanged; only a film watched today celebrates
+- [x] T410 [P1] « Vu quand ? » in quick add (after search), detail status tabs and edit form (replaces the bare « Date de visionnage » field); hero « Vu le … » / « Vu, date inconnue »
+- [x] T411 [P1] E2e film cases in `tests/e2e/finish-date.spec.ts` + `movies-status-pause.spec.ts` update
+
 ---
 
 ## Dependencies (Phases B–D)
