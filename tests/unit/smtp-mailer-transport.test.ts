@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const createTransport = vi.hoisted(() => vi.fn(() => ({ sendMail: vi.fn() })));
+const createTransport = vi.hoisted(() =>
+  vi.fn((_options: Record<string, unknown>) => ({ sendMail: vi.fn() })),
+);
 
 vi.mock("nodemailer", () => ({ default: { createTransport } }));
 
@@ -9,7 +11,7 @@ import { createSmtpMailer } from "../../src/adapters/mail/smtp-mailer";
 const base = { host: "smtp.example.test", from: "Muni <no-reply@muni.local>" };
 
 function transportOptions(): Record<string, unknown> {
-  return createTransport.mock.calls.at(-1)?.[0] as unknown as Record<string, unknown>;
+  return createTransport.mock.calls.at(-1)?.[0] ?? {};
 }
 
 describe("SMTP mailer transport security", () => {
