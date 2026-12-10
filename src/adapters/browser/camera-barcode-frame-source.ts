@@ -115,8 +115,10 @@ export function createCameraBarcodeFrameSource(
   const context = canvas.getContext("2d", { willReadFrequently: true });
   const decoder = deps.decoder ?? createZbarIsbnDecoder();
   const nextFrame =
-    deps.nextFrame ?? (() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())));
-  const wait = deps.wait ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
+    deps.nextFrame ??
+    (() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())));
+  const wait =
+    deps.wait ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
   const now = deps.now ?? (() => performance.now());
   const log = deps.log ?? ((message, details) => console.debug(message, details));
 
@@ -201,10 +203,19 @@ export function createCameraBarcodeFrameSource(
       await video.play();
     } catch (error) {
       if (stopped) return false;
+      stop();
       throw error;
     }
     if (track !== null && !stopped) await tune(track);
     return !stopped;
+  }
+
+  function stop(): void {
+    stopped = true;
+    if (stream !== null) stopStream(stream);
+    stream = null;
+    track = null;
+    video.srcObject = null;
   }
 
   function changeTweaks(change: Partial<CameraTweaks>): Promise<void> {
@@ -275,9 +286,9 @@ export function createCameraBarcodeFrameSource(
     }
   }
 
-  async function detectNative(detector: Parameters<
-    NonNullable<BarcodeScanFrame["detectWithNative"]>
-  >[0]): Promise<string | null> {
+  async function detectNative(
+    detector: Parameters<NonNullable<BarcodeScanFrame["detectWithNative"]>>[0],
+  ): Promise<string | null> {
     const bitmap = await createImageBitmap(video);
     try {
       const results = await detector.detect(bitmap);
@@ -325,12 +336,6 @@ export function createCameraBarcodeFrameSource(
       if (tweaks.torch === null) return Promise.resolve();
       return changeTweaks({ torch: on });
     },
-    stopTracks() {
-      stopped = true;
-      if (stream !== null) stopStream(stream);
-      stream = null;
-      track = null;
-      video.srcObject = null;
-    },
+    stopTracks: stop,
   };
 }

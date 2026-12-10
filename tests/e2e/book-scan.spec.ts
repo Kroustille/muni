@@ -123,7 +123,10 @@ async function openScanner(page: Page) {
   await signIn(page);
   await page.goto("/lists/books");
   await page.getByTestId("nav-quick-add").click();
-  await quickAdd.sheet(page).getByRole("button", { name: t("quickAdd.scan") }).click();
+  await quickAdd
+    .sheet(page)
+    .getByRole("button", { name: t("quickAdd.scan") })
+    .click();
   const sheet = page.getByRole("dialog", { name: t("books.scan.title") });
   await expect(sheet).toBeVisible();
   return sheet;

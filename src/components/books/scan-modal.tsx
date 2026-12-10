@@ -93,7 +93,11 @@ function ScanPanel({ onIsbn }: { onIsbn: (isbn: string) => void }) {
     if (video === null) return;
 
     let cancelled = false;
-    const { scanner, camera: controls, stopTracks } = createBookBarcodeScanner(video, {
+    const {
+      scanner,
+      camera: controls,
+      stopTracks,
+    } = createBookBarcodeScanner(video, {
       onCameraState: (state) => {
         if (cancelled) return;
         setProblem(null);
@@ -114,7 +118,9 @@ function ScanPanel({ onIsbn }: { onIsbn: (isbn: string) => void }) {
       } catch (error) {
         if (cancelled) return;
         const name = error instanceof Error ? error.name : "";
-        setProblem(name === "NotAllowedError" || name === "SecurityError" ? "denied" : "unavailable");
+        setProblem(
+          name === "NotAllowedError" || name === "SecurityError" ? "denied" : "unavailable",
+        );
       }
     })();
 
@@ -249,7 +255,10 @@ function ScanGuide({ found }: { found: boolean }) {
     found ? "border-success" : "border-white"
   }`;
   return (
-    <div aria-hidden className="pointer-events-none absolute inset-0 flex items-center justify-center">
+    <div
+      aria-hidden
+      className="pointer-events-none absolute inset-0 flex items-center justify-center"
+    >
       <div
         data-testid="scan-guide"
         className="relative rounded-[14px] shadow-[0_0_0_100vmax_rgb(0_0_0/0.38)]"
@@ -258,12 +267,10 @@ function ScanGuide({ found }: { found: boolean }) {
           height: `${BARCODE_SCAN_GUIDE.height * 100}%`,
         }}
       >
-        <span className={`${corner} top-0 left-0 rounded-tl-[14px] border-t-[3px] border-l-[3px]`} />
-        <span className={`${corner} top-0 right-0 rounded-tr-[14px] border-t-[3px] border-r-[3px]`} />
-        <span className={`${corner} bottom-0 left-0 rounded-bl-[14px] border-b-[3px] border-l-[3px]`} />
-        <span
-          className={`${corner} right-0 bottom-0 rounded-br-[14px] border-r-[3px] border-b-[3px]`}
-        />
+        <span className={`${corner} top-0 left-0 rounded-tl-[14px] border-t-3 border-l-3`} />
+        <span className={`${corner} top-0 right-0 rounded-tr-[14px] border-t-3 border-r-3`} />
+        <span className={`${corner} bottom-0 left-0 rounded-bl-[14px] border-b-3 border-l-3`} />
+        <span className={`${corner} right-0 bottom-0 rounded-br-[14px] border-r-3 border-b-3`} />
         {found ? (
           <span className="absolute inset-0 flex items-center justify-center">
             <span className="flex size-12 items-center justify-center rounded-full bg-success text-carte">

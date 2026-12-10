@@ -226,7 +226,11 @@ export function addNoise(image: GrayImage, amplitude: number, seed = 11): GrayIm
 }
 
 /** RGBA pixels, shaped like the `ImageData` a canvas returns. */
-export function toRgba(image: GrayImage): { width: number; height: number; data: Uint8ClampedArray } {
+export function toRgba(image: GrayImage): {
+  width: number;
+  height: number;
+  data: Uint8ClampedArray;
+} {
   const data = new Uint8ClampedArray(image.width * image.height * 4);
   for (let i = 0; i < image.data.length; i++) {
     const value = image.data[i]!;

@@ -32,8 +32,7 @@ function fakeTrack(options: FakeTrackOptions = {}) {
       track.stopped = true;
     }),
     getSettings: () => ({ width: 1080, height: 1920, frameRate: 30 }),
-    getCapabilities:
-      options.capabilities === null ? undefined : () => options.capabilities ?? {},
+    getCapabilities: options.capabilities === null ? undefined : () => options.capabilities ?? {},
     applyConstraints: vi.fn(async (constraints: MediaTrackConstraints) => {
       if (options.rejectApply) throw new Error("refused");
       applied.push(constraints);
@@ -64,13 +63,11 @@ function fakeVideo(size = { width: 1080, height: 1920 }, box = { width: 360, hei
 function fakeCanvas() {
   const context = {
     drawImage: vi.fn(),
-    getImageData: vi.fn(
-      (_x: number, _y: number, width: number, height: number): ScanImage => ({
-        width,
-        height,
-        data: new Uint8ClampedArray(width * height * 4),
-      }),
-    ),
+    getImageData: vi.fn((_x: number, _y: number, width: number, height: number): ScanImage => ({
+      width,
+      height,
+      data: new Uint8ClampedArray(width * height * 4),
+    })),
   };
   const canvas = { width: 0, height: 0, getContext: () => context };
   return { canvas, context };
@@ -198,13 +195,21 @@ describe("camera barcode frame source: zoom, focus and torch", () => {
 
     await source.setZoom(3);
     expect(track.applied.at(-1)).toEqual(
-      tuningConstraints(BARCODE_VIDEO_CONSTRAINTS, { continuousFocus: false, zoom: 3, torch: false }),
+      tuningConstraints(BARCODE_VIDEO_CONSTRAINTS, {
+        continuousFocus: false,
+        zoom: 3,
+        torch: false,
+      }),
     );
     expect(states.at(-1)).toEqual({ zoomLevels: [1, 2, 3], zoom: 3, torch: false });
 
     await source.setTorch(true);
     expect(track.applied.at(-1)).toEqual(
-      tuningConstraints(BARCODE_VIDEO_CONSTRAINTS, { continuousFocus: false, zoom: 3, torch: true }),
+      tuningConstraints(BARCODE_VIDEO_CONSTRAINTS, {
+        continuousFocus: false,
+        zoom: 3,
+        torch: true,
+      }),
     );
     expect(states.at(-1)).toEqual({ zoomLevels: [1, 2, 3], zoom: 3, torch: true });
   });
@@ -253,6 +258,15 @@ describe("camera barcode frame source: stopping", () => {
     source.stopTracks();
     resolve(fakeStream(track));
     expect(await pending).toEqual({ done: true, value: undefined });
+    expect(track.stop).toHaveBeenCalled();
+    expect(video.srcObject).toBeNull();
+  });
+
+  it("releases the camera when the preview cannot start", async () => {
+    const video = fakeVideo();
+    video.play.mockRejectedValueOnce(namedError("NotSupportedError"));
+    const { source, track } = setUp({ video });
+    await expect(firstFrame(source)).rejects.toThrow("NotSupportedError");
     expect(track.stop).toHaveBeenCalled();
     expect(video.srcObject).toBeNull();
   });
@@ -391,7 +405,10 @@ describe("camera barcode frame source: decoding", () => {
     try {
       const { source } = setUp();
       const { frame } = await firstFrame(source);
-      const detect = vi.fn(async () => [{ rawValue: "4006381333931" }, { rawValue: "9782246831761" }]);
+      const detect = vi.fn(async () => [
+        { rawValue: "4006381333931" },
+        { rawValue: "9782246831761" },
+      ]);
       expect(await frame.detectWithNative?.({ detect })).toBe("9782246831761");
       expect(close).toHaveBeenCalled();
     } finally {

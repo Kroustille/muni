@@ -95,13 +95,19 @@ describe("tuningConstraints", () => {
 describe("scan region geometry", () => {
   it("computes the part of the video an object-cover preview shows", () => {
     // Portrait 1080p in a 3:4 box: full width, a centred 1440 px tall slice.
-    expect(
-      visibleVideoRect({ width: 1080, height: 1920 }, { width: 360, height: 480 }),
-    ).toEqual({ x: 0, y: 240, width: 1080, height: 1440 });
+    expect(visibleVideoRect({ width: 1080, height: 1920 }, { width: 360, height: 480 })).toEqual({
+      x: 0,
+      y: 240,
+      width: 1080,
+      height: 1440,
+    });
     // Landscape 1080p (desktop or fake camera) in the same box: a centred 810 px wide slice.
-    expect(
-      visibleVideoRect({ width: 1920, height: 1080 }, { width: 360, height: 480 }),
-    ).toEqual({ x: 555, y: 0, width: 810, height: 1080 });
+    expect(visibleVideoRect({ width: 1920, height: 1080 }, { width: 360, height: 480 })).toEqual({
+      x: 555,
+      y: 0,
+      width: 810,
+      height: 1080,
+    });
   });
 
   it("falls back to the whole frame when the preview has no size yet", () => {

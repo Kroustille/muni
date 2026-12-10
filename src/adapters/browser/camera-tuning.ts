@@ -145,7 +145,10 @@ export function scanBandRect(video: Size, box: Size | null): Rect {
   const visible = visibleVideoRect(video, box);
   const width = Math.max(
     1,
-    Math.min(visible.width, Math.round(visible.width * BARCODE_SCAN_GUIDE.width * BAND_SLACK.width)),
+    Math.min(
+      visible.width,
+      Math.round(visible.width * BARCODE_SCAN_GUIDE.width * BAND_SLACK.width),
+    ),
   );
   const height = Math.max(
     1,
@@ -155,7 +158,10 @@ export function scanBandRect(video: Size, box: Size | null): Rect {
     ),
   );
   return {
-    x: Math.min(video.width - width, Math.max(0, Math.round(visible.x + (visible.width - width) / 2))),
+    x: Math.min(
+      video.width - width,
+      Math.max(0, Math.round(visible.x + (visible.width - width) / 2)),
+    ),
     y: Math.min(
       video.height - height,
       Math.max(0, Math.round(visible.y + (visible.height - height) / 2)),
