@@ -4,8 +4,9 @@
   <!-- The ribbon's edges sit on the 16 px grid (32 units per pixel) so the favicon stays crisp. -->
   <rect id="ground" width="512" height="512" fill="#FFE6DA"/>
   <g id="motif">
-    <!-- The ribbon hangs from above the edge; its tips are slightly softened. -->
-    <path fill="#171A2F" d="M128 -32H384V400Q384 416 370.7 407.1L256 336L141.3 407.1Q128 416 128 400Z"/>
+    <!-- The ribbon hangs from far above the edge, so it still bleeds off the top once scaled
+         into the maskable safe zone; its tips are slightly softened. -->
+    <path fill="#171A2F" d="M128 -320H384V400Q384 416 370.7 407.1L256 336L141.3 407.1Q128 416 128 400Z"/>
     <circle cx="256" cy="200" r="76" fill="#FF7A45"/>
   </g>
 </svg>

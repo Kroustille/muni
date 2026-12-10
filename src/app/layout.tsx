@@ -4,6 +4,7 @@ import { Figtree, Gabarito, Newsreader } from "next/font/google";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
 import { themeInitScript } from "@/components/theme/theme-preference";
 import fr from "@/i18n/fr.json";
+import { ICON_LINKS } from "./app-icons";
 import "./globals.css";
 
 /** Titles and numbers: round, warm. */
@@ -33,10 +34,7 @@ export const metadata = {
   title: fr["app.name"],
   // Private app: every page says noindex, nofollow (X-Robots-Tag and robots.txt agree).
   robots: { index: false, follow: false },
-  icons: {
-    icon: [{ url: "/icon.svg", type: "image/svg+xml" }],
-    apple: "/icons/icon-192.png",
-  },
+  icons: ICON_LINKS,
 };
 
 export const viewport: Viewport = {

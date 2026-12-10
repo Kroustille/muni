@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import fr from "@/i18n/fr.json";
+import { MANIFEST_ICONS } from "./app-icons";
 
 /** Aube palette (016): the status bar blends into the brume page ground. */
 const AUBE_BRUME = "#f4f3f8";
@@ -13,24 +14,6 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: "/",
     background_color: AUBE_BRUME,
     theme_color: AUBE_BRUME,
-    icons: [
-      {
-        src: "/icon.svg",
-        sizes: "any",
-        type: "image/svg+xml",
-        purpose: "any",
-      },
-      {
-        src: "/icons/icon-192.png",
-        sizes: "192x192",
-        type: "image/png",
-      },
-      {
-        src: "/icons/icon-512.png",
-        sizes: "512x512",
-        type: "image/png",
-        purpose: "maskable",
-      },
-    ],
+    icons: MANIFEST_ICONS,
   };
 }
