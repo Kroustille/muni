@@ -38,9 +38,12 @@ function preheader(html: string): string {
   return html.match(/<div class="mu-preheader"[^>]*>([\s\S]*?)<\/div>/)?.[1] ?? "";
 }
 
-/** French typography in the HTML part: a no-break space before « : » and « ? ». */
+/** Copy as the HTML part prints it: no-break spaces before « : ; ? ! » and before the last word. */
 const htmlProse = (value: string) =>
-  value.replaceAll("'", "&#39;").replace(/ ([:?!;])/g, "&nbsp;$1");
+  value
+    .replaceAll("'", "&#39;")
+    .replace(/ ([:?!;])/g, "&nbsp;$1")
+    .replace(/ (?=[^ ]*$)/, "&nbsp;");
 
 describe("sign-in email copy", () => {
   it("comes from the mail.magicLink keys of fr.json", () => {
@@ -160,6 +163,15 @@ describe("renderSignInEmail", () => {
         expect(html).toContain(htmlProse(line));
       }
       expect(html).toContain(htmlProse(copy.sentTo).replace("{email}", "ada@example.test"));
+    });
+
+    it("never starts a line with French punctuation nor ends a paragraph on a lone word", () => {
+      const { html } = render();
+
+      expect(html).toContain(
+        "Tu n&#39;as rien demandé&nbsp;? Ignore simplement ce message&nbsp;: personne ne peut se connecter sans ce&nbsp;code.",
+      );
+      expect(html).toContain("et ne servent qu&#39;une&nbsp;fois.");
     });
 
     it("escapes the link and the address", () => {

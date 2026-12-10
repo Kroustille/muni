@@ -89,9 +89,14 @@ function escapeHtml(value: string): string {
     .replaceAll("'", "&#39;");
 }
 
-/** Escaped copy, with a no-break space before « : ; ? ! » so they never start a line. */
+/**
+ * Escaped copy with no-break spaces: before « : ; ? ! », so they never start a line, and before
+ * the last word, so no paragraph ends on a lone word.
+ */
 function prose(value: string): string {
-  return escapeHtml(value).replace(/ ([:;?!])/g, "&nbsp;$1");
+  return escapeHtml(value)
+    .replace(/ ([:;?!])/g, "&nbsp;$1")
+    .replace(/ (?=[^ ]*$)/, "&nbsp;");
 }
 
 function withEmail(template: string, email: string): string {
@@ -168,26 +173,26 @@ body{margin:0;padding:0;width:100%;-webkit-text-size-adjust:100%}
 <!--[if mso]><style>body,table,td,h1,p,a,span{font-family:'Segoe UI',Arial,sans-serif!important}</style><![endif]-->
 </head>
 <body class="mu-ground" style="margin:0;padding:0;background-color:${light.brume}">
-<div class="mu-preheader" style="display:none;max-height:0;max-width:0;overflow:hidden;opacity:0;mso-hide:all;font-size:1px;line-height:1px;color:${light.brume}">${prose(copy.preheader)}${PREHEADER_FILLER}</div>
+<div class="mu-preheader" style="display:none;max-height:0;overflow:hidden;mso-hide:all;font-size:1px;line-height:1px;color:${light.brume}">${prose(copy.preheader)}${PREHEADER_FILLER}</div>
 <table ${table} width="100%" class="mu-ground" bgcolor="${light.brume}" style="background-color:${light.brume}">
 <tr><td align="center" class="mu-outer" style="padding:40px 16px 48px">
 <!--[if mso]><table ${table} width="520" align="center"><tr><td><![endif]-->
 <table ${table} width="100%" style="max-width:520px;margin:0 auto">
 <tr><td class="mu-card" bgcolor="${light.carte}" style="background-color:${light.carte};border:1px solid ${light.trait};border-radius:16px;padding:36px 36px 28px">
 <table ${table}><tr>
-<td width="44" style="width:44px;vertical-align:middle"><img src="${icon}" width="44" height="44" alt="Muni" class="mu-icon" style="display:block;width:44px;height:44px;border:0;outline:none;text-decoration:none;border-radius:12px;background-color:${light["plume-pale"]};color:${light.plume};font-family:${FONT_TITLE};font-size:12px;font-weight:700;line-height:44px;text-align:center"></td>
+<td width="44" style="width:44px;vertical-align:middle"><img src="${icon}" width="44" height="44" alt="Muni" class="mu-icon" style="display:block;width:44px;height:44px;border:0;border-radius:12px;background-color:${light["plume-pale"]};color:${light.plume};font-family:${FONT_TITLE};font-size:12px;font-weight:700;line-height:44px;text-align:center"></td>
 <td class="mu-ink" style="padding-left:12px;vertical-align:middle;font-family:${FONT_TITLE};font-size:22px;line-height:28px;font-weight:800;letter-spacing:-0.3px;color:${light.encre}">Muni</td>
 </tr></table>
 <h1 class="mu-ink" style="margin:32px 0 8px;font-family:${FONT_TITLE};font-size:26px;line-height:31px;font-weight:800;letter-spacing:-0.5px;color:${light.encre}">${prose(copy.title)}</h1>
 <p class="mu-ink" style="margin:0 0 20px;${body};color:${light.encre}">${prose(copy.codeIntro)}</p>
 <table ${table} width="100%"><tr>
-<td align="center" class="mu-codebox" bgcolor="${light["plume-pale"]}" style="background-color:${light["plume-pale"]};border-radius:14px;padding:22px 12px 22px 20px"><span class="mu-code" style="font-family:${FONT_TITLE};font-size:40px;line-height:48px;font-weight:700;letter-spacing:8px;color:${light.encre};font-variant-numeric:tabular-nums;white-space:nowrap;-webkit-user-select:all;user-select:all">${code}</span></td>
+<td align="center" class="mu-codebox" bgcolor="${light["plume-pale"]}" style="background-color:${light["plume-pale"]};border-radius:14px;padding:22px 12px 22px 20px"><span class="mu-code" style="font-family:${FONT_TITLE};font-size:40px;line-height:48px;font-weight:700;letter-spacing:8px;color:${light.encre};font-variant-numeric:tabular-nums;-webkit-user-select:all;user-select:all">${code}</span></td>
 </tr></table>
 <p class="mu-ink" style="margin:28px 0 12px;${body};color:${light.encre}">${prose(copy.linkIntro)}</p>
 <table ${table} width="100%"><tr>
-<td align="center" class="mu-btn" bgcolor="${light.aube}" style="background-color:${light.aube};border-radius:12px;mso-padding-alt:14px 24px"><a href="${href}" style="display:block;padding:14px 24px;font-family:${FONT_TEXT};font-size:16px;line-height:20px;font-weight:700;color:${light["sur-aube"]};text-decoration:none;text-align:center;border-radius:12px">${prose(copy.button)}</a></td>
+<td align="center" class="mu-btn" bgcolor="${light.aube}" style="background-color:${light.aube};border-radius:12px;mso-padding-alt:14px 24px"><a href="${href}" style="display:block;padding:14px 24px;font-family:${FONT_TEXT};font-size:16px;line-height:20px;font-weight:700;color:${light["sur-aube"]};text-decoration:none;text-align:center;border-radius:12px">${escapeHtml(copy.button)}</a></td>
 </tr></table>
-<p class="mu-muted" style="margin:16px 0 0;${small};color:${light.sourdine}">${prose(copy.linkFallback)}<br><a href="${href}" class="mu-link" style="color:${light.plume};text-decoration:underline;word-break:break-all;overflow-wrap:anywhere">${href}</a></p>
+<p class="mu-muted" style="margin:16px 0 0;${small};color:${light.sourdine}">${prose(copy.linkFallback)}<br><a href="${href}" class="mu-link" style="color:${light.plume};text-decoration:underline;word-break:break-all">${href}</a></p>
 <table ${table} width="100%"><tr><td class="mu-rule" style="padding-top:24px;border-bottom:1px solid ${light.trait};font-size:0;line-height:0">&nbsp;</td></tr></table>
 <p class="mu-muted" style="margin:20px 0 0;font-family:${FONT_TEXT};font-size:14px;line-height:21px;color:${light.sourdine}">${prose(copy.validity)}</p>
 </td></tr>
