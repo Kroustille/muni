@@ -428,32 +428,38 @@ function GoalDetailView({
         </Section>
       )}
 
-      <p role="status" className="min-h-5 text-sm text-sourdine" data-testid="goal-save-status">
-        {status}
-      </p>
-
-      <div className="flex flex-wrap gap-x-2">
-        {goal.reflection === null && !detail.reflectionDue ? (
+      <div className="flex flex-col gap-1">
+        <p role="status" className="min-h-5 text-sm text-sourdine" data-testid="goal-save-status">
+          {status}
+        </p>
+        <div className="flex flex-wrap gap-x-2">
+          {goal.reflection === null && !detail.reflectionDue ? (
+            <button
+              type="button"
+              onClick={onReflection}
+              className={QUIET_ACTION}
+              data-testid="goal-reflection-add"
+            >
+              {t("progression.goals.reflection.add")}
+            </button>
+          ) : null}
           <button
             type="button"
-            onClick={onReflection}
+            onClick={archived ? onReactivate : onArchive}
             className={QUIET_ACTION}
-            data-testid="goal-reflection-add"
+            data-testid={archived ? "goal-reactivate" : "goal-archive"}
           >
-            {t("progression.goals.reflection.add")}
+            {t(archived ? "progression.goals.reactivate" : "progression.goals.archive")}
           </button>
-        ) : null}
-        <button
-          type="button"
-          onClick={archived ? onReactivate : onArchive}
-          className={QUIET_ACTION}
-          data-testid={archived ? "goal-reactivate" : "goal-archive"}
-        >
-          {t(archived ? "progression.goals.reactivate" : "progression.goals.archive")}
-        </button>
-        <button type="button" onClick={onDelete} className={QUIET_ACTION} data-testid="goal-delete">
-          {t("action.delete")}
-        </button>
+          <button
+            type="button"
+            onClick={onDelete}
+            className={QUIET_ACTION}
+            data-testid="goal-delete"
+          >
+            {t("action.delete")}
+          </button>
+        </div>
       </div>
 
       {children}

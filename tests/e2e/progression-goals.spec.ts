@@ -16,7 +16,9 @@ const QUEUED_TOAST_MS = 12_000;
 
 type GoalFields = {
   title: string;
-  period?: "week" | "month" | "quarter" | "year";
+  period?: "week" | "month" | "quarter" | "year" | "custom";
+  /** Custom period bounds (YYYY-MM-DD). */
+  dates?: { start: string; end: string };
   type?: "domain_count" | "checkin_count" | "done";
   metric?: "books" | "movies" | "recipes" | "souvenirs";
   target?: number;
@@ -26,6 +28,12 @@ const progress = (count: number, target: number): string =>
   t("progression.goals.progress")
     .replace("{count}", String(count))
     .replace("{target}", String(target));
+
+/** Calendar day in Europe/Paris, `daysAgo` days before today (YYYY-MM-DD). */
+const parisDay = (daysAgo: number): string =>
+  new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(
+    new Date(Date.now() - daysAgo * 86_400_000),
+  );
 
 const goalCard = (scope: Page | Locator, title: string): Locator =>
   scope.getByTestId("goal-card").filter({ hasText: title });
@@ -53,6 +61,10 @@ async function createGoal(page: Page, fields: GoalFields): Promise<string> {
   await expect(page).toHaveURL(/\/progression\/objectifs\/nouveau$/);
   await page.getByTestId("goal-title").fill(fields.title);
   if (fields.period) await page.getByTestId(`goal-period-${fields.period}`).click();
+  if (fields.dates) {
+    await page.getByTestId("goal-start").fill(fields.dates.start);
+    await page.getByTestId("goal-end").fill(fields.dates.end);
+  }
   if (fields.type) await page.getByTestId(`goal-type-${fields.type}`).click();
   if (fields.metric) await page.getByTestId(`goal-metric-${fields.metric}`).click();
   if (fields.target !== undefined)
@@ -225,4 +237,30 @@ test("an archived goal leaves the active list and can come back", async ({ page 
   await expect(page.getByTestId("goal-gone")).toHaveText(t("progression.goals.detail.deleted"));
   await page.getByTestId("goal-undo").click();
   await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
+});
+
+test("a period that has ended invites a reflection, gently", async ({ page }) => {
+  await signInReady(page);
+  const title = "Apprendre à faire du pain";
+  await createGoal(page, {
+    title,
+    period: "custom",
+    dates: { start: parisDay(7), end: parisDay(1) },
+    type: "done",
+  });
+  const prompt = page.getByTestId("goal-reflection-prompt");
+  await expect(prompt).toContainText(t("progression.goals.reflection.prompt"));
+
+  await prompt.getByTestId("goal-reflection-write").click();
+  const sheet = page.getByTestId("goal-reflection-sheet");
+  await sheet
+    .getByTestId("goal-reflection-text")
+    .fill("Trop ambitieux pour une semaine, je recommence en janvier.");
+  await sheet.getByTestId("goal-reflection-submit").click();
+  await expect(sheet).toHaveCount(0);
+  await expect(page.getByTestId("goal-reflection")).toContainText("je recommence en janvier");
+  await expect(prompt).toHaveCount(0);
+
+  await openGoals(page);
+  await expect(goalCard(page.getByTestId("goal-section-ended"), title)).toBeVisible();
 });

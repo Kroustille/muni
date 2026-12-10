@@ -76,14 +76,14 @@
 
 **Goal**: FR-013–FR-018. **Independent test**: quickstart § US3.
 
-- [ ] T1540 [P] [US3] Unit tests goal progress for each `targetKind`/metric, period clamping, `completedOn` = N-th event day, `movies` counts episodes like récap in `tests/unit/memories-growth/goal-progress.test.ts`
-- [ ] T1541 [US3] Implement `src/application/memories-growth/goal-progress.ts` and `goal-use-cases.ts` (create, edit period, archive/reactivate, delete, check-ins, reflection) (depends on T1531, T1540)
-- [ ] T1542 [P] [US3] Unit tests virtual goals from `ReadingGoal`/`WatchGoal` in `tests/unit/memories-growth/virtual-goals.test.ts`
-- [ ] T1543 [US3] Implement `src/application/memories-growth/virtual-goals.ts` (depends on T1542)
-- [ ] T1544 [US3] Objectifs tab `src/components/progression/goal-list.tsx` (active, completed this period, archived collapsed; virtual goals with « Objectif annuel » badge linking to the existing goal screens)
-- [ ] T1545 [US3] New goal form `src/app/(app)/progression/objectifs/nouveau/page.tsx` + `src/components/progression/goal-form.tsx`
-- [ ] T1546 [US3] Goal detail `src/app/(app)/progression/objectifs/[id]/page.tsx`: neutral progress bar, counted events list, « + Check-in », end-of-period reflection prompt, archive/delete
-- [ ] T1547 [US3] E2E `tests/e2e/progression-goals.spec.ts`: « Lire 3 livres ce mois-ci » → mark 1 book read → 1/3 without input; manual goal with 2 check-ins; existing reading goal appears; archived goal leaves active list
+- [x] T1540 [P] [US3] Unit tests goal progress for each `targetKind`/metric, period clamping, `completedOn` = N-th event day, `movies` counts episodes like récap in `tests/unit/memories-growth/goal-progress.test.ts`
+- [x] T1541 [US3] Implement `src/application/memories-growth/goal-progress.ts` and `goal-use-cases.ts` (create, edit period, archive/reactivate, delete, check-ins, reflection) (depends on T1531, T1540) _(also `goal-reached-events.ts`: the `GoalProgressEvents` port, local writes only, wired to celebrations via `connectGoalCelebrations`; `listCompleted` feeds Fil de vie `goal_completed` entries)_
+- [x] T1542 [P] [US3] Unit tests virtual goals from `ReadingGoal`/`WatchGoal` in `tests/unit/memories-growth/virtual-goals.test.ts`
+- [x] T1543 [US3] Implement `src/application/memories-growth/virtual-goals.ts` (depends on T1542)
+- [x] T1544 [US3] Objectifs tab `src/components/progression/goal-list.tsx` (active, completed this period, archived collapsed; virtual goals with « Objectif annuel » badge linking to the existing goal screens)
+- [x] T1545 [US3] New goal form `src/app/(app)/progression/objectifs/nouveau/page.tsx` + `src/components/progression/goal-form.tsx`
+- [x] T1546 [US3] Goal detail `src/app/(app)/progression/objectifs/[id]/page.tsx`: neutral progress bar, counted events list, « + Check-in », end-of-period reflection prompt, archive/delete
+- [x] T1547 [US3] E2E `tests/e2e/progression-goals.spec.ts`: « Lire 3 livres ce mois-ci » → mark 1 book read → 1/3 without input; manual goal with 2 check-ins; existing reading goal appears; archived goal leaves active list
 
 **P1 checkpoint**: US1–US3 demoable; full CI green; update [quickstart.md](quickstart.md) if flows changed.
 
