@@ -83,6 +83,6 @@ describe("movie quotes use cases", () => {
     });
     const created = await uc.addQuote(MOVIE_ID, { text: "Hello", context: "scène" });
     expect(created.text).toBe("Hello");
-    expect((await uc.listQuotes(MOVIE_ID))).toHaveLength(1);
+    expect(await uc.listQuotes(MOVIE_ID)).toHaveLength(1);
   });
 });

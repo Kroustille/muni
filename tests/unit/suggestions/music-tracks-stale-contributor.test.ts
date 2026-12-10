@@ -77,7 +77,10 @@ describe("musicTracksStaleContributor", () => {
       { enqueue: false },
     );
 
-    const candidates = await musicTracksStaleContributor.listStaleCandidates({ items } as never, ctx);
+    const candidates = await musicTracksStaleContributor.listStaleCandidates(
+      { items } as never,
+      ctx,
+    );
     expect(candidates).toHaveLength(1);
     expect(candidates[0]?.kind).toBe("listen_backlog");
     expect(candidates[0]?.subtitle).toBe("Artiste");
@@ -93,7 +96,10 @@ describe("musicTracksStaleContributor", () => {
       { enqueue: false },
     );
 
-    const candidates = await musicTracksStaleContributor.listStaleCandidates({ items } as never, ctx);
+    const candidates = await musicTracksStaleContributor.listStaleCandidates(
+      { items } as never,
+      ctx,
+    );
     expect(candidates).toHaveLength(0);
   });
 });

@@ -37,9 +37,7 @@ describe("writing a finish day offline (local validation)", () => {
   it("refuses a finish day in the future, for books and films", async () => {
     const items = setup();
     const book = await items.createItem("book", "L'Étranger", { status: "read" });
-    await expect(items.updateItem(book.id, { finishedOn: "2026-12-25" })).rejects.toThrow(
-      /future/,
-    );
+    await expect(items.updateItem(book.id, { finishedOn: "2026-12-25" })).rejects.toThrow(/future/);
     const film = await items.createItem("movie", "Le Mépris", {
       status: "watched",
       mediaKind: "film",

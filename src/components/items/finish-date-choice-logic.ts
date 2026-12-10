@@ -16,7 +16,8 @@ export function selectedFinishChip(
   return value.kind === "date" ? "other" : value.kind;
 }
 
-export type TypedFinishDay = { kind: "ok"; date: string } | { kind: "future" } | { kind: "incomplete" };
+export type TypedFinishDay =
+  { kind: "ok"; date: string } | { kind: "future" } | { kind: "incomplete" };
 
 /**
  * A day typed in the native date input: saved only once it is a real day between 1900 and today

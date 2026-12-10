@@ -95,7 +95,11 @@ export function heatmapForYear(
   return buildActivityHeatmap(days, from, to);
 }
 
-export function longestStreakInRange(activeDays: ReadonlySet<string>, fromDate: string, toDate: string): number {
+export function longestStreakInRange(
+  activeDays: ReadonlySet<string>,
+  fromDate: string,
+  toDate: string,
+): number {
   const cells = buildActivityHeatmap(activeDays, fromDate, toDate);
   let best = 0;
   let current = 0;

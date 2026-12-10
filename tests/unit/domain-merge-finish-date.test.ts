@@ -20,7 +20,13 @@ const base = {
 };
 
 const bookWire = (overrides: Partial<ItemWire>): ItemWire =>
-  itemWireSchema.parse({ ...base, type: "book", status: "read", fields_updated_at: {}, ...overrides });
+  itemWireSchema.parse({
+    ...base,
+    type: "book",
+    status: "read",
+    fields_updated_at: {},
+    ...overrides,
+  });
 
 const filmWire = (overrides: Partial<ItemWire>): ItemWire =>
   itemWireSchema.parse({

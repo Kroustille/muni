@@ -62,8 +62,9 @@ describe("statusChipLabel", () => {
   });
 
   it("says the day a book was finished, or that it is unknown", () => {
-    expect(statusChipLabel(make({ type: "book", status: "read", finishedOn: "2019-03-12" }), CTX))
-      .toBe("Lu le 12 mars 2019");
+    expect(
+      statusChipLabel(make({ type: "book", status: "read", finishedOn: "2019-03-12" }), CTX),
+    ).toBe("Lu le 12 mars 2019");
     expect(
       statusChipLabel(make({ type: "book", status: "read", finishDateUnknown: true }), CTX),
     ).toBe("Lu, date inconnue");
@@ -145,7 +146,11 @@ describe("quick status", () => {
       finishDateUnknown: false,
     });
     expect(
-      statusChangePatch({ ...book, status: "read", finishedOn: "2019-03-12" }, "reading", CTX.todayKey),
+      statusChangePatch(
+        { ...book, status: "read", finishedOn: "2019-03-12" },
+        "reading",
+        CTX.todayKey,
+      ),
     ).toEqual({ status: "reading", pagesRead: 40, finishedOn: null, finishDateUnknown: false });
     const film = make({ type: "movie", mediaKind: "film", status: "to_watch" });
     expect(statusChangePatch(film, "watched", CTX.todayKey)).toEqual({

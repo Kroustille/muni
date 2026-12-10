@@ -91,7 +91,6 @@ export function statusChoicesFor(entry: Pick<AddedItem, "itemType" | "mediaKind"
   }
 }
 
-
 function orNull<T>(value: T | undefined): T | null {
   return value === undefined ? null : value;
 }

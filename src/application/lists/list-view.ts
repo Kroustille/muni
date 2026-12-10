@@ -297,11 +297,7 @@ function firstLine(text: string | null): string | null {
 }
 
 /** Pieces of the single meta line under a row title (joined with « · » by the row). */
-export function rowMetaParts(
-  item: Item,
-  tab: ListTabId | null,
-  timeZone: string,
-): RowMetaPart[] {
+export function rowMetaParts(item: Item, tab: ListTabId | null, timeZone: string): RowMetaPart[] {
   const parts: RowMetaPart[] = [];
   const status = effectiveStatus(item);
   const finished = isDoneTab(tab) ? finishedOn(item, timeZone) : null;
@@ -368,13 +364,7 @@ export function nextStatus(item: Item): ItemStatus | null {
 }
 
 export type AdvanceLabel =
-  | "start"
-  | "resume"
-  | "finish"
-  | "watched"
-  | "listened"
-  | "check"
-  | "uncheck";
+  "start" | "resume" | "finish" | "watched" | "listened" | "check" | "uncheck";
 
 export type AdvanceAction =
   | { kind: "status"; to: ItemStatus; label: AdvanceLabel }
@@ -529,7 +519,8 @@ export function filterOptionsFor(type: ItemType, items: readonly Item[]): Filter
     sortFields,
     discovery: type === "book" || type === "movie",
     mediaKind: type === "movie",
-    tags: type === "book" ? collectBookTags(items) : type === "movie" ? collectMovieTags(items) : [],
+    tags:
+      type === "book" ? collectBookTags(items) : type === "movie" ? collectMovieTags(items) : [],
     collections:
       type === "book"
         ? collectLibrarySeriesNames(items)

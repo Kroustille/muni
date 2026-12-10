@@ -146,8 +146,9 @@ describe("recordedFinishDate", () => {
   it("is null while the book or film is not finished", () => {
     expect(recordedFinishDate(book({ status: "reading" }))).toBeNull();
     expect(recordedFinishDate(movie({ status: "to_watch" }))).toBeNull();
-    expect(recordedFinishDate(newItem({ id: ID, type: "recipe", title: "Soupe", createdAt: NOW })))
-      .toBeNull();
+    expect(
+      recordedFinishDate(newItem({ id: ID, type: "recipe", title: "Soupe", createdAt: NOW })),
+    ).toBeNull();
   });
 
   it("gives the explicit day first, then « unknown », then nothing recorded", () => {

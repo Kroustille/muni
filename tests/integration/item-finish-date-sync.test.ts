@@ -82,7 +82,10 @@ describe("« Terminé quand ? » through sync and PostgreSQL", () => {
     const b = device("device-b");
 
     const book = await a.items.createItem("book", "L'Étranger", { status: "read" });
-    await a.items.updateItem(book.id, finishDatePatch("book", { kind: "date", date: "2019-03-12" }, "2026-12-10"));
+    await a.items.updateItem(
+      book.id,
+      finishDatePatch("book", { kind: "date", date: "2019-03-12" }, "2026-12-10"),
+    );
     const film = await a.items.createItem("movie", "Le Mépris", {
       status: "watched",
       mediaKind: "film",
@@ -113,7 +116,10 @@ describe("« Terminé quand ? » through sync and PostgreSQL", () => {
     // B changes its mind on both; A, which already has the rows, follows.
     b.advance(60_000);
     await b.items.updateItem(book.id, finishDatePatch("book", { kind: "unknown" }, "2026-12-10"));
-    await b.items.updateItem(film.id, finishDatePatch("movie", { kind: "date", date: "2001-05-04" }, "2026-12-10"));
+    await b.items.updateItem(
+      film.id,
+      finishDatePatch("movie", { kind: "date", date: "2001-05-04" }, "2026-12-10"),
+    );
     await b.engine.run();
     a.advance(120_000);
     await a.engine.run();

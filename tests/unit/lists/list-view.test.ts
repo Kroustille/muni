@@ -23,7 +23,10 @@ import { newItem, type Item, type NewItemInput } from "@/domain/item";
 
 let counter = 0;
 
-function item(input: Partial<NewItemInput> & Pick<NewItemInput, "type">, extra: Partial<Item> = {}) {
+function item(
+  input: Partial<NewItemInput> & Pick<NewItemInput, "type">,
+  extra: Partial<Item> = {},
+) {
   counter += 1;
   const base = newItem({
     id: `00000000-0000-4000-8000-${counter.toString(16).padStart(12, "0")}`,
@@ -143,8 +146,9 @@ describe("finishedOn", () => {
 
   it("uses a book's explicit finish day and shows none for an unknown day", () => {
     const stamps = { fieldsUpdatedAt: { read: "2026-12-09T09:00:00.000Z" } };
-    expect(finishedOn(book({ status: "read", finishedOn: "2019-03-12" }, stamps), "Europe/Paris"))
-      .toBe("2019-03-12");
+    expect(
+      finishedOn(book({ status: "read", finishedOn: "2019-03-12" }, stamps), "Europe/Paris"),
+    ).toBe("2019-03-12");
     expect(
       finishedOn(book({ status: "read", finishDateUnknown: true }, stamps), "Europe/Paris"),
     ).toBeNull();
@@ -298,14 +302,21 @@ describe("rowIndicator", () => {
 describe("rowMetaParts", () => {
   it("gives a book its author, page and finish month", () => {
     expect(
-      rowMetaParts(book({ status: "reading", author: "J.-B. Andrea", pagesRead: 212 }), "reading", "UTC"),
+      rowMetaParts(
+        book({ status: "reading", author: "J.-B. Andrea", pagesRead: 212 }),
+        "reading",
+        "UTC",
+      ),
     ).toEqual([
       { kind: "text", value: "J.-B. Andrea" },
       { kind: "page", page: 212 },
     ]);
     expect(
       rowMetaParts(
-        book({ status: "read", author: "H. Le Tellier" }, { fieldsUpdatedAt: { read: "2026-11-02T10:00:00.000Z" } }),
+        book(
+          { status: "read", author: "H. Le Tellier" },
+          { fieldsUpdatedAt: { read: "2026-11-02T10:00:00.000Z" } },
+        ),
         "read",
         "UTC",
       ),
@@ -316,7 +327,9 @@ describe("rowMetaParts", () => {
   });
 
   it("gives a film its director and year, else who recommended it", () => {
-    expect(rowMetaParts(movie({ director: "Agnès Varda", releaseYear: 1962 }), "all", "UTC")).toEqual([
+    expect(
+      rowMetaParts(movie({ director: "Agnès Varda", releaseYear: 1962 }), "all", "UTC"),
+    ).toEqual([
       { kind: "text", value: "Agnès Varda" },
       { kind: "year", year: 1962 },
     ]);
@@ -330,12 +343,12 @@ describe("rowMetaParts", () => {
   });
 
   it("covers tracks, artists, recipes and shopping", () => {
-    expect(rowMetaParts(item({ type: "music_track", artist: "Mansfield.TYA" }), "all", "UTC")).toEqual([
-      { kind: "text", value: "Mansfield.TYA" },
-    ]);
-    expect(rowMetaParts(item({ type: "music_artist", recommendedBy: "Léa" }), null, "UTC")).toEqual([
-      { kind: "recommendedBy", name: "Léa" },
-    ]);
+    expect(
+      rowMetaParts(item({ type: "music_track", artist: "Mansfield.TYA" }), "all", "UTC"),
+    ).toEqual([{ kind: "text", value: "Mansfield.TYA" }]);
+    expect(rowMetaParts(item({ type: "music_artist", recommendedBy: "Léa" }), null, "UTC")).toEqual(
+      [{ kind: "recommendedBy", name: "Léa" }],
+    );
     expect(
       rowMetaParts(
         item({ type: "recipe", ingredients: [{ quantity: "1", name: "œuf" }], notes: "x" }),
@@ -343,9 +356,9 @@ describe("rowMetaParts", () => {
         "UTC",
       ),
     ).toEqual([{ kind: "ingredients", count: 1 }]);
-    expect(rowMetaParts(item({ type: "recipe", notes: "Pour le goûter\nsuite" }), null, "UTC")).toEqual([
-      { kind: "text", value: "Pour le goûter" },
-    ]);
+    expect(
+      rowMetaParts(item({ type: "recipe", notes: "Pour le goûter\nsuite" }), null, "UTC"),
+    ).toEqual([{ kind: "text", value: "Pour le goûter" }]);
     expect(rowMetaParts(item({ type: "shopping", quantity: "200 g" }), null, "UTC")).toEqual([
       { kind: "text", value: "200 g" },
     ]);
@@ -381,10 +394,26 @@ describe("nextStatus", () => {
 
 describe("advanceAction", () => {
   it("names the swipe-right action", () => {
-    expect(advanceAction(book({ status: "to_read" }))).toEqual({ kind: "status", to: "reading", label: "start" });
-    expect(advanceAction(book({ status: "paused" }))).toEqual({ kind: "status", to: "reading", label: "resume" });
-    expect(advanceAction(book({ status: "reading" }))).toEqual({ kind: "status", to: "read", label: "finish" });
-    expect(advanceAction(movie({ status: "to_watch" }))).toEqual({ kind: "status", to: "watched", label: "watched" });
+    expect(advanceAction(book({ status: "to_read" }))).toEqual({
+      kind: "status",
+      to: "reading",
+      label: "start",
+    });
+    expect(advanceAction(book({ status: "paused" }))).toEqual({
+      kind: "status",
+      to: "reading",
+      label: "resume",
+    });
+    expect(advanceAction(book({ status: "reading" }))).toEqual({
+      kind: "status",
+      to: "read",
+      label: "finish",
+    });
+    expect(advanceAction(movie({ status: "to_watch" }))).toEqual({
+      kind: "status",
+      to: "watched",
+      label: "watched",
+    });
     expect(advanceAction(item({ type: "music_track" }))).toEqual({
       kind: "status",
       to: "listened",
@@ -393,7 +422,11 @@ describe("advanceAction", () => {
   });
 
   it("checks or unchecks shopping items and has nothing for other lists", () => {
-    expect(advanceAction(item({ type: "shopping" }))).toEqual({ kind: "check", checked: true, label: "check" });
+    expect(advanceAction(item({ type: "shopping" }))).toEqual({
+      kind: "check",
+      checked: true,
+      label: "check",
+    });
     expect(advanceAction(item({ type: "shopping", checked: true }))).toEqual({
       kind: "check",
       checked: false,
@@ -433,7 +466,11 @@ describe("statusChangePatch", () => {
       undo: { status: "to_watch", watchedAt: null },
     });
     expect(
-      statusChangePatch(movie({ status: "paused", watchedAt: "2026-01-02" }), "watched", "2026-12-09"),
+      statusChangePatch(
+        movie({ status: "paused", watchedAt: "2026-01-02" }),
+        "watched",
+        "2026-12-09",
+      ),
     ).toEqual({
       patch: { status: "watched", watchedAt: "2026-12-09" },
       undo: { status: "paused", watchedAt: "2026-01-02" },
@@ -455,7 +492,10 @@ describe("statusChangePatch", () => {
 });
 
 describe("filters", () => {
-  const filters = (patch: Partial<ListFilters>): ListFilters => ({ ...EMPTY_LIST_FILTERS, ...patch });
+  const filters = (patch: Partial<ListFilters>): ListFilters => ({
+    ...EMPTY_LIST_FILTERS,
+    ...patch,
+  });
 
   it("counts each active choice, sort included", () => {
     expect(activeFilterCount(EMPTY_LIST_FILTERS)).toBe(0);
@@ -503,16 +543,13 @@ describe("filters", () => {
 
   it("ignores filters that do not apply to the list", () => {
     const recipes = [item({ type: "recipe" })];
-    expect(applyListFilters("recipe", recipes, filters({ mood: "joyeux", loanedOnly: true }))).toEqual(
-      recipes,
-    );
+    expect(
+      applyListFilters("recipe", recipes, filters({ mood: "joyeux", loanedOnly: true })),
+    ).toEqual(recipes);
   });
 
   it("offers each list only its own filters", () => {
-    const books = [
-      book({ tags: ["été"], seriesName: "Dune" }),
-      book({ tags: ["hiver", "été"] }),
-    ];
+    const books = [book({ tags: ["été"], seriesName: "Dune" }), book({ tags: ["hiver", "été"] })];
     expect(filterOptionsFor("book", books)).toEqual({
       sortFields: ["date", "rating"],
       discovery: true,

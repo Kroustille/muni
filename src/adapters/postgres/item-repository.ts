@@ -168,9 +168,7 @@ function createRepo(db: DbOrTrx, inTransaction: boolean): ServerItemRepository {
         .execute();
 
       const byId = new Map(rows.map((row) => [row.id, row]));
-      return ids
-        .filter((id) => byId.has(id))
-        .map((id) => toWire(byId.get(id)!));
+      return ids.filter((id) => byId.has(id)).map((id) => toWire(byId.get(id)!));
     },
 
     async upsert(userId, rows) {

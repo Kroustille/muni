@@ -111,7 +111,10 @@ test.describe("finish date of books and films", () => {
     await openList(page, "books");
     await openItem(page, title);
 
-    await page.getByTestId("detail-status").getByRole("tab", { name: selectors.statusRead }).click();
+    await page
+      .getByTestId("detail-status")
+      .getByRole("tab", { name: selectors.statusRead })
+      .click();
     await expect(finish(page, "today")).toHaveAttribute("aria-pressed", "true");
     await finish(page, "unknown").click();
     await expect(page.getByTestId("detail-status-chip")).toHaveText(t("detail.status.readUnknown"));

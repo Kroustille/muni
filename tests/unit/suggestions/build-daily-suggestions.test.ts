@@ -38,10 +38,7 @@ function baseItem(type: Item["type"], id: string, overrides: Partial<Item> = {})
     ingredients: null,
     steps: null,
     deletedAt: null,
-    fieldsUpdatedAt:
-      type === "recipe"
-        ? {}
-        : { status: dateOnlyDaysAgo(40) + "T10:00:00.000Z" },
+    fieldsUpdatedAt: type === "recipe" ? {} : { status: dateOnlyDaysAgo(40) + "T10:00:00.000Z" },
     isbn: null,
     synopsis: null,
     genres: null,

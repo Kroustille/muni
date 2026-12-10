@@ -83,9 +83,7 @@ export function recordedFinishDate(item: Item): RecordedFinishDate | null {
 
 /** The three answers to « Terminé quand ? » / « Vu quand ? ». */
 export type FinishDateChoice =
-  | { kind: "today" }
-  | { kind: "date"; date: string }
-  | { kind: "unknown" };
+  { kind: "today" } | { kind: "date"; date: string } | { kind: "unknown" };
 
 /** Patch storing one answer; `todayKey` is the user's calendar day. */
 export function finishDatePatch(

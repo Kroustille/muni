@@ -41,15 +41,17 @@ describe("finishDayOf: the one rule that dates a finished book or film", () => {
 
   it("keeps the old fallback to the status stamp for rows saved before the choice", () => {
     expect(finishDayOf(readBook(), TZ)).toMatchObject({ kind: "dated", day: "2026-12-10" });
-    expect(finishDayOf(readBook({}, { read: `${Date.UTC(2026, 2, 10, 12)}-0-d` }), TZ)).toMatchObject(
-      { kind: "dated", day: "2026-03-10" },
-    );
+    expect(
+      finishDayOf(readBook({}, { read: `${Date.UTC(2026, 2, 10, 12)}-0-d` }), TZ),
+    ).toMatchObject({ kind: "dated", day: "2026-03-10" });
     expect(finishDayOf(watchedFilm(), TZ)).toMatchObject({ kind: "dated", day: "2026-12-10" });
   });
 
   it("is null for an item that is not finished", () => {
     expect(finishDayOf(readBook({ status: "reading", finishedOn: "2019-03-12" }), TZ)).toBeNull();
-    expect(finishDayOf(watchedFilm({ status: "to_watch", watchedAt: "2019-03-12" }), TZ)).toBeNull();
+    expect(
+      finishDayOf(watchedFilm({ status: "to_watch", watchedAt: "2019-03-12" }), TZ),
+    ).toBeNull();
     expect(finishDayOf(makeItem({ type: "music_track", artist: "Air" }), TZ)).toBeNull();
   });
 
@@ -63,8 +65,9 @@ describe("finishDayOf: the one rule that dates a finished book or film", () => {
       day: "2026-12-10",
       sortInstant: "2026-12-10T10:00:00.000Z",
     });
-    expect(finishDayOf(readBook({ finishedOn: "2019-03-12" }, { finishedOn: TODAY_STAMP }), TZ))
-      .toEqual({ kind: "dated", day: "2019-03-12", sortInstant: "2019-03-12T00:00:00.000Z" });
+    expect(
+      finishDayOf(readBook({ finishedOn: "2019-03-12" }, { finishedOn: TODAY_STAMP }), TZ),
+    ).toEqual({ kind: "dated", day: "2019-03-12", sortInstant: "2019-03-12T00:00:00.000Z" });
   });
 });
 

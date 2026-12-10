@@ -247,7 +247,8 @@ function QuickAddPanel({ session, onClose }: { session: QuickAddSession; onClose
   const changeFinishDate = (key: string, entry: AddedItem, choice: FinishDateChoiceValue) => {
     if (useCases === null) return;
     void useCases.actions.setFinishDate(entry, choice).then(
-      (updated) => setRows((current) => ({ ...current, [key]: { phase: "added", entry: updated } })),
+      (updated) =>
+        setRows((current) => ({ ...current, [key]: { phase: "added", entry: updated } })),
       () => setRows((current) => ({ ...current, [key]: { phase: "error" } })),
     );
   };

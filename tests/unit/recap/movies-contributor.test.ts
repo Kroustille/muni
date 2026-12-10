@@ -32,11 +32,26 @@ describe("moviesRecapContributor", () => {
   it("emits one line for a watched film that also has watchedAt (watchedAt wins)", async () => {
     const deps = createRecapTestDeps();
     const sameDay = updateItem(
-      makeItem({ type: "movie", status: "watched", title: "Les Misérables", watchedAt: "2026-12-09" }),
-      { fieldsUpdatedAt: { status: "2026-12-09T10:00:00.000Z", watchedAt: "2026-12-09T10:00:00.000Z" } },
+      makeItem({
+        type: "movie",
+        status: "watched",
+        title: "Les Misérables",
+        watchedAt: "2026-12-09",
+      }),
+      {
+        fieldsUpdatedAt: {
+          status: "2026-12-09T10:00:00.000Z",
+          watchedAt: "2026-12-09T10:00:00.000Z",
+        },
+      },
     );
     const backdated = updateItem(
-      makeItem({ type: "movie", status: "watched", title: "Anatomie d'une chute", watchedAt: "2026-12-02" }),
+      makeItem({
+        type: "movie",
+        status: "watched",
+        title: "Anatomie d'une chute",
+        watchedAt: "2026-12-02",
+      }),
       { fieldsUpdatedAt: { status: "2026-12-09T10:00:00.000Z" } },
     );
     await deps.items.put(sameDay, { enqueue: false });
@@ -106,9 +121,12 @@ describe("moviesRecapContributor", () => {
   it("handles HLC fieldsUpdatedAt.watched stamps", async () => {
     const deps = createRecapTestDeps();
     const wallMs = Date.UTC(2026, 3, 5, 18, 0, 0);
-    const movie = updateItem(makeItem({ type: "movie", status: "watched", watchedAt: "2026-04-05" }), {
-      fieldsUpdatedAt: { watched: `${wallMs}-0-device`, status: `${wallMs}-1-device` },
-    });
+    const movie = updateItem(
+      makeItem({ type: "movie", status: "watched", watchedAt: "2026-04-05" }),
+      {
+        fieldsUpdatedAt: { watched: `${wallMs}-0-device`, status: `${wallMs}-1-device` },
+      },
+    );
     await deps.items.put(movie, { enqueue: false });
     const rows = await moviesRecapContributor.collectAchievements(deps, {
       startDate: "2026-04-01",
