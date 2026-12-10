@@ -2,15 +2,19 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getItemUseCases, subscribeSyncStatus } from "@/composition/client";
-import { updateItem as applyItemPatch, type Item, type ItemPatch, type ItemType } from "@/domain/item";
+import type { Item, ItemPatch, ItemType } from "@/domain/item";
 
 export type ListItemsState = {
   items: Item[];
   /** False until the first read from the device store completes. */
   loaded: boolean;
   refresh: () => void;
-  /** Optimistic local patch, then the write; a failed write reloads the list. */
-  patchItem: (id: string, patch: ItemPatch) => Promise<void>;
+  /**
+   * Writes, then shows the stored item: a row never reports a change the device store has not
+   * committed, so closing the app right after a tap keeps it. False when the write failed (the
+   * list is read again).
+   */
+  patchItem: (id: string, patch: ItemPatch) => Promise<boolean>;
   /** Hides rows right away (the store notification follows the delete). */
   dropItems: (ids: readonly string[]) => void;
 };
@@ -70,22 +74,16 @@ export function useListItems(type: ItemType): ListItemsState {
   }, []);
 
   const patchItem = useCallback(async (id: string, patch: ItemPatch) => {
-    setItems((current) =>
-      current.map((item) => {
-        if (item.id !== id) return item;
-        try {
-          return applyItemPatch(item, patch);
-        } catch {
-          return item;
-        }
-      }),
-    );
+    let stored: Item;
     try {
       const useCases = await getItemUseCases();
-      await useCases.updateItem(id, patch);
+      stored = await useCases.updateItem(id, patch);
     } catch {
       await refreshRef.current?.();
+      return false;
     }
+    setItems((current) => current.map((item) => (item.id === id ? stored : item)));
+    return true;
   }, []);
 
   const dropItems = useCallback((ids: readonly string[]) => {

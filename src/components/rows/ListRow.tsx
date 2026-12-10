@@ -25,7 +25,8 @@ import { t } from "@/i18n";
 export type RowSwipeAction = {
   label: string;
   icon: ReactNode;
-  onCommit: () => void;
+  /** A returned promise keeps the row slid out until it settles (the change is saved). */
+  onCommit: () => void | Promise<unknown>;
 };
 
 export type RowSelection = { selected: boolean; onToggle: () => void };
@@ -191,8 +192,8 @@ export function ListRow({
     const action = direction === "right" ? swipeRight : swipeLeft;
     setOffset(direction === "right" ? width : -width);
     commitTimer.current = setTimeout(() => {
-      action?.onCommit();
-      setOffset(0);
+      // A saved change: the row stays slid out until it is written, never back for a moment.
+      void Promise.resolve(action?.onCommit()).finally(() => setOffset(0));
     }, COMMIT_ANIMATION_MS);
   };
 

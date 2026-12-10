@@ -8,11 +8,15 @@ import { useUndoDelete } from "@/components/UndoToast";
 import type { Item, ItemPatch, ItemStatus } from "@/domain/item";
 import { t } from "@/i18n";
 
+/**
+ * Status and check writes resolve once the device store holds the change and the row shows it;
+ * the « Annuler » toast follows the write, never a change that was not saved.
+ */
 export type ListRowActions = {
   /** New status with an « Annuler » toast (swipe right, action sheet). */
-  changeStatus: (item: Item, status: ItemStatus) => void;
+  changeStatus: (item: Item, status: ItemStatus) => Promise<void>;
   /** Courses check box; `withUndo` for the swipe and the action sheet. */
-  setChecked: (item: Item, checked: boolean, withUndo: boolean) => void;
+  setChecked: (item: Item, checked: boolean, withUndo: boolean) => Promise<void>;
   /** Soft delete with the 001 undo toast. */
   remove: (items: readonly Item[]) => Promise<void>;
 };
@@ -21,35 +25,38 @@ export function useListRowActions({
   patchItem,
   dropItems,
 }: {
-  patchItem: (id: string, patch: ItemPatch) => Promise<void>;
+  patchItem: (id: string, patch: ItemPatch) => Promise<boolean>;
   dropItems: (ids: readonly string[]) => void;
 }): ListRowActions {
   const { deleteManyWithUndo, showUndo } = useUndoDelete();
 
   const changeStatus = useCallback(
-    (item: Item, status: ItemStatus) => {
+    async (item: Item, status: ItemStatus) => {
       if (item.status === status) return;
       const { patch, undo } = statusChangePatch(item, status, localTodayKey());
-      void patchItem(item.id, patch);
+      if (!(await patchItem(item.id, patch))) return;
       showUndo({
         message: t("list.statusChanged")
           .replace("{title}", item.title)
           .replace("{status}", t(statusLabelKey(status))),
         actionLabel: t("action.cancel"),
-        onUndo: () => patchItem(item.id, undo),
+        onUndo: async () => {
+          await patchItem(item.id, undo);
+        },
       });
     },
     [patchItem, showUndo],
   );
 
   const setChecked = useCallback(
-    (item: Item, checked: boolean, withUndo: boolean) => {
-      void patchItem(item.id, { checked });
-      if (!withUndo) return;
+    async (item: Item, checked: boolean, withUndo: boolean) => {
+      if (!(await patchItem(item.id, { checked })) || !withUndo) return;
       showUndo({
         message: t(checked ? "list.checked" : "list.unchecked").replace("{title}", item.title),
         actionLabel: t("action.cancel"),
-        onUndo: () => patchItem(item.id, { checked: !checked }),
+        onUndo: async () => {
+          await patchItem(item.id, { checked: !checked });
+        },
       });
     },
     [patchItem, showUndo],
