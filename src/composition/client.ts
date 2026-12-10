@@ -1,12 +1,12 @@
 import { createPlatformBrowserBarcodeScanner } from "../adapters/browser/barcode-scanner";
 import { createCameraBarcodeFrameSource } from "../adapters/browser/camera-barcode-frame-source";
 import { createBrowserConnectivity } from "../adapters/browser/connectivity";
-import { deleteCoverCache } from "../adapters/browser/cover-cache";
+import { createBrowserLocalDataWiper } from "../adapters/browser/local-data-wiper";
 import type { BarcodeScanner } from "../application/ports/barcode-scanner";
 import { createHttpAuthGateway } from "../adapters/http/auth-gateway";
 import { createHttpRemoteStore } from "../adapters/http/remote-store";
 import { createUuidIdGenerator } from "../adapters/browser/id-generator";
-import { openMuniDb } from "../adapters/indexeddb/db";
+import { openMuniDb, type MuniDb } from "../adapters/indexeddb/db";
 import { createIndexedDbItemRepository } from "../adapters/indexeddb/item-repository";
 import { wireClientQuoteSync } from "./client-quote-sync";
 import { wireClientCookbookSync } from "./client-cookbook-sync";
@@ -63,6 +63,7 @@ import type { GoalUseCases } from "../application/memories-growth/goal-use-cases
 import type { SouvenirLink } from "../domain/souvenir";
 import { createQuickAdd, type QuickAddUseCases } from "../application/quick-add/quick-add";
 import { createHttpQuickAddCatalog } from "../application/quick-add/quick-add-catalog";
+import { THEME_STORAGE_KEY } from "../components/theme/theme-preference";
 
 export const MUNI_DB_NAME = "muni";
 const SYNC_PULL_LIMIT = 100;
@@ -154,8 +155,42 @@ function wrapLocalWrites(items: ItemUseCases, onLocalWrite: () => void): ItemUse
   };
 }
 
+function webStorage(name: "localStorage" | "sessionStorage"): Storage | null {
+  try {
+    return typeof window === "undefined" ? null : window[name];
+  } catch {
+    return null;
+  }
+}
+
+/** Sign-out and account switches leave no account data on the device (shared devices). */
+function createLocalDataWiper(db: MuniDb) {
+  return createBrowserLocalDataWiper({
+    databaseNames: [MUNI_DB_NAME],
+    closeConnections: () => db.close(),
+    indexedDB: typeof indexedDB === "undefined" ? undefined : indexedDB,
+    // Includes the service worker runtime caches ("apis", pages) and covers (016 FR-039).
+    caches: typeof caches === "undefined" ? undefined : caches,
+    localStorage: webStorage("localStorage"),
+    sessionStorage: webStorage("sessionStorage"),
+    keepLocalStorageKeys: [THEME_STORAGE_KEY],
+    restart: (then) => {
+      if (then === "sign-in") window.location.replace("/sign-in");
+      else window.location.reload();
+    },
+  });
+}
+
 function buildClientContext(): Promise<ClientContext> {
-  return openMuniDb(MUNI_DB_NAME).then((db) => {
+  let openedDb: MuniDb | undefined;
+  return openMuniDb(MUNI_DB_NAME, {
+    // Another tab signed out (database deletion) or upgraded: close, then start over.
+    blocking: () => {
+      openedDb?.close();
+      window.location.reload();
+    },
+  }).then((db) => {
+    openedDb = db;
     const repository = createIndexedDbItemRepository(db);
     const connectivity = createBrowserConnectivity();
     const remote = createHttpRemoteStore({
@@ -365,6 +400,7 @@ function buildClientContext(): Promise<ClientContext> {
       gateway: authGateway,
       meta: repository.meta,
       connectivity,
+      localData: createLocalDataWiper(db),
     });
 
     const links = wireClientLinks({
@@ -422,9 +458,8 @@ function buildClientContext(): Promise<ClientContext> {
       open: () => sessionUseCases.open(),
       signOut: async () => {
         stopClientSync();
+        // Wipes the database, caches (covers included, 016 FR-039) and restarts at /sign-in.
         await sessionUseCases.signOut();
-        // Covers seen by this account must not outlive the session (016 FR-039).
-        await deleteCoverCache();
       },
     };
 

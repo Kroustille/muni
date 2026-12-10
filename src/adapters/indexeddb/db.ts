@@ -146,8 +146,17 @@ export type MuniDb = IDBPDatabase<MuniDbSchema>;
 
 const DB_VERSION = 10;
 
-export function openMuniDb(name: string): Promise<MuniDb> {
+export type OpenMuniDbOptions = {
+  /**
+   * Another tab asks to delete (sign-out wipe) or upgrade the database: this connection blocks
+   * it until closed, so the app closes it and restarts.
+   */
+  blocking?: () => void;
+};
+
+export function openMuniDb(name: string, options: OpenMuniDbOptions = {}): Promise<MuniDb> {
   return openDB<MuniDbSchema>(name, DB_VERSION, {
+    blocking: options.blocking,
     upgrade(db, oldVersion) {
       if (oldVersion < 1) {
         const items = db.createObjectStore("items", { keyPath: "id" });

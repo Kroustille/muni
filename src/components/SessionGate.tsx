@@ -23,6 +23,8 @@ export function SessionGate({ children }: { children: ReactNode }) {
         router.replace("/sign-in");
         return;
       }
+      // Another account signed in: local data is wiped and the page reloads, never synced.
+      if (result.status === "restarting") return;
       await startClientSync();
       setState({ phase: "ready", reauthRequired: result.reauthRequired });
     });
