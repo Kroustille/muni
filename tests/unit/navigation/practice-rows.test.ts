@@ -3,8 +3,23 @@ import { describe, expect, it } from "vitest";
 import { PRACTICE_ENTRIES, type PracticeEntry } from "@/components/nav-config";
 import { practiceRowView } from "@/components/practices/practice-row";
 import { t } from "@/i18n";
+import fr from "@/i18n/fr.json";
 
 const TODAY = "2026-12-10";
+
+/** 009 / design spec § 10: facts, never reproaches (same deny list as the 015 tone test). */
+const DENY_LIST = ["retard", "échec", "raté", "perdu", "série perdue", "classement", "oublié"];
+
+describe("Pratiques copy", () => {
+  const keys = Object.keys(fr).filter(
+    (key) => key.startsWith("practices.") || key.startsWith("lookBack."),
+  );
+
+  it.each(keys)("%s stays calm", (key) => {
+    const text = (fr as Record<string, string>)[key]!.toLowerCase();
+    for (const word of DENY_LIST) expect(text, `"${key}" contains "${word}"`).not.toContain(word);
+  });
+});
 
 function entry(key: string): PracticeEntry {
   return PRACTICE_ENTRIES.find((candidate) => candidate.key === key)!;
