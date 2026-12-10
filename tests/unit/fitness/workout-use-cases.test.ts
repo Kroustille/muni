@@ -204,6 +204,26 @@ describe("fitness workout use cases", () => {
     ).toBe(1);
   });
 
+  it("brings a deleted workout back, with a later stamp than its deletion (A4)", async () => {
+    const { uc, workouts } = createUc();
+    const started = await uc.startFreeWorkout();
+    await uc.completeWorkout(started.id);
+    await uc.deleteWorkout(started.id);
+    const deleted = await workouts.get(started.id);
+    expect(await uc.listWorkouts()).toEqual([]);
+
+    const restored = await uc.restoreWorkout(started.id);
+
+    expect(restored?.deletedAt).toBeNull();
+    expect((await uc.listWorkouts()).map((w) => [w.id, w.status])).toEqual([
+      [started.id, "completed"],
+    ]);
+    expect(
+      compareHlc(restored!.fieldsUpdatedAt.deletedAt!, deleted!.fieldsUpdatedAt.deletedAt!),
+    ).toBe(1);
+    expect(await uc.restoreWorkout("ffffffff-ffff-4fff-8fff-ffffffffffff")).toBeUndefined();
+  });
+
   it("applies remote workouts without enqueue", async () => {
     const { uc } = createUc();
     const remote: FitnessWorkoutLog = {

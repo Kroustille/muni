@@ -49,6 +49,8 @@ export type FitnessWorkoutUseCases = {
   updateRecovery(id: string, recovery: FitnessWorkoutLog["recovery"]): Promise<FitnessWorkoutLog>;
   duplicateWorkoutAsTemplate(sourceId: string): Promise<FitnessWorkoutLog>;
   deleteWorkout(id: string): Promise<void>;
+  /** Undo of `deleteWorkout`: the row comes back with a later stamp, so it syncs too. */
+  restoreWorkout(id: string): Promise<FitnessWorkoutLog | undefined>;
   applyRemoteWorkouts(rows: FitnessWorkoutLog[]): Promise<void>;
 };
 
@@ -307,6 +309,17 @@ export function createFitnessWorkoutUseCases(
       });
     },
 
+    async restoreWorkout(id) {
+      const current = await deps.workouts.get(id);
+      if (current === undefined) return undefined;
+      const stamp = await hlc.nextFieldStamp();
+      return deps.workouts.upsert({
+        ...current,
+        deletedAt: null,
+        fieldsUpdatedAt: { ...current.fieldsUpdatedAt, deletedAt: stamp },
+      });
+    },
+
     async applyRemoteWorkouts(rows) {
       for (const row of rows) {
         await deps.workouts.upsert(row, { enqueue: false });
@@ -332,5 +345,6 @@ const WORKOUT_WRITES = [
   "updateRecovery",
   "duplicateWorkoutAsTemplate",
   "deleteWorkout",
+  "restoreWorkout",
   "applyRemoteWorkouts",
 ] as const satisfies readonly (keyof FitnessWorkoutUseCases)[];

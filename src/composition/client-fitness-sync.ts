@@ -65,6 +65,7 @@ const MUTATION_METHODS = [
   "updateRecovery",
   "duplicateWorkoutAsTemplate",
   "deleteWorkout",
+  "restoreWorkout",
 ] as const;
 
 export function wireClientFitnessSync(deps: {
