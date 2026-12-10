@@ -29,7 +29,10 @@ export async function GET(request: Request): Promise<Response> {
   const url = new URL(request.url);
   const result = await google.completeGoogleSignIn(callbackParams(url), flowState);
   if (!result.signedIn) {
-    return redirectResponse(appUrl, "/sign-in?error=google_failed", {
+    // A verified Google email that may not sign up gets its own calm message; every other
+    // refusal (provider, state, an email linked to another Google account) stays generic.
+    const error = result.reason === "not_allowed" ? "not_allowed" : "google_failed";
+    return redirectResponse(appUrl, `/sign-in?error=${error}`, {
       cookies: [clearedFlowCookie()],
     });
   }

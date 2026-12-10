@@ -56,16 +56,20 @@ export function absoluteRedirectUrl(appUrl: string, path: string): string {
   return new URL(path.replace(/^\//, ""), base).href;
 }
 
+/**
+ * 307 by default (GET handlers); 303 after a form POST, so the browser follows with a GET
+ * instead of re-posting the form to the target.
+ */
 export function redirectResponse(
   appUrl: string,
   path: string,
-  init?: { cookies?: string[] },
+  init?: { cookies?: string[]; status?: 303 | 307 },
 ): Response {
   const headers = new Headers({ Location: absoluteRedirectUrl(appUrl, path) });
   for (const cookie of init?.cookies ?? []) {
     headers.append("Set-Cookie", cookie);
   }
-  return new Response(null, { status: 307, headers });
+  return new Response(null, { status: init?.status ?? 307, headers });
 }
 
 export function isSameOriginRequest(request: Request, appUrl: string): boolean {

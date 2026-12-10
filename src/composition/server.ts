@@ -9,6 +9,9 @@ import { createUuidIdGenerator } from "@/adapters/browser/id-generator";
 import { createGoogleUseCases, type GoogleUseCases } from "@/application/auth/google";
 import { createMagicLinkUseCases, type MagicLinkUseCases } from "@/application/auth/magic-link";
 import { createSessionUseCases, type SessionUseCases } from "@/application/auth/sessions";
+import { createEmailAllowlist } from "@/application/auth/email-allowlist";
+import { createMagicLinkThrottle } from "@/application/auth/rate-limit";
+import { createAuthPurge } from "@/application/auth/purge-expired";
 import { createPostgresCatalogCacheRepository } from "@/adapters/postgres/catalog-cache-repository";
 import { createPostgresItemRepository } from "@/adapters/postgres/item-repository";
 import { createOpenLibraryBookCatalogLookup } from "@/adapters/open-library/book-catalog-lookup";
@@ -97,6 +100,8 @@ import { loadConfig, type ServerConfig } from "@/composition/config";
 
 export interface ServerContainer {
   readonly appUrl: string;
+  /** TRUST_PROXY: read the client IP from the rightmost X-Forwarded-For entry. */
+  readonly trustProxy: boolean;
   readonly magicLink: MagicLinkUseCases;
   readonly sessions: SessionUseCases;
   readonly google: GoogleUseCases | null;
@@ -132,16 +137,24 @@ export function createServerContainer(
   const now = () => new Date();
 
   const users = createPostgresUserRepository(db);
+  const sessionRepository = createPostgresSessionRepository(db);
+  const magicLinkTokens = createPostgresMagicLinkTokenRepository(db);
+  // ALLOWED_EMAILS gates both sign-up paths (magic link and Google) through one list.
+  const allowlist = createEmailAllowlist(config.auth.allowedEmails);
   const sessions = createSessionUseCases({
     users,
-    sessions: createPostgresSessionRepository(db),
+    sessions: sessionRepository,
     tokens,
     ids,
     now,
+    allowlist,
   });
 
   const magicLink = createMagicLinkUseCases({
-    magicLinkTokens: createPostgresMagicLinkTokenRepository(db),
+    magicLinkTokens,
+    allowlist,
+    throttle: createMagicLinkThrottle({ now: () => now().getTime() }),
+    purge: createAuthPurge({ magicLinkTokens, sessions: sessionRepository, now }),
     mailer: createSmtpMailer({
       host: config.smtp.host,
       port: config.smtp.port,
@@ -224,6 +237,7 @@ export function createServerContainer(
 
   return {
     appUrl: config.appUrl,
+    trustProxy: config.auth.trustProxy,
     magicLink,
     sessions,
     google,

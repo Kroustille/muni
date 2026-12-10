@@ -7,12 +7,15 @@ import { TextField } from "@/components/ui/TextField";
 import { getAuthGateway } from "@/composition/client";
 import { t } from "@/i18n";
 
+/** Why the user landed back here: used link, email not invited yet, or a failed sign-in. */
+export type SignInNotice = "linkExpired" | "notAllowed" | "failed";
+
 export type SignInFormProps = {
-  linkExpired: boolean;
+  notice: SignInNotice | null;
   googleSignInEnabled: boolean;
 };
 
-export function SignInForm({ linkExpired, googleSignInEnabled }: SignInFormProps) {
+export function SignInForm({ notice, googleSignInEnabled }: SignInFormProps) {
   const [email, setEmail] = useState("");
   const [linkSent, setLinkSent] = useState(false);
   const [submitError, setSubmitError] = useState(false);
@@ -53,8 +56,16 @@ export function SignInForm({ linkExpired, googleSignInEnabled }: SignInFormProps
     <div className="flex w-full max-w-sm flex-col gap-4">
       <h1>{t("signIn.title")}</h1>
 
-      {linkExpired ? (
+      {notice === "linkExpired" ? (
         <p className="text-sm text-danger" role="status">{t("signIn.linkExpired")}</p>
+      ) : null}
+
+      {notice === "notAllowed" ? (
+        <p className="text-sm text-foreground" role="status">{t("signIn.notAllowed")}</p>
+      ) : null}
+
+      {notice === "failed" ? (
+        <p className="text-sm text-danger" role="alert">{t("signIn.error")}</p>
       ) : null}
 
       {offline ? (

@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createEmailAllowlist } from "../../src/application/auth/email-allowlist";
 import { createGoogleUseCases } from "../../src/application/auth/google";
 import { createMagicLinkUseCases } from "../../src/application/auth/magic-link";
+import { createMagicLinkThrottle } from "../../src/application/auth/rate-limit";
 import { createSessionUseCases } from "../../src/application/auth/sessions";
 import {
   createInMemoryAuth,
@@ -16,12 +18,20 @@ import {
 const APP_URL = "http://localhost:3000";
 const SESSION_COOKIE = "muni_session";
 const FLOW_COOKIE = "muni_oauth_flow";
+const SAME_ORIGIN = { origin: APP_URL };
 
 type Container = {
   appUrl: string;
+  trustProxy: boolean;
   magicLink: ReturnType<typeof createMagicLinkUseCases>;
   sessions: ReturnType<typeof createSessionUseCases>;
   google: ReturnType<typeof createGoogleUseCases> | null;
+};
+
+type ContainerOptions = {
+  withGoogle?: boolean;
+  allowedEmails?: string[];
+  trustProxy?: boolean;
 };
 
 const state = vi.hoisted(() => ({ container: null as unknown }));
@@ -33,16 +43,21 @@ vi.mock("@/app/api/_lib/server-container", () => ({
 let auth: InMemoryAuth;
 let idCounter: number;
 
-function buildContainer(withGoogle: boolean): Container {
+function buildContainer(options: ContainerOptions | boolean = {}): Container {
+  const { withGoogle = true, allowedEmails, trustProxy = false } =
+    typeof options === "boolean" ? { withGoogle: options } : options;
+  const allowlist = createEmailAllowlist(allowedEmails);
   const sessions = createSessionUseCases({
     users: auth.users,
     sessions: auth.sessions,
     tokens: auth.tokens,
     ids: { newId: () => `id-${++idCounter}` },
     now: () => new Date(),
+    allowlist,
   });
   return {
     appUrl: APP_URL,
+    trustProxy,
     sessions,
     magicLink: createMagicLinkUseCases({
       magicLinkTokens: auth.magicLinkTokens,
@@ -51,6 +66,8 @@ function buildContainer(withGoogle: boolean): Container {
       ids: { newId: () => `id-${++idCounter}` },
       now: () => new Date(),
       appUrl: APP_URL,
+      allowlist,
+      throttle: createMagicLinkThrottle({ now: () => Date.now() }),
     }),
     google: withGoogle
       ? createGoogleUseCases({
@@ -89,6 +106,19 @@ function get(path: string, cookie?: string) {
   return new Request(`${APP_URL}${path}`, { headers: cookie ? { cookie } : {} });
 }
 
+/** The form the /auth/verify page posts: `token=<token>`, urlencoded. */
+function confirmPost(token: string, headers: Record<string, string> = SAME_ORIGIN) {
+  return new Request(`${APP_URL}/auth/verify/confirm`, {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded", ...headers },
+    body: new URLSearchParams({ token }).toString(),
+  });
+}
+
+function magicLinkPost(email: string, headers: Record<string, string> = {}) {
+  return post("/api/auth/magic-link", { body: { email }, headers: { ...SAME_ORIGIN, ...headers } });
+}
+
 async function signedInSessionToken(email = "user@example.test"): Promise<string> {
   const { sessions } = state.container as Container;
   return (await sessions.signInWithIdentity({ email })).sessionToken;
@@ -96,7 +126,7 @@ async function signedInSessionToken(email = "user@example.test"): Promise<string
 
 async function requestMagicLinkToken(email = "user@example.test"): Promise<string> {
   const { POST } = await import("@/app/api/auth/magic-link/route");
-  await POST(post("/api/auth/magic-link", { body: { email } }));
+  await POST(magicLinkPost(email));
   const link = auth.mailer.sent[auth.mailer.sent.length - 1].link;
   return new URL(link).searchParams.get("token") as string;
 }
@@ -113,9 +143,7 @@ describe("POST /api/auth/magic-link", () => {
   it("emails a sign-in link and answers 200 { ok: true }", async () => {
     const { POST } = await import("@/app/api/auth/magic-link/route");
 
-    const response = await POST(
-      post("/api/auth/magic-link", { body: { email: "user@example.test" } }),
-    );
+    const response = await POST(magicLinkPost("user@example.test"));
 
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ ok: true });
@@ -127,12 +155,8 @@ describe("POST /api/auth/magic-link", () => {
     const { POST } = await import("@/app/api/auth/magic-link/route");
     await signedInSessionToken("known@example.test");
 
-    const known = await POST(
-      post("/api/auth/magic-link", { body: { email: "known@example.test" } }),
-    );
-    const unknown = await POST(
-      post("/api/auth/magic-link", { body: { email: "stranger@example.test" } }),
-    );
+    const known = await POST(magicLinkPost("known@example.test"));
+    const unknown = await POST(magicLinkPost("stranger@example.test"));
 
     expect(known.status).toBe(unknown.status);
     expect(await known.json()).toEqual(await unknown.json());
@@ -144,7 +168,7 @@ describe("POST /api/auth/magic-link", () => {
     async (body) => {
       const { POST } = await import("@/app/api/auth/magic-link/route");
 
-      const response = await POST(post("/api/auth/magic-link", { body }));
+      const response = await POST(post("/api/auth/magic-link", { body, headers: SAME_ORIGIN }));
 
       expect(response.status).toBe(400);
       expect(auth.mailer.sent).toHaveLength(0);
@@ -153,20 +177,120 @@ describe("POST /api/auth/magic-link", () => {
 
   it("rejects a body that is not JSON with 400", async () => {
     const { POST } = await import("@/app/api/auth/magic-link/route");
-    const request = new Request(`${APP_URL}/api/auth/magic-link`, { method: "POST", body: "nope" });
+    const request = new Request(`${APP_URL}/api/auth/magic-link`, {
+      method: "POST",
+      headers: SAME_ORIGIN,
+      body: "nope",
+    });
 
     expect((await POST(request)).status).toBe(400);
   });
+
+  it.each([
+    ["a cross-origin request", { origin: "https://evil.example" }],
+    ["a request without Origin", {}],
+    ["a cross-site request without Origin", { "sec-fetch-site": "cross-site" }],
+  ])("rejects %s with 403 and sends nothing", async (_label, headers) => {
+    const { POST } = await import("@/app/api/auth/magic-link/route");
+
+    const response = await POST(
+      post("/api/auth/magic-link", { body: { email: "user@example.test" }, headers }),
+    );
+
+    expect(response.status).toBe(403);
+    expect(auth.mailer.sent).toHaveLength(0);
+  });
+
+  it("rejects a body over 4 KB with 413 before parsing it", async () => {
+    const { POST } = await import("@/app/api/auth/magic-link/route");
+    const big = { email: "user@example.test", padding: "x".repeat(4 * 1024) };
+
+    const response = await POST(post("/api/auth/magic-link", { body: big, headers: SAME_ORIGIN }));
+
+    expect(response.status).toBe(413);
+    expect(auth.mailer.sent).toHaveLength(0);
+  });
+
+  it("rejects an oversized streamed body that declares no Content-Length", async () => {
+    const { POST } = await import("@/app/api/auth/magic-link/route");
+    const chunk = new TextEncoder().encode("x".repeat(1024));
+    let sent = 0;
+    const body = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        if (sent++ < 8) controller.enqueue(chunk);
+        else controller.close();
+      },
+    });
+    const request = new Request(`${APP_URL}/api/auth/magic-link`, {
+      method: "POST",
+      headers: SAME_ORIGIN,
+      body,
+      duplex: "half",
+    } as RequestInit);
+
+    expect((await POST(request)).status).toBe(413);
+    expect(sent).toBeLessThan(8);
+  });
+
+  it("answers the 4th request for one email in 15 minutes like success, without sending", async () => {
+    const { POST } = await import("@/app/api/auth/magic-link/route");
+    const responses = [];
+    for (let i = 0; i < 4; i++) responses.push(await POST(magicLinkPost("user@example.test")));
+
+    expect(responses.map((response) => response.status)).toEqual([200, 200, 200, 200]);
+    expect(await responses[3].json()).toEqual({ ok: true });
+    expect(auth.mailer.sent).toHaveLength(3);
+  });
+
+  it("limits a client IP to 10 requests an hour behind a trusted proxy (rightmost entry)", async () => {
+    state.container = buildContainer({ trustProxy: true });
+    const { POST } = await import("@/app/api/auth/magic-link/route");
+
+    for (let i = 0; i < 11; i++) {
+      // The client controls everything left of the entry Caddy appends.
+      const forwarded = `198.51.100.${i}, 203.0.113.7`;
+      const response = await POST(
+        magicLinkPost(`u${i}@example.test`, { "x-forwarded-for": forwarded }),
+      );
+      expect(await response.json()).toEqual({ ok: true });
+    }
+    await POST(magicLinkPost("other@example.test", { "x-forwarded-for": "203.0.113.8" }));
+
+    expect(auth.mailer.sent.map((mail) => mail.email)).not.toContain("u10@example.test");
+    expect(auth.mailer.sent).toHaveLength(11);
+  });
+
+  it("ignores X-Forwarded-For without TRUST_PROXY (no per-IP limit)", async () => {
+    const { POST } = await import("@/app/api/auth/magic-link/route");
+
+    for (let i = 0; i < 12; i++) {
+      await POST(magicLinkPost(`u${i}@example.test`, { "x-forwarded-for": "203.0.113.7" }));
+    }
+
+    expect(auth.mailer.sent).toHaveLength(12);
+  });
+
+  it("answers an email outside ALLOWED_EMAILS like success, without sending", async () => {
+    state.container = buildContainer({ allowedEmails: ["ada@example.test"] });
+    const { POST } = await import("@/app/api/auth/magic-link/route");
+
+    const allowed = await POST(magicLinkPost("ada@example.test"));
+    const refused = await POST(magicLinkPost("mallory@example.test"));
+
+    expect(refused.status).toBe(allowed.status);
+    expect(await refused.json()).toEqual(await allowed.json());
+    expect(auth.mailer.sent.map((mail) => mail.email)).toEqual(["ada@example.test"]);
+  });
 });
 
-describe("GET /auth/verify", () => {
-  it("consumes a valid token, sets the session cookie and redirects to /", async () => {
-    const { GET } = await import("@/app/auth/verify/route");
+describe("POST /auth/verify/confirm", () => {
+  it("consumes a valid token, sets the session cookie and redirects to / with 303", async () => {
+    const { POST } = await import("@/app/auth/verify/confirm/route");
     const token = await requestMagicLinkToken();
 
-    const response = await GET(get(`/auth/verify?token=${token}`));
+    const response = await POST(confirmPost(token));
 
-    expect(response.status).toBe(307);
+    expect(response.status).toBe(303);
     expect(location(response).pathname).toBe("/");
     expect(cookieNamed(response, SESSION_COOKIE)).toBeDefined();
     expect(await auth.users.findByEmail("user@example.test")).not.toBeNull();
@@ -174,13 +298,10 @@ describe("GET /auth/verify", () => {
   });
 
   it("sets an opaque, HttpOnly, SameSite=Lax cookie on path /, Secure in production", async () => {
-    const { GET } = await import("@/app/auth/verify/route");
+    const { POST } = await import("@/app/auth/verify/confirm/route");
     const token = await requestMagicLinkToken();
 
-    const cookie = cookieNamed(
-      await GET(get(`/auth/verify?token=${token}`)),
-      SESSION_COOKIE,
-    ) as string;
+    const cookie = cookieNamed(await POST(confirmPost(token)), SESSION_COOKIE) as string;
 
     expect(cookie).toMatch(/;\s*HttpOnly/i);
     expect(cookie).toMatch(/;\s*Secure/i);
@@ -194,13 +315,10 @@ describe("GET /auth/verify", () => {
 
   it("omits Secure in development so http://localhost works", async () => {
     vi.stubEnv("NODE_ENV", "development");
-    const { GET } = await import("@/app/auth/verify/route");
+    const { POST } = await import("@/app/auth/verify/confirm/route");
     const token = await requestMagicLinkToken();
 
-    const cookie = cookieNamed(
-      await GET(get(`/auth/verify?token=${token}`)),
-      SESSION_COOKIE,
-    ) as string;
+    const cookie = cookieNamed(await POST(confirmPost(token)), SESSION_COOKIE) as string;
 
     expect(cookie).toMatch(/;\s*HttpOnly/i);
     expect(cookie).toMatch(/;\s*SameSite=Lax/i);
@@ -208,30 +326,65 @@ describe("GET /auth/verify", () => {
   });
 
   it("redirects a used token to /sign-in?error=invalid_link without a cookie", async () => {
-    const { GET } = await import("@/app/auth/verify/route");
+    const { POST } = await import("@/app/auth/verify/confirm/route");
     const token = await requestMagicLinkToken();
-    await GET(get(`/auth/verify?token=${token}`));
+    await POST(confirmPost(token));
 
-    const response = await GET(get(`/auth/verify?token=${token}`));
+    const response = await POST(confirmPost(token));
 
+    expect(response.status).toBe(303);
     expect(location(response).pathname).toBe("/sign-in");
     expect(location(response).searchParams.get("error")).toBe("invalid_link");
     expect(cookieNamed(response, SESSION_COOKIE)).toBeUndefined();
     expect(auth.sessions.size).toBe(1);
   });
 
-  it.each(["/auth/verify", "/auth/verify?token=", "/auth/verify?token=unknown"])(
-    "redirects %s to /sign-in?error=invalid_link",
-    async (path) => {
-      const { GET } = await import("@/app/auth/verify/route");
+  it.each(["", "unknown"])("redirects the token %j to /sign-in?error=invalid_link", async (token) => {
+    const { POST } = await import("@/app/auth/verify/confirm/route");
 
-      const response = await GET(get(path));
+    const response = await POST(confirmPost(token));
 
-      expect(location(response).pathname).toBe("/sign-in");
-      expect(location(response).searchParams.get("error")).toBe("invalid_link");
-      expect(cookieNamed(response, SESSION_COOKIE)).toBeUndefined();
-    },
-  );
+    expect(location(response).pathname).toBe("/sign-in");
+    expect(location(response).searchParams.get("error")).toBe("invalid_link");
+    expect(cookieNamed(response, SESSION_COOKIE)).toBeUndefined();
+  });
+
+  it.each([
+    ["a cross-origin form (login CSRF)", { origin: "https://evil.example" }],
+    ["a request without Origin", {}],
+  ])("rejects %s with 403 and leaves the token usable", async (_label, headers) => {
+    const { POST } = await import("@/app/auth/verify/confirm/route");
+    const token = await requestMagicLinkToken();
+
+    const response = await POST(confirmPost(token, headers));
+
+    expect(response.status).toBe(403);
+    expect(cookieNamed(response, SESSION_COOKIE)).toBeUndefined();
+    expect(auth.sessions.size).toBe(0);
+    const { magicLink } = state.container as Container;
+    await expect(magicLink.peekMagicLink(token)).resolves.toEqual({ email: "user@example.test" });
+  });
+
+  it("rejects a body over 4 KB with 413", async () => {
+    const { POST } = await import("@/app/auth/verify/confirm/route");
+
+    const response = await POST(confirmPost("x".repeat(5 * 1024)));
+
+    expect(response.status).toBe(413);
+  });
+
+  it("sends a new email outside ALLOWED_EMAILS to /sign-in?error=not_allowed", async () => {
+    const token = await requestMagicLinkToken("mallory@example.test");
+    state.container = buildContainer({ allowedEmails: ["ada@example.test"] });
+    const { POST } = await import("@/app/auth/verify/confirm/route");
+
+    const response = await POST(confirmPost(token));
+
+    expect(location(response).pathname).toBe("/sign-in");
+    expect(location(response).searchParams.get("error")).toBe("not_allowed");
+    expect(cookieNamed(response, SESSION_COOKIE)).toBeUndefined();
+    expect(await auth.users.findByEmail("mallory@example.test")).toBeNull();
+  });
 });
 
 describe("GET /api/auth/session", () => {
@@ -398,6 +551,35 @@ describe("GET /auth/callback", () => {
       expect(cookieNamed(response, SESSION_COOKIE)).toBeUndefined();
     }
     expect(auth.sessions.size).toBe(0);
+  });
+
+  it("sends a new Google account outside ALLOWED_EMAILS to /sign-in?error=not_allowed", async () => {
+    state.container = buildContainer({ allowedEmails: ["ada@example.test"] });
+    auth.oauth.acceptIdentity({ email: "mallory@example.test", googleSub: "sub-m" });
+    const { GET } = await import("@/app/auth/callback/route");
+
+    const response = await GET(get(callback, flowCookie));
+
+    expect(location(response).pathname).toBe("/sign-in");
+    expect(location(response).searchParams.get("error")).toBe("not_allowed");
+    expect(cookieNamed(response, SESSION_COOKIE)).toBeUndefined();
+    expect(cookieNamed(response, FLOW_COOKIE)).toMatch(/Max-Age=0/i);
+    expect(await auth.users.findByEmail("mallory@example.test")).toBeNull();
+  });
+
+  it("refuses a Google account other than the one linked to the email (google_failed)", async () => {
+    await (state.container as Container).sessions.signInWithIdentity({
+      email: "g@example.test",
+      googleSub: "sub-owner",
+    });
+    auth.oauth.acceptIdentity({ email: "g@example.test", googleSub: "sub-intruder" });
+    const { GET } = await import("@/app/auth/callback/route");
+
+    const response = await GET(get(callback, flowCookie));
+
+    expect(location(response).searchParams.get("error")).toBe("google_failed");
+    expect(cookieNamed(response, SESSION_COOKIE)).toBeUndefined();
+    expect(auth.sessions.size).toBe(1);
   });
 
   it("redirects to /sign-in?error=google_unavailable when Google is not configured", async () => {
