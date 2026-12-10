@@ -13,6 +13,7 @@ export default function FitnessHistoryPage() {
   const router = useRouter();
   const [logs, setLogs] = useState<FitnessWorkoutLog[]>([]);
   const [query, setQuery] = useState("");
+  const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
     void getFitnessWorkoutUseCases().then((uc) => uc.listWorkouts().then(setLogs));
@@ -28,6 +29,21 @@ export default function FitnessHistoryPage() {
     );
   }, [logs, query]);
 
+  const duplicate = async (sourceId: string) => {
+    try {
+      const uc = await getFitnessWorkoutUseCases();
+      const dup = await uc.duplicateWorkoutAsTemplate(sourceId);
+      router.push(`/fitness/workout/${dup.id}`);
+    } catch (e) {
+      // Only one workout at a time: say so, as the fitness home does.
+      if (e instanceof Error && e.message === "WORKOUT_IN_PROGRESS") {
+        setNotice(t("fitness.inProgress.modal"));
+        return;
+      }
+      throw e;
+    }
+  };
+
   return (
     <div className="mx-auto max-w-lg space-y-4 p-4" data-testid="fitness-history">
       <h1>{t("fitness.history.title")}</h1>
@@ -38,6 +54,15 @@ export default function FitnessHistoryPage() {
         onChange={(e) => setQuery(e.target.value)}
         data-testid="fitness-history-search"
       />
+      {notice !== null && (
+        <p
+          role="status"
+          className="rounded-xl bg-aube-pale px-3 py-3 text-sm text-encre"
+          data-testid="fitness-history-notice"
+        >
+          {notice}
+        </p>
+      )}
       <ul className="space-y-2">
         {filtered.map((log) => (
           <li
@@ -50,11 +75,7 @@ export default function FitnessHistoryPage() {
             <button
               type="button"
               className="text-xs text-plume"
-              onClick={async () => {
-                const uc = await getFitnessWorkoutUseCases();
-                const dup = await uc.duplicateWorkoutAsTemplate(log.id);
-                router.push(`/fitness/workout/${dup.id}`);
-              }}
+              onClick={() => void duplicate(log.id)}
             >
               {t("fitness.action.duplicate")}
             </button>
