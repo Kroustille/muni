@@ -42,6 +42,37 @@ export async function runSyncEngines(deps: SyncRunLoopDeps): Promise<void> {
   }
 }
 
+export type SyncRunner = {
+  /** The scheduler's « sync now »: joins the run in progress, if any. */
+  run(): Promise<void>;
+  /**
+   * Sign-out's « sync now »: a run in progress may have read the outboxes before the last
+   * write, so this waits for it, then runs once more and resolves when that run ends.
+   */
+  flush(): Promise<void>;
+};
+
+/** One sync run at a time (the engines skip overlapping runs and would report them done). */
+export function createSyncRunner(runSync: () => Promise<void>): SyncRunner {
+  let inFlight: Promise<void> | undefined;
+
+  function run(): Promise<void> {
+    inFlight ??= runSync().finally(() => {
+      inFlight = undefined;
+    });
+    return inFlight;
+  }
+
+  return {
+    run,
+    async flush() {
+      // A rejected run still ends: the next one starts from the outboxes as they are.
+      if (inFlight) await inFlight.catch(() => undefined);
+      await run();
+    },
+  };
+}
+
 export function wrapUseCasesAfterLocalWrite<T extends Record<string, unknown>>(
   useCases: T,
   writeKeys: readonly (keyof T)[],

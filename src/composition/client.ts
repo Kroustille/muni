@@ -8,6 +8,7 @@ import { createHttpRemoteStore } from "../adapters/http/remote-store";
 import { createUuidIdGenerator } from "../adapters/browser/id-generator";
 import { openMuniDb, type MuniDb } from "../adapters/indexeddb/db";
 import { createIndexedDbItemRepository } from "../adapters/indexeddb/item-repository";
+import { createIndexedDbPendingWriteCounter } from "../adapters/indexeddb/pending-write-counter";
 import { wireClientQuoteSync } from "./client-quote-sync";
 import { wireClientCookbookSync } from "./client-cookbook-sync";
 import { wireClientFitnessSync } from "./client-fitness-sync";
@@ -24,7 +25,7 @@ import { souvenirLinkActionsFrom } from "../application/links/souvenir-link-acti
 import { wireClientLinks, type ClientLinksBundle } from "./client-links";
 import { runWithoutCelebrations, wireClientCelebrations } from "./client-celebrations";
 import type { CookbookUseCases } from "../application/cookbooks/cookbook-use-cases";
-import { runSyncEngines, type PausableSyncEngine } from "./sync-run";
+import { createSyncRunner, runSyncEngines, type PausableSyncEngine } from "./sync-run";
 import type { FitnessScheduleUseCases } from "../application/fitness/schedule";
 import type { FitnessSessionTemplateUseCases } from "../application/fitness/session-template";
 import type { FitnessWorkoutUseCases } from "../application/fitness/workout";
@@ -167,7 +168,11 @@ function webStorage(name: "localStorage" | "sessionStorage"): Storage | null {
 function createLocalDataWiper(db: MuniDb) {
   return createBrowserLocalDataWiper({
     databaseNames: [MUNI_DB_NAME],
-    closeConnections: () => db.close(),
+    // Background sync stops only once the wipe is decided (sign-out flushes through it first).
+    closeConnections: () => {
+      stopClientSync();
+      db.close();
+    },
     indexedDB: typeof indexedDB === "undefined" ? undefined : indexedDB,
     // Includes the service worker runtime caches ("apis", pages) and covers (016 FR-039).
     caches: typeof caches === "undefined" ? undefined : caches,
@@ -344,7 +349,9 @@ function buildClientContext(): Promise<ClientContext> {
       if (connectivity.isOnline()) void achievementTriggers?.syncPulled();
     }
 
-    syncScheduler = createSyncScheduler({ connectivity, runSync });
+    // Scheduler triggers join a run in progress; sign-out flushes through the same runs.
+    const syncRunner = createSyncRunner(runSync);
+    syncScheduler = createSyncScheduler({ connectivity, runSync: syncRunner.run });
 
     connectivity.onChange((online) => {
       if (!syncStarted) return;
@@ -401,6 +408,9 @@ function buildClientContext(): Promise<ClientContext> {
       meta: repository.meta,
       connectivity,
       localData: createLocalDataWiper(db),
+      // Sign-out pushes these first and asks before wiping any that could not be sent.
+      pendingWrites: createIndexedDbPendingWriteCounter(db),
+      sync: { flushPendingWrites: () => syncRunner.flush() },
     });
 
     const links = wireClientLinks({
@@ -454,14 +464,6 @@ function buildClientContext(): Promise<ClientContext> {
       now: nowMs,
     });
 
-    const wrappedSession: SessionUseCases = {
-      open: () => sessionUseCases.open(),
-      signOut: async () => {
-        stopClientSync();
-        // Wipes the database, caches (covers included, 016 FR-039) and restarts at /sign-in.
-        await sessionUseCases.signOut();
-      },
-    };
 
     return {
       itemUseCases,
@@ -487,7 +489,8 @@ function buildClientContext(): Promise<ClientContext> {
       careProfileUseCases,
       ensureFitnessCatalogSeeded: () => fitnessSync.ensureCatalogSeeded(),
       searchUseCase,
-      sessionUseCases: wrappedSession,
+      // Sign-out wipes the database, caches (covers included, 016 FR-039) and restarts at /sign-in.
+      sessionUseCases,
       suggestionsUseCases,
       souvenirUseCases: memoriesGrowthSync.souvenirUseCases,
       resolveSouvenirLinks: (links) => memoriesGrowthSync.resolveSouvenirLinks(links),
