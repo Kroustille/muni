@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { merge } from "@/domain/merge";
+import { holdsUnsyncedChanges, merge } from "@/domain/merge";
 import { itemToWire, itemWireSchema, newItem, type ItemWire } from "@/domain/item";
 
 /**
@@ -173,5 +173,33 @@ describe("merge: changes made on device B reach device A", () => {
     const merged = merge(a, wire("recipe"));
     expect(merge(merged, a)).toEqual(merged);
     expect(merge(merged, merged)).toEqual(merged);
+  });
+});
+
+describe("holdsUnsyncedChanges: what the server copy still lacks", () => {
+  const recipe = (dates: string[], stamp: string, extra: Record<string, string> = {}) =>
+    wire("recipe", {
+      cooked_dates: dates,
+      fields_updated_at: { title: BASE, cooked_dates: stamp, ...extra },
+    });
+
+  it("is true for a field stamped later here", () => {
+    expect(holdsUnsyncedChanges(recipe(["2026-01-01"], NEWER), recipe(["2026-01-01"], OLDER))).toBe(
+      true,
+    );
+  });
+
+  it("is true for a cook the server lacks, even stamped before the server's", () => {
+    expect(holdsUnsyncedChanges(recipe(["2026-01-02"], OLDER), recipe(["2026-01-03"], NEWER))).toBe(
+      true,
+    );
+  });
+
+  it("is false once the server holds every cook and every field", () => {
+    const local = recipe(["2026-01-02"], OLDER);
+    const server = recipe(["2026-01-02", "2026-01-03"], NEWER);
+
+    expect(holdsUnsyncedChanges(local, server)).toBe(false);
+    expect(holdsUnsyncedChanges(wire("recipe"), wire("recipe"))).toBe(false);
   });
 });

@@ -15,7 +15,7 @@ import {
 import { finishDateIsAfter } from "../domain/item-finish";
 import { DEFAULT_LIST_SORT, type ListSort, sortItemsForList } from "../domain/list-sort";
 import { localCalendarDate } from "../domain/music-practice-dates";
-import { merge } from "../domain/merge";
+import { holdsUnsyncedChanges, merge } from "../domain/merge";
 import { resolveRemoteWire } from "./sync/remote-rows";
 import { normalizeText } from "../domain/text";
 import { readingActivityFieldStamps } from "./books/reading-activity";
@@ -81,7 +81,12 @@ export type ItemUseCases = {
   updateRecipe(id: string, patch: ItemPatch, source?: RecipeSourcePayload): Promise<Item>;
 };
 
-const ITEM_CODEC = { toWire: (item: Item) => itemToWire(item), fromWire: wireToItem, merge };
+const ITEM_CODEC = {
+  toWire: (item: Item) => itemToWire(item),
+  fromWire: wireToItem,
+  merge,
+  holdsUnsynced: holdsUnsyncedChanges,
+};
 
 const byNewest = (a: Item, b: Item): number =>
   a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0;

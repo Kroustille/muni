@@ -95,4 +95,21 @@ describe("recordRecipeCooked and the device clock", () => {
     expect(stored?.notes).toBe("Plus d'ail");
     expect(await repository.outbox()).toEqual([recipe.id]);
   });
+
+  it("keeps a cook not pushed yet when a pulled row carries a later cook from another device", async () => {
+    const recipe = await syncedRecipe();
+    clock = T0 + 60_000;
+    await recordRecipeCooked(items, { itemId: recipe.id, cookedOn: "2026-01-02" });
+
+    // Device B cooked afterwards, without having seen this cook: its stamp is the later one.
+    await items.applyRemote([
+      remoteRow(recipe, {
+        cooked_dates: ["2026-01-03"],
+        fields_updated_at: { cooked_dates: FROM_B(90_000) },
+      }),
+    ]);
+
+    expect((await repository.get(recipe.id))?.cookedDates).toEqual(["2026-01-02", "2026-01-03"]);
+    expect(await repository.outbox()).toEqual([recipe.id]);
+  });
 });

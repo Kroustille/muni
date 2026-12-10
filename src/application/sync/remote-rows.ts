@@ -10,6 +10,11 @@ export type SyncedTable<T, W extends SyncedWire> = RemoteRowStore<T> & {
   toWire(row: T): W;
   fromWire(wire: W): T;
   merge(local: W, remote: W): W;
+  /**
+   * Whether `local` holds a change the server row lacks; by default, a field stamped later or
+   * only locally. A table whose merge keeps entries from both sides says so here too.
+   */
+  holdsUnsynced?(local: W, remote: W): boolean;
 };
 
 /**
@@ -18,13 +23,13 @@ export type SyncedTable<T, W extends SyncedWire> = RemoteRowStore<T> & {
  * leaves the outbox, since the server holds every local field.
  */
 export function resolveRemoteWire<T, W extends SyncedWire>(
-  table: Pick<SyncedTable<T, W>, "toWire" | "fromWire" | "merge">,
+  table: Pick<SyncedTable<T, W>, "toWire" | "fromWire" | "merge" | "holdsUnsynced">,
   local: T | undefined,
   remote: W,
 ): RemoteRowResolution<T> {
   if (local !== undefined) {
     const localWire = table.toWire(local);
-    if (hasFieldsNewerThan(localWire, remote)) {
+    if ((table.holdsUnsynced ?? hasFieldsNewerThan)(localWire, remote)) {
       return { row: table.fromWire(table.merge(localWire, remote)), queued: true };
     }
   }

@@ -1,4 +1,5 @@
 import { compareHlc } from "./clock";
+import { hasFieldsNewerThan } from "./fitness/merge-lww";
 import { itemWireSchema, type ItemWire } from "./item";
 
 /** Wire keys that identify the row or carry sync metadata: they are never edited, so never merged. */
@@ -27,6 +28,22 @@ const MERGED_FIELDS = (Object.keys(itemWireSchema.shape) as (keyof ItemWire)[]).
  * what was removed.
  */
 const GROW_ONLY_FIELDS: ReadonlySet<keyof ItemWire> = new Set(["cooked_dates"]);
+
+/**
+ * True when the local copy holds a change the server copy `remote` lacks, so it must stay queued:
+ * a field stamped later or only here, or an entry of a grow-only field `remote` does not have.
+ * The last case is a cook made here while another device's later cook reached the server: its
+ * stamp is older, yet the server does not hold it.
+ */
+export function holdsUnsyncedChanges(local: ItemWire, remote: ItemWire): boolean {
+  if (hasFieldsNewerThan(local, remote)) return true;
+  return [...GROW_ONLY_FIELDS].some((field) => {
+    const mine: unknown = local[field];
+    const theirs: unknown = remote[field];
+    const held = new Set(Array.isArray(theirs) ? theirs : []);
+    return Array.isArray(mine) && mine.some((entry) => !held.has(entry));
+  });
+}
 
 function compareValues(a: unknown, b: unknown): number {
   const x = JSON.stringify(a);
