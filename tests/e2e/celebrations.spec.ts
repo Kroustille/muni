@@ -10,6 +10,7 @@ import {
   openQuickAddType,
   quickAdd,
   readLocalItem,
+  saveItem,
   selectors,
   signIn,
   t,
@@ -113,6 +114,54 @@ test("quick-add status choice: the toast waits for the sheet, then a tap opens t
   await expect(page.getByTestId("detail-title")).toHaveText("Jacaranda");
   await expect(toast(page).filter({ hasText: bookRead("Jacaranda") })).toHaveCount(0);
 });
+
+/**
+ * A screen with its own bottom bar (edit mode: Annuler / Enregistrer) hides the tab bar; the
+ * toast must then rise above that bar. Over « Enregistrer », the toast took the click, and a
+ * pointer resting there paused it for good (CI flake of movies-recommendations, 2026-12-10).
+ */
+for (const viewport of [
+  { width: 1280, height: 720 },
+  { width: 390, height: 844 },
+]) {
+  test(`edit mode at ${viewport.width} px: the toast rises above the bar, never over Enregistrer`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await signInReady(page);
+    await openQuickAddType(page, "movie");
+    await fillQuickAdd(page, "Paterson");
+    const added = await tapQuickAddManualRow(page);
+    await quickAdd.status(added, "watched").click();
+    await expect(quickAdd.status(added, "watched")).toHaveAttribute("aria-selected", "true");
+    // « Compléter » closes the sheet: the waiting « film vu » toast shows over the edit page.
+    await quickAdd.complete(added).click();
+    const bar = page.getByTestId("detail-edit-bar");
+    await expect(bar).toBeVisible();
+    await expect(toast(page)).toContainText(
+      t("celebration.filmWatched").replace("{title}", "Paterson"),
+    );
+    await expect(toast(page)).toHaveAttribute("data-state", "shown");
+    await toast(page).evaluate((el) =>
+      Promise.all(el.getAnimations().map((animation) => animation.finished)),
+    );
+
+    const toastBox = (await toast(page).boundingBox())!;
+    const barBox = (await bar.boundingBox())!;
+    expect(toastBox.y + toastBox.height).toBeLessThanOrEqual(barBox.y);
+    // Where a click on « Enregistrer » lands is the button itself, not the toast.
+    const save = bar.getByRole("button", { name: selectors.actionSave, exact: true });
+    const saveTakesItsClick = await save.evaluate((button) => {
+      const box = button.getBoundingClientRect();
+      const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+      return hit !== null && button.contains(hit);
+    });
+    expect(saveTakesItsClick).toBe(true);
+    await expect(toast(page)).toHaveAttribute("data-state", "shown");
+
+    await saveItem(page);
+  });
+}
 
 test("a swipe celebrates once its undo toast is gone; Annuler means no celebration", async ({
   page,

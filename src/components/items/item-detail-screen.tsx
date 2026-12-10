@@ -204,6 +204,7 @@ function ItemEditMode({
       <div
         className="sticky bottom-0 z-20 border-t border-trait bg-carte px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
         data-testid="detail-edit-bar"
+        data-action-bar=""
       >
         <div className="mx-auto flex w-full max-w-2xl gap-3">
           <Button variant="secondary" className="flex-1" onClick={onCancel}>

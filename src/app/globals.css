@@ -106,11 +106,21 @@
   --safe-bottom-uncovered: max(0px, env(safe-area-inset-bottom, 0px) - var(--keyboard-inset));
   /* The bottom bar's sync status line (SyncStatus), while it shows. */
   --nav-status: 0px;
+  /* A screen's own bottom bar (edit mode's Annuler / Enregistrer), while it shows. */
+  --action-bar: 0px;
 }
 
 /* « Hors ligne », « Synchronisation… »: the bar grows; pb-nav and the toasts clear it. */
 :root:has([data-nav-status]) {
   --nav-status: 1.5rem;
+}
+
+/*
+ * A screen brings its own bottom bar (it hides the tab bar): from md the toasts, which sit at the
+ * bottom right, rise above it rather than over « Enregistrer ». Below md they already clear it.
+ */
+:root:has([data-action-bar]) {
+  --action-bar: 4.5rem;
 }
 
 @media (prefers-color-scheme: dark) {

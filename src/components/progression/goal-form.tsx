@@ -350,6 +350,7 @@ export function GoalForm({ goal, onSaved, onCancel }: GoalFormProps) {
       <div
         className="sticky bottom-0 z-20 border-t border-trait bg-carte px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
         data-testid="goal-form-bar"
+        data-action-bar=""
       >
         <div className="mx-auto flex w-full max-w-2xl flex-col gap-2">
           {generalError ? (

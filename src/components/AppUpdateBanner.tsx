@@ -42,7 +42,7 @@ export function AppUpdateBanner() {
   const shown = state === "ready" && !sheetOpen && !undoToastVisible && !celebrating;
 
   return (
-    <div className="pointer-events-none fixed inset-x-4 bottom-[calc(5rem+var(--nav-status)+env(safe-area-inset-bottom))] z-50 mx-auto flex max-w-md justify-center md:inset-x-auto md:right-6 md:bottom-6 md:w-[24rem] md:max-w-none">
+    <div className="pointer-events-none fixed inset-x-4 bottom-[calc(5rem+var(--nav-status)+env(safe-area-inset-bottom))] z-50 mx-auto flex max-w-md justify-center md:inset-x-auto md:right-6 md:bottom-[calc(1.5rem+var(--action-bar))] md:w-[24rem] md:max-w-none">
       <div
         data-testid={shown ? "app-update-banner" : undefined}
         className={
