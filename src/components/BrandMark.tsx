@@ -14,7 +14,13 @@ const SIZES = {
  * The tile is opaque, so it reads the same on the light and dark grounds; the image is
  * decorative because the wordmark next to it carries the name.
  */
-export function BrandMark({ size = "lg", className = "" }: { size?: keyof typeof SIZES; className?: string }) {
+export function BrandMark({
+  size = "lg",
+  className = "",
+}: {
+  size?: keyof typeof SIZES;
+  className?: string;
+}) {
   const { mark, gap, text } = SIZES[size];
   return (
     <div className={`flex items-center ${gap} ${className}`} data-testid="brand-mark">
@@ -27,7 +33,9 @@ export function BrandMark({ size = "lg", className = "" }: { size?: keyof typeof
         loading="eager"
         className="shrink-0"
       />
-      <span className={`font-display leading-none font-extrabold tracking-tight text-encre ${text}`}>
+      <span
+        className={`font-display leading-none font-extrabold tracking-tight text-encre ${text}`}
+      >
         {t("app.name")}
       </span>
     </div>

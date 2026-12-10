@@ -43,7 +43,7 @@ export function decodePng(bytes: Uint8Array): DecodedPng {
     throw new Error(`unsupported PNG (bit depth ${bitDepth}, colour type ${colorType})`);
   }
   const idat: Buffer[] = [];
-  for (let at = 8; at < view.length; ) {
+  for (let at = 8; at < view.length;) {
     const length = view.readUInt32BE(at);
     const type = view.toString("latin1", at + 4, at + 8);
     if (type === "IDAT") idat.push(view.subarray(at + 8, at + 8 + length));
