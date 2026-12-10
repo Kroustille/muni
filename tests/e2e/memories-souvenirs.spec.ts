@@ -65,7 +65,9 @@ async function addSouvenir(page: Page, fields: SouvenirFields): Promise<void> {
 }
 
 async function openSecondDevice(browser: Browser, signedIn: Page): Promise<Page> {
-  const context = await browser.newContext({ storageState: await signedIn.context().storageState() });
+  const context = await browser.newContext({
+    storageState: await signedIn.context().storageState(),
+  });
   return context.newPage();
 }
 
@@ -85,7 +87,9 @@ test.describe("Souvenirs", () => {
     await fillSheet(page, { title: "    " });
     await sheet(page).getByTestId("souvenir-submit").click();
     await expect(sheet(page).getByRole("alert")).toHaveText(t("validation.titleRequired"));
-    await sheet(page).getByRole("button", { name: t("action.close") }).click();
+    await sheet(page)
+      .getByRole("button", { name: t("action.close") })
+      .click();
     await expect(sheet(page)).toHaveCount(0);
     await expect(cards(page)).toHaveCount(0);
 
@@ -159,7 +163,9 @@ test.describe("Souvenirs", () => {
 
     // Edit in the sheet; the read view updates and says it is saved.
     await page.getByTestId("souvenir-edit").click();
-    await expect(sheet(page).getByRole("heading", { name: t("memories.sheet.edit") })).toBeVisible();
+    await expect(
+      sheet(page).getByRole("heading", { name: t("memories.sheet.edit") }),
+    ).toBeVisible();
     await fillSheet(page, {
       title: "Pique-nique au parc",
       mood: t("books.mood.apaisant"),
@@ -167,7 +173,9 @@ test.describe("Souvenirs", () => {
     });
     await submitSheet(page);
     await expect(page.getByTestId("souvenir-save-status")).toHaveText(t("memories.saved"));
-    await expect(page.getByRole("heading", { name: "Pique-nique au parc", level: 1 })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Pique-nique au parc", level: 1 }),
+    ).toBeVisible();
     await expect(page.getByTestId("souvenir-mood")).toHaveText(t("books.mood.apaisant"));
     await expect(page.getByTestId("souvenir-body")).toHaveText("Du soleil et des cerises.");
 
@@ -176,11 +184,15 @@ test.describe("Souvenirs", () => {
     await expect(page.getByRole("status").filter({ hasText: t("memories.deleted") })).toBeVisible();
     await expect(page.getByTestId("souvenir-gone")).toBeVisible();
     await page.getByTestId("souvenir-undo").click();
-    await expect(page.getByRole("heading", { name: "Pique-nique au parc", level: 1 })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Pique-nique au parc", level: 1 }),
+    ).toBeVisible();
 
     // Reload, still offline: the edit is in IndexedDB.
     await page.reload();
-    await expect(page.getByRole("heading", { name: "Pique-nique au parc", level: 1 })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Pique-nique au parc", level: 1 }),
+    ).toBeVisible();
     await expect(page.getByTestId("souvenir-mood")).toHaveText(t("books.mood.apaisant"));
 
     // Delete for good: once the undo window has passed, it stays deleted after a reload.
@@ -210,8 +222,8 @@ test.describe("Souvenirs", () => {
 
     // The app answers « online » with a background sync. A reload on reconnect (Serwist's
     // `reloadOnOnline` default) would be requested before it and drop the open sheet.
-    const synced = page.waitForResponse(
-      (response) => new URL(response.url()).pathname.startsWith("/api/sync/"),
+    const synced = page.waitForResponse((response) =>
+      new URL(response.url()).pathname.startsWith("/api/sync/"),
     );
     await page.context().setOffline(false);
     await synced;
