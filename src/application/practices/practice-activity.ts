@@ -116,7 +116,9 @@ export async function readPlantsActivity(
 ): Promise<PracticeActivity> {
   const plants = (await readers.plants.listPlants()).filter((plant) => plant.deletedAt === null);
   const watered = await Promise.all(
-    plants.map(async (plant) => [plant.id, await readers.care.lastWateredForPlant(plant.id)] as const),
+    plants.map(
+      async (plant) => [plant.id, await readers.care.lastWateredForPlant(plant.id)] as const,
+    ),
   );
   return plantsActivity(plants, new Map(watered), today);
 }

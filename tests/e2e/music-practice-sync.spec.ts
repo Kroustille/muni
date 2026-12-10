@@ -25,7 +25,13 @@ test.describe("music practice sync", () => {
     const deadline = Date.now() + 15_000;
     while (Date.now() < deadline) {
       await pageB.goto("/music-practice/compositions");
-      if (await pageB.getByText("Sync composition").isVisible().catch(() => false)) break;
+      if (
+        await pageB
+          .getByText("Sync composition")
+          .isVisible()
+          .catch(() => false)
+      )
+        break;
       await pageA.waitForTimeout(500);
     }
     await expect(pageB.getByText("Sync composition")).toBeVisible();

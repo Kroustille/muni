@@ -39,7 +39,10 @@ function SettingsGear() {
 export function TodayGreeting({ greeting }: { greeting: Greeting | null }) {
   return (
     <header className="flex items-center justify-between gap-3">
-      <div data-testid="today-greeting" className="flex min-h-[3.25rem] flex-col justify-end gap-0.5">
+      <div
+        data-testid="today-greeting"
+        className="flex min-h-[3.25rem] flex-col justify-end gap-0.5"
+      >
         {greeting ? (
           <>
             <p className="text-[0.8125rem] font-medium text-sourdine">

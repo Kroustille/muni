@@ -10,7 +10,7 @@ import { t, tPlural, type MessageKey } from "@/i18n";
 
 const SearchIcon = LIBRARY_SEARCH.icon;
 
-type EntryGroup ={ groupKey?: MessageKey; entries: LibraryEntry[] };
+type EntryGroup = { groupKey?: MessageKey; entries: LibraryEntry[] };
 
 /** Consecutive entries sharing a group heading (« Musique ») are listed together. */
 function groupEntries(entries: readonly LibraryEntry[]): EntryGroup[] {
