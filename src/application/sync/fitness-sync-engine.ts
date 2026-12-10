@@ -49,14 +49,8 @@ export function createFitnessSyncEngine(deps: {
           for (let attempt = 0; attempt < PUSH_ATTEMPTS; attempt++) {
             try {
               const merged = await deps.remote.push(payload);
-              await deps.sync.applyRemote(merged);
-              await deps.sync.clearOutboxes({
-                sessionTemplateIds: payload.sessionTemplates.map((p) => p.id),
-                scheduledSessionIds: payload.scheduledSessions.map((p) => p.id),
-                workoutIds: payload.workoutLogs.map((w) => w.id),
-                skipIds: payload.skipRecords.map((s) => s.id),
-                settingsIds: payload.settings.map((s) => s.id),
-              });
+              // A row edited again while the push was on the wire keeps that edit, queued.
+              await deps.sync.applyPushed(payload, merged);
               break;
             } catch (error) {
               if (error instanceof RemoteStoreError && error.kind === "validation") {

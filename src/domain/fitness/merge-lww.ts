@@ -13,6 +13,21 @@ function laterNonNull(a: string | null, b: string | null): string | null {
   return a >= b ? a : b;
 }
 
+/**
+ * True when `local` holds a field change that `remote` lacks: a field stamped later, or stamped
+ * only locally. Such a row has edits the server has not received yet.
+ */
+export function hasFieldsNewerThan(
+  local: { fields_updated_at: Record<string, string> },
+  remote: { fields_updated_at: Record<string, string> },
+): boolean {
+  return Object.entries(local.fields_updated_at).some(([field, stamp]) => {
+    const theirs = remote.fields_updated_at[field];
+    if (theirs === undefined) return true;
+    return theirs !== stamp && compareHlc(stamp, theirs) > 0;
+  });
+}
+
 export function mergeLwwWire<T extends Record<string, unknown>>(
   local: T,
   remote: T,
