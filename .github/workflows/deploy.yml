@@ -1,0 +1,108 @@
+# Deploys main to a server once CI has passed: CI's `docker` job has then pushed
+# ghcr.io/kroustille/muni:<short sha> (and :latest). This workflow copies deploy/docker-compose.yml
+# to ~/muni on the server, pins IMAGE_TAG in ~/muni/.env, pulls and restarts (migrations run first,
+# in the `migrate` service), then waits for the health check. See deploy/README.md.
+#
+# Off until configured: it only runs when the repository variable SITE_URL is set (Settings →
+# Secrets and variables → Actions → Variables), next to the secrets DEPLOY_HOST, DEPLOY_USER and
+# DEPLOY_SSH_KEY.
+#
+# Manual run (Actions → Deploy → Run workflow) redeploys any published tag, e.g. to roll back.
+name: Deploy
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Image tag to deploy (short commit sha); empty = the current commit"
+        required: false
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+env:
+  IMAGE: ghcr.io/kroustille/muni
+  SITE_URL: ${{ vars.SITE_URL }}
+
+jobs:
+  deploy:
+    # Only once configured, and only after a green CI run of a push to main (never a pull request),
+    # or by hand.
+    if: >-
+      vars.SITE_URL != '' && (
+        github.event_name == 'workflow_dispatch' ||
+        (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+      )
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: ${{ vars.SITE_URL }}
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - name: Resolve the commit and image tag
+        id: target
+        env:
+          RUN_SHA: ${{ github.event.workflow_run.head_sha }}
+          INPUT_TAG: ${{ github.event.inputs.tag }}
+        run: |
+          sha="${RUN_SHA:-$GITHUB_SHA}"
+          tag="${INPUT_TAG:-${sha::7}}"
+          [[ "$tag" =~ ^[0-9a-f]{7,40}$ ]] || { echo "Invalid tag: $tag"; exit 1; }
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.target.outputs.sha }}
+
+      - name: Set up SSH
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy
+          chmod 600 ~/.ssh/deploy
+          printf 'Host server\n  HostName %s\n  User %s\n  IdentityFile ~/.ssh/deploy\n  IdentitiesOnly yes\n  StrictHostKeyChecking accept-new\n' \
+            "$DEPLOY_HOST" "$DEPLOY_USER" > ~/.ssh/config
+
+      - name: Check the server is ready
+        run: |
+          ssh server 'test -f ~/muni/.env' || { echo "The server has no ~/muni/.env (see deploy/README.md)"; exit 1; }
+          ssh server 'docker network inspect edge >/dev/null' || { echo "The edge network is missing: start the reverse proxy stack first"; exit 1; }
+
+      - name: Copy the stack configuration
+        run: scp deploy/docker-compose.yml server:muni/
+
+      - name: Pull the new image and restart
+        env:
+          TAG: ${{ steps.target.outputs.tag }}
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | ssh server 'docker login ghcr.io -u "${{ github.actor }}" --password-stdin'
+          ssh server "cd ~/muni \
+            && sed -i '/^IMAGE_TAG=/d' .env && echo 'IMAGE_TAG=$TAG' >> .env \
+            && docker compose pull migrate app && docker compose up -d --remove-orphans; status=\$?; docker logout ghcr.io; exit \$status"
+
+      - name: Clean up old Muni images
+        env:
+          TAG: ${{ steps.target.outputs.tag }}
+        run: |
+          ssh server "docker images --format '{{.Repository}}:{{.Tag}}' $IMAGE \
+            | grep -v ':$TAG\$' | xargs -r docker rmi >/dev/null 2>&1; docker image prune -f >/dev/null; true"
+
+      - name: Check the app is up
+        run: |
+          for _ in $(seq 1 60); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "$SITE_URL/api/health") && [ "$code" = 200 ] && echo "Muni is up ($code)" && exit 0
+            sleep 5
+          done
+          echo "No 200 from $SITE_URL/api/health; on the server: cd ~/muni && docker compose logs --tail 100 app migrate"
+          exit 1
