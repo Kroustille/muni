@@ -110,11 +110,7 @@ test("a cover seen once shows offline from the service-worker cache, cleared on 
     expect(Date.now() - started).toBeLessThan(300); // SC-009: a seen cover renders offline < 300 ms
     expect(await showCover(POSTER ?? "")).toEqual({ loaded: false, width: 0 });
   } finally {
-    // Back online, Serwist reloads the page (`reloadOnOnline`): let that reload finish, or it
-    // interrupts the next navigation.
-    const reloaded = page.waitForEvent("load", { timeout: 10_000 }).catch(() => undefined);
     await context.setOffline(false);
-    await reloaded;
   }
 
   await page.goto("/settings");

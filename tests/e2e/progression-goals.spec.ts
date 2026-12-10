@@ -167,13 +167,8 @@ test("a manual goal moves with check-ins, offline too", async ({ page, context }
   await expect(page.getByTestId("goal-progress")).toHaveText(progress(2, 3));
   await context.setOffline(false);
 
-  // Right after going back online a reload can be aborted once; retry until it settles.
-  await expect(async () => {
-    await page.reload();
-    await expect(page.getByTestId("goal-progress")).toHaveText(progress(2, 3), {
-      timeout: 3_000,
-    });
-  }).toPass({ timeout: 20_000 });
+  await page.reload();
+  await expect(page.getByTestId("goal-progress")).toHaveText(progress(2, 3));
   await expect(page.getByTestId("goal-checkin-row")).toHaveCount(2);
   await openGoals(page);
   await expect(

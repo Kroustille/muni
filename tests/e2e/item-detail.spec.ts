@@ -125,11 +125,8 @@ test.describe("item detail at 390×844", () => {
     await expect(statusChip(page)).toContainText("p. 212");
     await context.setOffline(false);
 
-    // Back online the app may reload itself once (dev HMR reconnect); retry until it settles.
-    await expect(async () => {
-      await page.reload();
-      await expect(statusChip(page)).toContainText("p. 212", { timeout: 3_000 });
-    }).toPass({ timeout: 20_000 });
+    await page.reload();
+    await expect(statusChip(page)).toContainText("p. 212");
     await expect(page).not.toHaveURL(/[?&]edit=1/);
   });
 
