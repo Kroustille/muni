@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createEmailAllowlist } from "../../src/application/auth/email-allowlist";
 import { createGoogleUseCases } from "../../src/application/auth/google";
 import { createMagicLinkUseCases } from "../../src/application/auth/magic-link";
@@ -139,12 +139,26 @@ async function requestMagicLinkToken(email = "user@example.test"): Promise<strin
   return new URL(link).searchParams.get("token") as string;
 }
 
+/** Asks for a sign-in mail and returns both ways in: its link token and its code. */
+async function requestSignInMail(email = "user@example.test") {
+  const token = await requestMagicLinkToken(email);
+  return { token, code: auth.mailer.sent[auth.mailer.sent.length - 1].code };
+}
+
+function codePost(body: unknown, headers: Record<string, string> = SAME_ORIGIN) {
+  return post("/api/auth/magic-link/code", { body, headers });
+}
+
 beforeEach(() => {
   auth = createInMemoryAuth();
   idCounter = 0;
   state.container = buildContainer(true);
   vi.unstubAllEnvs();
   vi.stubEnv("NODE_ENV", "production");
+});
+
+afterEach(() => {
+  vi.useRealTimers();
 });
 
 describe("POST /api/auth/magic-link", () => {
@@ -288,6 +302,224 @@ describe("POST /api/auth/magic-link", () => {
     expect(refused.status).toBe(allowed.status);
     expect(await refused.json()).toEqual(await allowed.json());
     expect(auth.mailer.sent.map((mail) => mail.email)).toEqual(["ada@example.test"]);
+  });
+});
+
+describe("POST /api/auth/magic-link/code", () => {
+  const EMAIL = "user@example.test";
+  const INVALID = { error: "invalid_code" };
+
+  async function postCode(body: unknown, headers?: Record<string, string>) {
+    const { POST } = await import("@/app/api/auth/magic-link/code/route");
+    return POST(codePost(body, headers));
+  }
+
+  async function confirmLink(token: string) {
+    const { POST } = await import("@/app/auth/verify/confirm/route");
+    return POST(confirmPost(token));
+  }
+
+  it("signs in with the right code: 200 { ok: true } and the session cookie", async () => {
+    const { code } = await requestSignInMail();
+
+    const response = await postCode({ email: EMAIL, code });
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ ok: true });
+    const cookie = cookieNamed(response, SESSION_COOKIE) as string;
+    expect(cookie).toMatch(/;\s*HttpOnly/i);
+    expect(cookie).toMatch(/;\s*Secure/i);
+    expect(cookie).toMatch(/;\s*SameSite=Lax/i);
+    expect(cookie).toMatch(/;\s*Path=\//i);
+    expect(await auth.sessions.findByTokenHash(auth.tokens.hash(cookieValue(cookie)))).not.toBeNull();
+    expect(await auth.users.findByEmail(EMAIL)).not.toBeNull();
+  });
+
+  it("accepts a pasted « 111 111 » and the email in another case", async () => {
+    await requestSignInMail();
+
+    const response = await postCode({ email: " User@Example.TEST ", code: "111 111" });
+
+    expect(response.status).toBe(200);
+    expect(cookieNamed(response, SESSION_COOKIE)).toBeDefined();
+  });
+
+  it("refuses a wrong code with 401 « invalid_code » and no cookie", async () => {
+    await requestSignInMail();
+
+    const response = await postCode({ email: EMAIL, code: "123456" });
+
+    expect(response.status).toBe(401);
+    expect(await response.json()).toEqual(INVALID);
+    expect(cookieNamed(response, SESSION_COOKIE)).toBeUndefined();
+    expect(auth.sessions.size).toBe(0);
+  });
+
+  it("answers an email without a token exactly like a wrong code (no enumeration)", async () => {
+    await requestSignInMail();
+    state.container = buildContainer({ allowedEmails: [EMAIL] });
+    await requestSignInMail("mallory@example.test");
+
+    const wrong = await postCode({ email: EMAIL, code: "123456" });
+    const unlisted = await postCode({ email: "mallory@example.test", code: "111111" });
+    const unknown = await postCode({ email: "nobody@example.test", code: "111111" });
+
+    for (const response of [unlisted, unknown]) {
+      expect(response.status).toBe(wrong.status);
+      expect(await response.json()).toEqual(INVALID);
+      expect(setCookies(response)).toEqual(setCookies(wrong));
+    }
+  });
+
+  it("refuses an expired code", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const { code } = await requestSignInMail();
+    vi.advanceTimersByTime(15 * 60 * 1000);
+
+    const response = await postCode({ email: EMAIL, code });
+
+    expect(response.status).toBe(401);
+    expect(await response.json()).toEqual(INVALID);
+  });
+
+  it("accepts a code only once", async () => {
+    const { code } = await requestSignInMail();
+    await postCode({ email: EMAIL, code });
+
+    const response = await postCode({ email: EMAIL, code });
+
+    expect(response.status).toBe(401);
+    expect(auth.sessions.size).toBe(1);
+  });
+
+  it("kills the link once the code signed in", async () => {
+    const { token, code } = await requestSignInMail();
+    await postCode({ email: EMAIL, code });
+
+    const response = await confirmLink(token);
+
+    expect(location(response).searchParams.get("error")).toBe("invalid_link");
+    expect(cookieNamed(response, SESSION_COOKIE)).toBeUndefined();
+  });
+
+  it("refuses the code once the link signed in", async () => {
+    const { token, code } = await requestSignInMail();
+    await confirmLink(token);
+
+    const response = await postCode({ email: EMAIL, code });
+
+    expect(response.status).toBe(401);
+    expect(await response.json()).toEqual(INVALID);
+    expect(auth.sessions.size).toBe(1);
+  });
+
+  it("refuses even the right code after 5 wrong ones, and kills the link", async () => {
+    const { token, code } = await requestSignInMail();
+    for (let i = 0; i < 5; i++) {
+      expect((await postCode({ email: EMAIL, code: "000000" })).status).toBe(401);
+    }
+
+    const response = await postCode({ email: EMAIL, code });
+
+    expect(response.status).toBe(401);
+    expect(await response.json()).toEqual(INVALID);
+    expect(location(await confirmLink(token)).searchParams.get("error")).toBe("invalid_link");
+    expect(auth.sessions.size).toBe(0);
+  });
+
+  it("throttles the 11th attempt for one mailbox in 15 minutes, known or not", async () => {
+    const { code } = await requestSignInMail();
+    for (let i = 0; i < 10; i++) {
+      await postCode({ email: "nobody@example.test", code: "000000" });
+      await postCode({ email: i < 4 ? EMAIL : "user+x@example.test", code: "000000" });
+    }
+
+    const known = await postCode({ email: EMAIL, code });
+    const unknown = await postCode({ email: "nobody@example.test", code: "000000" });
+
+    for (const response of [known, unknown]) {
+      expect(response.status).toBe(429);
+      expect(await response.json()).toEqual({ error: "too_many_attempts" });
+      expect(cookieNamed(response, SESSION_COOKIE)).toBeUndefined();
+    }
+  });
+
+  it("limits a client IP to 30 attempts an hour behind a trusted proxy", async () => {
+    state.container = buildContainer({ trustProxy: true });
+    const ip = { ...SAME_ORIGIN, "x-forwarded-for": "198.51.100.9, 203.0.113.7" };
+    for (let i = 0; i < 30; i++) {
+      expect((await postCode({ email: `u${i}@example.test`, code: "000000" }, ip)).status).toBe(
+        401,
+      );
+    }
+
+    const blocked = await postCode({ email: "late@example.test", code: "000000" }, ip);
+    const other = await postCode(
+      { email: "late@example.test", code: "000000" },
+      { ...SAME_ORIGIN, "x-forwarded-for": "203.0.113.8" },
+    );
+
+    expect(blocked.status).toBe(429);
+    expect(other.status).toBe(401);
+  });
+
+  it.each([
+    ["a cross-origin request", { origin: "https://evil.example" }],
+    ["a request without Origin", {}],
+  ])("rejects %s with 403 without counting an attempt", async (_label, headers) => {
+    const { code } = await requestSignInMail();
+
+    const response = await postCode({ email: EMAIL, code }, headers);
+
+    expect(response.status).toBe(403);
+    expect(cookieNamed(response, SESSION_COOKIE)).toBeUndefined();
+    expect(auth.magicLinkTokens.all()[0]).toMatchObject({ codeAttempts: 0, consumedAt: null });
+  });
+
+  it("rejects a body over 4 KB with 413", async () => {
+    const response = await postCode({ email: EMAIL, code: "111111", pad: "x".repeat(4 * 1024) });
+
+    expect(response.status).toBe(413);
+  });
+
+  it.each([
+    {},
+    { email: EMAIL },
+    { email: "not-an-email", code: "111111" },
+    { email: EMAIL, code: "11111" },
+    { email: EMAIL, code: "1111111" },
+    { email: EMAIL, code: "abcdef" },
+    { email: EMAIL, code: 111111 },
+  ])("rejects the body %j with 400 without counting an attempt", async (body) => {
+    await requestSignInMail();
+
+    const response = await postCode(body);
+
+    expect(response.status).toBe(400);
+    expect(auth.magicLinkTokens.all()[0].codeAttempts).toBe(0);
+  });
+
+  it("rejects a body that is not JSON with 400", async () => {
+    const { POST } = await import("@/app/api/auth/magic-link/code/route");
+    const request = new Request(`${APP_URL}/api/auth/magic-link/code`, {
+      method: "POST",
+      headers: SAME_ORIGIN,
+      body: "code=111111",
+    });
+
+    expect((await POST(request)).status).toBe(400);
+  });
+
+  it("refuses a new email outside ALLOWED_EMAILS after a right code: 403 « not_allowed »", async () => {
+    const { code } = await requestSignInMail("mallory@example.test");
+    state.container = buildContainer({ allowedEmails: ["ada@example.test"] });
+
+    const response = await postCode({ email: "mallory@example.test", code });
+
+    expect(response.status).toBe(403);
+    expect(await response.json()).toEqual({ error: "not_allowed" });
+    expect(cookieNamed(response, SESSION_COOKIE)).toBeUndefined();
+    expect(await auth.users.findByEmail("mallory@example.test")).toBeNull();
   });
 });
 
