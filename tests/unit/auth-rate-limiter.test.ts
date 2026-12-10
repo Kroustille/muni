@@ -7,6 +7,12 @@ import {
   MAGIC_LINK_IP_LIMIT,
   MAGIC_LINK_IP_WINDOW_MS,
   type MagicLinkThrottle,
+  createSignInCodeThrottle,
+  SIGN_IN_CODE_EMAIL_DAILY_LIMIT,
+  SIGN_IN_CODE_EMAIL_LIMIT,
+  SIGN_IN_CODE_EMAIL_WINDOW_MS,
+  SIGN_IN_CODE_IP_LIMIT,
+  SIGN_IN_CODE_IP_WINDOW_MS,
 } from "../../src/application/auth/rate-limit";
 
 const MINUTE = 60 * 1000;
@@ -152,5 +158,66 @@ describe("magic link throttle", () => {
 
     const results = Array.from({ length: 10 }, (_, i) => ask(`u${i}@example.test`, "203.0.113.7"));
     expect(results.every(Boolean)).toBe(true);
+  });
+});
+
+describe("sign-in code throttle", () => {
+  let clock: number;
+  let throttle: MagicLinkThrottle;
+
+  beforeEach(() => {
+    clock = 1_000_000;
+    throttle = createSignInCodeThrottle({ now: () => clock });
+  });
+
+  const ask = (email: string, clientIp: string | null = null) =>
+    throttle.tryAcquire({ email, clientIp });
+  const askTimes = (count: number, email: string, clientIp: string | null = null) =>
+    Array.from({ length: count }, () => ask(email, clientIp));
+
+  it("uses the agreed production limits", () => {
+    expect(SIGN_IN_CODE_EMAIL_LIMIT).toBe(10);
+    expect(SIGN_IN_CODE_EMAIL_WINDOW_MS).toBe(15 * MINUTE);
+    expect(SIGN_IN_CODE_EMAIL_DAILY_LIMIT).toBe(30);
+    expect(SIGN_IN_CODE_IP_LIMIT).toBe(30);
+    expect(SIGN_IN_CODE_IP_WINDOW_MS).toBe(60 * MINUTE);
+  });
+
+  it("allows 10 attempts per mailbox per 15 minutes, whatever its case or plus tag", () => {
+    askTimes(5, "ada@example.test");
+    askTimes(5, " Ada+inbox@Example.test ");
+
+    expect(ask("ada@example.test")).toBe(false);
+    expect(ask("grace@example.test")).toBe(true);
+
+    clock += 15 * MINUTE;
+    expect(ask("ada@example.test")).toBe(true);
+  });
+
+  it("allows 30 attempts per mailbox per day", () => {
+    for (let round = 0; round < 3; round++) {
+      expect(askTimes(10, "ada@example.test").every(Boolean)).toBe(true);
+      clock += 15 * MINUTE;
+    }
+
+    expect(ask("ada@example.test")).toBe(false);
+    clock += 24 * 60 * MINUTE;
+    expect(ask("ada@example.test")).toBe(true);
+  });
+
+  it("allows 30 attempts per client IP per hour, whatever the emails", () => {
+    const results = Array.from({ length: 31 }, (_, i) => ask(`u${i}@example.test`, "203.0.113.7"));
+
+    expect(results.filter(Boolean)).toHaveLength(30);
+    expect(ask("other@example.test", "203.0.113.8")).toBe(true);
+    // Without a trusted proxy only the mailbox limits apply.
+    expect(askTimes(40, "nobody@example.test", null).filter(Boolean)).toHaveLength(10);
+  });
+
+  it("does not spend the mailbox budgets when the IP limit refuses", () => {
+    for (let i = 0; i < 30; i++) ask(`u${i}@example.test`, "203.0.113.7");
+
+    expect(ask("ada@example.test", "203.0.113.7")).toBe(false);
+    expect(askTimes(10, "ada@example.test", "198.51.100.1").every(Boolean)).toBe(true);
   });
 });

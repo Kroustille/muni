@@ -2,7 +2,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createEmailAllowlist } from "../../src/application/auth/email-allowlist";
 import { createGoogleUseCases } from "../../src/application/auth/google";
 import { createMagicLinkUseCases } from "../../src/application/auth/magic-link";
-import { createMagicLinkThrottle } from "../../src/application/auth/rate-limit";
+import {
+  createMagicLinkThrottle,
+  createSignInCodeThrottle,
+} from "../../src/application/auth/rate-limit";
 import { createSessionUseCases } from "../../src/application/auth/sessions";
 import {
   createInMemoryAuth,
@@ -66,11 +69,13 @@ function buildContainer(options: ContainerOptions | boolean = {}): Container {
       magicLinkTokens: auth.magicLinkTokens,
       mailer: auth.mailer,
       tokens: auth.tokens,
+      codes: auth.codes,
       ids: { newId: () => `id-${++idCounter}` },
       now: () => new Date(),
       appUrl: APP_URL,
       allowlist,
       throttle: createMagicLinkThrottle({ now: () => Date.now() }),
+      codeThrottle: createSignInCodeThrottle({ now: () => Date.now() }),
     }),
     google: withGoogle
       ? createGoogleUseCases({

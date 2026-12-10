@@ -3,7 +3,11 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createPostgresMagicLinkTokenRepository } from "@/adapters/postgres/magic-link-token-repository";
 import { createPostgresSessionRepository } from "@/adapters/postgres/session-repository";
 import { createPostgresUserRepository } from "@/adapters/postgres/user-repository";
-import type { MagicLinkTokenRepository } from "@/application/ports/magic-link-token-repository";
+import type {
+  MagicLinkToken,
+  MagicLinkTokenRepository,
+} from "@/application/ports/magic-link-token-repository";
+import { SIGN_IN_CODE_MAX_ATTEMPTS } from "@/domain/sign-in-code";
 import type { SessionRepository } from "@/application/ports/session-repository";
 import type { UserRepository } from "@/application/ports/user-repository";
 import { createTestDatabase, type TestDatabase } from "../helpers/postgres-test-db";
@@ -158,10 +162,16 @@ describe("PostgreSQL SessionRepository", () => {
 });
 
 describe("PostgreSQL MagicLinkTokenRepository", () => {
-  const newToken = (tokenHash: string, expiresAt: Date = minutes(15)) => ({
+  const newToken = (
+    tokenHash: string,
+    expiresAt: Date = minutes(15),
+    email = "magic@example.test",
+  ): MagicLinkToken => ({
     id: uniqueId(),
-    email: "magic@example.test",
+    email,
     tokenHash,
+    codeHash: `code-of-${tokenHash}`,
+    codeAttempts: 0,
     expiresAt,
     consumedAt: null,
   });
@@ -230,5 +240,94 @@ describe("PostgreSQL MagicLinkTokenRepository", () => {
     expect(await tokens.findByTokenHash("tok-purge-used")).toBeNull();
     expect(await tokens.findByTokenHash("tok-purge-edge")).not.toBeNull();
     expect(await tokens.findByTokenHash("tok-purge-live")).not.toBeNull();
+  });
+
+  it("keeps a token without a code (sent before codes) usable by its link", async () => {
+    await tokens.create({ ...newToken("tok-legacy"), codeHash: null });
+
+    expect(await tokens.findByTokenHash("tok-legacy")).toMatchObject({
+      codeHash: null,
+      codeAttempts: 0,
+    });
+    expect(await tokens.consume("tok-legacy", NOW)).toEqual({ email: "magic@example.test" });
+  });
+
+  it(`refuses the link once ${SIGN_IN_CODE_MAX_ATTEMPTS} codes were tried`, async () => {
+    await tokens.create(newToken("tok-locked", minutes(15), "locked@example.test"));
+    await tokens.create(newToken("tok-almost", minutes(14), "almost@example.test"));
+    for (let i = 0; i < SIGN_IN_CODE_MAX_ATTEMPTS; i++) {
+      await tokens.countCodeAttempt("locked@example.test", NOW);
+    }
+    for (let i = 0; i < SIGN_IN_CODE_MAX_ATTEMPTS - 1; i++) {
+      await tokens.countCodeAttempt("almost@example.test", NOW);
+    }
+
+    expect(await tokens.consume("tok-locked", NOW)).toBeNull();
+    expect(await tokens.consume("tok-almost", NOW)).toEqual({ email: "almost@example.test" });
+  });
+
+  describe("code attempts", () => {
+    it("counts an attempt on the newest unexpired token of the email and returns it", async () => {
+      const email = "count@example.test";
+      await tokens.create(newToken("tok-count-old", minutes(5), email));
+      const newest = newToken("tok-count-new", minutes(10), email);
+      await tokens.create(newest);
+      await tokens.create(newToken("tok-count-other", minutes(12), "someone@example.test"));
+
+      expect(await tokens.countCodeAttempt(email, NOW)).toEqual({ ...newest, codeAttempts: 1 });
+      expect(await tokens.countCodeAttempt(email, NOW)).toMatchObject({ codeAttempts: 2 });
+      expect((await tokens.findByTokenHash("tok-count-old"))?.codeAttempts).toBe(0);
+      expect((await tokens.findByTokenHash("tok-count-other"))?.codeAttempts).toBe(0);
+    });
+
+    it("counts on the newest token even when it is used, never falling back to an older one", async () => {
+      const email = "used-newest@example.test";
+      await tokens.create(newToken("tok-fallback-old", minutes(5), email));
+      await tokens.create(newToken("tok-fallback-new", minutes(10), email));
+      await tokens.consume("tok-fallback-new", NOW);
+
+      expect(await tokens.countCodeAttempt(email, NOW)).toMatchObject({
+        tokenHash: "tok-fallback-new",
+        consumedAt: NOW,
+      });
+    });
+
+    it("ignores expired tokens, and returns null for an email without a live token", async () => {
+      const email = "expired-code@example.test";
+      await tokens.create(newToken("tok-code-expired", minutes(15), email));
+
+      expect(await tokens.countCodeAttempt(email, minutes(15))).toBeNull();
+      expect(await tokens.countCodeAttempt("nobody@example.test", NOW)).toBeNull();
+      expect((await tokens.findByTokenHash("tok-code-expired"))?.codeAttempts).toBe(0);
+    });
+
+    it("gives each of many concurrent attempts its own count", async () => {
+      const email = "race-count@example.test";
+      await tokens.create(newToken("tok-race-count", minutes(15), email));
+
+      const counted = await Promise.all(
+        Array.from({ length: 12 }, () => tokens.countCodeAttempt(email, NOW)),
+      );
+
+      expect(counted.map((token) => token?.codeAttempts).sort((a, b) => a! - b!)).toEqual(
+        Array.from({ length: 12 }, (_, i) => i + 1),
+      );
+    });
+
+    it("consumes with the code once, even past the attempt budget, never when expired", async () => {
+      await tokens.create(newToken("tok-code-once", minutes(15), "code-once@example.test"));
+      await tokens.create(newToken("tok-code-late", minutes(15), "code-late@example.test"));
+      for (let i = 0; i < SIGN_IN_CODE_MAX_ATTEMPTS; i++) {
+        await tokens.countCodeAttempt("code-once@example.test", NOW);
+      }
+
+      expect(await tokens.consumeWithCode("tok-code-once", NOW)).toEqual({
+        email: "code-once@example.test",
+      });
+      expect(await tokens.consumeWithCode("tok-code-once", NOW)).toBeNull();
+      expect(await tokens.consume("tok-code-once", NOW)).toBeNull();
+      expect(await tokens.consumeWithCode("tok-code-late", minutes(15))).toBeNull();
+      expect(await tokens.consumeWithCode("tok-code-unknown", NOW)).toBeNull();
+    });
   });
 });

@@ -277,6 +277,8 @@ export interface LearningPiece {
 }
 
 export interface MagicLinkTokens {
+  code_attempts: Generated<number>;
+  code_hash: string | null;
   consumed_at: Timestamp | null;
   email: string;
   expires_at: Timestamp;

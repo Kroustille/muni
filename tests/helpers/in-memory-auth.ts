@@ -1,9 +1,10 @@
 import { createHash } from "node:crypto";
+import { isMagicLinkTokenUsable } from "../../src/domain/sign-in-code";
 import type {
   MagicLinkToken,
   MagicLinkTokenRepository,
 } from "../../src/application/ports/magic-link-token-repository";
-import type { Mailer } from "../../src/application/ports/mailer";
+import type { Mailer, SignInMail } from "../../src/application/ports/mailer";
 import type {
   OAuthBegin,
   OAuthCompletion,
@@ -11,6 +12,7 @@ import type {
   OAuthProvider,
 } from "../../src/application/ports/oauth-provider";
 import type { Session, SessionRepository } from "../../src/application/ports/session-repository";
+import type { SignInCodeGenerator } from "../../src/application/ports/sign-in-code-generator";
 import type { TokenGenerator } from "../../src/application/ports/token-generator";
 import type { NewUser, User, UserRepository } from "../../src/application/ports/user-repository";
 
@@ -93,6 +95,28 @@ export class InMemoryMagicLinkTokenRepository implements MagicLinkTokenRepositor
 
   async consume(tokenHash: string, now: Date): Promise<{ email: string } | null> {
     const token = this.tokens.get(tokenHash);
+    if (!token || !isMagicLinkTokenUsable(token, now)) return null;
+    this.tokens.set(tokenHash, { ...token, consumedAt: now });
+    return { email: token.email };
+  }
+
+  async countCodeAttempt(email: string, now: Date): Promise<MagicLinkToken | null> {
+    // Newest by expiry (one TTL for all); on a tie, the one inserted last.
+    const newest = [...this.tokens.values()]
+      .filter((token) => token.email === email && token.expiresAt.getTime() > now.getTime())
+      .reduce<MagicLinkToken | null>(
+        (best, token) =>
+          best === null || token.expiresAt.getTime() >= best.expiresAt.getTime() ? token : best,
+        null,
+      );
+    if (newest === null) return null;
+    const counted = { ...newest, codeAttempts: newest.codeAttempts + 1 };
+    this.tokens.set(newest.tokenHash, counted);
+    return { ...counted };
+  }
+
+  async consumeWithCode(tokenHash: string, now: Date): Promise<{ email: string } | null> {
+    const token = this.tokens.get(tokenHash);
     if (!token || token.consumedAt !== null || token.expiresAt.getTime() <= now.getTime()) {
       return null;
     }
@@ -117,18 +141,27 @@ export class InMemoryMagicLinkTokenRepository implements MagicLinkTokenRepositor
   }
 }
 
-export interface SentEmail {
+export interface SentEmail extends SignInMail {
   email: string;
-  link: string;
 }
 
 export class RecordingMailer implements Mailer {
   readonly sent: SentEmail[] = [];
   failWith: Error | null = null;
 
-  async sendMagicLink(email: string, link: string): Promise<void> {
+  async sendMagicLink(email: string, mail: SignInMail): Promise<void> {
     if (this.failWith) throw this.failWith;
-    this.sent.push({ email, link });
+    this.sent.push({ email, ...mail });
+  }
+}
+
+/** Deterministic codes: 111111, 222222, … 999999, 000000, then around again. */
+export class DeterministicSignInCodeGenerator implements SignInCodeGenerator {
+  private counter = 0;
+
+  generate(): string {
+    this.counter += 1;
+    return String(this.counter % 10).repeat(6);
   }
 }
 
@@ -192,6 +225,7 @@ export interface InMemoryAuth {
   mailer: RecordingMailer;
   oauth: FakeOAuthProvider;
   tokens: DeterministicTokenGenerator;
+  codes: DeterministicSignInCodeGenerator;
 }
 
 export function createInMemoryAuth(): InMemoryAuth {
@@ -202,5 +236,6 @@ export function createInMemoryAuth(): InMemoryAuth {
     mailer: new RecordingMailer(),
     oauth: new FakeOAuthProvider(),
     tokens: new DeterministicTokenGenerator(),
+    codes: new DeterministicSignInCodeGenerator(),
   };
 }

@@ -26,6 +26,8 @@ describe("auth purge", () => {
       id,
       email: `${id}@example.test`,
       tokenHash: `hash-${id}`,
+      codeHash: null,
+      codeAttempts: 0,
       expiresAt,
       consumedAt: null,
     });

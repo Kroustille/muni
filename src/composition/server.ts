@@ -1,6 +1,7 @@
 import { createGoogleOAuthProvider } from "@/adapters/google/oauth-provider";
 import { createSmtpMailer } from "@/adapters/mail/smtp-mailer";
 import { createTokenGenerator } from "@/adapters/node/token-generator";
+import { createSignInCodeGenerator } from "@/adapters/node/sign-in-code-generator";
 import { createPostgresDatabase, type PostgresDatabase } from "@/adapters/postgres/db";
 import { createPostgresMagicLinkTokenRepository } from "@/adapters/postgres/magic-link-token-repository";
 import { createPostgresSessionRepository } from "@/adapters/postgres/session-repository";
@@ -10,7 +11,7 @@ import { createGoogleUseCases, type GoogleUseCases } from "@/application/auth/go
 import { createMagicLinkUseCases, type MagicLinkUseCases } from "@/application/auth/magic-link";
 import { createSessionUseCases, type SessionUseCases } from "@/application/auth/sessions";
 import { createEmailAllowlist } from "@/application/auth/email-allowlist";
-import { createMagicLinkThrottle } from "@/application/auth/rate-limit";
+import { createMagicLinkThrottle, createSignInCodeThrottle } from "@/application/auth/rate-limit";
 import { createAuthPurge } from "@/application/auth/purge-expired";
 import { createPostgresCatalogCacheRepository } from "@/adapters/postgres/catalog-cache-repository";
 import { createPostgresItemRepository } from "@/adapters/postgres/item-repository";
@@ -154,6 +155,7 @@ export function createServerContainer(
     magicLinkTokens,
     allowlist,
     throttle: createMagicLinkThrottle({ now: () => now().getTime() }),
+    codeThrottle: createSignInCodeThrottle({ now: () => now().getTime() }),
     purge: createAuthPurge({ magicLinkTokens, sessions: sessionRepository, now }),
     mailer: createSmtpMailer({
       host: config.smtp.host,
@@ -164,6 +166,7 @@ export function createServerContainer(
       requireTls: config.smtp.requireTls,
     }),
     tokens,
+    codes: createSignInCodeGenerator(),
     ids,
     now,
     appUrl: config.appUrl,

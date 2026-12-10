@@ -40,11 +40,11 @@ async function readMessage(id: string): Promise<MailpitMessage> {
 describe("SMTP Mailer adapter (Mailpit)", () => {
   beforeEach(clearInbox);
 
-  it("delivers the magic link to the recipient with a French subject and body", async () => {
+  it("delivers the code and the magic link to the recipient in French", async () => {
     const mailer = createSmtpMailer({ host: SMTP_HOST, port: SMTP_PORT, from: FROM });
     const link = "http://localhost:3000/auth/verify?token=abc123_-XYZ";
 
-    await mailer.sendMagicLink(RECIPIENT, link);
+    await mailer.sendMagicLink(RECIPIENT, { link, code: "042913" });
 
     const messages = await listMessages();
     expect(messages).toHaveLength(1);
@@ -53,8 +53,12 @@ describe("SMTP Mailer adapter (Mailpit)", () => {
     expect(messages[0]!.Subject).toBe(t("mail.magicLink.subject"));
 
     const message = await readMessage(messages[0]!.ID);
+    expect(message.Text.replaceAll("\r\n", "\n")).toContain(
+      `${t("mail.magicLink.codeIntro")}\n\n042 913\n`,
+    );
     expect(message.Text).toContain(link);
-    expect(message.Text).toContain(t("mail.magicLink.intro"));
+    expect(message.Text).toContain(t("mail.magicLink.validity"));
+    expect(message.HTML).toContain("042&nbsp;913");
     expect(message.HTML).toContain(link);
   });
 
@@ -62,7 +66,10 @@ describe("SMTP Mailer adapter (Mailpit)", () => {
     const mailer = createSmtpMailer({ host: "127.0.0.1", port: 1, from: FROM });
 
     await expect(
-      mailer.sendMagicLink(RECIPIENT, "http://localhost:3000/auth/verify?token=x"),
+      mailer.sendMagicLink(RECIPIENT, {
+        link: "http://localhost:3000/auth/verify?token=x",
+        code: "111111",
+      }),
     ).rejects.toThrow();
   });
 });

@@ -45,6 +45,7 @@ function buildContainer(): MusicCatalogTestContainer {
     magicLink: createMagicLinkUseCases({
       magicLinkTokens: auth.magicLinkTokens,
       mailer: auth.mailer,
+      codes: auth.codes,
       tokens: auth.tokens,
       ids: { newId: () => `id-${++idCounter}` },
       now: () => new Date(),
