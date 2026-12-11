@@ -98,17 +98,27 @@ test("a warm-up set shows « É », and + Série starts from the previous set", 
     t("fitness.workout.warmupMark"),
   );
 
+  // The first work set is numbered 1 and does not start from the warm-up's values.
   await squat.getByTestId("fitness-add-set").click();
-  const next = squat.getByTestId("fitness-set-row").nth(1);
-  await expect(next.getByTestId("fitness-set-menu")).toHaveText("1");
-  await expect(next.getByTestId("fitness-set-charge")).toHaveAttribute("placeholder", "40");
-  await expect(next.getByTestId("fitness-set-reps")).toHaveAttribute("placeholder", "10");
-  await next.getByTestId("fitness-set-done").click();
+  const first = squat.getByTestId("fitness-set-row").nth(1);
+  await expect(first.getByTestId("fitness-set-menu")).toHaveText("1");
+  await expect(first.getByTestId("fitness-set-charge")).not.toHaveAttribute("placeholder", "40");
+  await first.getByTestId("fitness-set-charge").fill("60");
+  await first.getByTestId("fitness-set-reps").fill("8");
+
+  // + Série starts from the set before it: one ✓ logs it again.
+  await squat.getByTestId("fitness-add-set").click();
+  const second = squat.getByTestId("fitness-set-row").nth(2);
+  await expect(second.getByTestId("fitness-set-menu")).toHaveText("2");
+  await expect(second.getByTestId("fitness-set-charge")).toHaveAttribute("placeholder", "60");
+  await expect(second.getByTestId("fitness-set-reps")).toHaveAttribute("placeholder", "8");
+  await second.getByTestId("fitness-set-done").click();
   await expect
     .poll(async () => (await readLocalWorkouts(page))[0]?.loggedExercises[0]?.sets)
     .toEqual([
       { reps: 10, chargeKg: 40, done: true, warmup: true },
-      { reps: 10, chargeKg: 40, done: true },
+      { reps: 8, chargeKg: 60, done: true },
+      { reps: 8, chargeKg: 60, done: true },
     ]);
 });
 

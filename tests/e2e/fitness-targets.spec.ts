@@ -37,7 +37,7 @@ test("sets targets per exercise and starts the séance with them", async ({ page
   await page.goto("/fitness/sessions");
   await expect(
     page.getByTestId("fitness-session-row").filter({ hasText: "Haut du corps" }),
-  ).toContainText("3 exercices");
+  ).toContainText("3 × 15 pompes · 3 × 8–12 développé couché à la barre");
 
   await page.goto(`/fitness/sessions/${id}`);
   await startSession(page);
@@ -118,14 +118,19 @@ test("duplicates and reorders séances", async ({ page }) => {
   await expect(page.getByText(t("fitness.sessions.duplicated"))).toBeVisible();
   await expect.poll(titles).toContain("A (copie)");
 
+  const before = await titles();
+  const at = before.indexOf("B");
+  expect(at).toBeGreaterThan(0);
+  const moved = [...before];
+  [moved[at - 1], moved[at]] = [moved[at]!, moved[at - 1]!];
   await rowAction(
     page,
     rows.filter({ hasText: "B" }).getByTestId("fitness-session-row-menu"),
     "fitness-session-action-up",
   );
+  await expect.poll(titles).toEqual(moved);
   await page.reload();
-  const order = await titles();
-  expect(order.indexOf("B")).toBeLessThan(order.indexOf("A"));
+  await expect.poll(titles).toEqual(moved);
 });
 
 test("sets a target offline", async ({ page, context }) => {

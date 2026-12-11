@@ -303,11 +303,21 @@ function plateauRule(
   }
 }
 
+/** Sets, reps, weight and duration: what a séance is measured against (rest and note are not). */
+const GOAL_KEYS = ["sets", "reps", "repsMax", "loadKg", "durationSeconds"] as const;
+
+function sameGoal(a: ExerciseTarget, b: ExerciseTarget): boolean {
+  return GOAL_KEYS.every((key) => a[key] === b[key]);
+}
+
 /** At most one suggestion for a séance row (rules R0 to R5, R3r, R3b, R3c, P1). */
 export function suggestProgression(input: ProgressionInput): ProgressionSuggestion | null {
   if (!input.enabled || input.loadType === "none") return null;
   const last = input.history[0];
   if (last === undefined) return null;
+  // The goal moved since the last séance (a suggestion applied, an edit): the next séance is the
+  // first one to say how the new goal went.
+  if (last.target !== null && !sameGoal(last.target, input.target)) return null;
 
   let proposal: Proposal | null;
   if (input.target.sets === undefined || input.target.sets < 1) {

@@ -40,13 +40,16 @@ test("deletes a séance by swipe, from its menu and from its page, with undo", a
   );
   await expect(sessionRow(page, "Dos")).toHaveCount(0);
 
-  // From the séance page: back to the list, with undo.
+  // From the séance page: back to the list; undo brings the séance page back.
   await sessionRow(page, "Jambes").getByRole("link").click();
+  await expect(page.getByTestId("fitness-session-title")).toHaveValue("Jambes");
+  const sessionPage = page.url();
   await rowAction(page, page.getByTestId("fitness-session-menu"), "fitness-session-action-delete");
   await expect(page).toHaveURL(/\/fitness\/sessions$/);
   await expect(sessionRow(page, "Jambes")).toHaveCount(0);
   await undo(page).click();
-  await expect(sessionRow(page, "Jambes")).toBeVisible();
+  await expect(page).toHaveURL(sessionPage);
+  await expect(page.getByTestId("fitness-session-title")).toHaveValue("Jambes");
   await expect
     .poll(async () =>
       (await readLocalTemplates(page)).map((row) => [row.title, row.deletedAt === null]),

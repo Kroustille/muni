@@ -405,6 +405,20 @@ describe("switches, dismissal and identity", () => {
     expect(suggestProgression(input(row, [success], { loadType: "none" }))).toBeNull();
   });
 
+  it("waits for the next séance once the goal changed after the last one (applied)", () => {
+    const applied = rangeTemplateRow({ key: row.key, targetLoadKg: 62.5 });
+    const done = { ...success, target: targetOfRow(row) };
+    expect(suggestProgression(input(applied, [done]))).toBeNull();
+    const nextSuccess = { sets: sets(3, top(12, 62.5)), target: targetOfRow(applied) };
+    expect(suggestProgression(input(applied, [done, nextSuccess]))?.to.loadKg).toBe(65);
+  });
+
+  it("still proposes after a change of rest or note only", () => {
+    const rested = rangeTemplateRow({ key: row.key, restSeconds: 120, notes: "Coudes serrés" });
+    const done = { ...success, target: targetOfRow(row) };
+    expect(suggestProgression(input(rested, [done]))?.kind).toBe("load_up");
+  });
+
   it("hides a dismissed suggestion until a new séance changes its basis", () => {
     const base = input(row, [success]);
     const first = suggestProgression(base);
