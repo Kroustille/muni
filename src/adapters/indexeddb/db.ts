@@ -19,6 +19,8 @@ import type {
 import type { Achievement } from "../../domain/achievement";
 import type { Goal, GoalCheckin } from "../../domain/goal";
 import type { Souvenir } from "../../domain/souvenir";
+import type { CodeProject } from "../../domain/code-project";
+import type { CodeProgress } from "../../domain/code-progress";
 import type { Plant } from "../../domain/plant";
 import type { PlantCareEvent } from "../../domain/plant-care-event";
 import type { PlantCareProfile } from "../../domain/plant-care-profile";
@@ -140,11 +142,20 @@ export interface MuniDbSchema extends DBSchema {
   onThisDayDismissal: { key: string; value: { calendarDay: string; dismissedAt: string } };
   /** Device-local (not synced): small preference documents keyed by name. */
   memoriesPrefs: { key: string; value: unknown };
+  /** 020 Projets de code: projects and their one-per-day progress, each with its outbox. */
+  codeProjects: { key: string; value: CodeProject };
+  codeProgress: {
+    key: string;
+    value: CodeProgress;
+    indexes: { projectId: string; progressOn: string };
+  };
+  codeProjectOutbox: { key: string; value: { id: string } };
+  codeProgressOutbox: { key: string; value: { id: string } };
 }
 
 export type MuniDb = IDBPDatabase<MuniDbSchema>;
 
-const DB_VERSION = 10;
+const DB_VERSION = 11;
 
 export type OpenMuniDbOptions = {
   /**
@@ -263,6 +274,14 @@ export function openMuniDb(name: string, options: OpenMuniDbOptions = {}): Promi
         db.createObjectStore("achievementOutbox", { keyPath: "id" });
         db.createObjectStore("onThisDayDismissal", { keyPath: "calendarDay" });
         db.createObjectStore("memoriesPrefs");
+      }
+      if (oldVersion < 11) {
+        db.createObjectStore("codeProjects", { keyPath: "id" });
+        const progress = db.createObjectStore("codeProgress", { keyPath: "id" });
+        progress.createIndex("projectId", "projectId");
+        progress.createIndex("progressOn", "progressOn");
+        db.createObjectStore("codeProjectOutbox", { keyPath: "id" });
+        db.createObjectStore("codeProgressOutbox", { keyPath: "id" });
       }
     },
   });

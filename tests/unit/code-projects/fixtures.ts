@@ -60,6 +60,59 @@ export function buildHistory(projectId: string, days: readonly string[]): Promis
   return Promise.all(days.map((progressOn) => buildProgress({ projectId, progressOn })));
 }
 
+/** In-memory 020 stores with their outboxes (unit tests of the use cases). */
+export function memoryCodeProjectStores(
+  initial: { projects?: CodeProject[]; progress?: CodeProgress[] } = {},
+) {
+  function store<T extends { id: string; deletedAt: string | null }>(rows: T[]) {
+    const byId = new Map(rows.map((row) => [row.id, structuredClone(row)]));
+    const queued = new Set<string>();
+    const listeners = new Set<() => void>();
+    let writes = 0;
+    return {
+      rows: byId,
+      queued,
+      writes: () => writes,
+      get: async (id: string) => structuredClone(byId.get(id)),
+      list: async (includeDeleted = false) =>
+        [...byId.values()]
+          .filter((row) => includeDeleted || row.deletedAt === null)
+          .map((row) => structuredClone(row)),
+      upsert: async (row: T, options: { enqueue?: boolean } = {}) => {
+        writes += 1;
+        byId.set(row.id, structuredClone(row));
+        if (options.enqueue !== false) queued.add(row.id);
+        for (const listener of [...listeners]) listener();
+        return row;
+      },
+      subscribe: (listener: () => void) => {
+        listeners.add(listener);
+        return () => listeners.delete(listener);
+      },
+      outbox: async () => [...queued],
+      clearOutbox: async (ids: string[]) => ids.forEach((id) => queued.delete(id)),
+    };
+  }
+  const projects = store<CodeProject>(initial.projects ?? []);
+  const progressBase = store<CodeProgress>(initial.progress ?? []);
+  const progress = {
+    ...progressBase,
+    listByProject: async (projectId: string, includeDeleted = false) =>
+      (await progressBase.list(includeDeleted)).filter((row) => row.projectId === projectId),
+  };
+  return { projects, progress };
+}
+
+export function memoryMeta() {
+  const data = new Map<string, unknown>();
+  return {
+    get: async (key: string) => data.get(key) as never,
+    set: async (key: string, value: unknown) => {
+      data.set(key, value);
+    },
+  };
+}
+
 /** Calendar days going back from `from` (inclusive), one every `step` days. */
 export function daysBack(from: string, count: number, step = 1): string[] {
   const [y, m, d] = from.split("-").map(Number) as [number, number, number];

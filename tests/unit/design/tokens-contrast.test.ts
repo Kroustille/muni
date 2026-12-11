@@ -76,6 +76,7 @@ const PALETTE = [
   "--plante",
   "--sport",
   "--souvenir",
+  "--code",
 ];
 
 /** Foreground, background, minimum ratio: text needs 4.5, non-text UI and graphics need 3. */
@@ -101,6 +102,9 @@ const CONTRAST_PAIRS: readonly (readonly [string, string, number])[] = [
   ["--controle", "--carte", 3],
   ["--controle", "--brume", 3],
   ["--succes", "--carte", 3],
+  // 020 « ardoise »: the code domain colour, always next to its icon and label.
+  ["--code", "--carte", 3],
+  ["--code", "--brume", 3],
 ];
 
 describe("Aube design tokens (016)", () => {

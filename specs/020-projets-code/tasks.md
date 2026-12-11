@@ -32,9 +32,9 @@ See the [spec Clarifications](spec.md#clarifications).
 
 ## Phase 1: Setup
 
-- [ ] T2001 [P] Add the i18n keys listed in [contracts/ui-routes.md § i18n](contracts/ui-routes.md#i18n-keys-new-srci18nfrjson-additive) to `src/i18n/fr.json`: additive, « tu », `_one`/`_other` pairs, no reordering
-- [ ] T2002 [P] Fixture builders `tests/unit/code-projects/fixtures.ts`: projects (with and without link, archived, deleted), progress rows built with `codeProgressId`, histories over several months, two simulated devices' HLC stamps
-- [ ] T2003 [P] Extend `tests/unit/memories-growth/tone.test.ts` to the `codeProjects.` keys and add « série », « dois », « manqué », « depuis trop » to the deny list for those keys. It must pass on the new copy and fail on a seeded bad string
+- [x] T2001 [P] Add the i18n keys listed in [contracts/ui-routes.md § i18n](contracts/ui-routes.md#i18n-keys-new-srci18nfrjson-additive) to `src/i18n/fr.json`: additive, « tu », `_one`/`_other` pairs, no reordering
+- [x] T2002 [P] Fixture builders `tests/unit/code-projects/fixtures.ts`: projects (with and without link, archived, deleted), progress rows built with `codeProgressId`, histories over several months, two simulated devices' HLC stamps
+- [x] T2003 [P] Extend `tests/unit/memories-growth/tone.test.ts` to the `codeProjects.` keys and add « série », « dois », « manqué », « depuis trop » to the deny list for those keys. It must pass on the new copy and fail on a seeded bad string
 - [x] T2004 [P] Check `main` and record the result here:
   - does `formatDaysAgoFr` (or an equivalent « il y a N jours » helper) exist?
   - does a « done today » button from the « Pratiqué aujourd'hui » branch exist?
@@ -51,51 +51,51 @@ See the [spec Clarifications](spec.md#clarifications).
 
 ## Phase 2: Foundational (blocks all user stories)
 
-- [ ] T2005 [P] Unit tests `tests/unit/code-projects/project-domain.test.ts`:
+- [x] T2005 [P] Unit tests `tests/unit/code-projects/project-domain.test.ts`:
   - name trimmed 1–100;
   - `url`: `http(s)` only, ≤ 2 048, empty → null, `javascript:` and `forge.example/x` rejected;
   - `links` ≤ 20, unique, kind `item` (and `person`/`place` when 017's kinds exist), uuid ids;
   - wire codec round trip;
   - LWW merge of `name`, `url`, `links`, `archived_at`, `deleted_at`.
-- [ ] T2006 [P] Unit tests `tests/unit/code-projects/progress-domain.test.ts`:
+- [x] T2006 [P] Unit tests `tests/unit/code-projects/progress-domain.test.ts`:
   - `codeProgressId` fixed vectors from [data-model § Progress id](data-model.md#progress-id);
   - the same inputs give the same id and another day gives another id;
   - `progress_on` is a calendar date not after today;
   - note ≤ 280, trimmed, empty → null;
   - wire round trip;
   - LWW merge of `note` and `deleted_at` (a removal and a note from two devices both survive).
-- [ ] T2007 [P] Unit tests `tests/unit/i18n/format.test.ts` (extend): `formatDaysAgoFr` boundaries 0, 1, 2, 13, 14, 59, 60, 364, 365 and plurals. Skip any case already covered on `main` (T2004)
-- [ ] T2008 Implement `src/domain/code-project.ts` and `src/domain/code-progress.ts` (`CODE_PROJECTS_NAMESPACE`, `codeProgressId`, schemas, codecs, merges, validation) (depends on T2005, T2006)
-- [ ] T2009 Implement `formatDaysAgoFr` and the `date.daysAgo` / `date.weeksAgo` / `date.monthsAgo` keys in `src/i18n/format.ts` and `fr.json`, or reuse the music branch's helper (depends on T2007, T2004)
-- [ ] T2010 Migration `db/migrations/0026_code_projects.ts` per [data-model § Postgres](data-model.md#postgres-0026_code_projectsts), registered in `db/migrations/index.ts`; regenerate `src/adapters/postgres/db-types.ts` (depends on T2008)
-- [ ] T2011 [P] Ports `src/application/ports/code-projects-repositories.ts` (project and progress stores: `list`, `get`, `listByProject`, `upsert`, `outbox`, `resolveRemote`, `subscribe`), `code-projects-remote-store.ts`, and `codeProjectsPullCursor` in `MetaValues` (`src/application/ports/item-repository.ts`)
-- [ ] T2012 Postgres adapters `src/adapters/postgres/code-projects-repositories.ts`: user scoping, `pullSince`, `findByIds`, `existingProjectIds`, transaction (depends on T2010, T2011)
-- [ ] T2013 IndexedDB adapters `src/adapters/indexeddb/code-projects-repositories.ts` (depends on T2011):
+- [x] T2007 [P] Unit tests `tests/unit/i18n/format.test.ts` (extend): `formatDaysAgoFr` boundaries 0, 1, 2, 13, 14, 59, 60, 364, 365 and plurals. Skip any case already covered on `main` (T2004) — skipped: covered on `main` with the music thresholds FR-013 now follows (T2004)
+- [x] T2008 Implement `src/domain/code-project.ts` and `src/domain/code-progress.ts` (`CODE_PROJECTS_NAMESPACE`, `codeProgressId`, schemas, codecs, merges, validation) (depends on T2005, T2006)
+- [x] T2009 Implement `formatDaysAgoFr` and the `date.daysAgo` / `date.weeksAgo` / `date.monthsAgo` keys in `src/i18n/format.ts` and `fr.json`, or reuse the music branch's helper (depends on T2007, T2004) — reused `formatDaysAgoFr` from `main`
+- [x] T2010 Migration `db/migrations/0026_code_projects.ts` per [data-model § Postgres](data-model.md#postgres-0026_code_projectsts), registered in `db/migrations/index.ts`; regenerate `src/adapters/postgres/db-types.ts` (depends on T2008)
+- [x] T2011 [P] Ports `src/application/ports/code-projects-repositories.ts` (project and progress stores: `list`, `get`, `listByProject`, `upsert`, `outbox`, `resolveRemote`, `subscribe`), `code-projects-remote-store.ts`, and `codeProjectsPullCursor` in `MetaValues` (`src/application/ports/item-repository.ts`)
+- [x] T2012 Postgres adapters `src/adapters/postgres/code-projects-repositories.ts`: user scoping, `pullSince`, `findByIds`, `existingProjectIds`, transaction (depends on T2010, T2011)
+- [x] T2013 IndexedDB adapters `src/adapters/indexeddb/code-projects-repositories.ts` (depends on T2011):
   - the next DB version in `src/adapters/indexeddb/db.ts`, with stores `codeProjects` and `codeProgress` (indexes `projectId`, `progressOn`) and their outboxes;
   - `OUTBOX_OF` entries in `remote-row.ts`.
-- [ ] T2014 Integration tests `tests/integration/code-projects-sync.test.ts`, items 1–8 of [contracts/code-projects-sync-api.md § Tests](contracts/code-projects-sync-api.md#tests-integration-testsintegrationcode-projects-synctestts): round trip, isolation, same-day convergence, rejections, batch order, paging, souvenir `code_project` link, migration round trip (use `eval "$(scripts/dev/test-db.sh code-projects)"`)
-- [ ] T2015 Server (depends on T2012, T2014):
+- [ ] T2014 Integration tests `tests/integration/code-projects-sync.test.ts`, items 1–8 of [contracts/code-projects-sync-api.md § Tests](contracts/code-projects-sync-api.md#tests-integration-testsintegrationcode-projects-synctestts): round trip, isolation, same-day convergence, rejections, batch order, paging, souvenir `code_project` link, migration round trip (use `eval "$(scripts/dev/test-db.sh code-projects)"`) — item 7 (souvenir `code_project` link) lands with T2056
+- [x] T2015 Server (depends on T2012, T2014):
   - `src/application/server/code-projects-sync-service.ts` (validation table, `pushRows`, orphan check, id check, day bound, immutable identity, `pullCursor`);
   - routes `src/app/api/sync/code-projects/push/route.ts` (session + same-origin, 500-row cap) and `pull/route.ts` (session only, no Origin check);
   - wiring in `src/composition/server.ts` and `src/app/api/_lib/server-container.ts`.
-- [ ] T2016 [P] Integration tests `tests/integration/indexeddb-code-projects.test.ts` (item 9): an unsynced local note survives an older pull and stays queued; derived-id rows converge across two simulated devices; the pending-write counter includes the new outboxes
-- [ ] T2017 Client sync: `src/application/code-projects/sync-apply.ts` (two `SyncedTable`s), `sync-engine.ts`, `src/adapters/http/code-projects-remote-store.ts`, `src/composition/client-code-projects.ts`, engine registered in `runSync` in `src/composition/client.ts` (depends on T2013, T2015, T2016)
-- [ ] T2018 [P] Unit tests `tests/unit/code-projects/use-cases.test.ts` with in-memory repositories:
+- [x] T2016 [P] Integration tests `tests/integration/indexeddb-code-projects.test.ts` (item 9): an unsynced local note survives an older pull and stays queued; derived-id rows converge across two simulated devices; the pending-write counter includes the new outboxes
+- [x] T2017 Client sync: `src/application/code-projects/sync-apply.ts` (two `SyncedTable`s), `sync-engine.ts`, `src/adapters/http/code-projects-remote-store.ts`, `src/composition/client-code-projects.ts`, engine registered in `runSync` in `src/composition/client.ts` (depends on T2013, T2015, T2016)
+- [x] T2018 [P] Unit tests `tests/unit/code-projects/use-cases.test.ts` with in-memory repositories:
   - create (name only, with link), rename, set and clear the link;
   - `recordProgress` per the [recording rules table](data-model.md#recording-rules-use-case-recordprogressprojectid-day): create, restore with the note kept, `already_recorded` with no write;
   - undo of each case, `removeProgress` / `restoreProgress`, `setNote`;
   - a future day refused, a deleted project refused, an archived project accepted;
   - every mutation stamps only the fields it changes.
-- [ ] T2019 Implement `src/application/code-projects/project-use-cases.ts`, `progress-use-cases.ts` and the HLC helper (same shape as `createMusicPracticeHlc`). Wrap mutations with `wrapUseCasesAfterLocalWrite` in `client-code-projects.ts` and expose getters from `src/composition/client.ts` (depends on T2018, T2017)
-- [ ] T2020 [P] Unit tests `tests/unit/code-projects/derived.test.ts`:
+- [x] T2019 Implement `src/application/code-projects/project-use-cases.ts`, `progress-use-cases.ts` and the HLC helper (same shape as `createMusicPracticeHlc`). Wrap mutations with `wrapUseCasesAfterLocalWrite` in `client-code-projects.ts` and expose getters from `src/composition/client.ts` (depends on T2018, T2017)
+- [x] T2020 [P] Unit tests `tests/unit/code-projects/derived.test.ts`:
   - `lastProgressOn`, `recordedToday`, `daysTotal` / `daysThisMonth`;
   - `sortKey` (progress, else creation, then `fr` collation);
   - progress of deleted projects excluded;
   - name proposed from a URL (`.git` dropped, trailing slash, encoded segment);
   - benchmark SC-006: 50 projects × 100 entries grouped < 300 ms.
-- [ ] T2021 Implement `src/application/code-projects/derived.ts` (depends on T2020)
-- [ ] T2022 [P] Extend `tests/unit/design/tokens-contrast.test.ts` with `--code` on `carte` and `brume` (≥ 3:1, both themes)
-- [ ] T2023 Add the `--code` token (light and dark, three theme blocks) in `src/app/globals.css`, `DomainId` `"code"` and `DOMAIN_COLOR_TOKEN`, and `FEATURE_VISUAL.code` (`FolderCode`) in `src/components/list-type-visual.ts` (depends on T2022)
+- [x] T2021 Implement `src/application/code-projects/derived.ts` (depends on T2020)
+- [x] T2022 [P] Extend `tests/unit/design/tokens-contrast.test.ts` with `--code` on `carte` and `brume` (≥ 3:1, both themes)
+- [x] T2023 Add the `--code` token (light and dark, three theme blocks) in `src/app/globals.css`, `DomainId` `"code"` and `DOMAIN_COLOR_TOKEN`, and `FEATURE_VISUAL.code` (`FolderCode`) in `src/components/list-type-visual.ts` (depends on T2022)
 
 **Checkpoint**: the migration applies, the sync integration tests are green, and the use cases work offline in unit tests.
 

@@ -5,6 +5,7 @@ import {
   CookingPot,
   Dumbbell,
   Feather,
+  FolderCode,
   Guitar,
   Leaf,
   Mic2,
@@ -27,7 +28,8 @@ export type DomainId =
   | "plants"
   | "fitness"
   | "musicPractice"
-  | "souvenirs";
+  | "souvenirs"
+  | "code";
 
 /** CSS custom property (without var()) holding each domain colour. */
 export const DOMAIN_COLOR_TOKEN: Record<DomainId, string> = {
@@ -40,6 +42,7 @@ export const DOMAIN_COLOR_TOKEN: Record<DomainId, string> = {
   fitness: "--sport",
   musicPractice: "--musique",
   souvenirs: "--souvenir",
+  code: "--code",
 };
 
 export function domainColor(domain: DomainId): string {
@@ -83,4 +86,5 @@ export const FEATURE_VISUAL = {
   fitness: visual("fitness", Dumbbell),
   musicPractice: visual("musicPractice", Guitar),
   souvenirs: visual("souvenirs", Feather),
+  code: visual("code", FolderCode),
 } as const satisfies Record<string, DomainVisual>;

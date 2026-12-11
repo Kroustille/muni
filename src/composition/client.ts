@@ -20,6 +20,9 @@ import { wireClientSuggestions } from "./client-suggestions";
 import { wireClientMusicPracticeSync } from "./client-music-practice-sync";
 import { wireClientPlantsGardenSync } from "./client-plants-garden-sync";
 import { wireClientMemoriesGrowthSync } from "./client-memories-growth-sync";
+import { wireClientCodeProjects } from "./client-code-projects";
+import type { CodeProjectUseCases } from "../application/code-projects/project-use-cases";
+import type { CodeProgressUseCases } from "../application/code-projects/progress-use-cases";
 import { wireClientMemoriesResurfacing } from "./client-memories-resurfacing";
 import { wireClientGoals } from "./client-goals";
 import { wireClientAchievements } from "./client-achievements";
@@ -117,6 +120,9 @@ export type ClientContext = {
   subscribeSyncStatus(listener: (state: SyncStatusState) => void): Unsubscribe;
   /** Liés (016 US6): link view, LinkPicker search and the souvenir link write port. */
   links: ClientLinksBundle;
+  /** Projets de code (020): projects and their one-per-day progress. */
+  codeProjectUseCases: CodeProjectUseCases;
+  codeProgressUseCases: CodeProgressUseCases;
 };
 
 let clientContext: Promise<ClientContext> | undefined;
@@ -131,6 +137,7 @@ let cookbookSyncEngine: PausableSyncEngine | undefined;
 let musicPracticeSyncEngine: PausableSyncEngine | undefined;
 let plantsGardenSyncEngine: PausableSyncEngine | undefined;
 let memoriesGrowthSyncEngine: PausableSyncEngine | undefined;
+let codeProjectsSyncEngine: PausableSyncEngine | undefined;
 let syncStarted = false;
 
 function publishSyncStatus(next: SyncStatusState): void {
@@ -304,6 +311,16 @@ function buildClientContext(): Promise<ClientContext> {
     });
     memoriesGrowthSyncEngine = memoriesGrowthSync.memoriesGrowthEngine;
 
+    const codeProjects = wireClientCodeProjects({
+      db,
+      items: repository,
+      pullLimit: SYNC_PULL_LIMIT,
+      onLocalWrite: notifyLocalWrite,
+      idGenerator,
+      now: nowMs,
+    });
+    codeProjectsSyncEngine = codeProjects.codeProjectsEngine;
+
     const goals = wireClientGoals({
       db,
       items: repository,
@@ -346,6 +363,7 @@ function buildClientContext(): Promise<ClientContext> {
           musicPracticeEngine,
           plantsEngine,
           memoriesEngine,
+          ...(codeProjectsSyncEngine ? [codeProjectsSyncEngine] : []),
         ],
         connectivity,
         onStatus: publishSyncStatus,
@@ -507,6 +525,8 @@ function buildClientContext(): Promise<ClientContext> {
       quickAddUseCases,
       authGateway,
       links,
+      codeProjectUseCases: codeProjects.codeProjectUseCases,
+      codeProgressUseCases: codeProjects.codeProgressUseCases,
       subscribeSyncStatus(listener) {
         syncStatusListeners.add(listener);
         listener(syncStatus);
@@ -663,6 +683,14 @@ export function getGoalUseCases(): Promise<GoalUseCases> {
 }
 
 /** Réalisations (015 US5): newest first, detail, manual add/edit, delete with undo. */
+export function getCodeProjectUseCases(): Promise<CodeProjectUseCases> {
+  return getClientContext().then((ctx) => ctx.codeProjectUseCases);
+}
+
+export function getCodeProgressUseCases(): Promise<CodeProgressUseCases> {
+  return getClientContext().then((ctx) => ctx.codeProgressUseCases);
+}
+
 export function getAchievementUseCases(): Promise<AchievementUseCases> {
   return getClientContext().then((ctx) => ctx.achievementUseCases);
 }
@@ -702,6 +730,7 @@ export function startClientSync(): Promise<void> {
     musicPracticeSyncEngine?.resume();
     plantsGardenSyncEngine?.resume();
     memoriesGrowthSyncEngine?.resume();
+    codeProjectsSyncEngine?.resume();
     syncScheduler?.resume();
     if (!syncStarted) {
       syncStarted = true;

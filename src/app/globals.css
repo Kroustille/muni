@@ -52,6 +52,7 @@
   --plante: #4e9a2a;
   --sport: #d24a8e;
   --souvenir: #ff7a45;
+  --code: #5b6b8c;
 
   --ombre: 0 1px 2px rgb(23 26 47 / 0.06), 0 8px 24px rgb(23 26 47 / 0.08);
   --voile: rgb(11 12 22 / 0.45);
@@ -85,6 +86,7 @@
   --plante: #82c95c;
   --sport: #f07db9;
   --souvenir: #ff8e5e;
+  --code: #9aaed0;
 
   --ombre: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px rgb(0 0 0 / 0.35);
   --voile: rgb(0 0 0 / 0.6);
@@ -152,6 +154,7 @@
     --plante: #82c95c;
     --sport: #f07db9;
     --souvenir: #ff8e5e;
+    --code: #9aaed0;
 
     --ombre: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px rgb(0 0 0 / 0.35);
     --voile: rgb(0 0 0 / 0.6);
@@ -185,6 +188,7 @@
   --color-plante: var(--plante);
   --color-sport: var(--sport);
   --color-souvenir: var(--souvenir);
+  --color-code: var(--code);
 
   /* Semantic names used across the app, mapped onto the palette */
   --color-background: var(--brume);
