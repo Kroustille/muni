@@ -5,6 +5,8 @@ import { t } from "./fitness-helpers";
 test("recovery and adherence settings save at once", async ({ page }) => {
   await signIn(page);
   await page.goto("/fitness/settings");
+  // The page is named like the Sport header link that opens it.
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(t("fitness.settings.open"));
   const adherence = page.getByTestId("fitness-adherence-toggle");
   await expect(adherence).toBeEnabled();
   await adherence.click();
