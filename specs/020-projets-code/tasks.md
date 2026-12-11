@@ -257,15 +257,15 @@ See the [spec Clarifications](spec.md#clarifications).
 
 ## Phase 9: Polish & cross-cutting
 
-- [ ] T2059 [P] Privacy (SC-004, SC-007): an e2e request guard over every project flow (no host other than the app origin); review that the integration isolation tests cover read, write and attaching progress to another user's project
-- [ ] T2060 [P] Accessibility: axe on `/projects` and `/projects/[id]` in light and dark; `aria-pressed` toggles; focus returns after each sheet; the date input label; the external-link name; 200 % text at 320 px
-- [ ] T2061 [P] Performance (SC-006): an `@perf` e2e with 50 seeded projects and 5 000 entries (list < 300 ms) and a page with 1 000 entries (< 300 ms); a local write after a tap < 100 ms
-- [ ] T2062 [P] Docs:
+- [x] T2059 [P] Privacy (SC-004, SC-007): an e2e request guard over every project flow (no host other than the app origin); review that the integration isolation tests cover read, write and attaching progress to another user's project — `tests/e2e/code-projects-privacy.spec.ts` (days, rename, picker, archive, Aujourd'hui, Récap, fil de vie, search, a second device, delete); the isolation integration test covers read, write (a reused project id) and progress on another user's project
+- [x] T2060 [P] Accessibility: axe on `/projects` and `/projects/[id]` in light and dark; `aria-pressed` toggles; focus returns after each sheet; the date input label; the external-link name; 200 % text at 320 px — `tests/e2e/code-projects-a11y.spec.ts`
+- [x] T2061 [P] Performance (SC-006): an `@perf` e2e with 50 seeded projects and 5 000 entries (list < 300 ms) and a page with 1 000 entries (< 300 ms); a local write after a tap < 100 ms — `tests/e2e/code-projects-perf.spec.ts` (`perf` project, seeding the device store) reads the measures of `src/components/code-projects/code-projects-marks.ts`, from the first local read to the screen; the unit benchmark is in `derived.test.ts`. Measured: list 40 ms, page 49 ms, write 14 ms
+- [x] T2062 [P] Docs:
   - add the `--code` row to `docs/design-specification.md` § 3.2 and Projets to the § 9 hub description;
   - add an « Amended by 020 » line where 015 and 011 list their link kinds and récap domains;
   - set this spec's Status to « Implemented » and tick the tasks.
-- [ ] T2063 Merge-time numbering: confirm that migration `0027` and the IndexedDB version are still the next free ones after 017, 018 and 019; renumber the file, `index.ts`, `db.ts` and these docs if not
-- [ ] T2064 Desktop smoke e2e `tests/e2e/code-projects-desktop.spec.ts`: the sidebar lists Projets under Pratiques; list and page render at 1280 px
+- [x] T2063 Merge-time numbering: confirm that migration `0027` and the IndexedDB version are still the next free ones after 017, 018 and 019; renumber the file, `index.ts`, `db.ts` and these docs if not — confirmed at the rebase: the orchestrator renumbered the migration to `0026` at the MVP merge (021 took `0027`); the IndexedDB version stays 11
+- [x] T2064 Desktop smoke e2e `tests/e2e/code-projects-desktop.spec.ts`: the sidebar lists Projets under Pratiques; list and page render at 1280 px
 - [ ] T2065 Screenshots of `/projects`, `/projects/[id]` (with history and a note), the create sheet, Aujourd'hui with the block, and the récap « Code » section, with `node scripts/dev/shoot.mjs`; review mobile light, mobile dark and desktop
 - [ ] T2066 Run `scripts/integrate-branch.sh --checks-only --base main` (typecheck, lint, Prettier, tests in local time and UTC, build) and every 020 e2e spec through `scripts/dev/e2e.sh`; all must be OK or FLAKY (reported)
 
