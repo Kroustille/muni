@@ -264,20 +264,20 @@
 
 **Goal**: FR-050 to FR-053. **Independent test**: spec US5.
 
-- [ ] T1958 [P] [US5] Unit tests `tests/unit/fitness/progression.test.ts` (extend):
+- [x] T1958 [P] [US5] Unit tests `tests/unit/fitness/progression.test.ts` (extend):
   - estimated max at 1, 12 and 13 reps;
   - records per load type, with dates and the tie-break;
   - warm-ups, deleted and in-progress workouts excluded;
   - series per metric, and target steps from the snapshots;
   - a benchmark: 1 000 workouts in < 100 ms (SC-005).
-- [ ] T1959 [US5] Extend `src/domain/fitness/progression.ts` (records v2, series, target steps); the PR badge uses records v2 (depends on T1958)
-- [ ] T1960 [P] [US5] E2E `tests/e2e/fitness-progression-page.spec.ts`:
+- [x] T1959 [US5] Extend `src/domain/fitness/progression.ts` (records v2, series, target steps); the PR badge uses records v2 (depends on T1958)
+- [x] T1960 [P] [US5] E2E `tests/e2e/fitness-progression-page.spec.ts`:
   - seed 12 workouts; reach the page from a workout exercise name in ≤ 2 taps (SC-009);
   - 12 points, the target steps and the records;
   - the bodyweight metric tabs, the table alternative and the archived label;
   - 100 séances render in < 1 s at 4× CPU throttle (SC-005).
-- [ ] T1961 [US5] `src/components/fitness/progression-chart.tsx` (hand-built SVG, text summary, visually hidden table, reduced motion), and a rewrite of the progression page (metric tabs, records, current targets, séances) (depends on T1959)
-- [ ] T1962 [US5] The `/fitness/exercises` page; links from the workout, the séance page and the history detail; `ROUTE_ENTRY_POINTS` in `src/components/nav-config.ts`, keeping the 016 route-map test green (depends on T1961)
+- [x] T1961 [US5] `src/components/fitness/progression-chart.tsx` (hand-built SVG, text summary, visually hidden table, reduced motion), and a rewrite of the progression page (metric tabs, records, current targets, séances) (depends on T1959)
+- [x] T1962 [US5] The `/fitness/exercises` page; links from the workout, the séance page and the history detail; `ROUTE_ENTRY_POINTS` in `src/components/nav-config.ts`, keeping the 016 route-map test green (depends on T1961)
 
 ---
 

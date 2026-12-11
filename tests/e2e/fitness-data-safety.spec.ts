@@ -300,7 +300,7 @@ test("A4: deletes a logged workout from the history, with undo, on both devices"
   await pageA.goto("/");
   await expect(pageA.getByTestId("today-week")).toContainText("1 séance");
   await pageA.goto("/fitness/exercises/squat-barre/progression");
-  await expect(pageA.getByTestId("fitness-progression").locator("li")).toHaveCount(1);
+  await expect(pageA.getByTestId("fitness-progression-session")).toHaveCount(1);
   await pageA.goto("/recap");
   await expect(pageA.locator('a[href^="/fitness/workout/"]')).toHaveCount(1);
   await pageA.goto("/fitness/history");
@@ -324,7 +324,9 @@ test("A4: deletes a logged workout from the history, with undo, on both devices"
   await expect(pageA.getByTestId("fitness-week-strip")).toContainText("0 fait");
   await expect(pageA.getByRole("link", { name: /Séance libre/ })).toHaveCount(0);
   await pageA.goto("/fitness/exercises/squat-barre/progression");
-  await expect(pageA.getByTestId("fitness-progression").locator("li")).toHaveCount(0);
+  // Loaded once the heading carries the exercise name.
+  await expect(pageA.getByRole("heading", { level: 1 })).toHaveText(/\S/);
+  await expect(pageA.getByTestId("fitness-progression-session")).toHaveCount(0);
   await pageA.goto("/");
   await expect(pageA.getByTestId("today-greeting")).toBeVisible();
   await expect(pageA.getByTestId("today-week")).toHaveCount(0);
