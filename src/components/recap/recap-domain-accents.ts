@@ -9,6 +9,7 @@ export const RECAP_DOMAIN_ACCENTS: Record<RecapDomainId, string> = {
   recipe: domainColor("recipe"),
   fitness: domainColor("fitness"),
   plants: domainColor("plants"),
+  code: domainColor("code"),
 };
 
 export function heatmapSegmentStyles(

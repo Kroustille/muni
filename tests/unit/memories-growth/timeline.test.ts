@@ -462,3 +462,100 @@ describe("timeline helpers", () => {
     expect(isAllTimelineFilter(parseTimelineFilter(stored))).toBe(false);
   });
 });
+
+describe("code project lines in the fil de vie (020 FR-027)", () => {
+  async function codeTimeline() {
+    const recapDeps = createRecapTestDeps({
+      codeProjects: {
+        async listProgressInRange(from, to) {
+          return [
+            {
+              id: "c1",
+              projectId: "p1",
+              projectName: "Carnet",
+              progressOn: "2026-11-06",
+              note: "Import des recettes",
+              parentDeleted: false,
+            },
+            {
+              id: "c2",
+              projectId: "p2",
+              projectName: "Supprimé",
+              progressOn: "2026-11-06",
+              note: null,
+              parentDeleted: true,
+            },
+          ].filter((row) => row.progressOn >= from && row.progressOn <= to);
+        },
+      },
+    });
+    await recapDeps.items.put(readBook("L'Anomalie", "2026-11-04T18:00:00.000Z"), {
+      enqueue: false,
+    });
+    return createTimelineUseCases({
+      souvenirs: new MemoryStore<Souvenir>(),
+      achievements: new MemoryStore<Achievement>(),
+      domainEvents: createDomainEventsQuery(recapDeps),
+      items: recapDeps.items,
+      now: () => NOW,
+    });
+  }
+
+  it("shows a line per day of code, and the « Code » filter keeps only them", async () => {
+    const timeline = await codeTimeline();
+    const all = await timeline.listTimelineMonth({
+      year: 2026,
+      month: 11,
+      filter: ALL_TIMELINE_FILTER,
+    });
+    expect(titles(all.days)).toEqual(["Carnet", "L'Anomalie"]);
+    const line = all.days[0]!.entries[0]!;
+    expect(line.kind === "domain" && line.achievement).toMatchObject({
+      domainId: "code",
+      subtitle: "Import des recettes",
+      deepLinkHref: "/projects/p1",
+    });
+
+    const onlyCode = await timeline.listTimelineMonth({
+      year: 2026,
+      month: 11,
+      filter: { souvenirs: false, achievements: false, goals: false, domains: ["code"] },
+    });
+    expect(titles(onlyCode.days)).toEqual(["Carnet"]);
+  });
+
+  it("reads a filter saved with every domain of an earlier version as every domain", () => {
+    const before020 = ["book", "movie", "music_track", "recipe", "fitness", "plants"];
+    expect(
+      parseTimelineFilter({ souvenirs: true, achievements: true, goals: true, domains: before020 }),
+    ).toEqual(ALL_TIMELINE_FILTER);
+    expect(
+      isAllTimelineFilter(
+        parseTimelineFilter({
+          souvenirs: true,
+          achievements: true,
+          goals: true,
+          domains: before020,
+        }),
+      ),
+    ).toBe(true);
+    // Souvenirs off but every domain: the new domain is in, souvenirs stay off.
+    expect(
+      parseTimelineFilter({
+        souvenirs: false,
+        achievements: true,
+        goals: true,
+        domains: before020,
+      }).domains,
+    ).toContain("code");
+    // A narrower choice stays as it was.
+    expect(
+      parseTimelineFilter({
+        souvenirs: true,
+        achievements: true,
+        goals: true,
+        domains: ["book", "plants"],
+      }).domains,
+    ).toEqual(["book", "plants"]);
+  });
+});

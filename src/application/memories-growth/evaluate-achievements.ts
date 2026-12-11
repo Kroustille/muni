@@ -36,6 +36,10 @@ export type EvaluateAchievementsDeps = {
   souvenirs: Pick<SouvenirStore, "list">;
   /** Goals completed in a range (015 US3); without it the goal rule earns nothing. */
   completedGoals?: (range: { startDate: string; endDate: string }) => Promise<CompletedGoal[]>;
+  /** Projets de code (020 FR-028); without it « Premier projet de code noté » is never earned. */
+  codeProjects?: {
+    listProjects(): Promise<readonly { id: string; createdAt: string; deletedAt: string | null }[]>;
+  };
   /** Renders a rule's title for one threshold: « Premier livre lu », « 10 livres lus ». */
   formatTitle: (rule: AchievementRule, threshold: number) => string;
   now: () => number;
@@ -55,20 +59,23 @@ async function loadInputs(
   timeZone: string,
 ): Promise<AchievementRuleInputs> {
   const range = { startDate: BEGINNING, endDate: today };
-  const [domainEvents, movies, realizedIdeas, souvenirs, completedGoals] = await Promise.all([
-    deps.domainEvents.list({ ...range, timeZone }, ACHIEVEMENT_EVENT_DOMAINS),
-    deps.items.query({ type: "movie" }),
-    deps.items.query({ type: "idea", status: "realized" }),
-    deps.souvenirs.list(),
-    // Goal progress belongs to another story: if it fails, the other rules still count.
-    deps.completedGoals ? deps.completedGoals(range).catch(() => []) : Promise.resolve([]),
-  ]);
+  const [domainEvents, movies, realizedIdeas, souvenirs, completedGoals, codeProjects] =
+    await Promise.all([
+      deps.domainEvents.list({ ...range, timeZone }, ACHIEVEMENT_EVENT_DOMAINS),
+      deps.items.query({ type: "movie" }),
+      deps.items.query({ type: "idea", status: "realized" }),
+      deps.souvenirs.list(),
+      // Goal progress belongs to another story: if it fails, the other rules still count.
+      deps.completedGoals ? deps.completedGoals(range).catch(() => []) : Promise.resolve([]),
+      deps.codeProjects ? deps.codeProjects.listProjects() : Promise.resolve([]),
+    ]);
   return {
     domainEvents,
     seriesIds: new Set(movies.filter((m) => m.mediaKind === "series").map((m) => m.id)),
     souvenirs,
     completedGoals,
     realizedIdeas,
+    codeProjects,
     timeZone,
   };
 }

@@ -24,6 +24,12 @@ describe("auto réalisation titles", () => {
     expect(achievementTitle(rule("goals_completed"), 5)).toBe("5 objectifs atteints");
   });
 
+  it("names the code project réalisations (020 FR-028)", () => {
+    expect(achievementTitle(rule("code_projects_added"), 1)).toBe("Premier projet de code noté");
+    expect(achievementTitle(rule("code_progress_days"), 10)).toBe("10 jours de code");
+    expect(achievementTitle(rule("code_progress_days"), 500)).toBe("500 jours de code");
+  });
+
   it("fits the 200-character title limit at every threshold", () => {
     for (const r of ACHIEVEMENT_RULES) {
       for (const threshold of r.thresholds) {

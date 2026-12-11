@@ -76,6 +76,22 @@ test.describe("Projets de code in Aujourd'hui and Pratiques (020 US4)", () => {
     await expect(note).toHaveCount(0);
   });
 
+  test("« Ta semaine » counts projects, not days of code (SC-008)", async ({ page }) => {
+    await signInReady(page);
+    // Monday of this week, in days back from today (011 weeks run Monday to Sunday).
+    const sinceMonday = (new Date().getDay() + 6) % 7;
+    await seedCodeProjects(page, [
+      // Two entries on one project when the week already holds two days.
+      { name: "Carnet", days: sinceMonday > 0 ? [localDay(0), localDay(-1)] : [localDay(0)] },
+      { name: "Budget", days: [localDay(0)] },
+    ]);
+    await page.goto("/");
+    await page.reload();
+    await expect(page.getByTestId("today-week")).toContainText(
+      t("today.week.codeProject_other").replace("{count}", "2").replaceAll("**", ""),
+    );
+  });
+
   test("no block without a recent project", async ({ page }) => {
     await signInReady(page);
     await seedCodeProjects(page, [

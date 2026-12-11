@@ -6,6 +6,7 @@ export const RECAP_DOMAIN_IDS = [
   "recipe",
   "fitness",
   "plants",
+  "code",
 ] as const;
 
 export type RecapDomainId = (typeof RECAP_DOMAIN_IDS)[number];
@@ -43,6 +44,9 @@ export type RecapAchievement = {
   sourcePracticeLogId?: string;
   sourcePlantCareEventId?: string;
   sourceVegetableMilestoneId?: string;
+  /** Projets de code (020): the progress row and its project. */
+  sourceCodeProgressId?: string;
+  sourceCodeProjectId?: string;
   deepLinkHref?: string;
 };
 
@@ -84,6 +88,7 @@ export const RECAP_SECTION_LABEL_FR: Record<RecapDomainId, string> = {
   recipe: "Recettes",
   fitness: "Entraînement",
   plants: "Plantes",
+  code: "Code",
 };
 
 export function compareAchievements(a: RecapAchievement, b: RecapAchievement): number {
@@ -103,6 +108,7 @@ export function recapAchievementKey(achievement: RecapAchievement): string {
     achievement.sourcePracticeLogId,
     achievement.sourcePlantCareEventId,
     achievement.sourceVegetableMilestoneId,
+    achievement.sourceCodeProgressId,
     achievement.musicLineKind,
     achievement.subtitleKey,
     achievement.subtitle,

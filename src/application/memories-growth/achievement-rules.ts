@@ -27,6 +27,9 @@ export const ACHIEVEMENT_RULE_IDS = [
   "goals_completed",
   // 021 FR-048.
   "ideas_realized",
+  // 020 FR-028.
+  "code_projects_added",
+  "code_progress_days",
 ] as const;
 export type AchievementRuleId = (typeof ACHIEVEMENT_RULE_IDS)[number];
 
@@ -51,13 +54,15 @@ export type AchievementRuleInputs = {
   completedGoals: readonly CompletedGoal[];
   /** 021: live ideas in the réalisée state, each counted on the day of its state stamp. */
   realizedIdeas: readonly Item[];
+  /** Projets de code (020 FR-028): deleted ones included or not, they are filtered here. */
+  codeProjects?: readonly { id: string; createdAt: string; deletedAt: string | null }[];
   timeZone: string;
 };
 
 export type AchievementRule = {
   ruleId: AchievementRuleId;
   version: number;
-  metric: GoalMetric | "goals_completed" | "ideas_realized";
+  metric: GoalMetric | "goals_completed" | "ideas_realized" | "code_projects" | "code_progress";
   thresholds: readonly number[];
   /**
    * i18n plural base (`<key>_one` « Premier livre lu » / `<key>_other` « {count} livres lus »),
@@ -75,6 +80,7 @@ export const ACHIEVEMENT_EVENT_DOMAINS: readonly RecapDomainId[] = [
   "recipe",
   "fitness",
   "music_track",
+  "code",
 ];
 
 function compareEvents(a: AchievementEvent, b: AchievementEvent): number {
@@ -90,6 +96,7 @@ function sourceId(event: RecapAchievement): string {
     event.sourcePracticeLogId ??
     event.sourceCompositionId ??
     event.sourceDjSetId ??
+    event.sourceCodeProgressId ??
     `${event.sortInstant}|${event.title}`
   );
 }
@@ -252,5 +259,40 @@ export const ACHIEVEMENT_RULES: readonly AchievementRule[] = [
     thresholds: [1, 10, 25, 50, 100],
     titleKey: "progression.achievement.rule.ideas_realized",
     countEvents: realizedIdeaEvents,
+  },
+  {
+    ruleId: "code_projects_added",
+    version: 1,
+    metric: "code_projects",
+    thresholds: [1],
+    titleKey: "progression.achievement.rule.code_projects_added",
+    // As souvenirs: the day the project was noted. No link (020 research R10).
+    countEvents: (inputs) =>
+      (inputs.codeProjects ?? [])
+        .filter((project) => project.deletedAt === null)
+        .map((project) => ({
+          occurredOn:
+            toLocalDateKey(project.createdAt, inputs.timeZone) ?? project.createdAt.slice(0, 10),
+          sortKey: `${project.createdAt}|${project.id}`,
+        }))
+        .sort(compareEvents),
+  },
+  {
+    ruleId: "code_progress_days",
+    version: 1,
+    metric: "code_progress",
+    thresholds: [10, 50, 100, 250, 500],
+    titleKey: "progression.achievement.rule.code_progress_days",
+    // Distinct days of code: two projects on one day count once; a back-dated day on its date.
+    countEvents: (inputs) => {
+      const seen = new Set<string>();
+      return firstPerSource(inputs, (event) => event.domainId === "code", noLink).filter(
+        (counted) => {
+          if (seen.has(counted.occurredOn)) return false;
+          seen.add(counted.occurredOn);
+          return true;
+        },
+      );
+    },
   },
 ];

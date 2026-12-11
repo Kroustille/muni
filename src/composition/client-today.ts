@@ -11,6 +11,7 @@ import { createIndexedDbPlantsGardenMilestoneRepository } from "@/adapters/index
 import { createIndexedDbPlantsGardenPlantRepository } from "@/adapters/indexeddb/plants-garden-plant-repository";
 import { createPlantsRecapRepository } from "@/application/plants-garden/plants-recap-query";
 import { createClientMusicPracticeRecap } from "./client-music-practice-recap";
+import { createClientCodeProjectsRecap } from "./client-code-projects-recap";
 import { createTodayUseCases, type TodayUseCases } from "@/application/today/today-use-cases";
 import {
   createResurfacingUseCase,
@@ -55,6 +56,7 @@ async function buildTodayUseCases(): Promise<TodayUseCases> {
         cultures: createIndexedDbPlantsGardenCultureRepository(db),
         milestones: createIndexedDbPlantsGardenMilestoneRepository(db),
       }),
+      codeProjects: createClientCodeProjectsRecap(db),
     },
     bookQuotes: createIndexedDbBookQuoteRepository(db),
     movieQuotes: createIndexedDbMovieQuoteRepository(db),

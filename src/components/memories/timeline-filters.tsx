@@ -33,6 +33,7 @@ const CHIP_LABEL: Record<TimelineChip, MessageKey> = {
   recipe: "memories.timeline.filter.recipe",
   fitness: "memories.timeline.filter.fitness",
   plants: "memories.timeline.filter.plants",
+  code: "memories.timeline.filter.code",
 };
 
 function chipColor(chip: TimelineChip): string {

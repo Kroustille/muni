@@ -148,6 +148,8 @@ describe("achievement rules v1 (research R7)", () => {
       ["souvenirs_added", 1, "souvenirs", [1, 10, 50, 100]],
       ["goals_completed", 1, "goals_completed", [1, 5, 10]],
       ["ideas_realized", 1, "ideas_realized", [1, 10, 25, 50, 100]],
+      ["code_projects_added", 1, "code_projects", [1]],
+      ["code_progress_days", 1, "code_progress", [10, 50, 100, 250, 500]],
     ]);
     for (const r of ACHIEVEMENT_RULES) {
       expect(r.titleKey).toBe(`progression.achievement.rule.${r.ruleId}`);
@@ -440,5 +442,85 @@ describe("achievementsToCelebrate", () => {
     const tenth = row({ ruleId: "books_read", threshold: 10 });
     const souvenir = row({ ruleId: "souvenirs_added", threshold: 1, earnedOn: "2026-12-08" });
     expect(achievementsToCelebrate([first, tenth, souvenir], TODAY)).toEqual([souvenir, tenth]);
+  });
+});
+
+describe("code project réalisations (020 FR-028)", () => {
+  const code = (occurredOn: string, project = "p1"): RecapAchievement =>
+    event("code", occurredOn, {
+      sourceItemId: undefined,
+      title: project,
+      sourceCodeProjectId: project,
+      sourceCodeProgressId: `${project}:${occurredOn}`,
+    });
+
+  /** `count` distinct days ending on `lastDay`, two projects on each. */
+  const codeDays = (count: number, lastDay = TODAY): RecapAchievement[] =>
+    dailyEvents("code", count, lastDay).flatMap((day) => [
+      code(day.occurredOn, "p1"),
+      code(day.occurredOn, "p2"),
+    ]);
+
+  it("counts live projects on the Paris day they were added", () => {
+    const events = rule("code_projects_added").countEvents({
+      ...emptyInputs,
+      codeProjects: [
+        { id: "p2", createdAt: "2026-12-04T09:00:00.000Z", deletedAt: null },
+        // 23:30 in Paris on 1 December.
+        { id: "p1", createdAt: "2026-12-01T22:30:00.000Z", deletedAt: null },
+        { id: "p3", createdAt: "2026-11-01T09:00:00.000Z", deletedAt: "2026-11-02T09:00:00.000Z" },
+      ],
+    });
+    expect(events.map((counted) => counted.occurredOn)).toEqual(["2026-12-01", "2026-12-04"]);
+    expect(events.every((counted) => counted.link === undefined)).toBe(true);
+  });
+
+  it("counts distinct days of code: two projects on one day once, a back-dated day on its date", () => {
+    const events = rule("code_progress_days").countEvents({
+      ...emptyInputs,
+      domainEvents: [
+        code("2026-12-08", "p1"),
+        code("2026-12-08", "p2"),
+        code("2026-11-20", "p1"),
+        event("book", "2026-11-01"),
+      ],
+    });
+    expect(events.map((counted) => counted.occurredOn)).toEqual(["2026-11-20", "2026-12-08"]);
+    expect(events.every((counted) => counted.link === undefined)).toBe(true);
+  });
+
+  it("earns « 10 jours de code » on the 10th distinct day, without a link, once", async () => {
+    const { deps, achievements } = setup({ events: codeDays(12, "2026-12-08") });
+    const withProjects: EvaluateAchievementsDeps = {
+      ...deps,
+      codeProjects: {
+        listProjects: async () => [
+          { id: "p1", createdAt: "2026-11-20T09:00:00.000Z", deletedAt: null },
+          { id: "p2", createdAt: "2026-11-21T09:00:00.000Z", deletedAt: null },
+        ],
+      },
+    };
+    const created = await evaluateAchievements(withProjects);
+    expect(created.map((row) => [row.ruleId, row.threshold, row.earnedOn, row.links])).toEqual([
+      ["code_projects_added", 1, "2026-11-20", []],
+      ["code_progress_days", 10, "2026-12-06", []],
+    ]);
+    const writes = achievements.writes;
+    expect(await evaluateAchievements(withProjects)).toEqual([]);
+    expect(achievements.writes).toBe(writes);
+  });
+
+  it("asks the code domain of the récap events, and earns no project réalisation without projects", async () => {
+    const asked: (readonly string[] | undefined)[] = [];
+    const { deps } = setup({
+      domainEvents: {
+        async list(_range, domains) {
+          asked.push(domains);
+          return [];
+        },
+      },
+    });
+    expect(await evaluateAchievements(deps)).toEqual([]);
+    expect(asked[0]).toContain("code");
   });
 });

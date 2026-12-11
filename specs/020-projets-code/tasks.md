@@ -178,12 +178,12 @@ See the [spec Clarifications](spec.md#clarifications).
 
 **Goal**: FR-023–FR-025. **Requires the « Pratiques » nav branch on `main`.** **Independent test**: spec US4.
 
-- [ ] T2040 [P] [US4] Unit tests:
+- [x] T2040 [P] [US4] Unit tests:
   - `tests/unit/code-projects/activity-line.test.ts`: the four states and the day rollover;
   - `tests/unit/code-projects/today-projects.test.ts`: the 30-day window, archived and deleted excluded, max 3, order;
   - extend `tests/unit/today/week-sentence.test.ts`: the `codeProject` kind counts distinct projects in its part and in `total`, and its sentence order;
   - extend `tests/unit/today/today-use-cases.test.ts`: `projects` in the snapshot, empty for a new account.
-- [ ] T2041 [P] [US4] E2E `tests/e2e/code-projects-today-hub.spec.ts`:
+- [x] T2041 [P] [US4] E2E `tests/e2e/code-projects-today-hub.spec.ts`:
   - the Pratiques › Projets line reads « Avancé aujourd'hui », then « Dernière avancée : hier » after undo;
   - the Aujourd'hui block shows 3 recent projects (not the archived one, not the one untouched for 2 months);
   - one tap records with « Annuler » (SC-001);
@@ -193,7 +193,7 @@ See the [spec Clarifications](spec.md#clarifications).
   - `TodaySnapshot.projects` in `src/application/today/today-use-cases.ts`, with the code-projects deps in `src/composition/client-today.ts`;
   - `src/components/code-projects/today-projects-block.tsx` with `DoneTodayButton` (accessible name with the project);
   - the block inserted after « En cours » in `src/components/today/today-screen.tsx`.
-- [ ] T2044 [US4] « Ta semaine »: `codeProject` in `WEEK_ACTIVITY_KINDS` and `weekActivityKind`, the distinct-project count in `buildWeekSentence`, and the copy in `src/components/today/week-sentence-text.ts` (depends on T2040, T2049)
+- [x] T2044 [US4] « Ta semaine »: `codeProject` in `WEEK_ACTIVITY_KINDS` and `weekActivityKind`, the distinct-project count in `buildWeekSentence`, and the copy in `src/components/today/week-sentence-text.ts` (depends on T2040, T2049)
 
 ---
 
@@ -201,29 +201,29 @@ See the [spec Clarifications](spec.md#clarifications).
 
 **Goal**: FR-026–FR-028. **Independent test**: spec US5.
 
-- [ ] T2045 [P] [US5] Unit tests:
+- [x] T2045 [P] [US5] Unit tests:
   - `tests/unit/recap/code-projects-contributor.test.ts`: one line per live progress in range, title, note or `recap.code.line` subtitle, deep link, source ids, deleted projects excluded;
   - `tests/unit/recap/code-recap-summary.test.ts`: distinct days, the period phrase for current and past periods, day granularity counting projects.
-- [ ] T2046 [P] [US5] Extend `tests/unit/memories-growth/evaluate-achievements.test.ts` and `achievement-titles.test.ts`:
+- [x] T2046 [P] [US5] Extend `tests/unit/memories-growth/evaluate-achievements.test.ts` and `achievement-titles.test.ts`:
   - `code_projects_added` at 1;
   - `code_progress_days` at 10, 50, 100, 250, 500 distinct days, with back-dated entries counting on their own date and two projects on one day counting once;
   - deleted projects excluded;
   - a second evaluation adds nothing; no link; titles.
-- [ ] T2047 [P] [US5] Extend `tests/unit/memories-growth/timeline.test.ts`: code lines appear; the « Code » filter; a stored filter equal to the previous full domain list is read as « Tout »
-- [ ] T2048 [P] [US5] E2E `tests/e2e/code-projects-look-back.spec.ts`:
+- [x] T2047 [P] [US5] Extend `tests/unit/memories-growth/timeline.test.ts`: code lines appear; the « Code » filter; a stored filter equal to the previous full domain list is read as « Tout »
+- [x] T2048 [P] [US5] E2E `tests/e2e/code-projects-look-back.spec.ts`:
   - seeded 15 entries on 2 projects over 12 days: the récap month shows « 12 jours de code ce mois-ci » and 15 lines (SC-008);
   - deleting a project removes its lines;
   - the 10th distinct day recorded by a tap shows one réalisation toast, and an ordinary tap none (SC-009);
   - the fil de vie « Code » chip.
-- [ ] T2049 [US5] Récap domain (depends on T2045):
+- [x] T2049 [US5] Récap domain (depends on T2045):
   - `"code"` in `RECAP_DOMAIN_IDS`, `RECAP_SECTION_LABEL_FR`, the source ids and `recapAchievementKey` (`src/domain/recap.ts`);
   - `src/application/recap/contributors/code-projects-contributor.ts`, registered in `contributors/index.ts`;
   - the `CodeProjectsRecapRepository` port and its IndexedDB adapter;
   - `RecapDeps.codeProjects` and its wiring in `client-recap.ts`, `client-today.ts` and the domain events;
   - `src/application/recap/code-recap-summary.ts`.
-- [ ] T2050 [US5] Récap UI: the « Code » section key and summary line in `src/components/recap/recap-domain-sections.tsx`, the heatmap label and accent in `recap-activity-heatmap.tsx` and `recap-domain-accents.ts`, and the subtitle in `recap-line-subtitle.ts`
-- [ ] T2051 [US5] Fil de vie: the « Code » filter chip, the domain line rendering (« Avancée sur {projet} »), and the stored-filter upgrade in `src/application/memories-growth/timeline.ts` (depends on T2047, T2049)
-- [ ] T2052 [US5] Réalisation rules: `code_projects_added` and `code_progress_days` in `achievement-rules.ts`; `"code"` in `ACHIEVEMENT_EVENT_DOMAINS`; `codeProjects` in `AchievementRuleInputs` and `evaluate-achievements.ts`; wiring in `src/composition/client-achievements.ts`; local project writes trigger `achievementTriggers.localWrite()` (depends on T2046, T2049)
+- [x] T2050 [US5] Récap UI: the « Code » section key and summary line in `src/components/recap/recap-domain-sections.tsx`, the heatmap label and accent in `recap-activity-heatmap.tsx` and `recap-domain-accents.ts`, and the subtitle in `recap-line-subtitle.ts` — the subtitle needed no change: `recapLineSubtitle` already renders the note (`subtitle`) or « Avancée » (`subtitleKey`)
+- [x] T2051 [US5] Fil de vie: the « Code » filter chip, the domain line rendering (« Avancée sur {projet} »), and the stored-filter upgrade in `src/application/memories-growth/timeline.ts` (depends on T2047, T2049) — the line reads like the other domains: kind label « Avancée » (`memories.timeline.codeLine`), the project as title, the note as meta
+- [x] T2052 [US5] Réalisation rules: `code_projects_added` and `code_progress_days` in `achievement-rules.ts`; `"code"` in `ACHIEVEMENT_EVENT_DOMAINS`; `codeProjects` in `AchievementRuleInputs` and `evaluate-achievements.ts`; wiring in `src/composition/client-achievements.ts`; local project writes trigger `achievementTriggers.localWrite()` (depends on T2046, T2049)
 
 ---
 

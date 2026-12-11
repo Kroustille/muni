@@ -14,6 +14,7 @@ const DOMAIN_LABEL: Record<RecapDomainId, MessageKey> = {
   recipe: "recap.section.recipe",
   fitness: "recap.section.fitness",
   plants: "recap.section.plants",
+  code: "recap.section.code",
 };
 
 function formatDayFr(dateKey: string): string {

@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { recapAchievementKey, type RecapDomainId, type RecapSection } from "@/domain/recap";
+import type { RecapPeriodResolved } from "@/domain/recap";
+import { CodeRecapSummaryLine } from "@/components/code-projects/code-recap-summary-line";
 import { t, type MessageKey } from "@/i18n";
 import { recapLineSubtitle } from "./recap-line-subtitle";
 
@@ -12,14 +14,21 @@ const SECTION_KEY: Record<RecapDomainId, MessageKey> = {
   recipe: "recap.section.recipe",
   fitness: "recap.section.fitness",
   plants: "recap.section.plants",
+  code: "recap.section.code",
 };
 
 type RecapDomainSectionsProps = {
   sections: RecapSection[];
   yearGranularity: boolean;
+  /** The period shown, for the « Code » summary line (020 FR-026). */
+  period?: RecapPeriodResolved;
 };
 
-export function RecapDomainSections({ sections, yearGranularity }: RecapDomainSectionsProps) {
+export function RecapDomainSections({
+  sections,
+  yearGranularity,
+  period,
+}: RecapDomainSectionsProps) {
   return (
     <div className="flex flex-col gap-6">
       {sections.map((section) => (
@@ -27,6 +36,9 @@ export function RecapDomainSections({ sections, yearGranularity }: RecapDomainSe
           <h2 className="mb-2 text-lg font-medium">
             {t(SECTION_KEY[section.domainId])} ({section.count})
           </h2>
+          {section.domainId === "code" && period ? (
+            <CodeRecapSummaryLine lines={section.achievements} period={period} />
+          ) : null}
           <ul className="flex flex-col gap-2">
             {section.achievements.map((achievement) => {
               const subtitle = recapLineSubtitle(achievement, yearGranularity);

@@ -8,6 +8,7 @@
  * export const myDomainContributor: DomainRecapContributor = { domainId: "book", ... };
  */
 import { booksRecapContributor } from "./books-contributor";
+import { codeProjectsRecapContributor } from "./code-projects-contributor";
 import { fitnessRecapContributor } from "./fitness-contributor";
 import { moviesRecapContributor } from "./movies-contributor";
 import { musicPracticeRecapContributor } from "./music-practice-contributor";
@@ -26,4 +27,5 @@ export const RECAP_CONTRIBUTORS: DomainRecapContributor[] = [
   recipesRecapContributor,
   fitnessRecapContributor,
   plantsRecapContributor,
+  codeProjectsRecapContributor,
 ];

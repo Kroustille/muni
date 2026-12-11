@@ -471,6 +471,8 @@ function buildClientContext(): Promise<ClientContext> {
         (listener) => plantUseCases.subscribe(listener),
         (listener) => memoriesGrowthSync.memoriesGrowthStores.goals.subscribe(listener),
         (listener) => memoriesGrowthSync.memoriesGrowthStores.goalCheckins.subscribe(listener),
+        (listener) => codeProjects.codeProjectUseCases.subscribe(listener),
+        (listener) => codeProjects.codeProgressUseCases.subscribe(listener),
       ],
       // Goals whose target was reached appear in Fil de vie (015 US3).
       completedGoals: (range) => goals.goalUseCases.listCompleted(range),
@@ -487,6 +489,8 @@ function buildClientContext(): Promise<ClientContext> {
       scheduleSync,
       // 015 US3: reached goals earn the `goals_completed` réalisations.
       completedGoals: (range) => goals.goalUseCases.listCompleted(range),
+      // 020: « Premier projet de code noté ».
+      codeProjects: { listProjects: () => codeProjects.codeProjectUseCases.listProjects() },
     });
     achievementTriggers = achievements.triggers;
     void achievementTriggers.appStarted();

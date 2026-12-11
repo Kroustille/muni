@@ -9,6 +9,7 @@ import { createIndexedDbPlantsGardenPlantRepository } from "@/adapters/indexeddb
 import { createPlantsRecapRepository } from "@/application/plants-garden/plants-recap-query";
 import { createRecapUseCases, type RecapUseCases } from "@/application/recap/recap-use-cases";
 import { createClientMusicPracticeRecap } from "./client-music-practice-recap";
+import { createClientCodeProjectsRecap } from "./client-code-projects-recap";
 import {
   recordRecipeCooked,
   type RecordRecipeCookedInput,
@@ -30,6 +31,7 @@ async function buildRecapDeps() {
       cultures: createIndexedDbPlantsGardenCultureRepository(db),
       milestones: createIndexedDbPlantsGardenMilestoneRepository(db),
     }),
+    codeProjects: createClientCodeProjectsRecap(db),
   };
 }
 

@@ -25,6 +25,7 @@ export const RECAP_DOMAIN_VISUAL: Record<RecapDomainId, { domain: DomainId; icon
   recipe: { domain: "recipe", icon: CookingPot },
   fitness: { domain: "fitness", icon: FEATURE_VISUAL.fitness.icon },
   plants: { domain: "plants", icon: Leaf },
+  code: { domain: "code", icon: FEATURE_VISUAL.code.icon },
 };
 
 const MUSIC_KIND: Record<NonNullable<RecapAchievement["musicLineKind"]>, MessageKey> = {
@@ -69,6 +70,8 @@ function domainLabel(entry: Extract<TimelineEntry, { kind: "domain" }>): string 
       return achievement.subtitleKey
         ? t(achievement.subtitleKey as MessageKey)
         : t("recap.section.plants");
+    case "code":
+      return t("memories.timeline.codeLine");
   }
 }
 
@@ -112,8 +115,11 @@ export function timelineEntryMeta(
   const practice =
     achievement.musicLineKind === "practice_session" ||
     achievement.musicLineKind === "improvisation";
-  // Episodes (« S2E3 ») and practice details; other subtitles repeat the label.
-  if ((achievement.domainId === "movie" || practice) && achievement.subtitle) {
+  // Episodes (« S2E3 »), practice details and a day's note; other subtitles repeat the label.
+  if (
+    (achievement.domainId === "movie" || achievement.domainId === "code" || practice) &&
+    achievement.subtitle
+  ) {
     parts.push(achievement.subtitle);
   }
   const creator = item?.author ?? item?.director ?? item?.artist ?? null;

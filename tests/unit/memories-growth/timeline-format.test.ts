@@ -152,6 +152,7 @@ describe("timeline filter chips", () => {
       "recipe",
       "fitness",
       "plants",
+      "code",
     ]);
     expect(TIMELINE_CHIPS.some((chip) => isTimelineChipSelected(ALL_TIMELINE_FILTER, chip))).toBe(
       false,

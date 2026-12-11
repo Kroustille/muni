@@ -259,3 +259,39 @@ describe("weekSentenceSegments", () => {
     }
   });
 });
+
+describe("« Ta semaine »: projects advanced (020 FR-025)", () => {
+  const code = (project: string, occurredOn = "2026-12-08") =>
+    line("code", { occurredOn, title: project, sourceCodeProjectId: project });
+
+  it("maps the code domain to the codeProject part", () => {
+    expect(weekActivityKind(code("p1"))).toBe("codeProject");
+  });
+
+  it("counts distinct projects in its part and in the total", () => {
+    const week = buildWeekSentence([
+      code("p1", "2026-12-07"),
+      code("p1", "2026-12-08"),
+      code("p2", "2026-12-08"),
+    ]);
+    expect(week).toEqual({
+      activities: [{ kind: "codeProject", count: 2 }],
+      total: 2,
+      closing: false,
+    });
+    expect(weekSentenceText(week!)).toBe("2 projets avancés.");
+  });
+
+  it("reads after plant care, and counts toward « Belle semaine. »", () => {
+    const week = buildWeekSentence([line("plants"), code("p1"), line("book"), line("book")]);
+    expect(week?.activities.map((activity) => activity.kind)).toEqual([
+      "book",
+      "plantCare",
+      "codeProject",
+    ]);
+    expect(week?.total).toBe(4);
+    expect(weekSentenceText(week!)).toBe(
+      "2 livres terminés, 1 soin aux plantes et 1 projet avancé. Belle semaine.",
+    );
+  });
+});

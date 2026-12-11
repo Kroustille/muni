@@ -18,6 +18,7 @@ export const WEEK_ACTIVITY_KINDS = [
   "composition",
   "djSet",
   "plantCare",
+  "codeProject",
 ] as const;
 
 export type WeekActivityKind = (typeof WEEK_ACTIVITY_KINDS)[number];
@@ -62,6 +63,8 @@ export function weekActivityKind(achievement: RecapAchievement): WeekActivityKin
       return "workout";
     case "plants":
       return "plantCare";
+    case "code":
+      return "codeProject";
   }
 }
 
@@ -72,10 +75,18 @@ export function weekActivityKind(achievement: RecapAchievement): WeekActivityKin
 export function buildWeekSentence(achievements: readonly RecapAchievement[]): WeekSentence | null {
   if (achievements.length === 0) return null;
   const counts = new Map<WeekActivityKind, number>();
+  // Projets de code (020 FR-025): « 2 projets avancés » counts projects, not days of code.
+  const projects = new Set<string>();
   for (const achievement of achievements) {
     const kind = weekActivityKind(achievement);
+    if (kind === "codeProject") {
+      const project = achievement.sourceCodeProjectId ?? achievement.title;
+      if (projects.has(project)) continue;
+      projects.add(project);
+    }
     counts.set(kind, (counts.get(kind) ?? 0) + 1);
   }
+  const total = [...counts.values()].reduce((sum, count) => sum + count, 0);
   const order = (kind: WeekActivityKind) => WEEK_ACTIVITY_KINDS.indexOf(kind);
   const activities = [...counts]
     .map(([kind, count]) => ({ kind, count }))
@@ -84,8 +95,8 @@ export function buildWeekSentence(achievements: readonly RecapAchievement[]): We
     .sort((a, b) => order(a.kind) - order(b.kind));
   return {
     activities,
-    total: achievements.length,
-    closing: achievements.length >= WEEK_CLOSING_MIN_TOTAL,
+    total,
+    closing: total >= WEEK_CLOSING_MIN_TOTAL,
   };
 }
 

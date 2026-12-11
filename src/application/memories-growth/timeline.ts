@@ -154,7 +154,20 @@ export function parseTimelineFilter(value: unknown): TimelineFilter {
   }
   const stored = raw.domains as unknown[];
   const domains = RECAP_DOMAIN_IDS.filter((id) => stored.includes(id));
+  // Every domain of an earlier version: the domains added since are in too (020 « Code »).
+  if (EARLIER_FULL_DOMAIN_LISTS.some((list) => sameDomains(list, domains))) {
+    return { souvenirs, achievements, goals, domains: [...RECAP_DOMAIN_IDS] };
+  }
   return { souvenirs, achievements, goals, domains };
+}
+
+/** `RECAP_DOMAIN_IDS` as earlier versions stored it with every domain chosen. */
+const EARLIER_FULL_DOMAIN_LISTS: readonly (readonly RecapDomainId[])[] = [
+  ["book", "movie", "music_track", "recipe", "fitness", "plants"],
+];
+
+function sameDomains(a: readonly RecapDomainId[], b: readonly RecapDomainId[]): boolean {
+  return a.length === b.length && a.every((id) => b.includes(id));
 }
 
 /** True when the filter shows everything (the « Tout » chip). */

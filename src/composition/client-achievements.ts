@@ -8,7 +8,10 @@ import {
   type AchievementUseCases,
 } from "../application/memories-growth/achievement-use-cases";
 import type { DomainEventsQuery } from "../application/memories-growth/domain-events";
-import { evaluateAchievements } from "../application/memories-growth/evaluate-achievements";
+import {
+  evaluateAchievements,
+  type EvaluateAchievementsDeps,
+} from "../application/memories-growth/evaluate-achievements";
 import type { SouvenirLinkTargets } from "../application/memories-growth/souvenir-links";
 import { souvenirCalendarDay } from "../application/memories-growth/souvenir-use-cases";
 import type { CompletedGoal } from "../application/memories-growth/timeline";
@@ -50,6 +53,8 @@ export function wireClientAchievements(deps: {
   scheduleSync: () => void;
   /** Goals completed in a range (015 US3 Objectifs); until wired, goal réalisations stay unearned. */
   completedGoals?: (range: { startDate: string; endDate: string }) => Promise<CompletedGoal[]>;
+  /** Projets de code (020 FR-028): « Premier projet de code noté ». */
+  codeProjects?: EvaluateAchievementsDeps["codeProjects"];
 }): ClientAchievementsBundle {
   const achievementUseCases = wrapUseCasesAfterLocalWrite(
     createAchievementUseCases({
@@ -72,6 +77,7 @@ export function wireClientAchievements(deps: {
         items: deps.items,
         souvenirs: deps.stores.souvenirs,
         completedGoals: deps.completedGoals,
+        codeProjects: deps.codeProjects,
         formatTitle: achievementTitle,
         now: deps.now,
       });
