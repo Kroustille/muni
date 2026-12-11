@@ -208,7 +208,7 @@ Decisions use the format **Decision** / **Rationale** / **Alternatives rejected*
 
 **Decision**: There are two deploy steps, and step 1 must be **in production before any step 2 code merges**:
 1. **Tolerant readers** (Phase 3 of the tasks). Nested objects (`templateExerciseSchema`, `loggedExerciseSchema`, `setRowSchema`) become `z.looseObject`: known keys stay validated and unknown keys are **preserved**, so a rewrite by this version keeps fields written by a newer one. Client pull readers parse top-level wires with unknown keys **stripped**, which is safe because per-field LWW keeps the server's value for a field the client did not send. The new top-level settings field is declared **optional** on the push wire. (The pull cursor fix, A6, already landed with the quick-fix branch.)
-2. **Writers** (Phase 4 and later). The new fields are written, migration 0026 adds the settings column, and catalog v2 ships.
+2. **Writers** (Phase 4 and later). The new fields are written, migration 0027 adds the settings column, and catalog v2 ships.
 
 **Rationale**: This is the expand-then-use pattern. It costs one small release and removes the window in which a cached client cannot sync. It also future-proofs the next schema addition. The server stays strict on *types* of known fields, and unknown nested keys are bounded by the 500-row push limit and the request size.
 
@@ -306,7 +306,7 @@ No amendment is needed.
 
 ## R20 — Migration number and IndexedDB
 
-Spec 018 (wishlist) takes `0025_item_wishlist`, so 019's migration is **`0026_fitness_progression_settings`**. If the merge order changes, the number is fixed at merge time. There is **no IndexedDB version bump**: all new client data lives inside existing records, and the catalog store already exists. 019 stores nothing in `localStorage`.
+Spec 018 (wishlist) takes `0025_item_wishlist`, so 019's migration is **`0027_fitness_progression_settings`**. If the merge order changes, the number is fixed at merge time. There is **no IndexedDB version bump**: all new client data lives inside existing records, and the catalog store already exists. 019 stores nothing in `localStorage`.
 
 ## Sources (platform facts, checked 2026-12-10)
 
