@@ -11,6 +11,8 @@ test("desktop: the sidebar lists Projets under Pratiques; list and page at 1280 
     { name: "Carnet de recettes", days: [localDay(-1), localDay(-2)] },
     { name: "Outil de budget", days: [localDay(-5)] },
   ]);
+  // The seed goes to the server: a reload pulls it onto the device (like the other 020 specs).
+  await page.reload();
   const side = page.getByRole("complementary", { name: t("nav.sidebar") });
   const projects = side.getByRole("link", { name: t("codeProjects.nav"), exact: true });
   await expect(projects).toBeVisible();
