@@ -81,6 +81,7 @@ Used **small only** — icon tile, chip swatch, cover placeholder and spine, fil
 | `--courses` | Courses | #13958F | #3FC2BA | `ShoppingBasket` |
 | `--plante` | Plantes, potager | #4E9A2A | #82C95C | `Leaf` |
 | `--sport` | Sport | #D24A8E | #F07DB9 | `Dumbbell` |
+| `--code` | Projets de code (020) | #5B6B8C | #9AAED0 | `FolderCode` |
 | `--souvenir` | Souvenirs (= aube) | #FF7A45 | #FF8E5E | `Feather` |
 
 People and places (spec 017) use `plume` for chips and avatar tiles. Ideas (spec 021) use `plume` and the `Lightbulb` icon too: their row tile, the « Idée » chip and shortcut, and the Aujourd'hui card.
@@ -210,14 +211,14 @@ All hand-built with Tailwind in `src/components/ui/` (constitution: no component
 |---|---|---|
 | Job | Capture and glance | Browse and curate |
 | Navigation | Bottom bar, five slots: **Aujourd'hui · Bibliothèque · + · Souvenirs · Pratiques**; Réglages is a gear at the top right of Aujourd'hui | Sidebar with the same tree (Bibliothèque with Recherche and the lists, Souvenirs with « Regarder en arrière », Pratiques with its practices) and an **Ajouter** button; Réglages as a quiet link at the foot, above the sync line; no floating + |
-| Hubs | `/library` (search entry on top, then livres, films et séries, artistes, morceaux, recettes, courses), Souvenirs tabs (fil de vie, souvenirs, objectifs, réalisations) with « Regarder en arrière » (récap, statistiques de lecture, statistiques films et séries) on the fil de vie, `/pratiques` (sport, musique, plantes, each with its last-activity line; projets with 020) | same pages, wider column (max ~ 4xl) |
+| Hubs | `/library` (search entry on top, then livres, films et séries, artistes, morceaux, recettes, courses), Souvenirs tabs (fil de vie, souvenirs, objectifs, réalisations) with « Regarder en arrière » (récap, statistiques de lecture, statistiques films et séries) on the fil de vie, `/pratiques` (sport, musique, plantes, projets de code, each with its last-activity line) | same pages, wider column (max ~ 4xl) |
 | Lists | Full-width rows, tabs, Filtres sheet | Same, with list + detail split (row click opens the read view on the right) |
 | Detail | Read view; « Modifier » → edit mode with a sticky save bar, bottom bar hidden | Read view in the split panel |
 | Sheets | Bottom sheets | Centred dialogs |
 
 Rule: **no page without an entry point**; every top-level destination is within 2 taps on mobile, and every page lights up exactly one slot (`/settings` lights up Aujourd'hui, where its gear lives) ([016 ui-routes](../specs/016-refonte-aube/contracts/ui-routes.md)).
 
-Pratiques rows say what happened last, read from the device so they work offline: « Dernière séance hier », « Séance en cours · Reprendre », « Pratiqué il y a 3 jours », « Dernier arrosage aujourd'hui ». Facts, never reproaches: no streak, no « en retard », no count of missed days; with nothing to tell, the row keeps its plain hint.
+Pratiques rows say what happened last, read from the device so they work offline: « Dernière séance hier », « Séance en cours · Reprendre », « Pratiqué il y a 3 jours », « Dernier arrosage aujourd'hui », « Dernière avancée : hier ». Facts, never reproaches: no streak, no « en retard », no count of missed days; with nothing to tell, the row keeps its plain hint.
 
 ---
 

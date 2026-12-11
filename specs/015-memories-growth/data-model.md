@@ -24,7 +24,7 @@ Migration: **`db/migrations/0021_memories_growth_tables.ts`** (after `0020_fitne
 | `deletedAt` | timestamptz \| null | soft delete + undo |
 | `fieldsUpdatedAt` | jsonb | per-field HLC |
 
-`SouvenirLink = { kind: "item" | "fitness_workout" | "plant"; id: uuid }` — `item` must not be a shopping item (client validation; R3).
+`SouvenirLink = { kind: "item" | "fitness_workout" | "plant"; id: uuid }` — `item` must not be a shopping item (client validation; R3). Amended by [020](../020-projets-code/data-model.md): `"code_project"` is a kind too.
 
 Indexes: `(user_id, server_updated_at)` for pull; IDB index on `occurredOn` (timeline, Ce jour-là) and a multi-entry index on `links[].id` is **not** needed (scan is fine at personal scale).
 

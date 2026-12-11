@@ -14,6 +14,7 @@ import type { CodeProgress } from "@/domain/code-progress";
 import type { CodeProject } from "@/domain/code-project";
 import { t } from "@/i18n";
 import { recordedToast } from "./code-projects-format";
+import { markCodeProjectsLoad, markCodeWriteStart, markCodeWritten } from "./code-projects-marks";
 
 export type CodeProjectsState = {
   /** False until the device store answered once. */
@@ -45,6 +46,7 @@ export function useCodeProjects(): CodeProjectsState {
     let cancelled = false;
     const stops: (() => void)[] = [];
     let previousSync: string | undefined;
+    markCodeProjectsLoad();
 
     const refresh = async () => {
       const [projectsUc, progressUc] = await Promise.all([
@@ -145,9 +147,11 @@ export function useRecordProgress() {
   const { showUndo } = useUndoDelete();
   return useCallback(
     async (project: Pick<CodeProject, "id" | "name">, day?: string): Promise<RecordResult> => {
+      markCodeWriteStart();
       const useCases = await getCodeProgressUseCases();
       const today = useCases.today();
       const result = await useCases.recordProgress(project.id, day ?? today);
+      markCodeWritten();
       if (result.kind !== "already_recorded") {
         showUndo({
           message: recordedToast(project.name, result.progress.progressOn, today),

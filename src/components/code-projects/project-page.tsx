@@ -3,7 +3,7 @@
 import { ArrowUpRight, CircleCheck, Ellipsis } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { HISTORY_PAGE, progressSummary, projectHistory } from "@/application/code-projects/history";
 import { getCodeProgressUseCases } from "@/composition/client";
@@ -31,6 +31,7 @@ import { NoteSheet, type NoteTarget } from "./note-sheet";
 import { ProjectActionsSheet, type ProjectAction } from "./project-actions-sheet";
 import { ProjectSheet } from "./project-sheet";
 import { useCodeProjects, useProjectTidy, useRecordProgress } from "./use-code-projects";
+import { markCodeProjectsRendered } from "./code-projects-marks";
 
 const QUIET_LINK =
   "inline-flex min-h-11 items-center gap-1.5 rounded-control px-2 font-semibold text-plume transition-colors duration-150 hover:bg-plume-pale";
@@ -58,6 +59,13 @@ export function ProjectPage({ projectId }: { projectId: string }) {
   const [visible, setVisible] = useState(HISTORY_PAGE);
   const router = useRouter();
   const tidy = useProjectTidy();
+  // SC-006: the page is on screen with its data (once per visit).
+  const marked = useRef(false);
+  useEffect(() => {
+    if (!ready || marked.current) return;
+    marked.current = true;
+    markCodeProjectsRendered("project");
+  }, [ready]);
 
   const back = <DetailBackLink href={PROJECTS_HREF} label={t("codeProjects.list.title")} />;
 

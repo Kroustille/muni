@@ -105,8 +105,12 @@ export function localDay(delta = 0): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
+/** Rows per push (code-projects-sync-api contract). */
+const PUSH_MAX = 500;
+
 export type SeedProject = {
   name: string;
+  url?: string;
   /** Days back from today the project was created (default 60). */
   createdDaysAgo?: number;
   archived?: boolean;
@@ -132,7 +136,7 @@ export async function seedCodeProjects(
     return {
       id,
       name: project.name,
-      url: null,
+      url: project.url ?? null,
       links: [],
       archived_at: project.archived ? new Date().toISOString() : null,
       created_at: created.toISOString(),
@@ -157,10 +161,19 @@ export async function seedCodeProjects(
       fields_updated_at: { project_id: stamp, progress_on: stamp, note: stamp, deleted_at: stamp },
     })),
   );
-  const response = await page.request.post("/api/sync/code-projects/push", {
-    headers: { origin: new URL(page.url()).origin },
-    data: { projects: projectRows, progress: progressRows },
-  });
-  expect(response.ok(), await response.text()).toBe(true);
+  // A push takes 500 rows at most (contract): the projects first, then their progress in batches.
+  let sent = 0;
+  let first = true;
+  while (first || sent < progressRows.length) {
+    const batchProjects = first ? projectRows : [];
+    const progress = progressRows.slice(sent, sent + PUSH_MAX - batchProjects.length);
+    sent += progress.length;
+    first = false;
+    const response = await page.request.post("/api/sync/code-projects/push", {
+      headers: { origin: new URL(page.url()).origin },
+      data: { projects: batchProjects, progress },
+    });
+    expect(response.ok(), await response.text()).toBe(true);
+  }
   return ids;
 }

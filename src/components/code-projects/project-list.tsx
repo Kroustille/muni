@@ -17,6 +17,7 @@ import { ProjectActionsSheet, type ProjectAction } from "./project-actions-sheet
 import { ProjectRow } from "./project-row";
 import { ProjectSheet } from "./project-sheet";
 import { useCodeProjects, useProjectTidy, useRecordProgress } from "./use-code-projects";
+import { markCodeProjectsRendered } from "./code-projects-marks";
 
 const NOTICE_MS = 3_000;
 
@@ -38,6 +39,13 @@ export function ProjectList() {
   const noticeTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   useEffect(() => () => clearTimeout(noticeTimer.current), []);
+  // SC-006: the list is on screen with its data (once per visit).
+  const marked = useRef(false);
+  useEffect(() => {
+    if (!ready || marked.current) return;
+    marked.current = true;
+    markCodeProjectsRendered("projects");
+  }, [ready]);
 
   const { live, archived } = partitionProjects(summaries);
   const yesterday = today === "" ? "" : shiftDay(today, -1);

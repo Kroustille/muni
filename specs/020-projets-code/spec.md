@@ -6,7 +6,7 @@
 
 **Created**: 2026-12-10
 
-**Status**: Planned. The owner made the request on 2026-12-10, answered every open question the same day and decided the navigation ([Clarifications](#clarifications)); no open question is left. [Plan](plan.md), [research](research.md), [data model](data-model.md), [contracts](contracts/) and [tasks](tasks.md) (T2001–T2066) are written. Implementation has not started.
+**Status**: Implemented (2026-12-11). The owner made the request on 2026-12-10, answered every open question the same day and decided the navigation ([Clarifications](#clarifications)); no open question is left. [Plan](plan.md), [research](research.md), [data model](data-model.md), [contracts](contracts/) and [tasks](tasks.md) (T2001–T2066).
 
 **Input**: The owner, in their words: « J'aimerais sauvegarder les différents projets de code sur lesquels je travaille et pouvoir indiquer que j'ai avancé dessus pour m'en souvenir, sans forcément préciser sur quoi j'ai avancé. »
 
