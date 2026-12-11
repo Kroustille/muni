@@ -18,7 +18,7 @@ Capture goes through quick add: a new **« Idée »** chip in second place, a qu
 
 Ideas get a list in Bibliothèque (`/lists/ideas`, tabs « Ouvertes · Réalisées · Archivées ») and a dedicated page at `/items/[id]` ([R9](research.md#r9--the-ideas-list-tabs-swipes-and-order), [R10](research.md#r10--the-idea-page-and-editing)). Aujourd'hui resurfaces at most one open idea per day through a pure, deterministic rule; two synced item fields (`resurfacedOn`, `snoozedUntil`) carry its state across devices ([R7](research.md#r7--the-resurfacing-rule), [R8](research.md#r8--resurfacing-state-two-synced-fields-on-the-idea)). The 014 block is renamed « Une suggestion » to free the word « idée » ([R6](research.md#r6--the-naming-clash-with-the-014-block)).
 
-Realising an idea celebrates once per session, and a réalisation rule counts realised ideas ([R13](research.md#r13--celebration-and-réalisations-no-spam)). The récap shows « 8 idées notées, 2 réalisées » through a dedicated summary, not a récap domain ([R12](research.md#r12--the-récap-a-summary-not-a-domain-event)). One additive migration, `0028_idea_items` ([R18](research.md#r18--migration-0028-enum-value-columns-and-the-check)).
+Realising an idea celebrates once per session, and a réalisation rule counts realised ideas ([R13](research.md#r13--celebration-and-réalisations-no-spam)). The récap shows « 8 idées notées, 2 réalisées » through a dedicated summary, not a récap domain ([R12](research.md#r12--the-récap-a-summary-not-a-domain-event)). One additive migration, `0027_idea_items` ([R18](research.md#r18--migration-0028-enum-value-columns-and-the-check)).
 
 ## Technical Context
 
@@ -27,7 +27,7 @@ Realising an idea celebrates once per session, and a réalisation rule counts re
 **Primary Dependencies**: existing stack only: zod, Kysely, `idb`, the HLC merge (`src/domain/merge.ts`), the list engine (`src/application/lists/list-view.ts`, `src/components/lists/*`), quick add (`src/application/quick-add/*`, `src/components/quick-add/*`), the celebration queue, the réalisation engine, the récap builder, Lucide icons (`Lightbulb`, `Archive`, `CheckCircle2`, `Circle`). **No new dependency.**
 
 **Storage**:
-- PostgreSQL migration **`0028_idea_items.ts`**: enum value `idea`, columns `resurfaced_on` and `snoozed_until`, replaced check `items_type_fields`, new check `items_idea_fields` ([data-model.md](data-model.md#postgres-migration-0028_idea_items)). Regenerate `src/adapters/postgres/db-types.ts`.
+- PostgreSQL migration **`0027_idea_items.ts`**: enum value `idea`, columns `resurfaced_on` and `snoozed_until`, replaced check `items_type_fields`, new check `items_idea_fields` ([data-model.md](data-model.md#postgres-migration-0027_idea_items)). Regenerate `src/adapters/postgres/db-types.ts`.
 - IndexedDB: **no version change** (ideas are rows of the existing `items` store).
 - `localStorage`: nothing new.
 
@@ -78,7 +78,7 @@ specs/021-idees/
 ### Source code (touch map)
 
 ```text
-db/migrations/0028_idea_items.ts (+ index.ts)            # enum value, 2 columns, checks
+db/migrations/0027_idea_items.ts (+ index.ts)            # enum value, 2 columns, checks
 db/migrations/shared/item-type-status-sql.ts             # IDEA_STATUSES_SQL
 src/adapters/postgres/db-types.ts                        # regenerated
 src/adapters/postgres/item-repository.ts                 # map resurfaced_on, snoozed_until
@@ -133,7 +133,7 @@ Shared files (`fr.json`, `client.ts`, `list-helpers.ts`, `src/components/ui/*`) 
 | Batch | Stories | Content | Safe to ship alone? |
 |---|---|---|---|
 | **0 — Rename** | — | 014 block « Une idée » → « Une suggestion » with code ids and e2e (T2103–T2105) | Yes: copy and ids only |
-| **1 — Foundation** | — | Domain type, statuses, fields, text rules, wire, migration 0028, Postgres mapping, use cases, sync integration tests, `formatLongAgoFr`, i18n keys, generic `Record<ItemType>` entries | Yes, with no UI entry point; but it starts the rollout (older tabs reload, R16) |
+| **1 — Foundation** | — | Domain type, statuses, fields, text rules, wire, migration 0027, Postgres mapping, use cases, sync integration tests, `formatLongAgoFr`, i18n keys, generic `Record<ItemType>` entries | Yes, with no UI entry point; but it starts the rollout (older tabs reload, R16) |
 | **2 — Capture** | US1 | Text-area field, « Idée » chip and mode, save row and chaining, « Autre » row, Aujourd'hui shortcut, timing marks | Yes |
 | **3 — List and page** | US2 | Bibliothèque entry, `/lists/ideas` tabs, rows, swipes, sheet, bulk delete, empty state, idea page read and edit, search | Yes |
 | **— P1 checkpoint —** | | Ideas captured offline, listed, edited, transitioned, deleted, found; CI green | |
@@ -173,7 +173,7 @@ Batch 1 and Batch 2 should land in the same release so the first deploy that cha
 | OD-021-17 | Récap summary, not a `RecapDomainId` | R12 |
 | OD-021-18 | `idea_realized` celebration; `ideas_realized` rule 1/10/25/50/100 | R13 |
 | OD-021-19 | `plume` and `Lightbulb` | R14 |
-| OD-021-20 | Migration `0028_idea_items`, number fixed at merge time | R17, R18 |
+| OD-021-20 | Migration `0027_idea_items`, number fixed at merge time | R17, R18 |
 | OD-021-21 | One release; roll forward, never back, once ideas exist | R16 |
 | OD-021-22 | Rows and page use `formatDaysAgoFr`; the card uses the new `formatLongAgoFr` | R20 |
 

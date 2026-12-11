@@ -327,13 +327,13 @@ It renders as an « Idées » section with « {n} idée(s) notée(s), {m} réali
 
 ## R17 — Migration numbering
 
-**Decision**: `0028_idea_items.ts`. Specs 018, 019 and 020 reserve 0025, 0026 and 0027 (020 is on `main`). The number is fixed at merge time if the order changes. No IndexedDB version bump: ideas live in the existing `items` store and its indexes.
+**Decision**: `0027_idea_items.ts`. Specs 018, 019 and 020 reserve 0025, 0026 and 0027 (020 is on `main`). The number is fixed at merge time if the order changes. No IndexedDB version bump: ideas live in the existing `items` store and its indexes.
 
 ---
 
 ## R18 — Migration 0028: enum value, columns and the check
 
-**Decision** ([data-model.md](data-model.md#postgres-migration-0028_idea_items)):
+**Decision** ([data-model.md](data-model.md#postgres-migration-0027_idea_items)):
 1. `ALTER TYPE item_type ADD VALUE IF NOT EXISTS 'idea'` (as 0006 did for music types).
 2. Add `resurfaced_on date` and `snoozed_until date`, both nullable, no default.
 3. Drop `items_type_fields` and re-add it with every existing branch unchanged plus an `idea` branch: `notes` non-blank, `status` NULL or in ('open', 'realized', 'archived'), every other type-specific column NULL, `checked = false`.

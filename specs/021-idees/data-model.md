@@ -4,7 +4,7 @@
 
 An idea is an **item** (`type: "idea"`) and follows the foundation (001) conventions: per-field LWW with HLC stamps in `fields_updated_at`, soft delete through `deleted_at`, snake_case on the wire and in columns, camelCase in the domain ([research R1](research.md#r1--an-idea-is-a-new-item-type)).
 
-Migration: **`db/migrations/0028_idea_items.ts`** (number fixed at merge time, [research R17](research.md#r17--migration-numbering)). IndexedDB: **no version change** (ideas live in the existing `items` store).
+Migration: **`db/migrations/0027_idea_items.ts`** (fixed at merge on 2026-12-11: 018 took 0025, 020 took 0026, 021 merged before 019; number fixed at merge time, [research R17](research.md#r17--migration-numbering)). IndexedDB: **no version change** (ideas live in the existing `items` store).
 
 ---
 
@@ -138,7 +138,7 @@ Earned rows use the existing deterministic id and are never revoked.
 
 ---
 
-## Postgres migration `0028_idea_items`
+## Postgres migration `0027_idea_items`
 
 ```text
 -- up
@@ -184,10 +184,10 @@ ALTER TABLE items DROP COLUMN snoozed_until, DROP COLUMN resurfaced_on;
 ```
 
 - `db/migrations/shared/item-type-status-sql.ts` gains `IDEA_STATUSES_SQL` (`'open', 'realized', 'archived'`).
-- `db/migrations/index.ts` registers `0028_idea_items`.
+- `db/migrations/index.ts` registers `0027_idea_items`.
 - `src/adapters/postgres/db-types.ts` is regenerated (`yarn db:codegen`): `ItemType` gains `"idea"`, `Items` gains the two date columns.
 - `src/adapters/postgres/item-repository.ts` maps both columns in `toWire`, `toRow` and `doUpdateSet` (dates as `YYYY-MM-DD`).
-- `tests/unit/migration-item-type-fields-check.test.ts` reads `0028_idea_items.ts` as the latest items check.
+- `tests/unit/migration-item-type-fields-check.test.ts` reads `0027_idea_items.ts` as the latest items check.
 
 **Safe while the previous release serves** (the migration runs before the new app): the previous code never writes `idea` and never names the two new columns, so its upsert keeps them as they are. Every row it writes still satisfies `items_type_fields` (its other branches are unchanged) and `items_idea_fields` (both columns null). Adding nullable columns without a default does not rewrite the table. Branches compare `type::text`, so the check never casts the new enum literal within the migration's transaction.
 

@@ -570,7 +570,7 @@ export async function down(db: Kysely<unknown>): Promise<void> {
     SELECT id FROM items WHERE type::text = 'idea' LIMIT 1
   `.execute(db);
   if (ideas.rows.length > 0) {
-    throw new Error("0028_idea_items down: idea rows exist; roll forward instead (research R16)");
+    throw new Error("0027_idea_items down: idea rows exist; roll forward instead (research R16)");
   }
 
   await db.schema.alterTable("items").dropConstraint("items_idea_fields").execute();

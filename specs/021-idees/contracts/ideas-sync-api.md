@@ -76,7 +76,7 @@ Example (an idea noted on the phone, shown on Aujourd'hui, then snoozed):
 
 ## Postgres
 
-- Enum `item_type` gains `idea`; columns `resurfaced_on date`, `snoozed_until date` (nullable); check `items_type_fields` gains the `idea` branch; check `items_idea_fields` keeps the two dates null outside ideas ([data-model](../data-model.md#postgres-migration-0028_idea_items)).
+- Enum `item_type` gains `idea`; columns `resurfaced_on date`, `snoozed_until date` (nullable); check `items_type_fields` gains the `idea` branch; check `items_idea_fields` keeps the two dates null outside ideas ([data-model](../data-model.md#postgres-migration-0027_idea_items)).
 - `src/adapters/postgres/item-repository.ts` maps both columns in `toWire`, `toRow` (`wire.resurfaced_on ?? null`) and `doUpdateSet`. Dates are read and written as `YYYY-MM-DD` strings (the `date` type parser already used for `finished_on`).
 
 ## Tests

@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
-import * as ideaMigration from "../../db/migrations/0028_idea_items";
+import * as ideaMigration from "../../db/migrations/0027_idea_items";
 import { createHttpRemoteStore } from "@/adapters/http/remote-store";
 import { createUuidIdGenerator } from "@/adapters/browser/id-generator";
 import { createTokenGenerator } from "@/adapters/node/token-generator";
@@ -380,7 +380,7 @@ describe("database checks (FR-057)", () => {
   });
 });
 
-describe("migration 0028_idea_items (SC-015)", () => {
+describe("migration 0027_idea_items (SC-015)", () => {
   // Down and up each wait for the shared schema lock (see item-finish-date-sync.test.ts).
   it("goes down and up again with pre-021 rows untouched", { timeout: 30_000 }, async () => {
     const at = new Date(T0).toISOString();

@@ -16,7 +16,7 @@ import {
 
 const migrationsDir = join(dirname(fileURLToPath(import.meta.url)), "../../db/migrations");
 /** 021: the latest migration that replaces `items_type_fields` (adds the idea branch). */
-const latestItemsMigration = readFileSync(join(migrationsDir, "0028_idea_items.ts"), "utf8");
+const latestItemsMigration = readFileSync(join(migrationsDir, "0027_idea_items.ts"), "utf8");
 
 /** The `WHEN 'idea' THEN …` branch of the latest check, up to the next WHEN or ELSE. */
 function ideaBranch(sql: string): string {
