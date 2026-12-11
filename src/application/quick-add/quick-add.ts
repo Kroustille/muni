@@ -3,6 +3,7 @@ import type { Item } from "@/domain/item";
 import {
   createQuickAddActions,
   type QuickAddActions,
+  type QuickAddIdeaPort,
   type QuickAddItemPort,
   type QuickAddSouvenirPort,
 } from "./quick-add-actions";
@@ -33,6 +34,8 @@ export type QuickAddDeps = {
   };
   catalog: QuickAddCatalogPort;
   souvenirs?: QuickAddSouvenirs;
+  /** Idée chip and row (021 US1). */
+  ideas?: QuickAddIdeaPort;
   now: () => number;
   timeZone?: string;
 };
@@ -55,6 +58,7 @@ export function createQuickAdd({
   items,
   catalog,
   souvenirs,
+  ideas,
   now,
   timeZone,
 }: QuickAddDeps): QuickAddUseCases {
@@ -79,6 +83,6 @@ export function createQuickAdd({
       };
     },
     createCatalogSearch: () => createCatalogSearch(catalog),
-    actions: createQuickAddActions({ items, catalog, souvenirs, now, timeZone }),
+    actions: createQuickAddActions({ items, catalog, souvenirs, ideas, now, timeZone }),
   };
 }

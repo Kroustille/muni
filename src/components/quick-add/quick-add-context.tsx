@@ -16,6 +16,7 @@ import {
   quickAddChipFromPath,
   type QuickAddPreset,
 } from "@/components/quick-add/item-type-from-path";
+import { markIdeaCaptureOpen } from "@/components/quick-add/idea-capture-marks";
 import { QuickAddSheet, type QuickAddSession } from "@/components/quick-add/quick-add-sheet";
 
 export type { QuickAddPreset } from "@/components/quick-add/item-type-from-path";
@@ -51,11 +52,9 @@ export function QuickAddProvider({ children }: { children: ReactNode }) {
   const openQuickAdd = useCallback(
     (preset?: QuickAddPreset, options: OpenQuickAddOptions = {}) => {
       sessionId.current += 1;
-      setSession({
-        id: sessionId.current,
-        chip: preset === undefined ? quickAddChipFromPath(pathname) : chipFromPreset(preset),
-        query: options.query ?? "",
-      });
+      const chip = preset === undefined ? quickAddChipFromPath(pathname) : chipFromPreset(preset);
+      if (chip === "idea") markIdeaCaptureOpen();
+      setSession({ id: sessionId.current, chip, query: options.query ?? "" });
     },
     [pathname],
   );

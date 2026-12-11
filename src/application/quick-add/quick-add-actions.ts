@@ -1,6 +1,8 @@
+import type { IdeaUseCases } from "@/application/ideas/idea-use-cases";
 import type { ItemUseCases } from "@/application/items";
 import type { BookCatalogHit } from "@/application/ports/book-catalog-lookup";
 import { DEFAULT_ACTIVITY_TIMEZONE, toLocalDateKey } from "@/application/shared/activity-days";
+import { ideaTextIssue } from "@/domain/ideas/idea-text";
 import type { Item, ItemStatus, ItemType, MediaKind } from "@/domain/item";
 import {
   finishDateChoiceOf,
@@ -21,6 +23,9 @@ export type QuickAddSouvenirPort = {
   createSouvenir(input: { title: string; occurredOn: string }): Promise<{ id: string }>;
 };
 
+/** Idea capture for the « Idée » chip and row (021 US1): the raw text, normalised on save. */
+export type QuickAddIdeaPort = Pick<IdeaUseCases, "createIdea">;
+
 export type QuickAddItemPort = Pick<
   ItemUseCases,
   | "createItem"
@@ -36,6 +41,7 @@ export type QuickAddActionsDeps = {
   items: QuickAddItemPort;
   catalog: Pick<QuickAddCatalogPort, "lookupIsbn" | "movieDetail">;
   souvenirs?: QuickAddSouvenirPort;
+  ideas?: QuickAddIdeaPort;
   now: () => number;
   timeZone?: string;
 };
@@ -60,7 +66,7 @@ export type AddedSouvenir = { target: "souvenir"; id: string; title: string };
 export type AddedEntry = AddedItem | AddedSouvenir;
 
 export class QuickAddInputError extends Error {
-  readonly code: "empty_title" | "artist_required" | "souvenirs_unavailable";
+  readonly code: "empty_title" | "artist_required" | "souvenirs_unavailable" | "ideas_unavailable";
 
   constructor(code: QuickAddInputError["code"]) {
     super(code);
@@ -74,6 +80,8 @@ export type QuickAddActions = {
   addCatalogHit(result: CatalogHit): Promise<AddedItem>;
   /** Title-only add (« Livre « … » sans fiche », courses, souvenir dated today…). */
   addManual(kind: ManualKind, query: string, options?: { artist?: string }): Promise<AddedEntry>;
+  /** « Noter l'idée »: the field's raw value, line breaks and spaces kept (021 FR-004, FR-005). */
+  addIdea(text: string): Promise<AddedItem>;
   /** The optional second tap: one status write on the item just added (Lu / Vu dated today). */
   setStatus(entry: AddedItem, status: ItemStatus): Promise<AddedItem>;
   /** « Terminé quand ? » / « Vu quand ? » after Lu / Vu: another day or « Je ne sais plus ». */
@@ -112,6 +120,7 @@ export function createQuickAddActions({
   items,
   catalog,
   souvenirs,
+  ideas,
   now,
   timeZone = DEFAULT_ACTIVITY_TIMEZONE,
 }: QuickAddActionsDeps): QuickAddActions {
@@ -198,11 +207,18 @@ export function createQuickAddActions({
     }
   }
 
+  async function addIdea(text: string): Promise<AddedItem> {
+    if (ideas === undefined) throw new QuickAddInputError("ideas_unavailable");
+    if (ideaTextIssue(text) === "empty") throw new QuickAddInputError("empty_title");
+    return toAdded(await ideas.createIdea({ text }));
+  }
+
   async function addManual(
     kind: ManualKind,
     query: string,
     options: { artist?: string } = {},
   ): Promise<AddedEntry> {
+    if (kind === "idea") return addIdea(query);
     const title = trimQuery(query);
     if (title === "") throw new QuickAddInputError("empty_title");
     switch (kind) {
@@ -264,6 +280,7 @@ export function createQuickAddActions({
   return {
     addCatalogHit,
     addManual,
+    addIdea,
     setStatus,
     setFinishDate,
     setNotOwned,

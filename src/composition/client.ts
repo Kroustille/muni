@@ -490,6 +490,8 @@ function buildClientContext(): Promise<ClientContext> {
       catalog: createHttpQuickAddCatalog({ fetch: globalThis.fetch.bind(globalThis) }),
       // Souvenir chip, title-only row and local matches (015 US1); writes sync in the background.
       souvenirs: memoriesGrowthSync.souvenirUseCases,
+      // Idée chip and row (021 US1).
+      ideas: ideaUseCases,
       now: nowMs,
     });
 

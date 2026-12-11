@@ -4,6 +4,7 @@ import type {
   MusicArtistSearchHit,
   MusicTrackSearchHit,
 } from "@/application/ports/music-catalog-search";
+import { ideaTextIssue } from "@/domain/ideas/idea-text";
 import { isValidImdbId } from "@/domain/imdb";
 import { isValidIsbn, normalizeIsbn } from "@/domain/isbn";
 import type { Item, ItemType } from "@/domain/item";
@@ -20,6 +21,8 @@ import type { QuickAddCatalogPort } from "./quick-add-catalog";
 
 export const QUICK_ADD_CHIPS = [
   "all",
+  // 021 R4: second, so it is visible without scrolling at 390 px.
+  "idea",
   "book",
   "movie",
   "music",
@@ -48,11 +51,12 @@ const ALL_CHIP_LIMITS: Record<CatalogKind, number> = {
 };
 
 export type ManualKind =
-  "souvenir" | "shopping" | "book" | "movie" | "recipe" | "music_artist" | "music_track";
+  "souvenir" | "idea" | "shopping" | "book" | "movie" | "recipe" | "music_artist" | "music_track";
 
 /** Order of the « Autre » rows under « Tout » (ui-routes contract). */
 const ALL_MANUAL_KINDS: readonly ManualKind[] = [
   "souvenir",
+  "idea",
   "shopping",
   "book",
   "movie",
@@ -95,6 +99,46 @@ export function trimQuery(query: string): string {
   return query.trim().replace(/\s+/g, " ");
 }
 
+/** Outside « Idée », pasted line breaks become spaces (021 FR-003: the field stays one line). */
+export function flattenPastedText(text: string): string {
+  return text.replace(/[^\S\r\n]*[\r\n]+[^\S\r\n]*/gu, " ");
+}
+
+/** Kinds that one Return adds directly (no catalog to wait for). */
+const RETURN_ADDS: Partial<Record<QuickAddChip, ManualKind>> = {
+  shopping: "shopping",
+  recipe: "recipe",
+  souvenir: "souvenir",
+};
+
+export type ReturnKeyAction =
+  /** Not Return, or a composition (dictation, accents) is running: leave the key alone. */
+  | { type: "ignore" }
+  /** « Idée »: Return inserts a line break (the browser's default). */
+  | { type: "newline" }
+  /** « Idée »: ⌘ or Ctrl + Return saves the idea. */
+  | { type: "save" }
+  /** Courses, recettes, souvenirs: Return adds the « Autre » row of the chip. */
+  | { type: "add"; kind: ManualKind }
+  /** Every other chip: Return never inserts a line and adds nothing. */
+  | { type: "block" };
+
+/** What a key press in the quick-add field does (021 FR-003, FR-004). */
+export function returnKeyAction(event: {
+  chip: QuickAddChip;
+  key: string;
+  metaKey: boolean;
+  ctrlKey: boolean;
+  isComposing: boolean;
+}): ReturnKeyAction {
+  if (event.key !== "Enter" || event.isComposing) return { type: "ignore" };
+  if (event.chip === "idea") {
+    return event.metaKey || event.ctrlKey ? { type: "save" } : { type: "newline" };
+  }
+  const kind = RETURN_ADDS[event.chip];
+  return kind === undefined ? { type: "block" } : { type: "add", kind };
+}
+
 /** Item types a chip covers for local matches. */
 export function itemTypesForChip(chip: QuickAddChip): readonly ItemType[] {
   switch (chip) {
@@ -111,6 +155,8 @@ export function itemTypesForChip(chip: QuickAddChip): readonly ItemType[] {
     case "shopping":
       return ["shopping"];
     case "souvenir":
+    case "idea":
+      // Ideas never show as « Déjà chez toi », not even under « Tout » (021 D7).
       return [];
   }
 }
@@ -160,7 +206,10 @@ export function manualKindsFor(
   options: { souvenirs: boolean },
 ): ManualKind[] {
   if (trimQuery(query) === "") return [];
-  const allowed = (kind: ManualKind) => kind !== "souvenir" || options.souvenirs;
+  // The idea rows read the raw text; above 50 000 characters the sheet says it is too long.
+  const ideaSavable = ideaTextIssue(query) === null;
+  const allowed = (kind: ManualKind) =>
+    (kind !== "souvenir" || options.souvenirs) && (kind !== "idea" || ideaSavable);
   switch (chip) {
     case "all":
       return ALL_MANUAL_KINDS.filter(allowed);
@@ -168,6 +217,8 @@ export function manualKindsFor(
       return ["music_artist", "music_track"];
     case "souvenir":
       return options.souvenirs ? ["souvenir"] : [];
+    case "idea":
+      return ideaSavable ? ["idea"] : [];
     default:
       return [chip];
   }

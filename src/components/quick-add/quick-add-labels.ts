@@ -10,12 +10,14 @@ import {
   type QuickAddSouvenirSummary,
 } from "@/application/quick-add/quick-add-query";
 import { FEATURE_VISUAL, LIST_TYPE_VISUAL, type DomainId } from "@/components/list-type-visual";
+import { ideaTitleFromText } from "@/domain/ideas/idea-text";
 import type { Item, ItemType } from "@/domain/item";
 import { formatCalendarDateFr } from "@/i18n/format";
 import { t, type MessageKey } from "@/i18n";
 
 const CHIP_LABEL: Record<QuickAddChip, MessageKey> = {
   all: "quickAdd.chip.all",
+  idea: "quickAdd.chip.idea",
   book: "quickAdd.chip.book",
   movie: "quickAdd.chip.movie",
   music: "quickAdd.chip.music",
@@ -148,6 +150,12 @@ export function manualVisual(kind: ManualKind): { domain: DomainId; icon: Lucide
 export function manualRowText(kind: ManualKind, query: string): { title: string; meta: string } {
   const q = trimQuery(query);
   switch (kind) {
+    case "idea":
+      // An idea keeps its line breaks: the row names its first line, the title it will get.
+      return {
+        title: fill(t("quickAdd.manual.idea"), { query: ideaTitleFromText(query) }),
+        meta: t("quickAdd.idea.hint"),
+      };
     case "souvenir":
       return {
         title: fill(t("quickAdd.manual.souvenir"), { query: q }),
@@ -173,6 +181,11 @@ export function manualRowText(kind: ManualKind, query: string): { title: string;
         meta: t("quickAdd.manual.titleOnly"),
       };
   }
+}
+
+/** The « Idée » chip's save row: « Noter l'idée », with the first line as its meta (FR-005). */
+export function ideaSaveRowText(text: string): { title: string; meta: string } {
+  return { title: t("quickAdd.idea.save"), meta: ideaTitleFromText(text) };
 }
 
 export function addLabel(title: string): string {

@@ -100,6 +100,9 @@ export const quickAdd = {
     quickAdd.sheet(page).locator(`[data-testid=quick-add-result][data-catalog="${kind}"]`),
   catalogStatus: (page: Page) => quickAdd.sheet(page).getByTestId("quick-add-catalog-status"),
   shoppingAdded: (page: Page) => quickAdd.sheet(page).getByTestId("quick-add-shopping-added"),
+  /** 021 « Idée » chip: the « Noter l'idée » row and the « n idée(s) notée(s) » footer. */
+  ideaSave: (page: Page) => quickAdd.sheet(page).getByTestId("quick-add-idea-save"),
+  ideaSaved: (page: Page) => quickAdd.sheet(page).getByTestId("quick-add-idea-saved"),
   complete: (row: Locator) => row.getByTestId("quick-add-complete"),
   status: (row: Locator, status: string) => row.getByTestId(`quick-add-status-${status}`),
 };
@@ -347,4 +350,21 @@ export async function addItemAndComplete(page: Page, kind: ItemKind, title: stri
 export async function openList(page: Page, type: ListRoute): Promise<void> {
   await page.goto(listPath(type));
   await expect(page.getByRole("heading", { name: listTitle(type) })).toBeVisible();
+}
+
+/**
+ * Notes an idea through quick add (021 US1): + slot, the « Idée » chip, the text, then
+ * « Noter l'idée ». The sheet closes once the footer counts it.
+ */
+export async function addIdea(page: Page, text: string): Promise<void> {
+  await locators.quickAddButton(page).click();
+  await expect(quickAdd.sheet(page)).toBeVisible();
+  const chip = quickAdd.chip(page, "idea");
+  if ((await chip.getAttribute("aria-pressed")) !== "true") await chip.click();
+  await expect(chip).toHaveAttribute("aria-pressed", "true");
+  await quickAdd.input(page).fill(text);
+  await quickAdd.ideaSave(page).click();
+  await expect(quickAdd.ideaSaved(page)).toBeVisible();
+  await expect(quickAdd.input(page)).toHaveValue("");
+  await closeQuickAdd(page);
 }

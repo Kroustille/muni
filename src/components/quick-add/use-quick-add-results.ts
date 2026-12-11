@@ -118,9 +118,10 @@ export function useQuickAddResults({
   const current = library ?? EMPTY_LIBRARY;
   const index = useMemo(() => buildLibraryIndex(current.items), [current.items]);
   const local = useMemo(() => localMatches(trimmed, chip, current), [trimmed, chip, current]);
+  // The raw value: the idea rows measure the text that will be saved (021 FR-005).
   const manual = useMemo(
-    () => manualKindsFor(trimmed, chip, { souvenirs: useCases?.souvenirsEnabled ?? false }),
-    [trimmed, chip, useCases],
+    () => manualKindsFor(query, chip, { souvenirs: useCases?.souvenirsEnabled ?? false }),
+    [query, chip, useCases],
   );
 
   return { library, index, local, kinds, catalog, manual };

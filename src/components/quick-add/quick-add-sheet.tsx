@@ -2,16 +2,7 @@
 
 import { PackageCheck } from "lucide-react";
 import Link from "next/link";
-import {
-  useCallback,
-  useEffect,
-  useId,
-  useMemo,
-  useRef,
-  useState,
-  type KeyboardEvent,
-  type ReactNode,
-} from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 
 import type { QuickAddUseCases } from "@/application/quick-add/quick-add";
 import {
@@ -39,6 +30,7 @@ import { Chip } from "@/components/ui/Chip";
 import { Sheet } from "@/components/ui/Sheet";
 import { Button } from "@/components/ui/Button";
 import { TextField } from "@/components/ui/TextField";
+import { ideaTextIssue } from "@/domain/ideas/idea-text";
 import { buttonClasses } from "@/components/ui/button-styles";
 import { useOnline } from "@/components/use-online";
 import { normalizeText } from "@/domain/text";
@@ -53,6 +45,9 @@ import { t, tPlural } from "@/i18n";
 import { BookAddedExtras } from "./book-added-extras";
 import { BookScanButton } from "./book-scan-entry";
 import { catalogHitCoverSrc, itemCoverSrc } from "./cover-src";
+import { markIdeaCaptureOpen, markIdeaSaved, markIdeaSaveStart } from "./idea-capture-marks";
+import { IdeaSaveRow } from "./idea-save-row";
+import { QuickAddField, type QuickAddReturn } from "./quick-add-field";
 import {
   addedAnnouncement,
   addLabel,
@@ -84,13 +79,6 @@ type RowPhase =
   | { phase: "added"; entry: AddedEntry }
   | { phase: "error" }
   | { phase: "needsArtist" };
-
-/** Kinds that one Enter adds directly (no catalog to wait for). */
-const ENTER_ADDS: Partial<Record<QuickAddChip, ManualKind>> = {
-  shopping: "shopping",
-  recipe: "recipe",
-  souvenir: "souvenir",
-};
 
 function rowState(phase: RowPhase | undefined): ResultRowState {
   if (phase?.phase === "adding") return "adding";
@@ -150,13 +138,18 @@ export function QuickAddSheet({
 }
 
 function QuickAddPanel({ session, onClose }: { session: QuickAddSession; onClose: () => void }) {
-  const inputRef = useRef<HTMLInputElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
   const [useCases, setUseCases] = useState<QuickAddUseCases | null>(null);
   const [chip, setChip] = useState<QuickAddChip>(session.chip);
   const [query, setQuery] = useState(session.query);
   const [rows, setRows] = useState<Record<string, RowPhase>>({});
   const [trackArtist, setTrackArtist] = useState("");
   const [shoppingAdded, setShoppingAdded] = useState<string[]>([]);
+  // 021 « Idée » chip: titles saved in this session, the save in flight, a failed save.
+  const [ideasSaved, setIdeasSaved] = useState<string[]>([]);
+  const [ideaSaving, setIdeaSaving] = useState(false);
+  const [ideaFailed, setIdeaFailed] = useState(false);
+  const ideaPending = useRef(false);
   const [announcement, setAnnouncement] = useState("");
   const pending = useRef(new Set<string>());
   const online = useOnline();
@@ -207,9 +200,40 @@ function QuickAddPanel({ session, onClose }: { session: QuickAddSession; onClose
     void run(hit.key, () => useCases.actions.addCatalogHit(hit));
   };
 
+  /** « Noter l'idée »: the raw text, then the field clears and keeps focus (021 FR-005). */
+  const saveIdea = () => {
+    if (useCases === null || ideaPending.current || !results.manual.includes("idea")) return;
+    const text = query;
+    ideaPending.current = true;
+    setIdeaSaving(true);
+    setIdeaFailed(false);
+    markIdeaSaveStart();
+    void useCases.actions.addIdea(text).then(
+      (entry) => {
+        markIdeaSaved();
+        ideaPending.current = false;
+        setIdeaSaving(false);
+        setIdeasSaved((current) => [...current, entry.title]);
+        setAnnouncement(addedAnnouncement(entry));
+        setQuery((current) => (current === text ? "" : current));
+        inputRef.current?.focus();
+      },
+      () => {
+        ideaPending.current = false;
+        setIdeaSaving(false);
+        setIdeaFailed(true);
+      },
+    );
+  };
+
   const addManual = (kind: ManualKind) => {
     if (useCases === null || trimmed === "") return;
     const key = manualKey(kind);
+    if (kind === "idea") {
+      // The « Autre » row saves the field's raw text: an idea keeps its line breaks (FR-006).
+      void run(key, () => useCases.actions.addIdea(query));
+      return;
+    }
     if (kind === "music_track" && splitTrackQuery(trimmed).artist === null) {
       const artist = trimQuery(trackArtist);
       if (rows[key]?.phase !== "needsArtist" || artist === "") {
@@ -275,7 +299,10 @@ function QuickAddPanel({ session, onClose }: { session: QuickAddSession; onClose
     if (phase?.phase === "error") {
       // An item title past the cap fails for that reason, not « pour l'instant ».
       const titleTooLong =
-        kind !== undefined && kind !== "souvenir" && trimmed.length > ITEM_TITLE_MAX_LENGTH;
+        kind !== undefined &&
+        kind !== "souvenir" &&
+        kind !== "idea" &&
+        trimmed.length > ITEM_TITLE_MAX_LENGTH;
       return (
         <p role="alert" className="px-1 text-sm text-erreur">
           {titleTooLong ? t("validation.titleTooLong") : t("quickAdd.error")}
@@ -448,25 +475,37 @@ function QuickAddPanel({ session, onClose }: { session: QuickAddSession; onClose
   const musicHits = groupHits(["music_artist", "music_track"]);
   const line = catalogLine(results.catalog, results.kinds, trimmed);
 
-  const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-    if (event.key !== "Enter") return;
-    event.preventDefault();
-    const kind = ENTER_ADDS[activeChip];
-    if (kind !== undefined && results.manual.includes(kind)) addManual(kind);
+  const onReturn = (action: QuickAddReturn) => {
+    if (action.type === "save") saveIdea();
+    else if (results.manual.includes(action.kind)) addManual(action.kind);
   };
 
+  const ideaMode = activeChip === "idea";
+  const ideaTooLong = ideaMode && ideaTextIssue(query) === "too_long";
+
   const footer =
-    shoppingAdded.length > 0 ? (
-      <div
-        data-testid="quick-add-shopping-added"
-        className="flex flex-wrap items-center gap-1.5 text-sm text-sourdine"
-      >
-        <span>{tPlural("quickAdd.shoppingAdded", shoppingAdded.length)}</span>
-        {shoppingAdded.map((title, index) => (
-          <Chip key={`${title}-${index}`} domain="shopping">
-            {title}
-          </Chip>
-        ))}
+    shoppingAdded.length > 0 || ideasSaved.length > 0 ? (
+      <div className="flex flex-col gap-1.5">
+        {ideasSaved.length > 0 ? (
+          <p data-testid="quick-add-idea-saved" className="line-clamp-2 text-sm text-sourdine">
+            {tPlural("quickAdd.idea.saved", ideasSaved.length, {
+              titles: ideasSaved.join(", "),
+            })}
+          </p>
+        ) : null}
+        {shoppingAdded.length > 0 ? (
+          <div
+            data-testid="quick-add-shopping-added"
+            className="flex flex-wrap items-center gap-1.5 text-sm text-sourdine"
+          >
+            <span>{tPlural("quickAdd.shoppingAdded", shoppingAdded.length)}</span>
+            {shoppingAdded.map((title, index) => (
+              <Chip key={`${title}-${index}`} domain="shopping">
+                {title}
+              </Chip>
+            ))}
+          </div>
+        ) : null}
       </div>
     ) : undefined;
 
@@ -480,31 +519,23 @@ function QuickAddPanel({ session, onClose }: { session: QuickAddSession; onClose
       footer={footer}
     >
       <div className="sticky top-0 z-10 -mx-4 flex flex-col gap-2 bg-carte px-4 pt-1 pb-2">
-        <div className="flex items-center gap-1 rounded-control border border-controle bg-carte pl-3.5 focus-within:border-plume focus-within:outline focus-within:outline-1 focus-within:outline-plume">
-          <input
-            ref={inputRef}
-            type="text"
-            data-testid="quick-add-input"
-            aria-label={t("quickAdd.placeholder")}
-            placeholder={t("quickAdd.placeholder")}
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            onKeyDown={onKeyDown}
-            autoComplete="off"
-            autoCorrect="off"
-            spellCheck={false}
-            enterKeyHint="done"
-            className="min-h-12 min-w-0 flex-1 bg-transparent text-base text-encre placeholder:text-sourdine focus-visible:outline-none"
-          />
-          {chipOffersIsbnScan(activeChip) ? (
-            <BookScanButton
-              onIsbn={(isbn) => {
-                setQuery(isbn);
-                inputRef.current?.focus();
-              }}
-            />
-          ) : null}
-        </div>
+        <QuickAddField
+          fieldRef={inputRef}
+          chip={activeChip}
+          value={query}
+          onValueChange={setQuery}
+          onReturn={onReturn}
+          trailing={
+            chipOffersIsbnScan(activeChip) ? (
+              <BookScanButton
+                onIsbn={(isbn) => {
+                  setQuery(isbn);
+                  inputRef.current?.focus();
+                }}
+              />
+            ) : null
+          }
+        />
         <div
           role="group"
           aria-label={t("quickAdd.chips")}
@@ -520,7 +551,10 @@ function QuickAddPanel({ session, onClose }: { session: QuickAddSession; onClose
                 data-testid={`quick-add-chip-${option}`}
                 // Keep the field focused (and the phone keyboard open) when switching chips.
                 onMouseDown={(event) => event.preventDefault()}
-                onClick={() => setChip(option)}
+                onClick={() => {
+                  if (option === "idea" && !selected) markIdeaCaptureOpen();
+                  setChip(option);
+                }}
                 className={`inline-flex min-h-11 shrink-0 items-center rounded-full border px-3.5 text-sm font-semibold transition-colors duration-150 ${
                   selected
                     ? "border-encre bg-encre text-carte"
@@ -535,6 +569,22 @@ function QuickAddPanel({ session, onClose }: { session: QuickAddSession; onClose
       </div>
 
       <div className="flex flex-col pb-2">
+        {ideaMode && results.manual.includes("idea") ? (
+          <div className="flex flex-col gap-1 pt-2">
+            <IdeaSaveRow text={query} saving={ideaSaving} onSave={saveIdea} />
+            {ideaFailed ? (
+              <p role="alert" className="px-2 text-sm text-erreur">
+                {t("quickAdd.error")}
+              </p>
+            ) : null}
+          </div>
+        ) : null}
+        {ideaTooLong ? (
+          <p data-testid="quick-add-idea-too-long" className="px-2 py-2 text-sm text-sourdine">
+            {t("ideas.text.tooLong")}
+          </p>
+        ) : null}
+
         {results.local.length > 0 ? (
           <Group title={t("quickAdd.group.local")}>
             {results.local.map((match) => {
@@ -589,7 +639,7 @@ function QuickAddPanel({ session, onClose }: { session: QuickAddSession; onClose
         ) : null}
         {line !== null ? <CatalogLine>{line}</CatalogLine> : null}
 
-        {results.manual.length > 0 ? (
+        {results.manual.length > 0 && !ideaMode ? (
           <Group title={t("quickAdd.group.other")}>
             {results.manual.map((kind) => {
               const key = manualKey(kind);

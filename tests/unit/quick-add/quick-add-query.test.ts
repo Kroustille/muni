@@ -76,9 +76,10 @@ const books = (count: number, prefix = "Livre") =>
   }));
 
 describe("chips and scope", () => {
-  it("lists the seven chips, Souvenir only when souvenirs are wired", () => {
+  it("lists the eight chips, Idée second (021), Souvenir only when souvenirs are wired", () => {
     expect(availableChips({ souvenirs: true })).toEqual([
       "all",
+      "idea",
       "book",
       "movie",
       "music",
@@ -151,9 +152,10 @@ describe("detectIsbn", () => {
 });
 
 describe("manual rows", () => {
-  it("offers every « Autre » row under Tout, souvenir first when wired", () => {
+  it("offers every « Autre » row under Tout, souvenir first when wired, then idée (021)", () => {
     expect(manualKindsFor("lait", "all", { souvenirs: true })).toEqual([
       "souvenir",
+      "idea",
       "shopping",
       "book",
       "movie",
@@ -161,7 +163,7 @@ describe("manual rows", () => {
       "music_artist",
       "music_track",
     ]);
-    expect(manualKindsFor("lait", "all", { souvenirs: false })[0]).toBe("shopping");
+    expect(manualKindsFor("lait", "all", { souvenirs: false })[0]).toBe("idea");
   });
 
   it("shows only the chip's own manual row(s)", () => {

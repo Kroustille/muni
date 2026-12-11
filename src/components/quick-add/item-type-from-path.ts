@@ -7,6 +7,7 @@ export function itemTypeFromPath(pathname: string): ItemType | null {
   if (pathname === "/lists/books") return "book";
   if (pathname === "/lists/movies") return "movie";
   if (pathname === "/lists/recipes") return "recipe";
+  if (pathname === "/lists/ideas") return "idea";
   if (pathname === "/music/artists") return "music_artist";
   if (pathname === "/music/tracks") return "music_track";
   return null;
@@ -17,7 +18,6 @@ export type QuickAddPreset = QuickAddChip | ItemType;
 
 export function chipFromPreset(preset: QuickAddPreset): QuickAddChip {
   if (preset === "music_artist" || preset === "music_track") return "music";
-  if (preset === "idea") return "all"; // TODO(021) T2120: the « Idée » chip
   return preset;
 }
 
