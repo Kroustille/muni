@@ -74,6 +74,12 @@ import { createQuickAdd, type QuickAddUseCases } from "../application/quick-add/
 import { createIdeaUseCases, type IdeaUseCases } from "../application/ideas/idea-use-cases";
 import { createHttpQuickAddCatalog } from "../application/quick-add/quick-add-catalog";
 import { THEME_STORAGE_KEY } from "../components/theme/theme-preference";
+import { createHttpWishlistShareGateway } from "../adapters/http/wishlist-share-gateway";
+import { createBrowserLinkSharer } from "../adapters/browser/link-sharer";
+import {
+  createWishlistShareClient,
+  type WishlistShareClient,
+} from "../application/wishlist/wishlist-share-client";
 
 export const MUNI_DB_NAME = "muni";
 const SYNC_PULL_LIMIT = 100;
@@ -126,6 +132,8 @@ export type ClientContext = {
   /** Projets de code (020): projects and their one-per-day progress. */
   codeProjectUseCases: CodeProjectUseCases;
   codeProgressUseCases: CodeProgressUseCases;
+  /** Livres envies (018): the share link (online, nothing stored) and its offline preview. */
+  wishlistShareClient: WishlistShareClient;
 };
 
 let clientContext: Promise<ClientContext> | undefined;
@@ -535,6 +543,15 @@ function buildClientContext(): Promise<ClientContext> {
       links,
       codeProjectUseCases: codeProjects.codeProjectUseCases,
       codeProgressUseCases: codeProjects.codeProgressUseCases,
+      wishlistShareClient: createWishlistShareClient({
+        gateway: createHttpWishlistShareGateway({
+          fetch: globalThis.fetch.bind(globalThis),
+          baseUrl: "",
+        }),
+        sharer: createBrowserLinkSharer(),
+        connectivity,
+        items: repository,
+      }),
       subscribeSyncStatus(listener) {
         syncStatusListeners.add(listener);
         listener(syncStatus);
@@ -697,6 +714,10 @@ export function getCodeProjectUseCases(): Promise<CodeProjectUseCases> {
 
 export function getCodeProgressUseCases(): Promise<CodeProgressUseCases> {
   return getClientContext().then((ctx) => ctx.codeProgressUseCases);
+}
+
+export function getWishlistShareClient(): Promise<WishlistShareClient> {
+  return getClientContext().then((ctx) => ctx.wishlistShareClient);
 }
 
 export function getAchievementUseCases(): Promise<AchievementUseCases> {
