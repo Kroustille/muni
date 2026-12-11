@@ -91,14 +91,14 @@
 - [x] T1921 Extend the stamped settings write from the A3 quick fix with `progression_suggestions_enabled`. Expose it from `src/composition/client.ts` if the quick fix did not (additive) (depends on T1919, T1920)
 - [x] T1922 [P] Unit tests `tests/unit/fitness/serial-writer.test.ts`: writes for one key run in order; a write resolving late never overwrites a newer local state; writes coalesce per field key; errors reach an `onError` callback and never become unhandled rejections (consistent with the A1 quick fix)
 - [x] T1923 Implement `src/application/fitness/serial-writer.ts` (depends on T1922)
-- [ ] T1924 [P] Unit tests `tests/unit/fitness/last-performance.test.ts` and `set-placeholders.test.ts`:
+- [x] T1924 [P] Unit tests `tests/unit/fitness/last-performance.test.ts` and `set-placeholders.test.ts`:
   - the same séance's row first, then any workout;
   - matching by set index among work sets;
   - warm-ups and deleted, in-progress or abandoned workouts excluded;
   - the range rule: last time's reps when inside the range at the same weight, otherwise the minimum;
   - the target snapshot takes priority;
   - legacy sets.
-- [ ] T1925 Implement `src/domain/fitness/last-performance.ts` and `set-placeholders.ts` (depends on T1924)
+- [x] T1925 Implement `src/domain/fitness/last-performance.ts` and `set-placeholders.ts` (depends on T1924)
 - [ ] T1926 [P] Unit tests `tests/unit/fitness/set-input-layout.test.ts` (rewrite): columns for external, bodyweight (« Lest » folded away), assisted, time, cardio and mobility; an unknown entry falls back to reps + charge
 - [ ] T1927 Implement `src/domain/fitness/set-input-layout.ts` v2 (depends on T1926, T1917)
 - [ ] T1928 [P] Unit tests `tests/unit/fitness/workout-use-cases-v2.test.ts`:

@@ -4,6 +4,7 @@
  * takes overrides and returns a fresh object, so a test never shares state with another.
  */
 import type { ExerciseCatalogEntry } from "@/domain/fitness/catalog";
+import type { ExerciseTarget, TemplateTargetFields } from "@/domain/fitness/exercise-target";
 import type { FitnessSessionTemplate, TemplateExercise } from "@/domain/fitness/session-template";
 import type {
   FitnessUserSettings,
@@ -16,46 +17,18 @@ import { FITNESS_SETTINGS_SINGLETON_ID } from "@/domain/fitness/workout-log";
 export const STAMP = "1765390000000-0-dev1";
 
 /** The target fields of a template row (data-model § TemplateExercise v2). */
-export type TargetFields = {
-  defaultSetCount?: number;
-  targetReps?: number;
-  targetRepsMax?: number;
-  targetLoadKg?: number;
-  targetDurationSeconds?: number;
-  restSeconds?: number;
-  loadStepKg?: number;
-  progression?: "auto" | "off";
-};
+export type TargetFields = TemplateTargetFields;
 
-export type TemplateRowV2 = TemplateExercise &
-  TargetFields & { key?: string; dismissedSuggestionKey?: string | null };
+export type TemplateRowV2 = TemplateExercise;
 
 /** The target snapshot of a logged exercise (data-model `ExerciseTarget`). */
-export type TargetSnapshot = {
-  sets?: number;
-  reps?: number;
-  repsMax?: number;
-  loadKg?: number;
-  durationSeconds?: number;
-  restSeconds?: number;
-  loadStepKg?: number;
-  progression?: "auto" | "off";
-};
+export type TargetSnapshot = ExerciseTarget;
 
-export type SetRowV2 = SetRow & { done?: boolean; warmup?: boolean };
+export type SetRowV2 = SetRow;
 
-export type LoggedExerciseV2 = Omit<LoggedExercise, "sets"> & {
-  sets: SetRowV2[];
-  templateExerciseKey?: string;
-  target?: TargetSnapshot;
-  note?: string;
-};
+export type LoggedExerciseV2 = LoggedExercise;
 
-export type CatalogEntryV2 = ExerciseCatalogEntry & {
-  load?: "external" | "bodyweight" | "assisted" | "none";
-  measure?: "reps" | "time";
-  harderVariantId?: string;
-};
+export type CatalogEntryV2 = ExerciseCatalogEntry;
 
 let sequence = 0;
 
