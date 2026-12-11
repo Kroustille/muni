@@ -31,6 +31,8 @@ export type ResultRowProps = {
   onNavigate?: () => void;
   /** Extra content under the row: status choice, « Compléter », artist field, error. */
   children?: ReactNode;
+  /** `exists` rows only: one action under the link (« Je l'ai », 018). */
+  action?: ReactNode;
   /** Stable hooks for tests: `data-catalog`, `data-manual`, `data-local`. */
   dataAttributes?: Record<`data-${string}`, string>;
 };
@@ -80,6 +82,7 @@ export function ResultRow({
   href,
   onNavigate,
   children,
+  action,
   dataAttributes = {},
 }: ResultRowProps) {
   const grid = "grid min-h-14 grid-cols-[34px_minmax(0,1fr)_auto] items-center gap-3";
@@ -96,6 +99,7 @@ export function ResultRow({
           <Text title={title} meta={meta} />
           <ChevronRight className="size-5 text-sourdine" strokeWidth={1.75} aria-hidden />
         </Link>
+        {action ? <div className="flex pb-1.5 pl-[54px]">{action}</div> : null}
       </li>
     );
   }

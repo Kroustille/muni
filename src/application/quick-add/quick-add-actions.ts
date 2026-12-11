@@ -8,6 +8,7 @@ import {
   finishDatePatch,
   type FinishDateChoice,
 } from "@/domain/item-finish";
+import { isWishlistItemType } from "@/domain/wishlist";
 
 import type { QuickAddCatalogPort } from "./quick-add-catalog";
 import { splitTrackQuery, trimQuery, type CatalogHit, type ManualKind } from "./quick-add-query";
@@ -48,6 +49,10 @@ export type AddedItem = {
   title: string;
   /** « Terminé quand ? » answer once Lu / Vu; null otherwise. */
   finish: FinishDateChoice | null;
+  /** Books: « Pas encore chez moi » (018). */
+  notOwned: boolean;
+  /** « Conseillé par » (018 shows it under a book just added). */
+  recommendedBy: string | null;
 };
 
 export type AddedSouvenir = { target: "souvenir"; id: string; title: string };
@@ -73,6 +78,14 @@ export type QuickAddActions = {
   setStatus(entry: AddedItem, status: ItemStatus): Promise<AddedItem>;
   /** « Terminé quand ? » / « Vu quand ? » after Lu / Vu: another day or « Je ne sais plus ». */
   setFinishDate(entry: AddedItem, choice: FinishDateChoice): Promise<AddedItem>;
+  /** Books: « Pas encore chez moi » on or off; nothing else is written (018 FR-004). */
+  setNotOwned(entry: AddedItem, notOwned: boolean): Promise<AddedItem>;
+  /** Books: « Conseillé par… », trimmed; an empty name clears it. */
+  setRecommendedBy(entry: AddedItem, name: string): Promise<AddedItem>;
+  /** « Je l'ai » on a book already in the library (a scan at the bookshop): clears the mention. */
+  gotIt(itemId: string): Promise<Item>;
+  /** « Annuler » after « Je l'ai »: the mention again, with a new stamp. */
+  undoGotIt(itemId: string): Promise<Item>;
 };
 
 /** Inline status choice after an add (ui-routes « After add »); empty when the type has none. */
@@ -115,6 +128,8 @@ export function createQuickAddActions({
       mediaKind: item.mediaKind,
       title: item.title,
       finish: finishDateChoiceOf(item, today()),
+      notOwned: item.notOwned === true,
+      recommendedBy: item.recommendedBy,
     };
   }
 
@@ -225,5 +240,35 @@ export function createQuickAddActions({
     return { ...entry, finish: finishDateChoiceOf(updated, today()) };
   }
 
-  return { addCatalogHit, addManual, setStatus, setFinishDate };
+  async function setNotOwned(entry: AddedItem, notOwned: boolean): Promise<AddedItem> {
+    if (!isWishlistItemType(entry.itemType)) return entry;
+    const updated = await items.updateItem(entry.id, { notOwned });
+    return { ...entry, notOwned: updated.notOwned === true };
+  }
+
+  async function setRecommendedBy(entry: AddedItem, name: string): Promise<AddedItem> {
+    if (entry.itemType !== "book") return entry;
+    const recommendedBy = name.trim() === "" ? null : name.trim();
+    const updated = await items.updateItem(entry.id, { recommendedBy });
+    return { ...entry, recommendedBy: updated.recommendedBy };
+  }
+
+  function gotIt(itemId: string): Promise<Item> {
+    return items.updateItem(itemId, { notOwned: false });
+  }
+
+  function undoGotIt(itemId: string): Promise<Item> {
+    return items.updateItem(itemId, { notOwned: true });
+  }
+
+  return {
+    addCatalogHit,
+    addManual,
+    setStatus,
+    setFinishDate,
+    setNotOwned,
+    setRecommendedBy,
+    gotIt,
+    undoGotIt,
+  };
 }

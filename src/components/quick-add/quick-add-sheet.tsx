@@ -1,5 +1,6 @@
 "use client";
 
+import { PackageCheck } from "lucide-react";
 import Link from "next/link";
 import {
   useCallback,
@@ -22,6 +23,7 @@ import {
   availableChips,
   chipOffersIsbnScan,
   detectIsbn,
+  existingItem,
   existingItemId,
   splitTrackQuery,
   trimQuery,
@@ -40,13 +42,15 @@ import { TextField } from "@/components/ui/TextField";
 import { buttonClasses } from "@/components/ui/button-styles";
 import { useOnline } from "@/components/use-online";
 import { normalizeText } from "@/domain/text";
-import { ITEM_TITLE_MAX_LENGTH, type ItemStatus } from "@/domain/item";
+import { ITEM_TITLE_MAX_LENGTH, type Item, type ItemStatus } from "@/domain/item";
+import { useUndoDelete } from "@/components/UndoToast";
 import {
   finishedStatusFor,
   type FinishDateChoice as FinishDateChoiceValue,
 } from "@/domain/item-finish";
 import { t, tPlural } from "@/i18n";
 
+import { BookAddedExtras } from "./book-added-extras";
 import { BookScanButton } from "./book-scan-entry";
 import { catalogHitCoverSrc, itemCoverSrc } from "./cover-src";
 import {
@@ -56,6 +60,8 @@ import {
   catalogHitText,
   chipLabel,
   completeHref,
+  existingItemMeta,
+  gotItAnnouncement,
   itemMatchText,
   itemTypeVisual,
   manualRowText,
@@ -154,6 +160,7 @@ function QuickAddPanel({ session, onClose }: { session: QuickAddSession; onClose
   const [announcement, setAnnouncement] = useState("");
   const pending = useRef(new Set<string>());
   const online = useOnline();
+  const { showUndo } = useUndoDelete();
   const todayKey = useMemo(
     () => toLocalDateKey(new Date().toISOString(), DEFAULT_ACTIVITY_TIMEZONE) ?? "",
     [],
@@ -253,6 +260,15 @@ function QuickAddPanel({ session, onClose }: { session: QuickAddSession; onClose
     );
   };
 
+  /** 018: « Pas encore chez moi » and « Conseillé par… » under a book just added. */
+  const updateBookExtras = (key: string, task: () => Promise<AddedItem>) => {
+    void task().then(
+      (updated) =>
+        setRows((current) => ({ ...current, [key]: { phase: "added", entry: updated } })),
+      () => setRows((current) => ({ ...current, [key]: { phase: "error" } })),
+    );
+  };
+
   /** Status choice (then « Terminé quand ? »), « Compléter », artist field or error under a row. */
   const rowExtras = (key: string, kind?: ManualKind) => {
     const phase = rows[key];
@@ -310,6 +326,17 @@ function QuickAddPanel({ session, onClose }: { session: QuickAddSession; onClose
             onChange={(choice) => changeFinishDate(key, entry, choice)}
           />
         ) : null}
+        {entry.target === "item" && entry.itemType === "book" && useCases !== null ? (
+          <BookAddedExtras
+            entry={entry}
+            onNotOwned={(notOwned) =>
+              updateBookExtras(key, () => useCases.actions.setNotOwned(entry, notOwned))
+            }
+            onRecommendedBy={(name) =>
+              updateBookExtras(key, () => useCases.actions.setRecommendedBy(entry, name))
+            }
+          />
+        ) : null}
         <Link
           href={completeHref(entry)}
           onClick={onClose}
@@ -339,22 +366,52 @@ function QuickAddPanel({ session, onClose }: { session: QuickAddSession; onClose
     return [];
   };
 
+  /** « Je l'ai » on a book already in the library and on the wishlist (018 FR-003). */
+  const gotIt = (item: Item) => {
+    if (useCases === null) return;
+    void useCases.actions.gotIt(item.id).then(() => {
+      setAnnouncement(gotItAnnouncement(item.title));
+      showUndo({
+        message: gotItAnnouncement(item.title),
+        actionLabel: t("action.cancel"),
+        onUndo: async () => {
+          await useCases.actions.undoGotIt(item.id);
+        },
+      });
+    });
+  };
+
+  const gotItAction = (item: Item) =>
+    item.type === "book" && item.notOwned === true ? (
+      <Button
+        variant="secondary"
+        size="sm"
+        data-testid="quick-add-got-it"
+        aria-label={`${t("books.wishlist.gotIt")} · ${item.title}`}
+        onClick={() => gotIt(item)}
+      >
+        <PackageCheck className="size-4" strokeWidth={2} aria-hidden />
+        {t("books.wishlist.gotIt")}
+      </Button>
+    ) : undefined;
+
   const renderHit = (hit: CatalogHit) => {
     const text = catalogHitText(hit);
     const domain = catalogHitDomain(hit);
     const leading = { kind: "cover" as const, domain, coverSrc: catalogHitCoverSrc(hit) };
     const phase = rows[hit.key];
-    const existingId = phase === undefined ? existingItemId(hit, results.index) : null;
-    if (existingId !== null) {
+    const existing = phase === undefined ? existingItem(hit, results.index) : null;
+    if (existing !== null) {
       return (
         <ResultRow
           key={hit.key}
           title={text.title}
-          meta={t("quickAdd.exists")}
+          meta={existingItemMeta(existing)}
           leading={leading}
           state="exists"
-          href={`/items/${existingId}`}
+          href={`/items/${existing.id}`}
           onNavigate={onClose}
+          action={gotItAction(existing)}
           dataAttributes={{ "data-catalog": hit.kind }}
         />
       );
@@ -506,6 +563,7 @@ function QuickAddPanel({ session, onClose }: { session: QuickAddSession; onClose
                   state="exists"
                   href={`/items/${item.id}`}
                   onNavigate={onClose}
+                  action={gotItAction(item)}
                   dataAttributes={{ "data-local": item.type }}
                 />
               );

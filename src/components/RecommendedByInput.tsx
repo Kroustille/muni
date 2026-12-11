@@ -8,9 +8,19 @@ import { TextField } from "@/components/ui/TextField";
 export type RecommendedByInputProps = {
   value: string;
   onChange: (value: string) => void;
+  /** A suggestion was picked (quick add saves it at once, 018). */
+  onPick?: (name: string) => void;
+  autoFocus?: boolean;
+  testId?: string;
 };
 
-export function RecommendedByInput({ value, onChange }: RecommendedByInputProps) {
+export function RecommendedByInput({
+  value,
+  onChange,
+  onPick,
+  autoFocus,
+  testId,
+}: RecommendedByInputProps) {
   const listId = useId();
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const [focused, setFocused] = useState(false);
@@ -56,6 +66,8 @@ export function RecommendedByInput({ value, onChange }: RecommendedByInputProps)
         aria-controls={showSuggestions ? listId : undefined}
         aria-autocomplete="list"
         autoComplete="off"
+        autoFocus={autoFocus}
+        data-testid={testId}
       />
       {showSuggestions ? (
         <ul
@@ -72,6 +84,7 @@ export function RecommendedByInput({ value, onChange }: RecommendedByInputProps)
               onMouseDown={(event) => {
                 event.preventDefault();
                 onChange(name);
+                onPick?.(name);
               }}
             >
               {name}

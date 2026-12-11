@@ -37,6 +37,8 @@ export type BookFieldValues = {
   loanedAt: string;
   /** « Terminé quand ? » while Lu; null when unanswered (read before the question existed). */
   finish?: FinishDateChoice | null;
+  /** « Pas encore chez moi » (018); absent leaves the stored mention as it is. */
+  notOwned?: boolean;
 };
 
 export const emptyBookFieldValues = (): BookFieldValues => ({

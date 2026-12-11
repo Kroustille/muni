@@ -261,13 +261,16 @@ function safe<T>(fn: () => T): T | null {
   }
 }
 
-/** Catalog identifiers of the active library, to mark hits « Déjà dans ta bibliothèque ». */
+/**
+ * Catalog identifiers of the active library, to mark hits « Déjà dans ta bibliothèque » (or
+ * « Pas encore chez moi » with « Je l'ai », 018): each maps to the library item itself.
+ */
 export type LibraryIndex = {
-  bookByIsbn: Map<string, string>;
-  bookByWorkId: Map<string, string>;
-  movieByImdbId: Map<string, string>;
-  artistByMbid: Map<string, string>;
-  trackByMbid: Map<string, string>;
+  bookByIsbn: Map<string, Item>;
+  bookByWorkId: Map<string, Item>;
+  movieByImdbId: Map<string, Item>;
+  artistByMbid: Map<string, Item>;
+  trackByMbid: Map<string, Item>;
 };
 
 export function buildLibraryIndex(items: readonly Item[]): LibraryIndex {
@@ -282,14 +285,14 @@ export function buildLibraryIndex(items: readonly Item[]): LibraryIndex {
     if (item.deletedAt !== null) continue;
     if (item.type === "book") {
       const isbn = item.isbn ? safe(() => normalizeIsbn(item.isbn!)) : null;
-      if (isbn) index.bookByIsbn.set(isbn, item.id);
-      if (item.workId?.trim()) index.bookByWorkId.set(item.workId.trim(), item.id);
+      if (isbn) index.bookByIsbn.set(isbn, item);
+      if (item.workId?.trim()) index.bookByWorkId.set(item.workId.trim(), item);
     } else if (item.type === "movie" && item.imdbId && isValidImdbId(item.imdbId)) {
-      index.movieByImdbId.set(item.imdbId.trim(), item.id);
+      index.movieByImdbId.set(item.imdbId.trim(), item);
     } else if (item.type === "music_artist" && item.musicBrainzArtistId) {
-      index.artistByMbid.set(item.musicBrainzArtistId.trim().toLowerCase(), item.id);
+      index.artistByMbid.set(item.musicBrainzArtistId.trim().toLowerCase(), item);
     } else if (item.type === "music_track" && item.musicBrainzRecordingId) {
-      index.trackByMbid.set(item.musicBrainzRecordingId.trim().toLowerCase(), item.id);
+      index.trackByMbid.set(item.musicBrainzRecordingId.trim().toLowerCase(), item);
     }
   }
   return index;
@@ -297,6 +300,11 @@ export function buildLibraryIndex(items: readonly Item[]): LibraryIndex {
 
 /** Id of the library item a catalog hit already is (by ISBN or work, IMDb id, MusicBrainz id). */
 export function existingItemId(result: CatalogHit, index: LibraryIndex): string | null {
+  return existingItem(result, index)?.id ?? null;
+}
+
+/** The library item a catalog hit already is, or null. */
+export function existingItem(result: CatalogHit, index: LibraryIndex): Item | null {
   switch (result.kind) {
     case "book": {
       const isbn = safe(() => normalizeIsbn(result.hit.isbn));

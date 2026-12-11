@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Minus, Plus } from "lucide-react";
+import { Check, Minus, PackageCheck, Plus } from "lucide-react";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { getCookbookUseCases } from "@/composition/client";
 import type { Item, ItemPatch, ItemStatus } from "@/domain/item";
@@ -14,6 +14,8 @@ import { RecipeCookedActions } from "@/components/recipes/recipe-cooked-actions"
 import { Button } from "@/components/ui/Button";
 import { cardClasses } from "@/components/ui/Card";
 import { Chip } from "@/components/ui/Chip";
+import { chipClasses } from "@/components/ui/chip-styles";
+import { useUndoDelete } from "@/components/UndoToast";
 import { Cover } from "@/components/ui/Cover";
 import { IconButton } from "@/components/ui/IconButton";
 import { SegmentedTabList } from "@/components/ui/SegmentedTabs";
@@ -25,6 +27,7 @@ import { ItemQuotes } from "./item-quotes";
 import {
   clampPagesRead,
   creatorLine,
+  heroRecommenderLine,
   impressionsKeys,
   informationRows,
   itemCoverSrc,
@@ -32,6 +35,7 @@ import {
   pagesStepperApplies,
   quickStatusOptions,
   ratingApplies,
+  showsNotOwnedChip,
   statusChangePatch,
   statusChipLabel,
   type ReadContext,
@@ -108,6 +112,8 @@ function ItemHero({
 }) {
   const domain = itemDomain(item);
   const creator = creatorLine(item);
+  const recommender = heroRecommenderLine(item);
+  const notOwned = showsNotOwnedChip(item);
   const chip = statusChipLabel(item, ctx);
   const Heading = headingLevel === 1 ? "h1" : "h2";
   const visual = LIST_TYPE_VISUAL[item.type];
@@ -145,10 +151,30 @@ function ItemHero({
         {creator ? (
           <p className="text-[0.8125rem] leading-snug font-medium text-sourdine">{creator}</p>
         ) : null}
-        {chip ? (
-          <span data-testid="detail-status-chip" className="pt-0.5">
-            <Chip domain={domain}>{chip}</Chip>
-          </span>
+        {recommender ? (
+          <p
+            data-testid="detail-recommended-by"
+            className="text-[0.8125rem] leading-snug text-sourdine"
+          >
+            {recommender}
+          </p>
+        ) : null}
+        {chip || notOwned ? (
+          <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+            {chip ? (
+              <span data-testid="detail-status-chip">
+                <Chip domain={domain}>{chip}</Chip>
+              </span>
+            ) : null}
+            {notOwned ? (
+              <span
+                data-testid="detail-not-owned"
+                className={chipClasses("border border-trait bg-brume")}
+              >
+                {t("books.wishlist.notOwned")}
+              </span>
+            ) : null}
+          </div>
         ) : null}
         {ratingApplies(item) ? (
           <div data-testid="detail-stars" className="-ml-2.5">
@@ -205,6 +231,7 @@ function QuickActions({
           }
         />
       ) : null}
+      {showsNotOwnedChip(item) ? <GotItButton item={item} onSave={onSave} /> : null}
       {pagesStepperApplies(item) ? <PagesStepper item={item} onSave={onSave} /> : null}
       {series ? <NextEpisodeAction item={item} onSave={onSave} /> : null}
       {item.type === "shopping" ? (
@@ -230,6 +257,32 @@ function QuickActions({
         <RecipeCookedActions itemId={item.id} onRecorded={onReload} />
       ) : null}
     </section>
+  );
+}
+
+/** « Je l'ai » (018): clears « Pas encore chez moi », with « Annuler » in the toast. */
+function GotItButton({ item, onSave }: { item: Item; onSave: ItemReadViewProps["onSave"] }) {
+  const { showUndo } = useUndoDelete();
+  return (
+    <Button
+      variant="secondary"
+      className="self-start"
+      data-testid="detail-got-it"
+      onClick={() => {
+        void onSave({ notOwned: false }).then(() =>
+          showUndo({
+            message: t("books.wishlist.gotItToast").replace("{title}", () => item.title),
+            actionLabel: t("action.cancel"),
+            onUndo: async () => {
+              await onSave({ notOwned: true });
+            },
+          }),
+        );
+      }}
+    >
+      <PackageCheck className="size-5" strokeWidth={1.75} aria-hidden />
+      {t("books.wishlist.gotIt")}
+    </Button>
   );
 }
 

@@ -12,6 +12,7 @@ import {
   itemToBookDiscoveryValues,
   type BookDiscoveryFieldValues,
 } from "@/components/books/book-discovery-fields";
+import { NotOwnedSwitch } from "@/components/books/not-owned-switch";
 import { TagChipEditor } from "@/components/books/tag-chip-editor";
 import { RecommenderField } from "@/components/fields/recommender-field";
 import { StarRating } from "@/components/StarRating";
@@ -89,6 +90,14 @@ export function BookDetailSections({
           onChange={(event) => change({ author: event.target.value })}
           autoComplete="off"
         />
+        <RecommenderField
+          value={book.recommendedBy}
+          onChange={(recommendedBy) => change({ recommendedBy })}
+        />
+        <NotOwnedSwitch
+          checked={book.notOwned === true}
+          onChange={(notOwned) => change({ notOwned })}
+        />
       </FormSection>
 
       <FormSection title={t("detail.section.reading")}>
@@ -163,10 +172,6 @@ export function BookDetailSections({
           />
         </div>
         <BookDiscoveryFields values={discoveryValues} onChange={onDiscoveryChange} />
-        <RecommenderField
-          value={book.recommendedBy}
-          onChange={(recommendedBy) => change({ recommendedBy })}
-        />
       </FormSection>
 
       <FormSection title={t("books.loan.title")}>

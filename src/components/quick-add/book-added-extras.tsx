@@ -1,0 +1,81 @@
+"use client";
+
+import { useState } from "react";
+
+import type { AddedItem } from "@/application/quick-add/quick-add-actions";
+import { recommenderLabel } from "@/components/fields/labels";
+import { RecommenderField } from "@/components/fields/recommender-field";
+import { Button } from "@/components/ui/Button";
+import { FilterChip } from "@/components/ui/Chip";
+import { t } from "@/i18n";
+
+export type BookAddedExtrasProps = {
+  entry: AddedItem;
+  onNotOwned: (notOwned: boolean) => void;
+  onRecommendedBy: (name: string) => void;
+};
+
+/**
+ * Under a book just added (018 US1): « Pas encore chez moi » in one tap and « Conseillé par… »,
+ * both optional second taps; the status choice above and « Compléter » below stay as they are.
+ */
+export function BookAddedExtras({ entry, onNotOwned, onRecommendedBy }: BookAddedExtrasProps) {
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(entry.recommendedBy ?? "");
+
+  const save = (name: string) => {
+    setEditing(false);
+    if (name.trim() !== (entry.recommendedBy ?? "")) onRecommendedBy(name);
+  };
+
+  return (
+    <div className="flex flex-col gap-2" data-testid="quick-add-book-extras">
+      <div className="flex flex-wrap items-center gap-2">
+        <FilterChip
+          selected={entry.notOwned}
+          data-testid="quick-add-not-owned"
+          onClick={() => onNotOwned(!entry.notOwned)}
+        >
+          {t("books.wishlist.notOwned")}
+        </FilterChip>
+        {editing ? null : (
+          <Button
+            variant="quiet"
+            size="sm"
+            data-testid="quick-add-recommended-by-open"
+            onClick={() => {
+              setDraft(entry.recommendedBy ?? "");
+              setEditing(true);
+            }}
+          >
+            {entry.recommendedBy
+              ? recommenderLabel(entry.recommendedBy)
+              : t("books.wishlist.recommendedByOpen")}
+          </Button>
+        )}
+      </div>
+      {editing ? (
+        <form
+          className="flex items-end gap-2"
+          onSubmit={(event) => {
+            event.preventDefault();
+            save(draft);
+          }}
+        >
+          <div className="min-w-0 flex-1">
+            <RecommenderField
+              value={draft}
+              onChange={setDraft}
+              onPick={save}
+              autoFocus
+              testId="quick-add-recommended-by"
+            />
+          </div>
+          <Button type="submit" variant="secondary" size="sm">
+            {t("books.wishlist.recommendedBySave")}
+          </Button>
+        </form>
+      ) : null}
+    </div>
+  );
+}

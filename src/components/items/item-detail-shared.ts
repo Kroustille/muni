@@ -64,6 +64,7 @@ export function itemToBookValues(item: Item): BookFieldValues {
     loanedTo: item.loanedTo ?? "",
     loanedAt: item.loanedAt ?? "",
     finish: finishDateChoiceOf(item, todayIsoDate()),
+    notOwned: item.notOwned === true,
   };
 }
 
@@ -108,6 +109,8 @@ export function bookValuesToPatch(
   patch.pagesRead = pagesRead;
   patch.loanedTo = optionalText(values.loanedTo);
   patch.loanedAt = optionalText(values.loanedAt);
+  // Only a changed mention gets a new stamp: the item write skips unchanged fields.
+  if (values.notOwned !== undefined) patch.notOwned = values.notOwned;
   return { ...patch, ...finishFromValues("book", values.status === "read", values.finish) };
 }
 

@@ -94,7 +94,29 @@ export function itemMatchText(item: Item): { title: string; meta: string } {
           : item.type === "shopping"
             ? item.quantity
             : null;
-  return { title: item.title, meta: joinMeta([t(TYPE_LABEL[item.type]), creator]) };
+  // A book on the wishlist says so (018), next to the « Je l'ai » of its row.
+  const wishlist = item.type === "book" && item.notOwned === true;
+  return {
+    title: item.title,
+    meta: joinMeta([
+      t(TYPE_LABEL[item.type]),
+      creator,
+      wishlist ? t("books.wishlist.notOwned") : null,
+    ]),
+  };
+}
+
+/**
+ * Meta of a catalog hit that is already a library item: « Pas encore chez moi » when the book is
+ * on the wishlist (018, with « Je l'ai »), else « Déjà dans ta bibliothèque ».
+ */
+export function existingItemMeta(item: Pick<Item, "notOwned">): string {
+  return t(item.notOwned === true ? "books.wishlist.notOwned" : "quickAdd.exists");
+}
+
+/** Live-region line after « Je l'ai »: « « Veiller sur elle » est chez toi. ». */
+export function gotItAnnouncement(title: string): string {
+  return t("books.wishlist.gotItToast").replace("{title}", () => title);
 }
 
 export function souvenirMatchText(
