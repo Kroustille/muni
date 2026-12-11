@@ -38,12 +38,12 @@
 
 **Purpose**: The quick-fix branch fixes these audit findings before 019. **019 does not reimplement them.** Each task checks that the fix and its regression tests are on `main` and green. Later 019 tasks must keep those tests passing, or move them to the new screens when a screen is replaced.
 
-- [ ] T1904 [P] **A1 poison value — landed before 019 (quick fix).** Verify its regression tests (per-field validation, caught save errors, an edit made after an invalid value persists after a reload). The editor rewrite (T1947, T1948) keeps them green and updates their selectors if needed
-- [ ] T1905 [P] **A2 blank title and duplicated séances — landed before 019 (quick fix).** Verify its regression tests. When T1945 deletes the batch editor, move the « no duplicate after a failed save » assertion to the séance page e2e (T1941) instead of dropping it
-- [ ] T1906 [P] **A3 stamped settings writes — landed before 019 (quick fix).** Verify its regression test (kg → lb → kg and `true → false` survive a merge with an older server row). T1920 extends it to the new field
-- [ ] T1907 [P] **A4 delete a logged workout from the history with undo — landed before 019 (quick fix).** Verify its regression test. T1936 builds the swipe and the row menu on top of it, and T1928/T1937 extend delete to the workout page and to in-progress workouts
-- [ ] T1908 [P] **A6 fitness pull cursor (`pullCursor`, `hasMore`) — landed before 019 (quick fix).** Verify its integration regression test (a full page in one table skips no row of another). 019 does not touch the pull
-- [ ] T1909 [P] **A16 recovery fields — landed before 019 (quick fix).** Verify its regression test. The finish summary (T1955) keeps the per-field recovery saves
+- [x] T1904 [P] **A1 poison value — landed before 019 (quick fix).** Verify its regression tests (per-field validation, caught save errors, an edit made after an invalid value persists after a reload). The editor rewrite (T1947, T1948) keeps them green and updates their selectors if needed
+- [x] T1905 [P] **A2 blank title and duplicated séances — landed before 019 (quick fix).** Verify its regression tests. When T1945 deletes the batch editor, move the « no duplicate after a failed save » assertion to the séance page e2e (T1941) instead of dropping it
+- [x] T1906 [P] **A3 stamped settings writes — landed before 019 (quick fix).** Verify its regression test (kg → lb → kg and `true → false` survive a merge with an older server row). T1920 extends it to the new field
+- [x] T1907 [P] **A4 delete a logged workout from the history with undo — landed before 019 (quick fix).** Verify its regression test. T1936 builds the swipe and the row menu on top of it, and T1928/T1937 extend delete to the workout page and to in-progress workouts
+- [x] T1908 [P] **A6 fitness pull cursor (`pullCursor`, `hasMore`) — landed before 019 (quick fix).** Verify its integration regression test (a full page in one table skips no row of another). 019 does not touch the pull
+- [x] T1909 [P] **A16 recovery fields — landed before 019 (quick fix).** Verify its regression test. The finish summary (T1955) keeps the per-field recovery saves
 
 ---
 
