@@ -86,7 +86,7 @@ export function isShareActive(expiresAt: Date, now: Date): boolean {
 // Display name
 // ---------------------------------------------------------------------------------------------
 
-// eslint-disable-next-line no-control-regex -- control characters are exactly what is refused
+/** Control characters (C0 except tab and line breaks, DEL, C1): a display name never holds them. */
 const CONTROL = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]/u;
 
 /** Trimmed, inner whitespace runs collapsed, 1–60 characters; null otherwise. */
