@@ -381,8 +381,15 @@ function QuickAddPanel({ session, onClose }: { session: QuickAddSession; onClose
     });
   };
 
+  // A book added in this sheet keeps its own chip: no « Je l'ai » under « Déjà chez toi » too.
+  const addedHere = new Set(
+    Object.values(rows).flatMap((row) =>
+      row.phase === "added" && row.entry.target === "item" ? [row.entry.id] : [],
+    ),
+  );
+
   const gotItAction = (item: Item) =>
-    item.type === "book" && item.notOwned === true ? (
+    item.type === "book" && item.notOwned === true && !addedHere.has(item.id) ? (
       <Button
         variant="secondary"
         size="sm"

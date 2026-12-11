@@ -81,6 +81,11 @@ test("a recommended book is noted « Pas encore chez moi » with who recommended
   const notOwned = hit.getByTestId("quick-add-not-owned");
   await notOwned.click();
   await expect(notOwned).toHaveAttribute("aria-pressed", "true");
+  // Listed under « Déjà chez toi » too, but without a « Je l'ai » next to the chip just tapped.
+  await expect(quickAdd.sheet(page).locator("[data-local=book]")).toContainText(
+    t("books.wishlist.notOwned"),
+  );
+  await expect(quickAdd.sheet(page).getByTestId("quick-add-got-it")).toHaveCount(0);
 
   // The recommender button → « cam » → the « Camille » suggestion saves at once.
   await hit.getByTestId("quick-add-recommended-by-open").click();
