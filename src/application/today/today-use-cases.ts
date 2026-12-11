@@ -9,6 +9,14 @@ import { greetingFor, type TodayGreeting } from "@/application/today/greeting";
 import { selectInProgress, type InProgressCard } from "@/application/today/in-progress";
 import { loadWeekSentence, type WeekSentence } from "@/application/today/week-sentence";
 import type { Item } from "@/domain/item";
+import type { CodeProgress } from "@/domain/code-progress";
+import type { CodeProject } from "@/domain/code-project";
+import type { ProjectSummary } from "@/application/code-projects/derived";
+import {
+  hasLiveProject,
+  selectTodayProjects,
+  type TodayCodeProjectsSource,
+} from "@/application/code-projects/today-projects";
 
 export type TodayDeps = {
   items: Pick<ItemRepository, "query">;
@@ -18,6 +26,8 @@ export type TodayDeps = {
   movieQuotes: Pick<MovieQuoteRepository, "listAll">;
   /** Only asked when there is no item, to tell a new account from one with only souvenirs. */
   souvenirs: { list(): Promise<readonly { deletedAt: string | null }[]> };
+  /** Projets de code (020 FR-024); without it the « Projets » block stays empty. */
+  codeProjects?: TodayCodeProjectsSource;
   now: () => number;
   timeZone?: string;
   /** 021 US3: today's idea and its claim; without it Aujourd'hui shows no idea. */
@@ -28,6 +38,8 @@ export type TodayDeps = {
 export type TodaySnapshot = {
   greeting: TodayGreeting;
   inProgress: InProgressCard[];
+  /** « Projets » (020 FR-024): up to 3 recent live projects. */
+  projects: ProjectSummary[];
   week: WeekSentence | null;
   quote: DailyQuote | null;
   /** No item and no souvenir yet: the welcome card replaces the empty blocks (FR-044). */
@@ -84,12 +96,28 @@ export function createTodayUseCases(deps: TodayDeps): TodayUseCases {
     return rows.some((row) => row.deletedAt === null);
   }
 
+  async function loadCodeProjects(): Promise<{
+    projects: CodeProject[];
+    progress: CodeProgress[];
+  }> {
+    if (deps.codeProjects === undefined) return { projects: [], progress: [] };
+    const [projects, progress] = await Promise.all([
+      deps.codeProjects.listProjects(),
+      deps.codeProjects.listProgress(),
+    ]);
+    return { projects, progress };
+  }
+
   return {
     async load() {
       const greeting = greetingFor(deps.now(), timeZone);
       // One read of the items feeds every block: En cours, Ta semaine, the quote titles. Deleted
-      // rows are read too, for the idea resurfacing rule only (021 FR-034).
-      const rows = await deps.items.query({ includeDeleted: true });
+      // rows are read too, for the idea resurfacing rule only (021 FR-034). Projects (020) are
+      // read alongside.
+      const [rows, code] = await Promise.all([
+        deps.items.query({ includeDeleted: true }),
+        loadCodeProjects(),
+      ]);
       const items = rows.filter((item) => item.deletedAt === null);
       const [week, quote, hasContent, resurfacedIdea] = await Promise.all([
         loadWeekSentence(
@@ -98,12 +126,13 @@ export function createTodayUseCases(deps: TodayDeps): TodayUseCases {
           timeZone,
         ),
         loadQuote(items, greeting.dateKey),
-        items.length > 0 ? Promise.resolve(true) : hasSouvenirs(),
+        items.length > 0 || hasLiveProject(code.projects) ? Promise.resolve(true) : hasSouvenirs(),
         loadResurfacedIdea(rows, greeting.dateKey),
       ]);
       return {
         greeting,
         inProgress: selectInProgress(items),
+        projects: selectTodayProjects(code.projects, code.progress, greeting.dateKey),
         week,
         quote,
         newAccount: !hasContent,

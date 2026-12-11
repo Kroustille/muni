@@ -14,6 +14,9 @@ import { InMemoryItemRepository } from "../../helpers/in-memory-item-repository"
 import { InMemoryMovieQuoteRepository } from "../../helpers/in-memory-movie-quote-repository";
 import { makeItem } from "../../helpers/item-repository.contract";
 import { InMemoryFitnessWorkoutRepository } from "../recap/recap-fixtures";
+import type { CodeProgress } from "@/domain/code-progress";
+import type { CodeProject } from "@/domain/code-project";
+import { archivedProject, buildHistory, buildProject } from "../code-projects/fixtures";
 
 /** Wednesday 9 December 2026, 18:30 in Paris. */
 const NOW = Date.parse("2026-12-09T17:30:00Z");
@@ -47,6 +50,7 @@ describe("createTodayUseCases().load", () => {
     expect(await useCases.load()).toEqual({
       greeting: { dateKey: "2026-12-09", part: "evening" },
       inProgress: [],
+      projects: [],
       week: null,
       quote: null,
       newAccount: true,
@@ -189,5 +193,52 @@ describe("snapshotItemQuery", () => {
       toRead,
       gone,
     ]);
+  });
+});
+
+describe("createTodayUseCases().load: Projets (020 FR-024)", () => {
+  const ID = (n: number) => `00000000-0000-4000-8000-0000000000${String(n).padStart(2, "0")}`;
+
+  async function withCodeProjects(projects: CodeProject[], progress: CodeProgress[]) {
+    const listSouvenirs = vi.fn(async () => []);
+    const deps: TodayDeps = {
+      items: new InMemoryItemRepository(),
+      recap: {
+        fitnessWorkouts: new InMemoryFitnessWorkoutRepository(),
+        musicPractice: emptyMusicPracticeRecapRepository,
+        plants: emptyPlantsRecapRepository,
+      },
+      bookQuotes: new InMemoryBookQuoteRepository(),
+      movieQuotes: new InMemoryMovieQuoteRepository(),
+      souvenirs: { list: listSouvenirs },
+      codeProjects: {
+        listProjects: async () => projects,
+        listProgress: async () => progress,
+      },
+      now: () => NOW,
+    };
+    return createTodayUseCases(deps).load();
+  }
+
+  it("lists the recent live projects, newest first, and a project alone is not a new account", async () => {
+    const projects = [
+      buildProject({ id: ID(1), name: "Carnet" }),
+      buildProject({ id: ID(2), name: "Muni" }),
+      archivedProject({ id: ID(3), name: "Ancien" }),
+    ];
+    const progress = [
+      ...(await buildHistory(ID(1), ["2026-12-01"])),
+      ...(await buildHistory(ID(2), ["2026-12-08"])),
+      ...(await buildHistory(ID(3), ["2026-12-09"])),
+    ];
+    const snapshot = await withCodeProjects(projects, progress);
+    expect(snapshot.projects.map((row) => row.project.name)).toEqual(["Muni", "Carnet"]);
+    expect(snapshot.newAccount).toBe(false);
+  });
+
+  it("has no projects for an account without any", async () => {
+    const snapshot = await withCodeProjects([], []);
+    expect(snapshot.projects).toEqual([]);
+    expect(snapshot.newAccount).toBe(true);
   });
 });

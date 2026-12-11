@@ -1,4 +1,5 @@
 import { createIndexedDbBookQuoteRepository } from "@/adapters/indexeddb/book-quote-repository";
+import { createIndexedDbCodeProjectsStores } from "@/adapters/indexeddb/code-projects-repositories";
 import { openMuniDb } from "@/adapters/indexeddb/db";
 import { createIndexedDbFitnessWorkoutRepository } from "@/adapters/indexeddb/fitness-workout-repository";
 import { createIndexedDbItemRepository } from "@/adapters/indexeddb/item-repository";
@@ -15,7 +16,13 @@ import {
   createResurfacingUseCase,
   type ResurfacingUseCase,
 } from "@/application/ideas/resurfacing-use-case";
-import { getIdeaUseCases, getItemUseCases, getSouvenirUseCases } from "./client";
+import {
+  getCodeProgressUseCases,
+  getCodeProjectUseCases,
+  getIdeaUseCases,
+  getItemUseCases,
+  getSouvenirUseCases,
+} from "./client";
 
 const MUNI_DB = "muni";
 
@@ -35,6 +42,7 @@ export function getResurfacingUseCase(): Promise<ResurfacingUseCase> {
 
 async function buildTodayUseCases(): Promise<TodayUseCases> {
   const db = await openMuniDb(MUNI_DB);
+  const codeProjects = createIndexedDbCodeProjectsStores(db);
   return createTodayUseCases({
     items: createIndexedDbItemRepository(db),
     // Same récap sources as client-recap (011), music practice included.
@@ -51,6 +59,11 @@ async function buildTodayUseCases(): Promise<TodayUseCases> {
     bookQuotes: createIndexedDbBookQuoteRepository(db),
     movieQuotes: createIndexedDbMovieQuoteRepository(db),
     souvenirs: createIndexedDbMemoriesGrowthStores(db).souvenirs,
+    // Projets de code (020 FR-024): live rows only.
+    codeProjects: {
+      listProjects: () => codeProjects.projects.list(),
+      listProgress: () => codeProjects.progress.list(),
+    },
     now: () => Date.now(),
     resurfacing: {
       resurface: async (rows, today) => (await getResurfacingUseCase()).resurface(rows, today),
@@ -65,12 +78,23 @@ export function getTodayUseCases(): Promise<TodayUseCases> {
 }
 
 /**
- * Calls `listener` when items or souvenirs change on this device or arrive through sync, so
- * Aujourd'hui follows quick-add and the first pull after sign-in. Returns the unsubscribe.
+ * Calls `listener` when items, souvenirs or code projects change on this device or arrive
+ * through sync, so Aujourd'hui follows quick-add and the first pull after sign-in. Returns the
+ * unsubscribe.
  */
 export async function subscribeToday(listener: () => void): Promise<() => void> {
-  const [items, souvenirs] = await Promise.all([getItemUseCases(), getSouvenirUseCases()]);
-  const unsubscribers = [items.subscribe(listener), souvenirs.subscribe(listener)];
+  const [items, souvenirs, codeProjects, codeProgress] = await Promise.all([
+    getItemUseCases(),
+    getSouvenirUseCases(),
+    getCodeProjectUseCases(),
+    getCodeProgressUseCases(),
+  ]);
+  const unsubscribers = [
+    items.subscribe(listener),
+    souvenirs.subscribe(listener),
+    codeProjects.subscribe(listener),
+    codeProgress.subscribe(listener),
+  ];
   return () => {
     for (const unsubscribe of unsubscribers) unsubscribe();
   };

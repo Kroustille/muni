@@ -1,3 +1,4 @@
+import { createHash, randomUUID } from "node:crypto";
 import { expect, type Browser, type Locator, type Page } from "@playwright/test";
 import fr from "../../src/i18n/fr.json";
 import { signIn } from "./list-helpers";
@@ -72,4 +73,94 @@ export async function pullCodeProjects(page: Page): Promise<{
   const response = await page.request.get("/api/sync/code-projects/pull?limit=500");
   expect(response.ok()).toBe(true);
   return response.json();
+}
+
+const CODE_PROJECTS_NAMESPACE = "8b1f3c2a-5d4e-4f60-9a7b-0c0de0200020";
+
+/** UUIDv5 (RFC 9562) in Node, the same derivation as `codeProgressId` (020 data-model). */
+export function codeProgressIdFor(projectId: string, progressOn: string): string {
+  const namespace = Buffer.from(CODE_PROJECTS_NAMESPACE.replaceAll("-", ""), "hex");
+  const hash = createHash("sha1")
+    .update(namespace)
+    .update(`code_progress:${projectId}:${progressOn}`, "utf8")
+    .digest();
+  const bytes = hash.subarray(0, 16);
+  bytes[6] = (bytes[6]! & 0x0f) | 0x50;
+  bytes[8] = (bytes[8]! & 0x3f) | 0x80;
+  const hex = bytes.toString("hex");
+  return [
+    hex.slice(0, 8),
+    hex.slice(8, 12),
+    hex.slice(12, 16),
+    hex.slice(16, 20),
+    hex.slice(20),
+  ].join("-");
+}
+
+/** The device's calendar day, `delta` days from today (`YYYY-MM-DD`). */
+export function localDay(delta = 0): string {
+  const date = new Date();
+  date.setDate(date.getDate() + delta);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+export type SeedProject = {
+  name: string;
+  /** Days back from today the project was created (default 60). */
+  createdDaysAgo?: number;
+  archived?: boolean;
+  /** Progress days, as `YYYY-MM-DD`. */
+  days?: readonly string[];
+  notes?: Readonly<Record<string, string>>;
+};
+
+/**
+ * Seeds projects and progress through `/api/sync/code-projects/push` (tasks.md E2E rules); a
+ * reload then pulls them onto the device. Returns the ids by name.
+ */
+export async function seedCodeProjects(
+  page: Page,
+  projects: readonly SeedProject[],
+): Promise<Record<string, string>> {
+  const stamp = `${Date.now()}-0-e2e00000-0000-4000-8000-000000000020`;
+  const ids: Record<string, string> = {};
+  const projectRows = projects.map((project) => {
+    const id = randomUUID();
+    ids[project.name] = id;
+    const created = new Date(Date.now() - (project.createdDaysAgo ?? 60) * 86_400_000);
+    return {
+      id,
+      name: project.name,
+      url: null,
+      links: [],
+      archived_at: project.archived ? new Date().toISOString() : null,
+      created_at: created.toISOString(),
+      deleted_at: null,
+      fields_updated_at: {
+        name: stamp,
+        url: stamp,
+        links: stamp,
+        archived_at: stamp,
+        deleted_at: stamp,
+      },
+    };
+  });
+  const progressRows = projects.flatMap((project) =>
+    (project.days ?? []).map((day) => ({
+      id: codeProgressIdFor(ids[project.name]!, day),
+      project_id: ids[project.name]!,
+      progress_on: day,
+      note: project.notes?.[day] ?? null,
+      created_at: `${day}T12:00:00.000Z`,
+      deleted_at: null,
+      fields_updated_at: { project_id: stamp, progress_on: stamp, note: stamp, deleted_at: stamp },
+    })),
+  );
+  const response = await page.request.post("/api/sync/code-projects/push", {
+    headers: { origin: new URL(page.url()).origin },
+    data: { projects: projectRows, progress: progressRows },
+  });
+  expect(response.ok(), await response.text()).toBe(true);
+  return ids;
 }

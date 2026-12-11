@@ -189,7 +189,7 @@ See the [spec Clarifications](spec.md#clarifications).
   - one tap records with « Annuler » (SC-001);
   - « Ta semaine » shows « 2 projets avancés » (SC-008).
 - [x] T2042 [US4] `PROJECTS_HUB_ENTRY` in `src/components/nav-config.ts`, appended to the Pratiques group and its section roots, plus the activity-line registration through `src/application/code-projects/activity-line.ts`, per [contracts/ui-routes.md § Navigation](contracts/ui-routes.md#navigation-the-single-place-in-nav-configts). `tests/unit/navigation/route-map.test.ts` stays green, and `/projects` is added to its top-level list (depends on T2040) — done with the MVP (2026-12-11) so « Projets » is one tap from Pratiques once merged, with `activity-line.test.ts` written first
-- [ ] T2043 [US4] Aujourd'hui block (depends on T2040):
+- [x] T2043 [US4] Aujourd'hui block (depends on T2040):
   - `TodaySnapshot.projects` in `src/application/today/today-use-cases.ts`, with the code-projects deps in `src/composition/client-today.ts`;
   - `src/components/code-projects/today-projects-block.tsx` with `DoneTodayButton` (accessible name with the project);
   - the block inserted after « En cours » in `src/components/today/today-screen.tsx`.

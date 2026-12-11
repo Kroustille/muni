@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 
 import { useDailySuggestions } from "@/components/home/use-daily-suggestions";
+import { TodayProjectsBlock } from "@/components/code-projects/today-projects-block";
 import { CaptureField } from "@/components/today/capture-field";
 import { SuggestionCard } from "@/components/today/suggestion-card";
 import { IdeaResurfacingCard } from "@/components/today/idea-resurfacing-card";
@@ -50,6 +51,7 @@ export function TodayScreen() {
         // Blocks wait for the first local reads together, so none pushes another down later.
         <>
           <InProgressSection cards={snapshot.inProgress} />
+          <TodayProjectsBlock projects={snapshot.projects} today={snapshot.greeting.dateKey} />
           <WeekCard week={snapshot.week} />
           {/* 021 US3: « Il y a un mois, tu as noté… », right after « Ta semaine ». */}
           <IdeaResurfacingCard
