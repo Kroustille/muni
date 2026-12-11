@@ -179,8 +179,9 @@ export function IdeaEditMode({
   };
 
   return (
-    <>
-      <main className="mx-auto w-full max-w-2xl px-4 pt-4 pb-6">
+    // A short text keeps « Enregistrer » at the bottom of the screen, not under the field.
+    <div className="flex min-h-safe-dvh flex-col">
+      <main className="mx-auto w-full max-w-2xl flex-1 px-4 pt-4 pb-6">
         <h1 className="mb-4 text-xl break-words">
           {t("detail.editTitle").replace("{title}", ideaDisplayTitle(item))}
         </h1>
@@ -241,6 +242,6 @@ export function IdeaEditMode({
         </div>
       </div>
       <DiscardSheet open={guardOpen} onKeepEditing={onKeepEditing} onDiscard={onDiscard} />
-    </>
+    </div>
   );
 }
