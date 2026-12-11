@@ -176,7 +176,7 @@ export function ProgressionPage({ exerciseId }: { exerciseId: string }) {
 
       {view !== null && metric !== null && series !== null ? (
         <section className="space-y-3">
-          {view.metrics.length > 1 ? (
+          {view.metrics.length > 1 && view.history.length > 1 ? (
             <SegmentedTabList
               label={t("fitness.progression.metrics")}
               value={metric}
