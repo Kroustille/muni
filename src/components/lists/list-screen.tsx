@@ -30,6 +30,7 @@ import { ItemDetailPanel } from "@/components/items/ItemDetailPanel";
 import { FiltersSheet } from "@/components/lists/filters-sheet";
 import { ListBulk } from "@/components/lists/list-bulk";
 import { ListEmptyState } from "@/components/lists/ListEmptyState";
+import { WishlistShareCard } from "@/components/wishlist/share-card";
 import { ListGroups } from "@/components/lists/list-groups";
 import { ListHeader } from "@/components/lists/list-header";
 import { readRememberedTab, rememberTab } from "@/components/lists/list-tab-storage";
@@ -346,6 +347,9 @@ export function ListScreen({ itemType }: ListScreenProps) {
             onOpenFilters={() => setFiltersOpen(true)}
           />
           <div className="min-w-0">
+            {ready && itemType === "book" && tab === "not_owned" && !selectionMode ? (
+              <WishlistShareCard />
+            ) : null}
             {body}
             {ready && itemType === "book" ? (
               <div className="pt-6">
