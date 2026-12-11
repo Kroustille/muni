@@ -266,7 +266,7 @@ See the [spec Clarifications](spec.md#clarifications).
   - set this spec's Status to « Implemented » and tick the tasks.
 - [x] T2063 Merge-time numbering: confirm that migration `0027` and the IndexedDB version are still the next free ones after 017, 018 and 019; renumber the file, `index.ts`, `db.ts` and these docs if not — confirmed at the rebase: the orchestrator renumbered the migration to `0026` at the MVP merge (021 took `0027`); the IndexedDB version stays 11
 - [x] T2064 Desktop smoke e2e `tests/e2e/code-projects-desktop.spec.ts`: the sidebar lists Projets under Pratiques; list and page render at 1280 px
-- [ ] T2065 Screenshots of `/projects`, `/projects/[id]` (with history and a note), the create sheet, Aujourd'hui with the block, and the récap « Code » section, with `node scripts/dev/shoot.mjs`; review mobile light, mobile dark and desktop
+- [x] T2065 Screenshots of `/projects`, `/projects/[id]` (with history and a note), the create sheet, Aujourd'hui with the block, and the récap « Code » section, with `node scripts/dev/shoot.mjs`; review mobile light, mobile dark and desktop
 - [ ] T2066 Run `scripts/integrate-branch.sh --checks-only --base main` (typecheck, lint, Prettier, tests in local time and UTC, build) and every 020 e2e spec through `scripts/dev/e2e.sh`; all must be OK or FLAKY (reported)
 
 ---
