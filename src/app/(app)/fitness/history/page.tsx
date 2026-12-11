@@ -1,21 +1,31 @@
 "use client";
 
-import Link from "next/link";
+import { BookmarkPlus, RotateCcw, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { getFitnessWorkoutUseCases } from "@/composition/client";
+import { getFitnessSessionTemplateUseCases, getFitnessWorkoutUseCases } from "@/composition/client";
+import { localCalendarDate } from "@/application/fitness/today";
 import type { FitnessWorkoutLog } from "@/domain/fitness/workout-log";
+import { workoutSummary } from "@/domain/fitness/workout-summary";
 import { normalizeText } from "@/domain/text";
-import { displayDate } from "@/components/format-date";
+import { DetailBackLink } from "@/components/DetailBackLink";
 import { useUndoDelete } from "@/components/UndoToast";
+import { Chip } from "@/components/ui/Chip";
+import { ActionsSheet, type SheetAction } from "@/components/fitness/actions-sheet";
+import { useStartWorkout } from "@/components/fitness/busy-sheet";
+import { formatWorkoutSummary } from "@/components/fitness/fitness-format";
+import { FitnessRow } from "@/components/fitness/fitness-row";
+import { formatCalendarDateFr } from "@/i18n/format";
 import { t } from "@/i18n";
 
 export default function FitnessHistoryPage() {
   const router = useRouter();
   const { showUndo } = useUndoDelete();
-  const [logs, setLogs] = useState<FitnessWorkoutLog[]>([]);
+  const { start, sheet: busySheet } = useStartWorkout();
+  const [logs, setLogs] = useState<FitnessWorkoutLog[] | null>(null);
   const [query, setQuery] = useState("");
-  const [notice, setNotice] = useState<string | null>(null);
+  const [menuFor, setMenuFor] = useState<FitnessWorkoutLog | null>(null);
+  const [todayKey] = useState(() => localCalendarDate());
 
   const reload = useCallback(async () => {
     const uc = await getFitnessWorkoutUseCases();
@@ -27,34 +37,20 @@ export default function FitnessHistoryPage() {
   }, [reload]);
 
   const filtered = useMemo(() => {
+    const all = logs ?? [];
     const q = normalizeText(query.trim());
-    if (!q) return logs;
-    return logs.filter(
+    if (!q) return all;
+    return all.filter(
       (log) =>
         log.loggedExercises.some((ex) => normalizeText(ex.nameFrSnapshot).includes(q)) ||
         normalizeText(log.title).includes(q),
     );
   }, [logs, query]);
 
-  const duplicate = async (sourceId: string) => {
-    try {
-      const uc = await getFitnessWorkoutUseCases();
-      const dup = await uc.duplicateWorkoutAsTemplate(sourceId);
-      router.push(`/fitness/workout/${dup.id}`);
-    } catch (e) {
-      // Only one workout at a time: say so, as the fitness home does.
-      if (e instanceof Error && e.message === "WORKOUT_IN_PROGRESS") {
-        setNotice(t("fitness.inProgress.modal"));
-        return;
-      }
-      throw e;
-    }
-  };
-
   // A soft delete that syncs; the toast brings the séance back on every device.
   const remove = async (id: string) => {
     const uc = await getFitnessWorkoutUseCases();
-    setLogs((current) => current.filter((log) => log.id !== id));
+    setLogs((current) => (current ?? []).filter((log) => log.id !== id));
     await uc.deleteWorkout(id);
     showUndo({
       message: t("fitness.history.deleted"),
@@ -66,55 +62,93 @@ export default function FitnessHistoryPage() {
     });
   };
 
+  const saveAsSession = async (id: string) => {
+    const uc = await getFitnessWorkoutUseCases();
+    const template = await uc.saveWorkoutAsTemplate(id);
+    showUndo({
+      message: t("fitness.history.savedAsSession"),
+      actionLabel: t("action.undo"),
+      onUndo: async () => {
+        const templates = await getFitnessSessionTemplateUseCases();
+        await templates.deleteTemplate(template.id);
+      },
+    });
+  };
+
+  const actions = (log: FitnessWorkoutLog): SheetAction[] => [
+    ...(log.status === "in_progress"
+      ? []
+      : [
+          {
+            label: t("fitness.history.redo"),
+            icon: <RotateCcw className="size-5" strokeWidth={1.75} />,
+            testId: "fitness-history-action-redo",
+            onSelect: () => void start((uc) => uc.redoWorkout(log.id)),
+          },
+        ]),
+    {
+      label: t("fitness.history.saveAsSession"),
+      icon: <BookmarkPlus className="size-5" strokeWidth={1.75} />,
+      testId: "fitness-history-action-save",
+      onSelect: () => void saveAsSession(log.id),
+    },
+    {
+      label: t("fitness.history.delete"),
+      icon: <Trash2 className="size-5" strokeWidth={1.75} />,
+      testId: "fitness-history-action-delete",
+      quiet: true,
+      onSelect: () => void remove(log.id),
+    },
+  ];
+
   return (
-    <div className="mx-auto max-w-lg space-y-4 p-4" data-testid="fitness-history">
-      <h1>{t("fitness.history.title")}</h1>
+    <div className="mx-auto max-w-lg p-4" data-testid="fitness-history">
+      <DetailBackLink href="/fitness" label={t("fitness.workout.back")} />
+      <h1 className="mt-1 mb-3">{t("fitness.history.title")}</h1>
       <input
-        className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm"
+        type="search"
+        className="min-h-11 w-full rounded-control border border-trait bg-carte px-3 text-base"
         placeholder={t("fitness.history.search")}
+        aria-label={t("fitness.history.search")}
         value={query}
         onChange={(e) => setQuery(e.target.value)}
         data-testid="fitness-history-search"
       />
-      {notice !== null && (
-        <p
-          role="status"
-          className="rounded-xl bg-aube-pale px-3 py-3 text-sm text-encre"
-          data-testid="fitness-history-notice"
-        >
-          {notice}
-        </p>
-      )}
-      <ul className="space-y-2">
-        {filtered.map((log) => (
-          <li
-            key={log.id}
-            className="flex items-center justify-between gap-3 rounded-xl border border-border p-3"
-            data-testid="fitness-history-row"
-          >
-            <Link href={`/fitness/workout/${log.id}`} className="text-sm font-medium">
-              {log.title} — {displayDate(log.calendarDate)}
-            </Link>
-            <div className="flex shrink-0 items-center gap-4">
-              <button
-                type="button"
-                className="text-xs text-plume"
-                onClick={() => void duplicate(log.id)}
-              >
-                {t("fitness.action.duplicate")}
-              </button>
-              <button
-                type="button"
-                className="text-xs text-sourdine"
-                data-testid="fitness-history-delete"
-                onClick={() => void remove(log.id)}
-              >
-                {t("action.delete")}
-              </button>
-            </div>
-          </li>
-        ))}
+      {logs !== null && logs.length === 0 ? (
+        <p className="mt-4 text-sourdine">{t("fitness.history.empty")}</p>
+      ) : null}
+      <ul className="mt-2">
+        {filtered.map((log) => {
+          const summary = workoutSummary(log);
+          return (
+            <FitnessRow
+              key={log.id}
+              href={`/fitness/workout/${log.id}`}
+              title={log.title}
+              meta={`${formatCalendarDateFr(log.calendarDate, todayKey)} · ${formatWorkoutSummary(summary)}`}
+              chip={
+                summary.status === null ? null : (
+                  <Chip domain="fitness">{t(`fitness.history.status.${summary.status}`)}</Chip>
+                )
+              }
+              menuLabel={t("fitness.history.menu")}
+              menuTestId="fitness-history-row-menu"
+              onMenu={() => setMenuFor(log)}
+              onSwipeDelete={() => remove(log.id)}
+              testId="fitness-history-row"
+              deleteTestId="fitness-history-row-delete"
+            />
+          );
+        })}
       </ul>
+      <ActionsSheet
+        open={menuFor !== null}
+        title={menuFor?.title ?? ""}
+        onClose={() => setMenuFor(null)}
+        testId="fitness-history-actions"
+        actions={menuFor === null ? [] : actions(menuFor)}
+      />
+      {busySheet}
     </div>
   );
 }

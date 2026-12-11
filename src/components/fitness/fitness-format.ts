@@ -106,4 +106,22 @@ export function formatClockTime(iso: string): string {
   return `${hours} h ${minutes}`;
 }
 
+const weekdayDayMonth = new Intl.DateTimeFormat("fr-FR", {
+  weekday: "long",
+  day: "numeric",
+  month: "short",
+  timeZone: "UTC",
+});
+
+/** A planned day: « Aujourd'hui », « Demain », else « Samedi 12 déc. ». */
+export function formatUpcomingDayFr(dateKey: string, todayKey: string): string {
+  if (dateKey === todayKey) return t("fitness.planned.today");
+  const date = new Date(`${dateKey}T00:00:00.000Z`);
+  if (Number.isNaN(date.getTime())) return dateKey;
+  const today = new Date(`${todayKey}T00:00:00.000Z`);
+  if (date.getTime() - today.getTime() === 86_400_000) return t("fitness.planned.tomorrow");
+  const text = weekdayDayMonth.format(date);
+  return text.charAt(0).toLocaleUpperCase("fr") + text.slice(1);
+}
+
 export { fill as fillMessage };

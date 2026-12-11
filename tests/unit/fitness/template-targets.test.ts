@@ -4,6 +4,7 @@ import {
   ensureRowKeys,
   hasTarget,
   rowWithTarget,
+  sameTarget,
   targetIssues,
   targetOfRow,
   type ExerciseTarget,
@@ -196,5 +197,14 @@ describe("template wire with targets", () => {
     expect(mergeFitnessSessionTemplate(later, earlier).template_exercises).toEqual(
       later.template_exercises,
     );
+  });
+});
+
+describe("sameTarget", () => {
+  it("compares every target field, « auto » progression being the default", () => {
+    expect(sameTarget({ sets: 3, reps: 8 }, { reps: 8, sets: 3, progression: "auto" })).toBe(true);
+    expect(sameTarget({ sets: 3, reps: 8 }, { sets: 3, reps: 8, repsMax: 12 })).toBe(false);
+    expect(sameTarget({ loadKg: 60 }, { loadKg: 60, progression: "off" })).toBe(false);
+    expect(sameTarget({}, {})).toBe(true);
   });
 });

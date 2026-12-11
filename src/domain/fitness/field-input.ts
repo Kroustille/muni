@@ -29,13 +29,15 @@ const WHOLE = /^\d+$/;
 /** « 42 », « 42,5 », « 42. » while the decimals are being typed, « ,5 ». */
 const DECIMAL = /^(?:\d+(?:[.,]\d*)?|[.,]\d+)$/;
 
-function parseWhole(raw: string): number | null {
+/** « 12 » → 12; anything but digits → null. */
+export function parseWhole(raw: string): number | null {
   if (!WHOLE.test(raw)) return null;
   const value = Number(raw);
   return Number.isSafeInteger(value) ? value : null;
 }
 
-function parseDecimal(raw: string): number | null {
+/** « 62,5 » or « 62.5 » → 62.5; anything else → null. */
+export function parseDecimal(raw: string): number | null {
   if (!DECIMAL.test(raw)) return null;
   const value = Number(raw.replace(",", "."));
   return Number.isFinite(value) ? value : null;

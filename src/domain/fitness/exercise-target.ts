@@ -112,6 +112,13 @@ export function rowWithTarget<R extends object>(row: R, target: ExerciseTarget):
   return next as R;
 }
 
+/** Same values in every target field; « auto » progression is the default, like none. */
+export function sameTarget(a: ExerciseTarget, b: ExerciseTarget): boolean {
+  const field = (target: ExerciseTarget, key: TargetKey) =>
+    key === "progression" && target.progression === "auto" ? undefined : target[key];
+  return TARGET_KEYS.every((key) => field(a, key) === field(b, key));
+}
+
 /** A target to aim at: a number of sets, reps or a duration (a rest alone is not one). */
 export function hasTarget(target: ExerciseTarget): boolean {
   return (

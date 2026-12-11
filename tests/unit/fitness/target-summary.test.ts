@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { formatDuration, formatKg, formatTargetSummary } from "@/components/fitness/fitness-format";
+import {
+  formatDuration,
+  formatKg,
+  formatTargetSummary,
+  formatUpcomingDayFr,
+} from "@/components/fitness/fitness-format";
 import { targetSummaryParts } from "@/domain/fitness/target-summary";
 
 /** T1940: target summaries (FR-010, FR-040). */
@@ -81,6 +86,14 @@ describe("formatDuration and formatKg", () => {
     expect(formatKg(62.5)).toBe("62,5 kg");
     expect(formatKg(1.25)).toBe("1,25 kg");
     expect(formatKg(60)).toBe("60 kg");
+  });
+});
+
+describe("formatUpcomingDayFr", () => {
+  it("names today, tomorrow, then the weekday and date", () => {
+    expect(formatUpcomingDayFr("2026-12-10", "2026-12-10")).toBe("Aujourd'hui");
+    expect(formatUpcomingDayFr("2026-12-11", "2026-12-10")).toBe("Demain");
+    expect(formatUpcomingDayFr("2026-12-12", "2026-12-10")).toBe("Samedi 12 déc.");
   });
 });
 
