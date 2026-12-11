@@ -18,6 +18,11 @@ import { FitnessRow } from "@/components/fitness/fitness-row";
 import { formatCalendarDateFr } from "@/i18n/format";
 import { t } from "@/i18n";
 
+const STATUS_LABEL = {
+  inProgress: "fitness.history.status.inProgress",
+  abandoned: "fitness.history.status.abandoned",
+} as const;
+
 export default function FitnessHistoryPage() {
   const router = useRouter();
   const { showUndo } = useUndoDelete();
@@ -128,7 +133,7 @@ export default function FitnessHistoryPage() {
               meta={`${formatCalendarDateFr(log.calendarDate, todayKey)} · ${formatWorkoutSummary(summary)}`}
               chip={
                 summary.status === null ? null : (
-                  <Chip domain="fitness">{t(`fitness.history.status.${summary.status}`)}</Chip>
+                  <Chip domain="fitness">{t(STATUS_LABEL[summary.status])}</Chip>
                 )
               }
               menuLabel={t("fitness.history.menu")}
