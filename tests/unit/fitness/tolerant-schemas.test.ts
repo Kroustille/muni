@@ -269,9 +269,9 @@ describe("known nested keys keep their type checks (T1910)", () => {
     const wire = workoutWire();
     const { nameFrSnapshot, ...rest } = wire.logged_exercises[0]!;
     void nameFrSnapshot;
-    expect(fitnessWorkoutLogWireSchema.safeParse({ ...wire, logged_exercises: [rest] }).success).toBe(
-      false,
-    );
+    expect(
+      fitnessWorkoutLogWireSchema.safeParse({ ...wire, logged_exercises: [rest] }).success,
+    ).toBe(false);
   });
 
   it.each([

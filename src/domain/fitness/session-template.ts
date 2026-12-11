@@ -93,7 +93,9 @@ export function fitnessSessionTemplateToWire(
  * A wire row as this version holds it: unknown top-level keys and their stamps are dropped,
  * unknown keys inside exercise rows are kept.
  */
-export function wireToFitnessSessionTemplate(wire: FitnessSessionTemplateWire): FitnessSessionTemplate {
+export function wireToFitnessSessionTemplate(
+  wire: FitnessSessionTemplateWire,
+): FitnessSessionTemplate {
   const { fields_updated_at, server_updated_at, ...rest } = wire;
   void server_updated_at;
   return pulledTemplateSchema.parse({

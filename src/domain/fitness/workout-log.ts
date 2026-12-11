@@ -37,7 +37,10 @@ const loggedExerciseShape = {
 /** Loose, like its sets (019 R13). */
 export const loggedExerciseSchema = z.looseObject(loggedExerciseShape);
 
-const loggedExerciseKnownSchema = z.object({ ...loggedExerciseShape, sets: z.array(setRowKnownSchema) });
+const loggedExerciseKnownSchema = z.object({
+  ...loggedExerciseShape,
+  sets: z.array(setRowKnownSchema),
+});
 
 /** The keys this version reads; others ride along untouched. */
 export type LoggedExercise = z.infer<typeof loggedExerciseKnownSchema>;
