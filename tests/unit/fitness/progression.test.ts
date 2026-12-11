@@ -3,13 +3,21 @@ import { describe, expect, it } from "vitest";
 import { buildWeekAdherenceView, isoWeekdayFromCalendarDate } from "@/domain/fitness/adherence";
 import {
   derivePersonalRecords,
+  exerciseOccurrences,
+  exerciseRecords,
+  exercisesByLastUse,
   isPersonalRecordOnSave,
+  lowerIsBetter,
+  metricsFor,
+  metricValue,
   personalRecordExerciseIds,
+  progressionSeries,
+  recordsBeaten,
 } from "@/domain/fitness/progression";
 import type { FitnessScheduledSession } from "@/domain/fitness/scheduled-session";
 import type { FitnessSessionTemplate } from "@/domain/fitness/session-template";
 import type { FitnessWorkoutLog } from "@/domain/fitness/workout-log";
-import { doneSet, loggedExercise, warmupSet, workoutLog } from "./fixtures";
+import { addDays, doneSet, loggedExercise, warmupSet, workoutLog } from "./fixtures";
 
 const baseLog = (overrides: Partial<FitnessWorkoutLog>): FitnessWorkoutLog => ({
   id: overrides.id ?? "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
@@ -208,5 +216,326 @@ describe("records count work sets only (019 FR-027)", () => {
       loggedExercises: [loggedExercise({ sets: [warmupSet(), doneSet({ chargeKg: 62.5 })] })],
     });
     expect([...personalRecordExerciseIds(log, [earlier, log])]).toEqual(["developpe-couche-barre"]);
+  });
+});
+
+/* ------------------------------------------------------------------------------------------ */
+/* T1958: records v2, series per metric, target steps (019 FR-050, FR-051, SC-005).           */
+/* ------------------------------------------------------------------------------------------ */
+
+const EXTERNAL = { loadType: "external", measure: "reps" } as const;
+const BODYWEIGHT = { loadType: "bodyweight", measure: "reps" } as const;
+const TIMED = { loadType: "bodyweight", measure: "time" } as const;
+const ASSISTED = { loadType: "assisted", measure: "reps" } as const;
+const CARDIO = { loadType: "none", measure: "time" } as const;
+
+const BENCH = "developpe-couche-barre";
+
+/** A completed workout on `date` with these work sets of one exercise. */
+function session(
+  date: string,
+  sets: Parameters<typeof doneSet>[0][],
+  extra: Partial<Parameters<typeof loggedExercise>[0]> = {},
+) {
+  return workoutLog({
+    calendarDate: date,
+    loggedExercises: [loggedExercise({ sets: sets.map((set) => doneSet(set)), ...extra })],
+  });
+}
+
+describe("metrics per load type (FR-050)", () => {
+  it("offers estimated max, weight and volume for a loaded exercise", () => {
+    expect(metricsFor(EXTERNAL)).toEqual(["e1rm", "heaviest", "volume"]);
+  });
+
+  it("offers best set and total for bodyweight, duration when timed, assistance when assisted", () => {
+    expect(metricsFor(BODYWEIGHT)).toEqual(["bestReps", "totalReps"]);
+    expect(metricsFor(TIMED)).toEqual(["duration"]);
+    expect(metricsFor(CARDIO)).toEqual(["duration"]);
+    expect(metricsFor(ASSISTED)).toEqual(["assistance"]);
+  });
+
+  it("knows lower assistance is better", () => {
+    expect(lowerIsBetter("assistance")).toBe(true);
+    expect(lowerIsBetter("e1rm")).toBe(false);
+  });
+});
+
+describe("metricValue: the best work set of one séance", () => {
+  const sets = [doneSet({ chargeKg: 60, reps: 12 }), doneSet({ chargeKg: 70, reps: 5 })];
+
+  it("takes the estimated max on sets of 12 reps or fewer", () => {
+    expect(metricValue(sets, "e1rm")).toBeCloseTo(84, 5);
+    expect(metricValue([doneSet({ chargeKg: 100, reps: 1 })], "e1rm")).toBe(100);
+    expect(metricValue([doneSet({ chargeKg: 50, reps: 13 })], "e1rm")).toBeNull();
+  });
+
+  it("takes the heaviest weight and the volume", () => {
+    expect(metricValue(sets, "heaviest")).toBe(70);
+    expect(metricValue(sets, "volume")).toBe(60 * 12 + 70 * 5);
+  });
+
+  it("takes the best set and the total reps", () => {
+    const pushUps = [
+      doneSet({ chargeKg: undefined, reps: 15 }),
+      doneSet({ chargeKg: undefined, reps: 12 }),
+    ];
+    expect(metricValue(pushUps, "bestReps")).toBe(15);
+    expect(metricValue(pushUps, "totalReps")).toBe(27);
+  });
+
+  it("takes the longest hold and the least assistance", () => {
+    const holds = [
+      doneSet({ reps: undefined, chargeKg: undefined, durationSeconds: 45 }),
+      doneSet({ reps: undefined, chargeKg: undefined, durationSeconds: 50 }),
+    ];
+    expect(metricValue(holds, "duration")).toBe(50);
+    const assisted = [doneSet({ chargeKg: 20, reps: 8 }), doneSet({ chargeKg: 15, reps: 6 })];
+    expect(metricValue(assisted, "assistance")).toBe(15);
+  });
+
+  it("gives nothing when no set carries the metric", () => {
+    expect(metricValue([], "heaviest")).toBeNull();
+    expect(metricValue([doneSet({ chargeKg: undefined, reps: 10 })], "heaviest")).toBeNull();
+  });
+});
+
+describe("progressionSeries (FR-050)", () => {
+  it("draws one point per completed séance, oldest first, from work sets only", () => {
+    const logs = [
+      session("2026-11-10", [{ chargeKg: 62.5, reps: 8 }]),
+      session("2026-11-03", [{ chargeKg: 60, reps: 10 }]),
+      workoutLog({
+        calendarDate: "2026-11-17",
+        loggedExercises: [
+          loggedExercise({
+            sets: [warmupSet({ chargeKg: 100 }), doneSet({ chargeKg: 65, reps: 6 })],
+          }),
+        ],
+      }),
+    ];
+    const { points } = progressionSeries(logs, BENCH, "heaviest");
+    expect(points.map((point) => [point.calendarDate, point.value])).toEqual([
+      ["2026-11-03", 60],
+      ["2026-11-10", 62.5],
+      ["2026-11-17", 65],
+    ]);
+  });
+
+  it("leaves out deleted, in-progress and abandoned workouts, and séances with no value", () => {
+    const logs = [
+      session("2026-11-03", [{ chargeKg: 60, reps: 10 }]),
+      { ...session("2026-11-04", [{ chargeKg: 90 }]), deletedAt: "2026-11-05T00:00:00.000Z" },
+      { ...session("2026-11-06", [{ chargeKg: 95 }]), status: "in_progress" as const },
+      { ...session("2026-11-07", [{ chargeKg: 99 }]), status: "abandoned" as const },
+      session("2026-11-08", [{ chargeKg: 50, reps: 15 }]),
+    ];
+    const e1rm = progressionSeries(logs, BENCH, "e1rm").points;
+    expect(e1rm.map((point) => point.calendarDate)).toEqual(["2026-11-03"]);
+  });
+
+  it("counts both rows of an exercise done twice in one séance", () => {
+    const log = workoutLog({
+      loggedExercises: [
+        loggedExercise({ sets: [doneSet({ chargeKg: 60, reps: 10 })] }),
+        loggedExercise({ sets: [doneSet({ chargeKg: 50, reps: 10 })] }),
+      ],
+    });
+    expect(progressionSeries([log], BENCH, "volume").points[0]?.value).toBe(1100);
+  });
+
+  it("steps the target line when the snapshot changes", () => {
+    const at = (loadKg: number) => ({ target: { sets: 3, reps: 8, repsMax: 12, loadKg } });
+    const logs = [
+      session("2026-11-03", [{ chargeKg: 60, reps: 12 }], at(60)),
+      session("2026-11-10", [{ chargeKg: 60, reps: 12 }], at(60)),
+      session("2026-11-17", [{ chargeKg: 62.5, reps: 9 }], at(62.5)),
+      session("2026-11-24", [{ chargeKg: 62.5, reps: 10 }]),
+    ];
+    expect(progressionSeries(logs, BENCH, "heaviest").targetSteps).toEqual([
+      { fromDate: "2026-11-03", value: 60 },
+      { fromDate: "2026-11-17", value: 62.5 },
+    ]);
+    const reps = progressionSeries(logs, BENCH, "e1rm").targetSteps;
+    expect(reps.map((step) => step.fromDate)).toEqual(["2026-11-03", "2026-11-17"]);
+    expect(reps[0]?.value).toBeCloseTo(60 * (1 + 12 / 30), 5);
+  });
+
+  it("has no target line without snapshots", () => {
+    const logs = [session("2026-11-03", [{ chargeKg: 60, reps: 12 }])];
+    expect(progressionSeries(logs, BENCH, "heaviest").targetSteps).toEqual([]);
+  });
+});
+
+describe("exerciseRecords (FR-051)", () => {
+  it("lists weight, estimated max and reps at a weight for a loaded exercise, with dates", () => {
+    const logs = [
+      session("2026-11-03", [{ chargeKg: 60, reps: 12 }]),
+      session("2026-11-10", [{ chargeKg: 70, reps: 5 }]),
+      session("2026-11-17", [{ chargeKg: 65, reps: 8 }]),
+    ];
+    const records = exerciseRecords(logs, BENCH, EXTERNAL);
+    expect(records.map((record) => record.kind)).toEqual(["heaviest", "e1rm", "repsAtLoad"]);
+    expect(records[0]).toMatchObject({ value: 70, reps: 5, calendarDate: "2026-11-10" });
+    expect(records[1]?.value).toBeCloseTo(84, 5);
+    expect(records[1]?.calendarDate).toBe("2026-11-03");
+    expect(records[2]).toMatchObject({ value: 12, chargeKg: 60, calendarDate: "2026-11-03" });
+  });
+
+  it("keeps the earliest date on a tie", () => {
+    const logs = [
+      session("2026-11-10", [{ chargeKg: 70, reps: 5 }]),
+      session("2026-11-03", [{ chargeKg: 70, reps: 5 }]),
+    ];
+    expect(exerciseRecords(logs, BENCH, EXTERNAL)[0]?.calendarDate).toBe("2026-11-03");
+  });
+
+  it("prefers the heavier weight for the same reps", () => {
+    const logs = [
+      session("2026-11-03", [{ chargeKg: 50, reps: 12 }]),
+      session("2026-11-10", [{ chargeKg: 60, reps: 12 }]),
+    ];
+    expect(exerciseRecords(logs, BENCH, EXTERNAL)[2]).toMatchObject({ value: 12, chargeKg: 60 });
+  });
+
+  it("has most reps for bodyweight, the longest hold when timed, least assistance when assisted", () => {
+    const reps = [session("2026-11-03", [{ chargeKg: undefined, reps: 18 }])];
+    expect(exerciseRecords(reps, BENCH, BODYWEIGHT)).toEqual([
+      expect.objectContaining({ kind: "mostReps", value: 18 }),
+    ]);
+    const holds = [
+      session("2026-11-03", [{ chargeKg: undefined, reps: undefined, durationSeconds: 60 }]),
+    ];
+    expect(exerciseRecords(holds, BENCH, TIMED)).toEqual([
+      expect.objectContaining({ kind: "longestHold", value: 60 }),
+    ]);
+    const assisted = [
+      session("2026-11-03", [{ chargeKg: 20, reps: 8 }]),
+      session("2026-11-10", [{ chargeKg: 15, reps: 6 }]),
+      session("2026-11-17", [{ chargeKg: 15, reps: 8 }]),
+    ];
+    expect(exerciseRecords(assisted, BENCH, ASSISTED)).toEqual([
+      expect.objectContaining({ kind: "leastAssistance", value: 15, calendarDate: "2026-11-10" }),
+    ]);
+  });
+
+  it("leaves out warm-ups, deleted and in-progress workouts", () => {
+    const logs = [
+      session("2026-11-03", [{ chargeKg: 60, reps: 10 }]),
+      workoutLog({
+        calendarDate: "2026-11-10",
+        loggedExercises: [loggedExercise({ sets: [warmupSet({ chargeKg: 100, reps: 3 })] })],
+      }),
+      { ...session("2026-11-11", [{ chargeKg: 90 }]), deletedAt: "2026-11-12T00:00:00.000Z" },
+      { ...session("2026-11-12", [{ chargeKg: 95 }]), status: "in_progress" as const },
+    ];
+    expect(exerciseRecords(logs, BENCH, EXTERNAL)[0]?.value).toBe(60);
+  });
+
+  it("has no record for an exercise never logged", () => {
+    expect(exerciseRecords([], BENCH, EXTERNAL)).toEqual([]);
+  });
+});
+
+describe("recordsBeaten: the « Record personnel » badge on records v2", () => {
+  const earlier = session("2026-11-03", [{ chargeKg: 60, reps: 10 }]);
+
+  it("flags more reps at the same weight through the estimated max", () => {
+    const log = session("2026-11-10", [{ chargeKg: 60, reps: 12 }]);
+    const beaten = recordsBeaten(log, [earlier, log], () => EXTERNAL);
+    expect(beaten.get(BENCH)?.map((record) => record.kind)).toEqual(["e1rm"]);
+    expect([...personalRecordExerciseIds(log, [earlier, log], () => EXTERNAL)]).toEqual([BENCH]);
+  });
+
+  it("flags less assistance for an assisted exercise", () => {
+    const before = session("2026-11-03", [{ chargeKg: 20, reps: 8 }]);
+    const log = session("2026-11-10", [{ chargeKg: 15, reps: 8 }]);
+    expect(recordsBeaten(log, [before, log], () => ASSISTED).get(BENCH)?.[0]).toMatchObject({
+      kind: "leastAssistance",
+      value: 15,
+    });
+  });
+
+  it("never flags the first time, and counts an in-progress workout against the past", () => {
+    const first = session("2026-11-03", [{ chargeKg: 60, reps: 10 }]);
+    expect(recordsBeaten(first, [first], () => EXTERNAL).size).toBe(0);
+    const live = {
+      ...session("2026-11-10", [{ chargeKg: 65, reps: 5 }]),
+      status: "in_progress" as const,
+    };
+    expect([...recordsBeaten(live, [earlier, live], () => EXTERNAL).keys()]).toEqual([BENCH]);
+  });
+});
+
+describe("Exercices: by last use (FR-052)", () => {
+  it("lists every logged exercise once, newest first, with its last work sets", () => {
+    const logs = [
+      session("2026-11-03", [{ chargeKg: 60, reps: 10 }]),
+      workoutLog({
+        calendarDate: "2026-11-10",
+        loggedExercises: [
+          loggedExercise({
+            exerciseId: "pompes",
+            nameFrSnapshot: "Pompes",
+            sets: [doneSet({ chargeKg: undefined, reps: 15 })],
+          }),
+          loggedExercise({
+            exerciseId: "squat-barre",
+            nameFrSnapshot: "Squat",
+            sets: [warmupSet()],
+          }),
+        ],
+      }),
+      session("2026-11-08", [{ chargeKg: 62.5, reps: 8 }]),
+    ];
+    const uses = exercisesByLastUse(logs);
+    expect(uses.map((use) => [use.exerciseId, use.lastDate])).toEqual([
+      ["pompes", "2026-11-10"],
+      [BENCH, "2026-11-08"],
+    ]);
+    expect(uses[1]?.lastSets).toEqual([doneSet({ chargeKg: 62.5, reps: 8 })]);
+  });
+
+  it("lists the séances of one exercise, newest first, with their work sets", () => {
+    const logs = [
+      session("2026-11-03", [
+        { chargeKg: 60, reps: 12 },
+        { chargeKg: 60, reps: 11 },
+      ]),
+      session("2026-11-10", [{ chargeKg: 62.5, reps: 8 }]),
+    ];
+    const occurrences = exerciseOccurrences(logs, BENCH);
+    expect(occurrences.map((occurrence) => occurrence.calendarDate)).toEqual([
+      "2026-11-10",
+      "2026-11-03",
+    ]);
+    expect(occurrences[1]?.sets.map((set) => set.reps)).toEqual([12, 11]);
+    expect(occurrences[0]?.workoutId).toBe(logs[1]?.id);
+  });
+});
+
+describe("SC-005: 1 000 workouts", () => {
+  it("computes the series and the records in under 100 ms", () => {
+    const logs = Array.from({ length: 1000 }, (_, index) =>
+      workoutLog({
+        calendarDate: addDays("2024-01-01", index),
+        loggedExercises: [
+          loggedExercise({
+            sets: [
+              doneSet({ chargeKg: 40 + (index % 40), reps: 8 }),
+              doneSet({ chargeKg: 40 + (index % 40), reps: 7 }),
+              doneSet({ chargeKg: 40 + (index % 40), reps: 6 }),
+            ],
+            target: { sets: 3, reps: 8, loadKg: 40 + Math.floor(index / 50) },
+          }),
+          loggedExercise({ exerciseId: "pompes", sets: [doneSet({ chargeKg: undefined })] }),
+        ],
+      }),
+    );
+    const started = performance.now();
+    for (const metric of metricsFor(EXTERNAL)) progressionSeries(logs, BENCH, metric);
+    exerciseRecords(logs, BENCH, EXTERNAL);
+    exercisesByLastUse(logs);
+    expect(performance.now() - started).toBeLessThan(100);
   });
 });

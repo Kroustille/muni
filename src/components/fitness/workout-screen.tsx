@@ -31,11 +31,11 @@ import { rememberExerciseId } from "@/application/fitness/recent-exercises";
 import { createSerialWriter } from "@/application/fitness/serial-writer";
 import { isValidTemplateTitle } from "@/application/fitness/session-template";
 import { localCalendarDate } from "@/application/fitness/today";
-import type { ExerciseCatalogEntry } from "@/domain/fitness/catalog";
+import { loadTypeOf, measureOf, type ExerciseCatalogEntry } from "@/domain/fitness/catalog";
 import { targetOfRow, type ExerciseTarget } from "@/domain/fitness/exercise-target";
 import { lastPerformance } from "@/domain/fitness/last-performance";
 import type { ProgressionSuggestion } from "@/domain/fitness/progression-rules";
-import { personalRecordExerciseIds } from "@/domain/fitness/progression";
+import { recordsBeaten, type ExerciseRecord } from "@/domain/fitness/progression";
 import type { FitnessSessionTemplate, TemplateExercise } from "@/domain/fitness/session-template";
 import {
   addSet,
@@ -64,6 +64,7 @@ import { ExerciseCard } from "./exercise-card";
 import { ExercisePicker } from "./exercise-picker";
 import { FinishSummary } from "./finish-summary";
 import { fillMessage, formatKg } from "./fitness-format";
+import { recordSummaryLine } from "./record-format";
 import { exerciseName, freeTargetsLine } from "./session-meta";
 import {
   applyLabel,
@@ -92,27 +93,20 @@ function useMinutesSince(iso: string, live: boolean): number {
   return Math.max(0, Math.floor((now - Date.parse(iso)) / 60_000));
 }
 
-/** The best work-set weight of each exercise that beat its record (« Développé couché · 70 kg »). */
+/** One line per exercise that beat a record (« Développé couché · 84 kg, ton meilleur max estimé »). */
 function recordLines(
   exercises: LoggedExercise[],
-  ids: Set<string>,
+  beaten: Map<string, ExerciseRecord[]>,
   catalog: Map<string, ExerciseCatalogEntry>,
 ): string[] {
-  const lines: string[] = [];
   const seen = new Set<string>();
-  for (const exercise of exercises) {
-    if (!ids.has(exercise.exerciseId) || seen.has(exercise.exerciseId)) continue;
+  return exercises.flatMap((exercise) => {
+    const records = beaten.get(exercise.exerciseId);
+    if (records === undefined || seen.has(exercise.exerciseId)) return [];
     seen.add(exercise.exerciseId);
-    const best = Math.max(...workSets(exercise).map((set) => set.chargeKg ?? 0));
-    if (best <= 0) continue;
-    lines.push(
-      fillMessage(t("fitness.summary.record.heaviest"), {
-        exercise: exerciseName(catalog, exercise.exerciseId, exercise.nameFrSnapshot),
-        value: formatKg(best),
-      }),
-    );
-  }
-  return lines;
+    const name = exerciseName(catalog, exercise.exerciseId, exercise.nameFrSnapshot);
+    return [recordSummaryLine(records[0]!, name)];
+  });
 }
 
 /**
@@ -291,9 +285,13 @@ function WorkoutBody({
       ),
     [exercises, logs, stored.sessionTemplateId, id],
   );
-  const prIds = useMemo(
-    () => personalRecordExerciseIds({ ...stored, loggedExercises: exercises }, logs),
-    [stored, exercises, logs],
+  const beaten = useMemo(
+    () =>
+      recordsBeaten({ ...stored, loggedExercises: exercises }, logs, (exerciseId) => {
+        const entry = catalog.get(exerciseId);
+        return { loadType: loadTypeOf(entry), measure: measureOf(entry) };
+      }),
+    [stored, exercises, logs, catalog],
   );
   const templateRowOf = (exercise: LoggedExercise): TemplateExercise | undefined =>
     exercise.templateExerciseKey == null
@@ -480,7 +478,7 @@ function WorkoutBody({
           workout={finished}
           durationMinutes={workoutDurationMinutes(finished)}
           workSetCount={summary.workSetCount}
-          records={recordLines(exercises, prIds, catalog)}
+          records={recordLines(exercises, beaten, catalog)}
           suggestions={
             templateId !== null ? (
               suggestions.length > 0 ? (
@@ -700,7 +698,7 @@ function WorkoutBody({
             entry={catalog.get(exercise.exerciseId)}
             name={exerciseName(catalog, exercise.exerciseId, exercise.nameFrSnapshot)}
             last={lasts[index] ?? null}
-            personalRecord={prIds.has(exercise.exerciseId)}
+            personalRecord={beaten.has(exercise.exerciseId)}
             templateNote={templateRowOf(exercise)?.notes}
             editable={editable}
             suggestion={(() => {
