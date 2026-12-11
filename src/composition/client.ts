@@ -39,6 +39,7 @@ import type { FitnessWorkoutUseCases } from "../application/fitness/workout";
 import type { FitnessUserSettings } from "../domain/fitness/workout-log";
 import type { FitnessSettingsPatch } from "../application/fitness/settings";
 import type { ExerciseCatalogUseCases } from "../application/fitness/exercise-catalog";
+import type { FitnessProgressionUseCases } from "../application/fitness/progression";
 import type { MusicCompositionUseCases } from "../application/music-practice/composition";
 import type { DjSetUseCases } from "../application/music-practice/dj-set";
 import type { PracticeInstrumentUseCases } from "../application/music-practice/instrument";
@@ -112,6 +113,7 @@ export type ClientContext = {
   careProfileUseCases: CareProfileUseCases;
   ensureFitnessCatalogSeeded(): Promise<void>;
   fitnessExerciseCatalogUseCases: ExerciseCatalogUseCases;
+  fitnessProgressionUseCases: FitnessProgressionUseCases;
   searchUseCase: SearchUseCase;
   sessionUseCases: SessionUseCases;
   suggestionsUseCases: SuggestionsUseCases;
@@ -540,6 +542,7 @@ function buildClientContext(): Promise<ClientContext> {
       careProfileUseCases,
       ensureFitnessCatalogSeeded: () => fitnessSync.ensureCatalogSeeded(),
       fitnessExerciseCatalogUseCases: fitnessSync.exerciseCatalogUseCases,
+      fitnessProgressionUseCases: fitnessSync.progressionUseCases,
       searchUseCase,
       // Sign-out wipes the database, caches (covers included, 016 FR-039) and restarts at /sign-in.
       sessionUseCases,
@@ -684,6 +687,10 @@ export function ensureFitnessCatalogSeeded(): Promise<void> {
 /** The exercise catalog read from the device, never the network (019 A15). */
 export function getFitnessExerciseCatalogUseCases(): Promise<ExerciseCatalogUseCases> {
   return getClientContext().then((ctx) => ctx.fitnessExerciseCatalogUseCases);
+}
+
+export function getFitnessProgressionUseCases(): Promise<FitnessProgressionUseCases> {
+  return getClientContext().then((ctx) => ctx.fitnessProgressionUseCases);
 }
 
 export function getSearchUseCase(): Promise<SearchUseCase> {

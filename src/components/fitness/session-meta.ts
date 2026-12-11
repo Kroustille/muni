@@ -1,7 +1,8 @@
 import { loadTypeOf, measureOf, type ExerciseCatalogEntry } from "@/domain/fitness/catalog";
 import { hasTarget, targetOfRow } from "@/domain/fitness/exercise-target";
 import type { FitnessSessionTemplate, TemplateExercise } from "@/domain/fitness/session-template";
-import type { FitnessWorkoutLog } from "@/domain/fitness/workout-log";
+import { targetFromWorkSets } from "@/domain/fitness/target-from-sets";
+import { workSets, type FitnessWorkoutLog } from "@/domain/fitness/workout-log";
 import { formatDaysAgoFr } from "@/i18n/format";
 import { t, tPlural } from "@/i18n";
 import { fillMessage, formatTargetSummary } from "./fitness-format";
@@ -79,4 +80,25 @@ export function sortedTemplates(templates: FitnessSessionTemplate[]): FitnessSes
   return templates
     .filter((template) => template.deletedAt === null)
     .sort((a, b) => a.sortOrder - b.sortOrder || a.title.localeCompare(b.title, "fr"));
+}
+
+/** « Garder … comme objectif ? » after a free workout: what its first two exercises became. */
+export function freeTargetsLine(
+  workout: FitnessWorkoutLog,
+  catalog: Map<string, ExerciseCatalogEntry>,
+): string {
+  return workout.loggedExercises
+    .map((exercise) => {
+      const entry = catalog.get(exercise.exerciseId);
+      const kind = { loadType: loadTypeOf(entry), measure: measureOf(entry) };
+      const target = targetFromWorkSets(workSets(exercise), kind.loadType, kind.measure);
+      if (!hasTarget(target)) return "";
+      return fillMessage(t("fitness.target.summary.withExercise"), {
+        summary: formatTargetSummary(target, kind),
+        exercise: lowerFirst(exerciseName(catalog, exercise.exerciseId, exercise.nameFrSnapshot)),
+      });
+    })
+    .filter((part) => part !== "")
+    .slice(0, 2)
+    .join(" · ");
 }

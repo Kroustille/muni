@@ -21,7 +21,12 @@ import { Button } from "@/components/ui/Button";
 import { IconButton } from "@/components/ui/IconButton";
 import { Sheet } from "@/components/ui/Sheet";
 import { TextField } from "@/components/ui/TextField";
-import { getFitnessSessionTemplateUseCases, getFitnessWorkoutUseCases } from "@/composition/client";
+import {
+  getFitnessProgressionUseCases,
+  getFitnessSessionTemplateUseCases,
+  getFitnessWorkoutUseCases,
+} from "@/composition/client";
+import type { RowSuggestion } from "@/application/fitness/progression";
 import { rememberExerciseId } from "@/application/fitness/recent-exercises";
 import { createSerialWriter } from "@/application/fitness/serial-writer";
 import { isValidTemplateTitle } from "@/application/fitness/session-template";
@@ -29,6 +34,7 @@ import { localCalendarDate } from "@/application/fitness/today";
 import type { ExerciseCatalogEntry } from "@/domain/fitness/catalog";
 import { targetOfRow, type ExerciseTarget } from "@/domain/fitness/exercise-target";
 import { lastPerformance } from "@/domain/fitness/last-performance";
+import type { ProgressionSuggestion } from "@/domain/fitness/progression-rules";
 import { personalRecordExerciseIds } from "@/domain/fitness/progression";
 import type { FitnessSessionTemplate, TemplateExercise } from "@/domain/fitness/session-template";
 import {
@@ -58,7 +64,16 @@ import { ExerciseCard } from "./exercise-card";
 import { ExercisePicker } from "./exercise-picker";
 import { FinishSummary } from "./finish-summary";
 import { fillMessage, formatKg } from "./fitness-format";
-import { exerciseName } from "./session-meta";
+import { exerciseName, freeTargetsLine } from "./session-meta";
+import {
+  applyLabel,
+  SuggestionCard,
+  SuggestionChip,
+  SuggestionSheet,
+  suggestionNext,
+  suggestionSentence,
+  useSuggestionActions,
+} from "./suggestion-card";
 import { TargetSheet } from "./target-sheet";
 import { useExerciseCatalogMap } from "./use-exercise-catalog";
 
@@ -66,12 +81,6 @@ const TYPING_DEBOUNCE_MS = 300;
 
 type Edit = (exercises: LoggedExercise[]) => LoggedExercise[];
 type Mode = "live" | "read" | "edit";
-
-/** Phase 8 hooks: a suggestion chip per exercise, and the cards of the finish summary. */
-export type WorkoutSuggestionSlots = {
-  inline?: (exercise: LoggedExercise, index: number) => ReactNode;
-  finish?: (workout: FitnessWorkoutLog) => ReactNode;
-};
 
 function useMinutesSince(iso: string, live: boolean): number {
   const [now, setNow] = useState(() => Date.now());
@@ -112,13 +121,7 @@ function recordLines(
  * serialized queue for this workout (typing after a 300 ms pause, ✓ and the rest at once), so a
  * write that resolves late never overwrites newer typing.
  */
-export function WorkoutScreen({
-  workoutId,
-  slots = {},
-}: {
-  workoutId: string;
-  slots?: WorkoutSuggestionSlots;
-}) {
+export function WorkoutScreen({ workoutId }: { workoutId: string }) {
   const [loaded, setLoaded] = useState<
     | {
         workout: FitnessWorkoutLog | null;
@@ -164,7 +167,6 @@ export function WorkoutScreen({
       initial={loaded.workout}
       logs={loaded.logs}
       templates={loaded.templates}
-      slots={slots}
     />
   );
 }
@@ -173,12 +175,10 @@ function WorkoutBody({
   initial,
   logs,
   templates,
-  slots,
 }: {
   initial: FitnessWorkoutLog;
   logs: FitnessWorkoutLog[];
   templates: FitnessSessionTemplate[];
-  slots: WorkoutSuggestionSlots;
 }) {
   const id = initial.id;
   const router = useRouter();
@@ -205,6 +205,9 @@ function WorkoutBody({
   const [exerciseMenu, setExerciseMenu] = useState<number | null>(null);
   const [noteFor, setNoteFor] = useState<number | null>(null);
   const [targetFor, setTargetFor] = useState<number | null>(null);
+  const [suggestions, setSuggestions] = useState<RowSuggestion[]>([]);
+  const [openSuggestion, setOpenSuggestion] = useState<ProgressionSuggestion | null>(null);
+  const [keepFree, setKeepFree] = useState(true);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const writer = useMemo(
     () =>
@@ -214,6 +217,17 @@ function WorkoutBody({
     [],
   );
   const minutes = useMinutesSince(stored.startedAt, mode === "live");
+  const templateId = stored.sessionTemplateId;
+
+  const loadSuggestions = useCallback(async () => {
+    if (templateId === null) return;
+    const uc = await getFitnessProgressionUseCases();
+    setSuggestions(await uc.suggestionsForTemplate(templateId));
+  }, [templateId]);
+
+  useEffect(() => {
+    if (initial.status === "in_progress") void loadSuggestions();
+  }, [initial.status, loadSuggestions]);
 
   /** Every write of this workout goes through the same queue, in order. */
   const enqueue = useCallback(
@@ -376,6 +390,7 @@ function WorkoutBody({
     if (done === undefined) return;
     setStored(done);
     setMode("read");
+    await loadSuggestions();
     setFinished(done);
     window.scrollTo({ top: 0 });
   };
@@ -423,6 +438,38 @@ function WorkoutBody({
     apply((current) => setExerciseSnapshot(current, index, target));
   };
 
+  const snapshotFor = (suggestion: ProgressionSuggestion) =>
+    latest.current.findIndex(
+      (exercise) =>
+        exercise.templateExerciseKey === suggestion.templateExerciseKey &&
+        exercise.exerciseId === suggestion.to.exerciseId,
+    );
+  const suggestionActions = useSuggestionActions({
+    onChange: () => void loadSuggestions(),
+    onApplied:
+      mode === "live"
+        ? (suggestion) => {
+            const index = snapshotFor(suggestion);
+            const target = { ...suggestion.to } as ExerciseTarget & { exerciseId?: string };
+            delete target.exerciseId;
+            if (index >= 0) apply((current) => setExerciseSnapshot(current, index, target));
+          }
+        : undefined,
+    onUndone:
+      mode === "live"
+        ? (suggestion) => {
+            const index = snapshotFor(suggestion);
+            const from = { ...suggestion.from } as ExerciseTarget & { exerciseId?: string };
+            delete from.exerciseId;
+            if (index >= 0) apply((current) => setExerciseSnapshot(current, index, from));
+          }
+        : undefined,
+  });
+  const inlineSuggestion = (exercise: LoggedExercise) =>
+    suggestions.find(
+      (found) => found.suggestion.templateExerciseKey === exercise.templateExerciseKey,
+    )?.suggestion;
+
   const editable = mode !== "read";
   const summary = workoutSummary({ ...stored, loggedExercises: exercises });
 
@@ -434,7 +481,47 @@ function WorkoutBody({
           durationMinutes={workoutDurationMinutes(finished)}
           workSetCount={summary.workSetCount}
           records={recordLines(exercises, prIds, catalog)}
-          suggestions={slots.finish?.(finished)}
+          suggestions={
+            templateId !== null ? (
+              suggestions.length > 0 ? (
+                <section data-testid="fitness-finish-suggestions">
+                  <h2 className="mb-2">{t("fitness.summary.next")}</h2>
+                  <ul className="flex flex-col gap-2">
+                    {suggestions.map(({ suggestion, exerciseId }) => (
+                      <SuggestionCard
+                        key={suggestion.key}
+                        title={exerciseName(catalog, exerciseId)}
+                        sentence={suggestionSentence(suggestion, catalog)}
+                        applyText={applyLabel(suggestion)}
+                        testId={`fitness-suggestion-${suggestion.templateExerciseKey}`}
+                        onApply={() => void suggestionActions.apply(templateId, suggestion)}
+                        onLater={() => void suggestionActions.later(templateId, suggestion)}
+                      />
+                    ))}
+                  </ul>
+                </section>
+              ) : null
+            ) : keepFree && freeTargetsLine(finished, catalog) !== "" ? (
+              <section data-testid="fitness-finish-suggestions">
+                <h2 className="mb-2">{t("fitness.summary.next")}</h2>
+                <ul>
+                  <SuggestionCard
+                    title={finished.title}
+                    sentence={fillMessage(t("fitness.suggest.setTarget"), {
+                      summary: freeTargetsLine(finished, catalog),
+                    })}
+                    applyText={t("fitness.suggest.apply")}
+                    testId="fitness-suggestion-free"
+                    onApply={() => {
+                      setKeepFree(false);
+                      void saveAsSession();
+                    }}
+                    onLater={() => setKeepFree(false)}
+                  />
+                </ul>
+              </section>
+            ) : null
+          }
           onRecovery={saveRecovery}
         />
       </div>
@@ -616,7 +703,19 @@ function WorkoutBody({
             personalRecord={prIds.has(exercise.exerciseId)}
             templateNote={templateRowOf(exercise)?.notes}
             editable={editable}
-            suggestion={mode === "live" ? slots.inline?.(exercise, index) : undefined}
+            suggestion={(() => {
+              const found = mode === "live" ? inlineSuggestion(exercise) : undefined;
+              if (found === undefined) return undefined;
+              return (
+                <SuggestionChip
+                  label={fillMessage(t("fitness.suggest.inline"), {
+                    next: suggestionNext(found, catalog),
+                  })}
+                  testId="fitness-inline-suggestion"
+                  onOpen={() => setOpenSuggestion(found)}
+                />
+              );
+            })()}
             onSetChange={(setIndex, next, field, placeholder) =>
               apply(
                 (current) =>
@@ -749,6 +848,23 @@ function WorkoutBody({
           if (targetFor !== null) void saveTarget(targetFor, target);
         }}
         onClose={() => setTargetFor(null)}
+      />
+      <SuggestionSheet
+        open={openSuggestion !== null}
+        title={openSuggestion === null ? "" : exerciseName(catalog, openSuggestion.from.exerciseId)}
+        sentence={openSuggestion === null ? "" : suggestionSentence(openSuggestion, catalog)}
+        applyText={openSuggestion === null ? "" : applyLabel(openSuggestion)}
+        onApply={() => {
+          if (openSuggestion !== null && templateId !== null) {
+            void suggestionActions.apply(templateId, openSuggestion);
+          }
+        }}
+        onLater={() => {
+          if (openSuggestion !== null && templateId !== null) {
+            void suggestionActions.later(templateId, openSuggestion);
+          }
+        }}
+        onClose={() => setOpenSuggestion(null)}
       />
       <ExercisePicker
         open={pickerOpen}

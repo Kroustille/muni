@@ -171,6 +171,24 @@ describe("rows of a séance", () => {
   });
 });
 
+describe("editExerciseRows", () => {
+  it("edits the rows in one stamped write, legacy rows getting their key first", async () => {
+    const tpl = template({ templateExercises: [legacyTemplateRow()] });
+    const { uc, templates } = setup({ templates: [tpl] });
+    await uc.editExerciseRows(tpl.id, (rows) =>
+      rows.map((row) => ({ ...row, exerciseId: "pompes-declivees" })),
+    );
+    const stored = templates.store.get(tpl.id)!;
+    expect(stored.templateExercises[0]).toMatchObject({
+      exerciseId: "pompes-declivees",
+      key: expect.any(String),
+    });
+    expect(stored.fieldsUpdatedAt.templateExercises).not.toBe(
+      tpl.fieldsUpdatedAt.templateExercises,
+    );
+  });
+});
+
 describe("duplicateTemplate", () => {
   it("copies the rows with new keys and a « (copie) » title, at the end of the list", async () => {
     const tpl = template({ title: "Haut du corps", sortOrder: 0 });

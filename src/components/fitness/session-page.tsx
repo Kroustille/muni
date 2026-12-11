@@ -18,11 +18,14 @@ import { useUndoDelete } from "@/components/UndoToast";
 import { Button } from "@/components/ui/Button";
 import { IconButton } from "@/components/ui/IconButton";
 import {
+  getFitnessProgressionUseCases,
   getFitnessScheduleUseCases,
   getFitnessSessionTemplateUseCases,
   getFitnessWorkoutUseCases,
 } from "@/composition/client";
+import type { RowSuggestion } from "@/application/fitness/progression";
 import { isValidTemplateTitle } from "@/application/fitness/session-template";
+import type { ProgressionSuggestion } from "@/domain/fitness/progression-rules";
 import { localCalendarDate } from "@/application/fitness/today";
 import { sameTarget, targetOfRow, type ExerciseTarget } from "@/domain/fitness/exercise-target";
 import type { FitnessScheduledSession } from "@/domain/fitness/scheduled-session";
@@ -36,6 +39,13 @@ import { formatUpcomingDayFr } from "./fitness-format";
 import { PlanSheet } from "./plan-sheet";
 import { exerciseName, rowTargetSummary } from "./session-meta";
 import { useDeleteSession, useDuplicateSession } from "./session-list";
+import {
+  applyLabel,
+  SuggestionChip,
+  SuggestionSheet,
+  suggestionSentence,
+  useSuggestionActions,
+} from "./suggestion-card";
 import { TargetSheet } from "./target-sheet";
 import { useExerciseCatalogMap } from "./use-exercise-catalog";
 
@@ -123,30 +133,32 @@ function ExerciseRow({
       className="flex items-start gap-1 border-b border-trait py-2"
       data-testid={`fitness-session-exercise-${row.key ?? row.exerciseId}`}
     >
-      <button
-        type="button"
-        onClick={onOpen}
-        className="min-h-11 min-w-0 flex-1 rounded-control px-1 py-1 text-left hover:bg-carte"
-        data-testid="fitness-session-exercise-open"
-      >
-        <span className="block font-semibold text-encre">{name}</span>
-        {summary !== "" ? (
-          <span
-            className="mt-0.5 block text-sm text-sourdine"
-            data-testid="fitness-session-exercise-summary"
-          >
-            {summary}
-          </span>
-        ) : (
-          <span className="mt-0.5 block text-sm font-semibold text-plume">
-            {t("fitness.sessions.addTarget")}
-          </span>
-        )}
-        {badge}
-        {row.notes ? (
-          <span className="mt-1 block font-voice text-sm text-encre">{row.notes}</span>
-        ) : null}
-      </button>
+      <div className="min-w-0 flex-1">
+        <button
+          type="button"
+          onClick={onOpen}
+          className="min-h-11 w-full rounded-control px-1 py-1 text-left hover:bg-carte"
+          data-testid="fitness-session-exercise-open"
+        >
+          <span className="block font-semibold text-encre">{name}</span>
+          {summary !== "" ? (
+            <span
+              className="mt-0.5 block text-sm text-sourdine"
+              data-testid="fitness-session-exercise-summary"
+            >
+              {summary}
+            </span>
+          ) : (
+            <span className="mt-0.5 block text-sm font-semibold text-plume">
+              {t("fitness.sessions.addTarget")}
+            </span>
+          )}
+          {row.notes ? (
+            <span className="mt-1 block font-voice text-sm text-encre">{row.notes}</span>
+          ) : null}
+        </button>
+        {badge ? <div className="px-1">{badge}</div> : null}
+      </div>
       <IconButton
         label={t("fitness.sessions.exerciseMenu")}
         icon={<Ellipsis className="size-5" strokeWidth={1.75} />}
@@ -158,14 +170,7 @@ function ExerciseRow({
 }
 
 /** Séance page (019 ui-routes, FR-010 to FR-016, FR-061). */
-export function SessionPage({
-  templateId,
-  rowBadge,
-}: {
-  templateId: string;
-  /** Phase 8 fills it with « Progression possible » for a row with a pending suggestion. */
-  rowBadge?: (row: TemplateExercise) => ReactNode;
-}) {
+export function SessionPage({ templateId }: { templateId: string }) {
   const router = useRouter();
   const catalog = useExerciseCatalogMap();
   const { showUndo } = useUndoDelete();
@@ -179,18 +184,23 @@ export function SessionPage({
   const [pickerOpen, setPickerOpen] = useState(false);
   const [rowMenu, setRowMenu] = useState<number | null>(null);
   const [targetRow, setTargetRow] = useState<number | null>(null);
+  const [suggestions, setSuggestions] = useState<RowSuggestion[]>([]);
+  const [openSuggestion, setOpenSuggestion] = useState<ProgressionSuggestion | null>(null);
 
   const reload = useCallback(async () => {
-    const [templates, workouts, schedule] = await Promise.all([
+    const [templates, workouts, schedule, progression] = await Promise.all([
       getFitnessSessionTemplateUseCases(),
       getFitnessWorkoutUseCases(),
       getFitnessScheduleUseCases(),
+      getFitnessProgressionUseCases(),
     ]);
-    const [row, logs, scheduled] = await Promise.all([
+    const [row, logs, scheduled, found] = await Promise.all([
       templates.getTemplate(templateId),
       workouts.listWorkouts(),
       schedule.listScheduled(),
+      progression.suggestionsForTemplate(templateId),
     ]);
+    setSuggestions(found);
     setTemplate(row === undefined || row.deletedAt !== null ? null : row);
     setInProgress(
       logs.find(
@@ -221,6 +231,7 @@ export function SessionPage({
     () => router.push(`/fitness/sessions/${templateId}`),
   );
   const duplicate = useDuplicateSession(() => void reload());
+  const suggestionActions = useSuggestionActions({ onChange: () => void reload() });
 
   if (template === undefined) return <div className="p-4" />;
   if (template === null) {
@@ -361,7 +372,16 @@ export function SessionPage({
               row={row}
               name={exerciseName(catalog, row.exerciseId)}
               summary={rowTargetSummary(row, catalog, { withRest: true })}
-              badge={rowBadge?.(row)}
+              badge={(() => {
+                const found = suggestions.find((entry) => entry.rowIndex === index)?.suggestion;
+                return found === undefined ? undefined : (
+                  <SuggestionChip
+                    label={t("fitness.suggest.chip")}
+                    testId="fitness-session-suggestion"
+                    onOpen={() => setOpenSuggestion(found)}
+                  />
+                );
+              })()}
               onOpen={() => setTargetRow(index)}
               onMenu={() => setRowMenu(index)}
             />
@@ -472,6 +492,19 @@ export function SessionPage({
           if (targetRow !== null) void saveTarget(targetRow, target, note);
         }}
         onClose={() => setTargetRow(null)}
+      />
+      <SuggestionSheet
+        open={openSuggestion !== null}
+        title={openSuggestion === null ? "" : exerciseName(catalog, openSuggestion.from.exerciseId)}
+        sentence={openSuggestion === null ? "" : suggestionSentence(openSuggestion, catalog)}
+        applyText={openSuggestion === null ? "" : applyLabel(openSuggestion)}
+        onApply={() => {
+          if (openSuggestion !== null) void suggestionActions.apply(template.id, openSuggestion);
+        }}
+        onLater={() => {
+          if (openSuggestion !== null) void suggestionActions.later(template.id, openSuggestion);
+        }}
+        onClose={() => setOpenSuggestion(null)}
       />
       <PlanSheet
         open={planOpen}

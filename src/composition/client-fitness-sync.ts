@@ -39,6 +39,10 @@ import {
   createExerciseCatalogUseCases,
   type ExerciseCatalogUseCases,
 } from "../application/fitness/exercise-catalog";
+import {
+  createFitnessProgressionUseCases,
+  type FitnessProgressionUseCases,
+} from "../application/fitness/progression";
 
 export type ClientFitnessBundle = {
   fitnessEngine: PausableSyncEngine;
@@ -53,6 +57,8 @@ export type ClientFitnessBundle = {
   ensureCatalogSeeded(): Promise<void>;
   /** The exercise catalog as stored on the device (019 A15). */
   exerciseCatalogUseCases: ExerciseCatalogUseCases;
+  /** Suggestions to progress, applied or dismissed through the séance writes (019 FR-030). */
+  progressionUseCases: FitnessProgressionUseCases;
 };
 
 export const FITNESS_MUTATION_METHODS = [
@@ -91,6 +97,7 @@ export const FITNESS_MUTATION_METHODS = [
   "setExerciseTarget",
   "setExerciseNotes",
   "addExercise",
+  "editExerciseRows",
   "duplicateTemplate",
   "moveTemplate",
   "restorePlanned",
@@ -179,11 +186,18 @@ export function wireClientFitnessSync(deps: {
     return wrapped;
   };
 
+  const sessionTemplateUseCases = wrapWrites(baseTemplates);
+  const workoutUseCases = wrapWrites(baseWorkout);
+  const exerciseCatalogUseCases = createExerciseCatalogUseCases({
+    catalog,
+    loadExercises: fetchBundledExerciseCatalog,
+  });
+
   return {
     fitnessEngine,
-    sessionTemplateUseCases: wrapWrites(baseTemplates),
+    sessionTemplateUseCases,
     scheduleUseCases: wrapWrites(baseSchedule),
-    workoutUseCases: wrapWrites(baseWorkout),
+    workoutUseCases,
     getUserSettings: () => settingsUseCases.getSettings(),
     upsertUserSettings: async (row) => {
       const saved = await settingsUseCases.saveSettings(row);
@@ -201,9 +215,12 @@ export function wireClientFitnessSync(deps: {
         bundledVersion: BUNDLED_EXERCISE_CATALOG_VERSION,
         loadExercises: fetchBundledExerciseCatalog,
       }),
-    exerciseCatalogUseCases: createExerciseCatalogUseCases({
-      catalog,
-      loadExercises: fetchBundledExerciseCatalog,
+    exerciseCatalogUseCases,
+    progressionUseCases: createFitnessProgressionUseCases({
+      templates: sessionTemplateUseCases,
+      workouts: workoutUseCases,
+      settings: () => settingsUseCases.getSettings(),
+      catalog: () => exerciseCatalogUseCases.listExercises(),
     }),
   };
 }

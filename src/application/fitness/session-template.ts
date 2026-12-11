@@ -54,6 +54,11 @@ export type FitnessSessionTemplateUseCases = {
     notes: string,
   ): Promise<FitnessSessionTemplate>;
   addExercise(templateId: string, exerciseId: string): Promise<FitnessSessionTemplate>;
+  /** Any edit of the rows, as one stamped write (a suggestion applied or dismissed, its undo). */
+  editExerciseRows(
+    templateId: string,
+    edit: (rows: TemplateExercise[]) => TemplateExercise[],
+  ): Promise<FitnessSessionTemplate>;
   removeExercise(templateId: string, index: number): Promise<RemovedTemplateRow | undefined>;
   restoreExercise(templateId: string, removed: RemovedTemplateRow): Promise<FitnessSessionTemplate>;
   moveExercise(
@@ -297,6 +302,8 @@ export function createFitnessSessionTemplateUseCases(
         }),
       ),
 
+    editExerciseRows: (templateId, edit) => editRows(templateId, edit),
+
     addExercise: (templateId, exerciseId) =>
       editRows(templateId, (rows) => [...rows, { exerciseId, key: deps.idGenerator.newId() }]),
 
@@ -388,6 +395,7 @@ export const TEMPLATE_WRITES = [
   "setExerciseTarget",
   "setExerciseNotes",
   "addExercise",
+  "editExerciseRows",
   "removeExercise",
   "restoreExercise",
   "moveExercise",
