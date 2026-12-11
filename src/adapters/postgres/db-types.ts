@@ -177,6 +177,7 @@ export interface FitnessUserSettings {
   deleted_at: Timestamp | null;
   fields_updated_at: Json;
   id: string;
+  progression_suggestions_enabled: Generated<boolean>;
   server_updated_at: Timestamp;
   user_id: string;
 }

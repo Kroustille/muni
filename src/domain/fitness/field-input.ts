@@ -1,5 +1,6 @@
 import type { SetField } from "./set-input-layout";
 import {
+  loggedExerciseSchema,
   recoveryCheckInSchema,
   setRowSchema,
   type LoggedExercise,
@@ -108,12 +109,24 @@ export function sanitizeSetRow(set: Record<string, unknown>): SetRow {
  * save of the rest of the workout. Keys this version does not know are kept.
  */
 export function sanitizeLoggedExercises(exercises: LoggedExercise[]): LoggedExercise[] {
-  return exercises.map((exercise) => ({
-    ...exercise,
-    nameFrSnapshot: exercise.nameFrSnapshot.trim() || exercise.exerciseId,
-    sets: exercise.sets.map((set) => sanitizeSetRow(set as Record<string, unknown>)),
-  }));
+  return exercises.map((exercise) => {
+    const clean: Record<string, unknown> = {
+      ...exercise,
+      nameFrSnapshot: exercise.nameFrSnapshot.trim() || exercise.exerciseId,
+      sets: exercise.sets.map((set) => sanitizeSetRow(set as Record<string, unknown>)),
+    };
+    // A day note or a snapshot the schema refuses is dropped alone; the sets are still saved.
+    for (const key of OPTIONAL_EXERCISE_FIELDS) {
+      const value = clean[key];
+      if (value !== undefined && !loggedExerciseSchema.shape[key].safeParse(value).success) {
+        delete clean[key];
+      }
+    }
+    return clean as LoggedExercise;
+  });
 }
+
+const OPTIONAL_EXERCISE_FIELDS = ["templateExerciseKey", "target", "note"] as const;
 
 export type RecoveryScoreField = "sleep" | "energy" | "soreness";
 

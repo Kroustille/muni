@@ -21,6 +21,7 @@ function toDomain(row: Selectable<FitnessUserSettingsRow>): FitnessUserSettings 
     charge_unit: row.charge_unit as FitnessUserSettingsWire["charge_unit"],
     adherence_tracking_enabled: row.adherence_tracking_enabled,
     adherence_min_workouts_per_week: row.adherence_min_workouts_per_week,
+    progression_suggestions_enabled: row.progression_suggestions_enabled,
     deleted_at: row.deleted_at === null ? null : toIso(row.deleted_at),
     fields_updated_at: row.fields_updated_at as FitnessUserSettingsWire["fields_updated_at"],
     server_updated_at: toIso(row.server_updated_at),
@@ -39,6 +40,8 @@ function toRow(
     charge_unit: settings.chargeUnit,
     adherence_tracking_enabled: settings.adherenceTrackingEnabled,
     adherence_min_workouts_per_week: settings.adherenceMinWorkoutsPerWeek,
+    // A row from a client before 019 has no value: a new row takes the column default (on).
+    progression_suggestions_enabled: settings.progressionSuggestionsEnabled ?? true,
     deleted_at: settings.deletedAt,
     fields_updated_at: wire.fields_updated_at,
     server_updated_at: serverUpdatedAt,
@@ -83,6 +86,10 @@ function createRepo(db: DbOrTrx, inTransaction: boolean): ServerFitnessSettingsR
             charge_unit: values.charge_unit,
             adherence_tracking_enabled: values.adherence_tracking_enabled,
             adherence_min_workouts_per_week: values.adherence_min_workouts_per_week,
+            // Absent from a row written before 019: the stored value stays (the merge fills it).
+            ...(settings.progressionSuggestionsEnabled === undefined
+              ? {}
+              : { progression_suggestions_enabled: settings.progressionSuggestionsEnabled }),
             deleted_at: values.deleted_at,
             fields_updated_at: values.fields_updated_at,
             server_updated_at: values.server_updated_at,

@@ -12,7 +12,10 @@ import { createFitnessHlc } from "./hlc";
 export type FitnessSettingsPatch = Partial<
   Pick<
     FitnessUserSettings,
-    "chargeUnit" | "adherenceTrackingEnabled" | "adherenceMinWorkoutsPerWeek"
+    | "chargeUnit"
+    | "adherenceTrackingEnabled"
+    | "adherenceMinWorkoutsPerWeek"
+    | "progressionSuggestionsEnabled"
   >
 >;
 
@@ -20,6 +23,7 @@ const SETTING_FIELDS = [
   "chargeUnit",
   "adherenceTrackingEnabled",
   "adherenceMinWorkoutsPerWeek",
+  "progressionSuggestionsEnabled",
 ] as const satisfies readonly (keyof FitnessSettingsPatch)[];
 
 export type FitnessSettingsUseCases = {

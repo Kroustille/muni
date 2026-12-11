@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { loadKgSchema, progressionModeSchema, TARGET_LIMITS } from "./exercise-target";
 import { mergeLwwWire } from "./merge-lww";
 import { knownFieldStamps } from "./wire-tolerance";
 
@@ -7,16 +8,38 @@ const timestamp = z.iso.datetime({ offset: true });
 
 const templateExerciseShape = {
   exerciseId: z.string().min(1),
-  defaultSetCount: z.number().int().min(0).optional(),
-  targetReps: z.number().int().min(0).optional(),
+  /** Stable row id (019 FR-015): targets, history and suggestions follow it through reorders. */
+  key: z.uuid().optional(),
+  /** Read as the target's `sets`. */
+  defaultSetCount: z.number().int().min(0).max(TARGET_LIMITS.setsMax).optional(),
+  /** Read as the target's `reps` (a fixed target, or the bottom of a range). */
+  targetReps: z.number().int().min(0).max(TARGET_LIMITS.repsMax).optional(),
+  targetRepsMax: z.number().int().min(1).max(TARGET_LIMITS.repsMax).optional(),
+  /** Weight (loaded), added weight (bodyweight) or assistance (assisted), in kg. */
+  targetLoadKg: loadKgSchema.optional(),
+  targetDurationSeconds: z.number().int().min(1).max(TARGET_LIMITS.durationMaxSeconds).optional(),
+  /** Shown as information only: there is no rest timer (OQ-8). */
+  restSeconds: z.number().int().min(0).max(TARGET_LIMITS.restMaxSeconds).optional(),
+  loadStepKg: z.number().min(TARGET_LIMITS.stepMinKg).max(TARGET_LIMITS.stepMaxKg).optional(),
+  /** Absent means `auto`. */
+  progression: progressionModeSchema.optional(),
   notes: z.string().max(2000).optional(),
+  /** Written by « Plus tard », cleared by « Appliquer ». */
+  dismissedSuggestionKey: z.string().max(200).nullable().optional(),
 };
 
 /**
  * Loose (019 R13): the known keys are checked and a key written by a later version is kept, so
- * a rewrite by this version never drops it.
+ * a rewrite by this version never drops it. A range needs its bottom, and its top above it.
  */
-export const templateExerciseSchema = z.looseObject(templateExerciseShape);
+export const templateExerciseSchema = z
+  .looseObject(templateExerciseShape)
+  .refine(
+    (row) =>
+      row.targetRepsMax === undefined ||
+      (row.targetReps !== undefined && row.targetRepsMax > row.targetReps),
+    "targetRepsMax must be above targetReps",
+  );
 
 const templateExerciseKnownSchema = z.object(templateExerciseShape);
 

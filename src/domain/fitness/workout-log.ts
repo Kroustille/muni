@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { exerciseTargetSchema, TARGET_LIMITS, type ExerciseTarget } from "./exercise-target";
 import { mergeLwwWire } from "./merge-lww";
 import { knownFieldStamps } from "./wire-tolerance";
 
@@ -15,6 +16,10 @@ const setRowShape = {
   durationSeconds: z.number().int().min(0).optional(),
   distanceNote: z.string().max(500).optional(),
   rpe: z.number().int().min(1).max(10).optional(),
+  /** 019: validated (✓). Absent on legacy sets: see `isPerformedSet`. */
+  done: z.boolean().optional(),
+  /** 019: a warm-up never counts toward targets, records, suggestions or volume. */
+  warmup: z.boolean().optional(),
 };
 
 /**
@@ -32,18 +37,45 @@ const loggedExerciseShape = {
   exerciseId: z.string().min(1),
   nameFrSnapshot: z.string().min(1),
   sets: z.array(setRowSchema),
+  /** 019: the template row this exercise came from (none for free workouts and legacy logs). */
+  templateExerciseKey: z.uuid().nullable().optional(),
+  /** 019: the target as it stood when the séance started (FR-016). */
+  target: exerciseTargetSchema.optional(),
+  /** 019: the day's note (FR-029). */
+  note: z.string().max(TARGET_LIMITS.noteMax).optional(),
 };
 
 /** Loose, like its sets (019 R13). */
 export const loggedExerciseSchema = z.looseObject(loggedExerciseShape);
 
-const loggedExerciseKnownSchema = z.object({
-  ...loggedExerciseShape,
-  sets: z.array(setRowKnownSchema),
-});
-
 /** The keys this version reads; others ride along untouched. */
-export type LoggedExercise = z.infer<typeof loggedExerciseKnownSchema>;
+export type LoggedExercise = {
+  exerciseId: string;
+  nameFrSnapshot: string;
+  sets: SetRow[];
+  templateExerciseKey?: string | null;
+  target?: ExerciseTarget;
+  note?: string;
+};
+
+/**
+ * A set that was performed: validated (✓), or, for a legacy set with no `done` flag, one that
+ * holds reps, a weight or a duration (data-model § SetRow v2).
+ */
+export function isPerformedSet(set: SetRow): boolean {
+  if (set.done !== undefined) return set.done;
+  return set.reps !== undefined || set.chargeKg !== undefined || set.durationSeconds !== undefined;
+}
+
+/** A performed set that is not a warm-up. */
+export function isWorkSet(set: SetRow): boolean {
+  return isPerformedSet(set) && set.warmup !== true;
+}
+
+/** The work sets of an exercise, in order. */
+export function workSets(exercise: Pick<LoggedExercise, "sets">): SetRow[] {
+  return exercise.sets.filter(isWorkSet);
+}
 
 export const recoveryCheckInSchema = z.strictObject({
   sleep: z.number().int().min(1).max(5).optional(),
@@ -286,6 +318,11 @@ export type FitnessUserSettings = {
   chargeUnit: "kg" | "lb";
   adherenceTrackingEnabled: boolean;
   adherenceMinWorkoutsPerWeek: number;
+  /**
+   * 019 (FR-034): progression suggestions on or off. Absent on a row written before 019, which
+   * reads as on (`suggestionsEnabled`).
+   */
+  progressionSuggestionsEnabled?: boolean;
   deletedAt: string | null;
   fieldsUpdatedAt: Record<string, string>;
 };
@@ -297,6 +334,7 @@ const settingsShape = {
   chargeUnit: z.enum(["kg", "lb"]),
   adherenceTrackingEnabled: z.boolean(),
   adherenceMinWorkoutsPerWeek: z.number().int().min(1).max(14),
+  progressionSuggestionsEnabled: z.boolean().optional(),
   deletedAt: timestamp.nullable(),
   fieldsUpdatedAt: z.record(z.string(), z.string()),
 };
@@ -310,6 +348,7 @@ const SETTINGS_SNAKE: Partial<Record<keyof FitnessUserSettings, string>> = {
   chargeUnit: "charge_unit",
   adherenceTrackingEnabled: "adherence_tracking_enabled",
   adherenceMinWorkoutsPerWeek: "adherence_min_workouts_per_week",
+  progressionSuggestionsEnabled: "progression_suggestions_enabled",
   deletedAt: "deleted_at",
   fieldsUpdatedAt: "fields_updated_at",
 };
@@ -325,10 +364,10 @@ export const fitnessUserSettingsWireSchema = z.strictObject({
   adherence_tracking_enabled: settingsShape.adherenceTrackingEnabled,
   adherence_min_workouts_per_week: settingsShape.adherenceMinWorkoutsPerWeek,
   /**
-   * 019 (FR-081): accepted so a later client can send it, and ignored by this version, which has
-   * no column for it yet.
+   * 019 (FR-034): optional on push, so a client from before 019 can still send its row; the
+   * merge then keeps the stored value (`mergeFitnessUserSettings`). The pull always has it.
    */
-  progression_suggestions_enabled: z.boolean().optional(),
+  progression_suggestions_enabled: settingsShape.progressionSuggestionsEnabled,
   deleted_at: settingsShape.deletedAt,
   fields_updated_at: settingsShape.fieldsUpdatedAt,
   server_updated_at: timestamp.nullable().optional(),
@@ -364,14 +403,50 @@ const MERGED_SETTINGS_FIELDS = [
   "charge_unit",
   "adherence_tracking_enabled",
   "adherence_min_workouts_per_week",
+  "progression_suggestions_enabled",
   "deleted_at",
 ] as const satisfies readonly (keyof FitnessUserSettingsWire)[];
 
+/** Settings a row from an older client may lack: absent means « keep the other side's value ». */
+const OPTIONAL_SETTINGS_FIELDS = ["progression_suggestions_enabled"] as const;
+
+/** `side` with each optional setting it lacks taken from `other`, stamp included. */
+function withOptionalSettingsFrom(
+  side: FitnessUserSettingsWire,
+  other: FitnessUserSettingsWire,
+): FitnessUserSettingsWire {
+  let filled = side;
+  for (const field of OPTIONAL_SETTINGS_FIELDS) {
+    if (side[field] !== undefined || other[field] === undefined) continue;
+    const stamps = { ...filled.fields_updated_at };
+    const stamp = other.fields_updated_at[field];
+    if (stamp === undefined) delete stamps[field];
+    else stamps[field] = stamp;
+    filled = { ...filled, [field]: other[field], fields_updated_at: stamps };
+  }
+  return filled;
+}
+
+/**
+ * Per-field LWW. A setting one side lacks (a row from before 019) never erases the other side's
+ * value, whatever the stamps say.
+ */
 export function mergeFitnessUserSettings(
   local: FitnessUserSettingsWire,
   remote: FitnessUserSettingsWire,
 ): FitnessUserSettingsWire {
-  return mergeLwwWire(local, remote, MERGED_SETTINGS_FIELDS);
+  return mergeLwwWire(
+    withOptionalSettingsFrom(local, remote),
+    withOptionalSettingsFrom(remote, local),
+    MERGED_SETTINGS_FIELDS,
+  );
+}
+
+/** Progression suggestions are on unless switched off (a row from before 019 has no value). */
+export function suggestionsEnabled(
+  settings: Pick<FitnessUserSettings, "progressionSuggestionsEnabled"> | undefined,
+): boolean {
+  return settings?.progressionSuggestionsEnabled !== false;
 }
 
 export function defaultFitnessUserSettings(
@@ -382,6 +457,7 @@ export function defaultFitnessUserSettings(
     chargeUnit: "kg",
     adherenceTrackingEnabled: false,
     adherenceMinWorkoutsPerWeek: 1,
+    progressionSuggestionsEnabled: true,
     deletedAt: null,
     fieldsUpdatedAt: {},
   }) as FitnessUserSettings;

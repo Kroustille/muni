@@ -12,6 +12,12 @@ export const exerciseCatalogEntrySchema = z.strictObject({
   equipment: z.array(z.string()),
   modality: exerciseModalitySchema,
   tags: z.array(z.string()).optional(),
+  /** 019 catalog v2: when absent, derived by `loadTypeOf`. */
+  load: z.enum(["external", "bodyweight", "assisted", "none"]).optional(),
+  /** 019 catalog v2: when absent, derived by `measureOf`. */
+  measure: z.enum(["reps", "time"]).optional(),
+  /** 019 catalog v2: the next exercise of a bodyweight path (pompes inclinées → pompes…). */
+  harderVariantId: z.string().min(1).optional(),
 });
 
 export type ExerciseCatalogEntry = z.infer<typeof exerciseCatalogEntrySchema>;
@@ -59,4 +65,48 @@ export function filterCatalogByMuscle(
 ): ExerciseCatalogEntry[] {
   if (muscleId === null || muscleId === "") return exercises;
   return exercises.filter((entry) => entry.category === muscleId);
+}
+
+export type LoadType = "external" | "bodyweight" | "assisted" | "none";
+export type Measure = "reps" | "time";
+
+type CatalogEntryLike = Pick<ExerciseCatalogEntry, "modality" | "equipment"> &
+  Partial<Pick<ExerciseCatalogEntry, "load" | "measure" | "harderVariantId">>;
+
+/**
+ * What the weight of a set means (research R6): an external weight, added weight on a
+ * bodyweight exercise, the assistance of a machine, or nothing (cardio, mobility). An exercise
+ * missing from the catalog is treated as loaded.
+ */
+export function loadTypeOf(entry: CatalogEntryLike | undefined): LoadType {
+  if (entry === undefined) return "external";
+  if (entry.load !== undefined) return entry.load;
+  if (entry.modality !== "strength") return "none";
+  return entry.equipment.includes("poids du corps") ? "bodyweight" : "external";
+}
+
+/** Reps for strength, time for cardio and mobility, unless the entry says otherwise. */
+export function measureOf(entry: CatalogEntryLike | undefined): Measure {
+  if (entry === undefined) return "reps";
+  if (entry.measure !== undefined) return entry.measure;
+  return entry.modality === "strength" ? "reps" : "time";
+}
+
+/**
+ * The default weight step (owner, OQ-3; research R5): barbell 2.5 kg, dumbbells 2 kg,
+ * kettlebell 4 kg, machine and cable 5 kg, added weight 2.5 kg, anything else 2.5 kg.
+ */
+export function defaultStepKg(entry: CatalogEntryLike | undefined): number {
+  if (entry === undefined) return 2.5;
+  const has = (equipment: string) => entry.equipment.includes(equipment);
+  if (has("barre")) return 2.5;
+  if (has("haltères")) return 2;
+  if (has("kettlebell")) return 4;
+  if (has("machine") || has("câble")) return 5;
+  return 2.5;
+}
+
+/** The catalog's harder variant, or null. */
+export function harderVariantOf(entry: CatalogEntryLike | undefined): string | null {
+  return entry?.harderVariantId ?? null;
 }

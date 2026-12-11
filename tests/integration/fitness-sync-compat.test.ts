@@ -187,11 +187,11 @@ describe("a row pulled from a later server (T1911 client reader)", () => {
       future_column: 42,
       fields_updated_at: { ...wire.fields_updated_at, future_column: STAMP },
     });
-    const settingsWire = {
+    const settingsWire = later({
       ...fitnessUserSettingsToWire(defaultFitnessUserSettings(), "2026-12-10T10:00:00.000Z"),
       progression_suggestions_enabled: false,
       fields_updated_at: { progression_suggestions_enabled: STAMP, charge_unit: STAMP },
-    };
+    });
     await apply.applyRemote({
       sessionTemplates: [later(fitnessSessionTemplateToWire(template(), null))],
       scheduledSessions: [],
@@ -205,8 +205,13 @@ describe("a row pulled from a later server (T1911 client reader)", () => {
     expect(stored).not.toHaveProperty("future_column");
     expect(stored?.fieldsUpdatedAt).not.toHaveProperty("future_column");
     const storedSettings = await settingsRepo.get();
-    expect(storedSettings?.fieldsUpdatedAt).toEqual({ chargeUnit: STAMP });
-    expect(storedSettings).not.toHaveProperty("progression_suggestions_enabled");
+    // 019 knows progression_suggestions_enabled now; the later server's own column stays out.
+    expect(storedSettings?.fieldsUpdatedAt).toEqual({
+      chargeUnit: STAMP,
+      progressionSuggestionsEnabled: STAMP,
+    });
+    expect(storedSettings?.progressionSuggestionsEnabled).toBe(false);
+    expect(storedSettings).not.toHaveProperty("future_column");
 
     // Edited here, the row goes back without the field it could not hold: the server accepts it.
     await workouts.upsert({ ...stored!, title: "Haut du corps (bis)" });

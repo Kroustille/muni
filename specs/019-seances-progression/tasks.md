@@ -59,7 +59,7 @@
   - known nested keys keep their type checks.
 - [x] T1911 Make `templateExerciseSchema`, `loggedExerciseSchema` and `setRowSchema` `z.looseObject`. Add pull-path parsers that strip unknown top-level keys in `src/domain/fitness/session-template.ts`, `workout-log.ts` and `scheduled-session.ts`. Declare the new settings wire field optional and ignored, since it has no column yet; mirror the change in server push validation (depends on T1910)
 - [x] T1912 Integration tests `tests/integration/fitness-sync-compat.test.ts`, items 2 and 3 of [contracts/fitness-sync-api.md § Tests](contracts/fitness-sync-api.md#tests-integration-testsintegrationfitness-synctestts-and-new-fitness-sync-compattestts): an unknown nested key is preserved across push, pull and rewrite; 008-shaped rows (including `abandoned`) are accepted (depends on T1911)
-- [ ] T1913 Release step 1: `scripts/integrate-branch.sh --checks-only` is green; merge, confirm the deploy is live before starting T1917, and note the commit in this file
+- [x] T1913 Release step 1: `scripts/integrate-branch.sh --checks-only` is green; merge, confirm the deploy is live before starting T1917, and note the commit in this file. **Merged at `ba74674`, live in production on 2026-12-11.**
 
 **Checkpoint**: production reads and preserves fields it does not know.
 
@@ -67,28 +67,28 @@
 
 ## Phase 4: Foundation (blocks all user stories)
 
-- [ ] T1914 [P] Unit tests `tests/unit/fitness/template-targets.test.ts`:
+- [x] T1914 [P] Unit tests `tests/unit/fitness/template-targets.test.ts`:
   - `ExerciseTarget` mapping: `defaultSetCount → sets`, `targetReps → reps`, plus `targetRepsMax`, `targetLoadKg`, `targetDurationSeconds`, `restSeconds`, `loadStepKg` and `progression`;
   - bounds and the range cross-field rule;
   - a missing `key` is backfilled on edit;
   - wire round trip and LWW of `template_exercises`.
-- [ ] T1915 [P] Unit tests `tests/unit/fitness/workout-log-v2.test.ts`: `done` / `warmup`, the legacy performed rule, `workSets()`, target snapshot bounds, day note ≤ 500, `templateExerciseKey`
-- [ ] T1916 [P] Unit tests `tests/unit/fitness/catalog-v2.test.ts`:
+- [x] T1915 [P] Unit tests `tests/unit/fitness/workout-log-v2.test.ts`: `done` / `warmup`, the legacy performed rule, `workSets()`, target snapshot bounds, day note ≤ 500, `templateExerciseKey`
+- [x] T1916 [P] Unit tests `tests/unit/fitness/catalog-v2.test.ts`:
   - `loadTypeOf`, `measureOf`, `defaultStepKg` and `harderVariantOf`: derivation and the explicit overrides (`tractions-assistees`, `planche`, `planche-laterale`);
   - `validate-catalog.mjs` rejects an unknown `load`, a missing variant id and a variant cycle.
-- [ ] T1917 Implement the domain v2 types and helpers in `src/domain/fitness/session-template.ts`, `workout-log.ts` and `catalog.ts` (depends on T1913–T1916)
+- [x] T1917 Implement the domain v2 types and helpers in `src/domain/fitness/session-template.ts`, `workout-log.ts` and `catalog.ts` (depends on T1913–T1916)
 - [ ] T1918 Catalog v2 (depends on T1917):
   - `specs/008-fitness-training/exercises.catalog.json`: `version: 2`, with the overrides and variant chains from [data-model § Catalog v2](data-model.md#catalog-v2-specs008-fitness-trainingexercisescatalogjson-read-only-bundled);
   - `validate-catalog.mjs` and `public/fitness/*.json`;
   - `src/components/fitness/exercise-picker.tsx` reads the IndexedDB catalog store through a use case instead of `fetch` (A15);
   - a unit test proves the re-seed on the version bump.
-- [ ] T1919 Migration (depends on T1917):
+- [x] T1919 Migration (depends on T1917):
   - `db/migrations/0026_fitness_progression_settings.ts` + `index.ts` (018 takes 0025; renumber at merge time if the order changes);
   - regenerate `src/adapters/postgres/db-types.ts`;
   - map `progression_suggestions_enabled` in `src/adapters/postgres/fitness-settings-repository.ts` and in the settings domain wire;
   - integration test of the round trip and of contract test 4 (stamps) in `tests/integration/fitness-sync.test.ts`.
-- [ ] T1920 [P] Unit tests extending the A3 quick-fix settings tests: a change to `progression_suggestions_enabled` alone stamps only that field; the default is true when no row exists; an older row without the field keeps the server value
-- [ ] T1921 Extend the stamped settings write from the A3 quick fix with `progression_suggestions_enabled`. Expose it from `src/composition/client.ts` if the quick fix did not (additive) (depends on T1919, T1920)
+- [x] T1920 [P] Unit tests extending the A3 quick-fix settings tests: a change to `progression_suggestions_enabled` alone stamps only that field; the default is true when no row exists; an older row without the field keeps the server value
+- [x] T1921 Extend the stamped settings write from the A3 quick fix with `progression_suggestions_enabled`. Expose it from `src/composition/client.ts` if the quick fix did not (additive) (depends on T1919, T1920)
 - [ ] T1922 [P] Unit tests `tests/unit/fitness/serial-writer.test.ts`: writes for one key run in order; a write resolving late never overwrites a newer local state; writes coalesce per field key; errors reach an `onError` callback and never become unhandled rejections (consistent with the A1 quick fix)
 - [ ] T1923 Implement `src/application/fitness/serial-writer.ts` (depends on T1922)
 - [ ] T1924 [P] Unit tests `tests/unit/fitness/last-performance.test.ts` and `set-placeholders.test.ts`:

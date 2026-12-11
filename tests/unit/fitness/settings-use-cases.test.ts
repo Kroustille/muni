@@ -6,6 +6,7 @@ import {
   defaultFitnessUserSettings,
   fitnessUserSettingsToWire,
   mergeFitnessUserSettings,
+  suggestionsEnabled,
   type FitnessUserSettings,
 } from "@/domain/fitness/workout-log";
 import { InMemoryItemRepository } from "../../helpers/in-memory-item-repository";
@@ -94,5 +95,74 @@ describe("fitness settings use cases (A3)", () => {
       charge_unit: "lb",
       adherence_min_workouts_per_week: 3,
     });
+  });
+});
+
+describe("progression suggestions setting (T1920)", () => {
+  it("stamps only progressionSuggestionsEnabled when it alone changes", async () => {
+    const { uc, read } = setup();
+    await uc.updateSettings({ chargeUnit: "kg" });
+    const before = { ...read()!.fieldsUpdatedAt };
+
+    await uc.updateSettings({ progressionSuggestionsEnabled: false });
+
+    expect(read()!.progressionSuggestionsEnabled).toBe(false);
+    expect(read()!.fieldsUpdatedAt.chargeUnit).toBe(before.chargeUnit);
+    expect(Object.keys(read()!.fieldsUpdatedAt).sort()).toEqual([
+      "chargeUnit",
+      "progressionSuggestionsEnabled",
+    ]);
+  });
+
+  it("is on when no row exists, and on for a row written before 019", () => {
+    expect(defaultFitnessUserSettings().progressionSuggestionsEnabled).toBe(true);
+    expect(suggestionsEnabled(undefined)).toBe(true);
+    const legacy = { ...defaultFitnessUserSettings() };
+    delete legacy.progressionSuggestionsEnabled;
+    expect(suggestionsEnabled(legacy)).toBe(true);
+    expect(suggestionsEnabled({ progressionSuggestionsEnabled: false })).toBe(false);
+  });
+
+  it("switched off then on wins the merge with the value it replaced", async () => {
+    const { uc, read } = setup();
+    await uc.updateSettings({ progressionSuggestionsEnabled: false });
+    const server = fitnessUserSettingsToWire(read()!);
+    await uc.updateSettings({ progressionSuggestionsEnabled: true });
+    const merged = mergeFitnessUserSettings(fitnessUserSettingsToWire(read()!), server);
+    expect(merged.progression_suggestions_enabled).toBe(true);
+  });
+
+  it("keeps the server value when an older row has no such field, whatever the stamps", () => {
+    const server = fitnessUserSettingsToWire({
+      ...defaultFitnessUserSettings(),
+      progressionSuggestionsEnabled: false,
+      fieldsUpdatedAt: { progressionSuggestionsEnabled: "1000-0-a" },
+    });
+    // A client from before 019: no value, and a later stamp on another field.
+    const older = fitnessUserSettingsToWire({
+      ...defaultFitnessUserSettings(),
+      chargeUnit: "lb",
+      fieldsUpdatedAt: { chargeUnit: "2000-0-b" },
+    });
+    delete (older as Record<string, unknown>).progression_suggestions_enabled;
+
+    for (const merged of [
+      mergeFitnessUserSettings(older, server),
+      mergeFitnessUserSettings(server, older),
+    ]) {
+      expect(merged.progression_suggestions_enabled).toBe(false);
+      expect(merged.charge_unit).toBe("lb");
+      expect(merged.fields_updated_at.progression_suggestions_enabled).toBe("1000-0-a");
+    }
+
+    // With no stamp on either side, the stored value still stays.
+    const unstamped = { ...server, fields_updated_at: {} };
+    expect(mergeFitnessUserSettings(older, unstamped).progression_suggestions_enabled).toBe(false);
+    // Even when the older row claims a stamp it once held (it holds no value).
+    const claiming = {
+      ...older,
+      fields_updated_at: { progression_suggestions_enabled: "3000-0-c" },
+    };
+    expect(mergeFitnessUserSettings(claiming, server).progression_suggestions_enabled).toBe(false);
   });
 });
