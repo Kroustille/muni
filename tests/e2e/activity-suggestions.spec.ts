@@ -3,9 +3,11 @@ import fr from "../../src/i18n/fr.json";
 import { addItem, signIn } from "./list-helpers";
 import { waitForTodayReady } from "./today-helpers";
 
-const ideaCard = (page: Page) => page.getByTestId("today-idea");
-const ideaSubject = (page: Page) => ideaCard(page).getByTestId("today-idea-subject");
-const later = (page: Page) => ideaCard(page).getByRole("button", { name: fr["today.idea.later"] });
+const suggestionCard = (page: Page) => page.getByTestId("today-suggestion");
+const suggestionSubject = (page: Page) =>
+  suggestionCard(page).getByTestId("today-suggestion-subject");
+const later = (page: Page) =>
+  suggestionCard(page).getByRole("button", { name: fr["today.suggestion.later"] });
 
 async function seedStaleBookAndRecipe(page: Page): Promise<void> {
   // signIn lands on Aujourd'hui: let it store today's (empty) snapshot before it is dropped below.
@@ -62,50 +64,50 @@ async function seedStaleBookAndRecipe(page: Page): Promise<void> {
   });
 }
 
-test("shows one of the two daily ideas on Aujourd'hui", async ({ page }) => {
+test("shows one of the two daily suggestions on Aujourd'hui", async ({ page }) => {
   await signIn(page);
   await seedStaleBookAndRecipe(page);
   await page.goto("/");
 
-  await expect(ideaCard(page)).toBeVisible({ timeout: 15_000 });
-  await expect(ideaCard(page)).toContainText(fr["today.idea.title"]);
-  await expect(ideaSubject(page)).toHaveCount(1);
-  expect(["Livre stale", "Recette stale"]).toContain(await ideaSubject(page).textContent());
+  await expect(suggestionCard(page)).toBeVisible({ timeout: 15_000 });
+  await expect(suggestionCard(page)).toContainText(fr["today.suggestion.title"]);
+  await expect(suggestionSubject(page)).toHaveCount(1);
+  expect(["Livre stale", "Recette stale"]).toContain(await suggestionSubject(page).textContent());
 });
 
-test("keeps the same idea when revisiting Aujourd'hui the same day", async ({ page }) => {
+test("keeps the same suggestion when revisiting Aujourd'hui the same day", async ({ page }) => {
   await signIn(page);
   await seedStaleBookAndRecipe(page);
   await page.goto("/");
-  await expect(ideaSubject(page)).toHaveCount(1, { timeout: 15_000 });
-  const first = await ideaSubject(page).textContent();
+  await expect(suggestionSubject(page)).toHaveCount(1, { timeout: 15_000 });
+  const first = await suggestionSubject(page).textContent();
   await page.goto("/lists/books");
   await page.goto("/");
-  await expect(ideaSubject(page)).toHaveText(first ?? "");
+  await expect(suggestionSubject(page)).toHaveText(first ?? "");
 });
 
-test("« Plus tard » dismisses the idea for today and the other stays after reload", async ({
+test("« Plus tard » dismisses the suggestion for today and the other stays after reload", async ({
   page,
 }) => {
   await signIn(page);
   await seedStaleBookAndRecipe(page);
   await page.goto("/");
-  await expect(ideaSubject(page)).toHaveCount(1, { timeout: 15_000 });
-  const first = await ideaSubject(page).textContent();
+  await expect(suggestionSubject(page)).toHaveCount(1, { timeout: 15_000 });
+  const first = await suggestionSubject(page).textContent();
 
   await later(page).click();
-  await expect(ideaSubject(page)).not.toHaveText(first ?? "");
-  const second = await ideaSubject(page).textContent();
+  await expect(suggestionSubject(page)).not.toHaveText(first ?? "");
+  const second = await suggestionSubject(page).textContent();
   await page.reload();
-  await expect(ideaSubject(page)).toHaveText(second ?? "");
+  await expect(suggestionSubject(page)).toHaveText(second ?? "");
 });
 
-test("the idea's own action opens the item", async ({ page }) => {
+test("the suggestion's own action opens the item", async ({ page }) => {
   await signIn(page);
   await seedStaleBookAndRecipe(page);
   await page.goto("/");
-  await expect(ideaCard(page)).toBeVisible({ timeout: 15_000 });
-  await ideaCard(page)
+  await expect(suggestionCard(page)).toBeVisible({ timeout: 15_000 });
+  await suggestionCard(page)
     .getByRole("link", {
       name: new RegExp(
         ["open", "start", "cook", "train"]

@@ -20,7 +20,7 @@ const TODAY_BLOCKS = [
   "on-this-day-card",
   "today-in-progress",
   "today-week",
-  "today-idea",
+  "today-suggestion",
   "today-quote",
 ] as const;
 
@@ -70,7 +70,9 @@ test("welcome chips open quick-add on the matching chip", async ({ page }) => {
   }
 });
 
-test("shows En cours, Ta semaine, Une idée and the daily quote in order", async ({ page }) => {
+test("shows En cours, Ta semaine, Une suggestion and the daily quote in order", async ({
+  page,
+}) => {
   await signIn(page);
   const fixtures = todayFixtures();
   await seedLocal(page, { items: fixtures.items, bookQuotes: [fixtures.quote] });
@@ -82,7 +84,7 @@ test("shows En cours, Ta semaine, Une idée and the daily quote in order", async
     "today-capture",
     "today-in-progress",
     "today-week",
-    "today-idea",
+    "today-suggestion",
     "today-quote",
   ]);
 
@@ -114,7 +116,7 @@ test("shows En cours, Ta semaine, Une idée and the daily quote in order", async
   await expect(page).toHaveURL(new RegExp(`/items/${fixtures.reading.id}`));
 });
 
-test("Une idée shows one idea; « Plus tard » brings the other, then the block leaves", async ({
+test("Une suggestion shows one suggestion; « Plus tard » brings the other, then the block leaves", async ({
   page,
 }) => {
   await signIn(page);
@@ -122,25 +124,25 @@ test("Une idée shows one idea; « Plus tard » brings the other, then the block
   await seedLocal(page, { items: fixtures.items });
   await page.reload();
 
-  const idea = page.getByTestId("today-idea");
-  const subject = idea.getByTestId("today-idea-subject");
+  const suggestion = page.getByTestId("today-suggestion");
+  const subject = suggestion.getByTestId("today-suggestion-subject");
   await expect(subject).toHaveCount(1);
   const first = (await subject.textContent()) ?? "";
   expect(fixtures.staleTitles).toContain(first);
 
-  await idea.getByRole("button", { name: t("today.idea.later") }).click();
+  await suggestion.getByRole("button", { name: t("today.suggestion.later") }).click();
   const other = fixtures.staleTitles.find((title) => title !== first)!;
   await expect(subject).toHaveText(other);
 
   // Dismissed for today: still the other one after a reload.
   await page.reload();
-  await expect(page.getByTestId("today-idea-subject")).toHaveText(other);
+  await expect(page.getByTestId("today-suggestion-subject")).toHaveText(other);
 
   await page
-    .getByTestId("today-idea")
-    .getByRole("button", { name: t("today.idea.later") })
+    .getByTestId("today-suggestion")
+    .getByRole("button", { name: t("today.suggestion.later") })
     .click();
-  await expect(page.getByTestId("today-idea")).toHaveCount(0);
+  await expect(page.getByTestId("today-suggestion")).toHaveCount(0);
 });
 
 test("Ta semaine stays hidden in a week without activity, and so does the welcome card", async ({
@@ -224,7 +226,7 @@ test(
       await seedLocal(page, {}); // each measured load computes a fresh 014 snapshot
       await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
       await page.reload();
-      for (const id of ["today-in-progress", "today-week", "today-idea", "today-quote"]) {
+      for (const id of ["today-in-progress", "today-week", "today-suggestion", "today-quote"]) {
         await expect(page.getByTestId(id)).toBeVisible();
       }
       samples.push(

@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 
 import { useDailySuggestions } from "@/components/home/use-daily-suggestions";
 import { CaptureField } from "@/components/today/capture-field";
-import { IdeaCard } from "@/components/today/idea-card";
+import { SuggestionCard } from "@/components/today/suggestion-card";
 import { InProgressSection } from "@/components/today/in-progress-section";
 import { OnThisDaySlot } from "@/components/today/on-this-day-slot";
 import { QuoteCard } from "@/components/today/quote-card";
@@ -19,7 +19,7 @@ export const TODAY_READY_MARK = "muni:today-ready";
 
 /**
  * Aujourd'hui (016 US7, FR-041): greeting, capture field, Ce jour-là, En cours, Ta semaine,
- * Une idée, Une citation, in that order; each block only shows when it has something to say.
+ * Une suggestion, Une citation, in that order; each block only shows when it has something to say.
  * A new account sees the welcome card instead. The celebration toast lives in the app shell.
  */
 export function TodayScreen() {
@@ -46,7 +46,7 @@ export function TodayScreen() {
         <>
           <InProgressSection cards={snapshot.inProgress} />
           <WeekCard week={snapshot.week} />
-          <IdeaCard state={suggestions} />
+          <SuggestionCard state={suggestions} />
           <QuoteCard quote={snapshot.quote} />
         </>
       ) : null}
