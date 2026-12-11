@@ -28,9 +28,9 @@
 
 ## Phase 1: Setup
 
-- [ ] T1901 [P] Add the `fitness.*` i18n keys listed in [contracts/ui-routes.md § i18n](contracts/ui-routes.md#i18n-keys-new-or-changed-fitness-tone-tested) to `src/i18n/fr.json` (additive, « tu », tPlural pairs, French decimals left to `src/i18n/format.ts`)
-- [ ] T1902 [P] Fixture builders `tests/unit/fitness/fixtures.ts`: templates with and without targets (legacy `defaultSetCount` / `targetReps` only), template rows with keys, logs with `done` / `warmup` / legacy sets, target snapshots, histories for each progression rule, catalog v2 entries (external, bodyweight, assisted, timed, cardio)
-- [ ] T1903 [P] Extend `tests/unit/memories-growth/tone.test.ts` to the `fitness.` keys and add « dois », « manqué », « pas assez », « honte » to the deny list for those keys (it must pass on the current copy and fail on a seeded bad string)
+- [x] T1901 [P] Add the `fitness.*` i18n keys listed in [contracts/ui-routes.md § i18n](contracts/ui-routes.md#i18n-keys-new-or-changed-fitness-tone-tested) to `src/i18n/fr.json` (additive, « tu », tPlural pairs, French decimals left to `src/i18n/format.ts`)
+- [x] T1902 [P] Fixture builders `tests/unit/fitness/fixtures.ts`: templates with and without targets (legacy `defaultSetCount` / `targetReps` only), template rows with keys, logs with `done` / `warmup` / legacy sets, target snapshots, histories for each progression rule, catalog v2 entries (external, bodyweight, assisted, timed, cardio)
+- [x] T1903 [P] Extend `tests/unit/memories-growth/tone.test.ts` to the `fitness.` keys and add « dois », « manqué », « pas assez », « honte » to the deny list for those keys (it must pass on the current copy and fail on a seeded bad string)
 
 ---
 
