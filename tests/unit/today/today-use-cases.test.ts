@@ -36,8 +36,10 @@ async function setup(items: Item[] = [], souvenirs: { deletedAt: string | null }
     souvenirs: { list: listSouvenirs },
     now: () => NOW,
   };
-  return { useCases: createTodayUseCases(deps), bookQuotes, listSouvenirs, query };
+  return { useCases: createTodayUseCases(deps), bookQuotes, listSouvenirs, query, deps };
 }
+
+const setupWith = (items: Item[]) => setup(items);
 
 describe("createTodayUseCases().load", () => {
   it("greets a new account and asks for the welcome card, with every block empty", async () => {
@@ -48,6 +50,7 @@ describe("createTodayUseCases().load", () => {
       week: null,
       quote: null,
       newAccount: true,
+      resurfacedIdea: null,
     });
   });
 
@@ -109,6 +112,64 @@ describe("createTodayUseCases().load", () => {
     // SC-010: one items read for every block; souvenirs are not read when items exist.
     expect(query).toHaveBeenCalledTimes(1);
     expect(listSouvenirs).not.toHaveBeenCalled();
+  });
+});
+
+describe("createTodayUseCases().load: the resurfaced idea (021 US3)", () => {
+  it("hands every row, deleted ones included, to the rule and keeps them out of the other blocks", async () => {
+    const reading = makeItem({ type: "book", title: "Veiller sur elle", status: "reading" });
+    const gone = updateItem(makeItem({ type: "book", title: "Supprimé", status: "reading" }), {
+      deletedAt: "2026-12-01T10:00:00.000Z",
+    });
+    const idea = makeItem({
+      type: "idea",
+      title: "Randonnée du lac",
+      notes: "Randonnée du lac",
+      status: "open",
+    });
+    const { deps, query } = await setupWith([reading, gone, idea]);
+    const resurface = vi.fn(async () => ({
+      item: idea,
+      ageDays: 30,
+      notedOn: "2026-11-09",
+      today: "2026-12-09",
+    }));
+    const useCases = createTodayUseCases({ ...deps, resurfacing: { resurface } });
+
+    const snapshot = await useCases.load();
+
+    expect(resurface).toHaveBeenCalledTimes(1);
+    const [rows, today] = resurface.mock.calls[0] as unknown as [Item[], string];
+    expect(today).toBe("2026-12-09");
+    expect(rows.map((row) => row.title).sort()).toEqual(
+      ["Randonnée du lac", "Supprimé", "Veiller sur elle"].sort(),
+    );
+    expect(snapshot.resurfacedIdea).toMatchObject({ ageDays: 30, notedOn: "2026-11-09" });
+    expect(snapshot.inProgress.map((card) => card.item.title)).toEqual(["Veiller sur elle"]);
+    // SC-010 / FR-043: still one read of the items.
+    expect(query).toHaveBeenCalledTimes(1);
+  });
+
+  it("is null without the resurfacing dependency or when the rule shows nothing", async () => {
+    const { deps } = await setupWith([]);
+    expect((await createTodayUseCases(deps).load()).resurfacedIdea).toBeNull();
+    const none = createTodayUseCases({ ...deps, resurfacing: { resurface: async () => null } });
+    expect((await none.load()).resurfacedIdea).toBeNull();
+  });
+
+  it("keeps the other blocks when the claim fails", async () => {
+    const { deps } = await setupWith([]);
+    const failing = createTodayUseCases({
+      ...deps,
+      resurfacing: {
+        resurface: async () => {
+          throw new Error("disk full");
+        },
+      },
+    });
+    const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    expect((await failing.load()).resurfacedIdea).toBeNull();
+    error.mockRestore();
   });
 });
 

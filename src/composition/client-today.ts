@@ -11,11 +11,27 @@ import { createIndexedDbPlantsGardenPlantRepository } from "@/adapters/indexeddb
 import { createPlantsRecapRepository } from "@/application/plants-garden/plants-recap-query";
 import { createClientMusicPracticeRecap } from "./client-music-practice-recap";
 import { createTodayUseCases, type TodayUseCases } from "@/application/today/today-use-cases";
-import { getItemUseCases, getSouvenirUseCases } from "./client";
+import {
+  createResurfacingUseCase,
+  type ResurfacingUseCase,
+} from "@/application/ideas/resurfacing-use-case";
+import { getIdeaUseCases, getItemUseCases, getSouvenirUseCases } from "./client";
 
 const MUNI_DB = "muni";
 
 let todayUseCases: Promise<TodayUseCases> | undefined;
+let resurfacingUseCase: Promise<ResurfacingUseCase> | undefined;
+
+/**
+ * 021 US3: today's idea on Aujourd'hui and the card's answers. Writes go through the app's item
+ * use cases, so « Réalisée » celebrates like any other single-item action.
+ */
+export function getResurfacingUseCase(): Promise<ResurfacingUseCase> {
+  resurfacingUseCase ??= Promise.all([getIdeaUseCases(), getItemUseCases()]).then(
+    ([ideas, items]) => createResurfacingUseCase({ ideas, items }),
+  );
+  return resurfacingUseCase;
+}
 
 async function buildTodayUseCases(): Promise<TodayUseCases> {
   const db = await openMuniDb(MUNI_DB);
@@ -36,6 +52,9 @@ async function buildTodayUseCases(): Promise<TodayUseCases> {
     movieQuotes: createIndexedDbMovieQuoteRepository(db),
     souvenirs: createIndexedDbMemoriesGrowthStores(db).souvenirs,
     now: () => Date.now(),
+    resurfacing: {
+      resurface: async (rows, today) => (await getResurfacingUseCase()).resurface(rows, today),
+    },
   });
 }
 

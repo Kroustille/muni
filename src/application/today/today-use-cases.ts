@@ -1,3 +1,4 @@
+import type { ResurfacedIdea, ResurfacingUseCase } from "@/application/ideas/resurfacing-use-case";
 import type { BookQuoteRepository } from "@/application/ports/book-quote-repository";
 import type { ItemQuery, ItemRepository } from "@/application/ports/item-repository";
 import type { MovieQuoteRepository } from "@/application/ports/movie-quote-repository";
@@ -19,6 +20,8 @@ export type TodayDeps = {
   souvenirs: { list(): Promise<readonly { deletedAt: string | null }[]> };
   now: () => number;
   timeZone?: string;
+  /** 021 US3: today's idea and its claim; without it Aujourd'hui shows no idea. */
+  resurfacing?: Pick<ResurfacingUseCase, "resurface">;
 };
 
 /** Everything Aujourd'hui shows from local data; each block is null/empty when it has nothing to say. */
@@ -29,6 +32,8 @@ export type TodaySnapshot = {
   quote: DailyQuote | null;
   /** No item and no souvenir yet: the welcome card replaces the empty blocks (FR-044). */
   newAccount: boolean;
+  /** 021 US3: « Il y a un mois, tu as noté… », null when the rule shows nothing today. */
+  resurfacedIdea: ResurfacedIdea | null;
 };
 
 export type TodayUseCases = {
@@ -60,6 +65,20 @@ export function createTodayUseCases(deps: TodayDeps): TodayUseCases {
     return pickDailyQuote(quoteCandidates(bookQuotes, movieQuotes, items), dateKey);
   }
 
+  async function loadResurfacedIdea(
+    rows: readonly Item[],
+    dateKey: string,
+  ): Promise<ResurfacedIdea | null> {
+    if (deps.resurfacing === undefined) return null;
+    try {
+      return await deps.resurfacing.resurface(rows, dateKey);
+    } catch (error) {
+      // The claim is a local write; if it fails the other blocks still show.
+      console.error("Aujourd'hui: idea resurfacing failed", error);
+      return null;
+    }
+  }
+
   async function hasSouvenirs(): Promise<boolean> {
     const rows = await deps.souvenirs.list();
     return rows.some((row) => row.deletedAt === null);
@@ -68,9 +87,11 @@ export function createTodayUseCases(deps: TodayDeps): TodayUseCases {
   return {
     async load() {
       const greeting = greetingFor(deps.now(), timeZone);
-      // One read of the items feeds every block: En cours, Ta semaine, the quote titles.
-      const items = await deps.items.query();
-      const [week, quote, hasContent] = await Promise.all([
+      // One read of the items feeds every block: En cours, Ta semaine, the quote titles. Deleted
+      // rows are read too, for the idea resurfacing rule only (021 FR-034).
+      const rows = await deps.items.query({ includeDeleted: true });
+      const items = rows.filter((item) => item.deletedAt === null);
+      const [week, quote, hasContent, resurfacedIdea] = await Promise.all([
         loadWeekSentence(
           { ...deps.recap, items: snapshotItemQuery(items) },
           greeting.dateKey,
@@ -78,6 +99,7 @@ export function createTodayUseCases(deps: TodayDeps): TodayUseCases {
         ),
         loadQuote(items, greeting.dateKey),
         items.length > 0 ? Promise.resolve(true) : hasSouvenirs(),
+        loadResurfacedIdea(rows, greeting.dateKey),
       ]);
       return {
         greeting,
@@ -85,6 +107,7 @@ export function createTodayUseCases(deps: TodayDeps): TodayUseCases {
         week,
         quote,
         newAccount: !hasContent,
+        resurfacedIdea,
       };
     },
   };

@@ -5,6 +5,7 @@ import { useEffect, useRef } from "react";
 import { useDailySuggestions } from "@/components/home/use-daily-suggestions";
 import { CaptureField } from "@/components/today/capture-field";
 import { SuggestionCard } from "@/components/today/suggestion-card";
+import { IdeaResurfacingCard } from "@/components/today/idea-resurfacing-card";
 import { InProgressSection } from "@/components/today/in-progress-section";
 import { OnThisDaySlot } from "@/components/today/on-this-day-slot";
 import { QuoteCard } from "@/components/today/quote-card";
@@ -18,8 +19,8 @@ import { WelcomeCard } from "@/components/today/welcome-card";
 export const TODAY_READY_MARK = "muni:today-ready";
 
 /**
- * Aujourd'hui (016 US7, FR-041): greeting, capture field, Ce jour-là, En cours, Ta semaine,
- * Une suggestion, Une citation, in that order; each block only shows when it has something to say.
+ * Aujourd'hui (016 US7, FR-041): greeting, capture field, Ce jour-là, En cours, Ta semaine, the
+ * resurfaced idea (021), Une suggestion, Une citation, in that order; each block only shows when it has something to say.
  * A new account sees the welcome card instead. The celebration toast lives in the app shell.
  */
 export function TodayScreen() {
@@ -36,7 +37,11 @@ export function TodayScreen() {
   }, [ready]);
 
   return (
-    <main className="mx-auto flex w-full max-w-2xl flex-col gap-4 p-4 md:pt-8">
+    // `data-today-ready` mirrors the mark for tests that fake the clock (and `performance` with it).
+    <main
+      className="mx-auto flex w-full max-w-2xl flex-col gap-4 p-4 md:pt-8"
+      data-today-ready={ready ? "" : undefined}
+    >
       <TodayGreeting greeting={greeting} />
       <CaptureField />
       {snapshot?.newAccount ? <WelcomeCard /> : null}
@@ -46,6 +51,11 @@ export function TodayScreen() {
         <>
           <InProgressSection cards={snapshot.inProgress} />
           <WeekCard week={snapshot.week} />
+          {/* 021 US3: « Il y a un mois, tu as noté… », right after « Ta semaine ». */}
+          <IdeaResurfacingCard
+            key={snapshot.resurfacedIdea?.item.id ?? "none"}
+            idea={snapshot.resurfacedIdea}
+          />
           <SuggestionCard state={suggestions} />
           <QuoteCard quote={snapshot.quote} />
         </>

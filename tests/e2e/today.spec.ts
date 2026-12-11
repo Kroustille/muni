@@ -20,6 +20,7 @@ const TODAY_BLOCKS = [
   "on-this-day-card",
   "today-in-progress",
   "today-week",
+  "today-idea-resurfacing",
   "today-suggestion",
   "today-quote",
 ] as const;
@@ -75,7 +76,16 @@ test("shows En cours, Ta semaine, Une suggestion and the daily quote in order", 
 }) => {
   await signIn(page);
   const fixtures = todayFixtures();
-  await seedLocal(page, { items: fixtures.items, bookQuotes: [fixtures.quote] });
+  // 021 US3: an idea noted a month ago comes back between « Ta semaine » and « Une suggestion ».
+  const ideaNotedAt = `${parisDateKey(-30)}T10:00:00.000Z`;
+  const oldIdea = buildItem({
+    type: "idea",
+    title: "Repeindre le banc",
+    notes: "Repeindre le banc",
+    status: "open",
+    createdAt: ideaNotedAt,
+  });
+  await seedLocal(page, { items: [...fixtures.items, oldIdea], bookQuotes: [fixtures.quote] });
   await page.reload();
 
   await expect(page.getByTestId("today-quote")).toBeVisible();
@@ -84,6 +94,7 @@ test("shows En cours, Ta semaine, Une suggestion and the daily quote in order", 
     "today-capture",
     "today-in-progress",
     "today-week",
+    "today-idea-resurfacing",
     "today-suggestion",
     "today-quote",
   ]);
