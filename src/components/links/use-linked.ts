@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import type { EntityRef, LinkedGroup } from "@/application/links/link-view";
 import type { SouvenirLinkActions } from "@/application/links/souvenir-link-actions";
+import type { ProjectLinkActions } from "@/application/code-projects/project-link-actions";
 import { getClientLinks } from "@/composition/client";
 
 export type LinkedState = {
@@ -10,6 +11,8 @@ export type LinkedState = {
   groups: LinkedGroup[] | null;
   /** Souvenir link writes; null until the composition root wires them (actions hidden). */
   actions: SouvenirLinkActions | null;
+  /** Project → item link writes (020); null without code projects. */
+  projectActions?: ProjectLinkActions | null;
 };
 
 /** Liés of an entity, kept up to date with the souvenir and item stores. */
@@ -24,7 +27,13 @@ export function useLinked(target: EntityRef): LinkedState {
       if (cancelled) return;
       const refresh = () =>
         void links.linkView.linkedTo({ kind, id }).then((groups) => {
-          if (!cancelled) setState({ groups, actions: links.souvenirLinkActions });
+          if (!cancelled) {
+            setState({
+              groups,
+              actions: links.souvenirLinkActions,
+              projectActions: links.projectLinkActions,
+            });
+          }
         });
       refresh();
       unsubscribe = links.linkView.subscribe(refresh);

@@ -52,7 +52,7 @@ export function souvenirErrorMessage(code: SouvenirErrorCode): string {
 export type LinkVisual = { domain: DomainId; icon: LucideIcon; kindLabel: string };
 
 const ITEM_TYPE_LABEL: Record<
-  Exclude<SouvenirLinkTargetType, "fitness_workout" | "plant">,
+  Exclude<SouvenirLinkTargetType, "fitness_workout" | "plant" | "code_project">,
   MessageKey
 > = {
   book: "type.book",
@@ -79,6 +79,13 @@ export function linkVisual(targetType: SouvenirLinkTargetType): LinkVisual {
       kindLabel: t("memories.links.kind.plant"),
     };
   }
+  if (targetType === "code_project") {
+    return {
+      domain: "code",
+      icon: FEATURE_VISUAL.code.icon,
+      kindLabel: t("memories.links.kind.code_project"),
+    };
+  }
   const visual = LIST_TYPE_VISUAL[targetType];
   return { domain: visual.domain, icon: visual.icon, kindLabel: t(ITEM_TYPE_LABEL[targetType]) };
 }
@@ -87,6 +94,7 @@ export function linkVisual(targetType: SouvenirLinkTargetType): LinkVisual {
 export function linkHref(link: SouvenirLink): string {
   if (link.kind === "fitness_workout") return `/fitness/workout/${link.id}`;
   if (link.kind === "plant") return `/plants/${link.id}`;
+  if (link.kind === "code_project") return `/projects/${link.id}`;
   return `/items/${link.id}`;
 }
 

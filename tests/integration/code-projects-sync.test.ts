@@ -13,19 +13,21 @@ import { createMemoriesGrowthSyncService } from "@/application/server/memories-g
 import { SyncValidationError, type RowError } from "@/application/server/sync-service";
 import { codeProjectToWire, type CodeProjectWire } from "@/domain/code-project";
 import { codeProgressId, codeProgressToWire, type CodeProgressWire } from "@/domain/code-progress";
+import { achievementToWire } from "@/domain/achievement";
 import { souvenirToWire } from "@/domain/souvenir";
 import { createTestDatabase, type TestDatabase } from "../helpers/postgres-test-db";
-import { buildSouvenir } from "../unit/memories-growth/fixtures";
+import { buildAchievement, buildSouvenir } from "../unit/memories-growth/fixtures";
 import {
   DEVICE_ONE,
   DEVICE_TWO,
+  PROJECT_ID,
   buildProgress,
   buildProject,
   projectWithLink,
   stampOn,
 } from "../unit/code-projects/fixtures";
 
-/** 020 contract § Tests, items 1–6 and 8 (item 7, souvenir links, lands with US6). */
+/** 020 contract § Tests, items 1–8. */
 
 const NOW = new Date("2026-12-10T12:00:00.000Z");
 const EMPTY = { projects: [] as CodeProjectWire[], progress: [] as CodeProgressWire[] };
@@ -315,6 +317,48 @@ describe("code-projects sync (020)", () => {
     }
     for (const row of rows) expect(seenProgress).toContain(row.id);
     expect(seenProjects).toContain(project.id);
+  });
+});
+
+describe("souvenir and réalisation links to a project (020 contract test 7)", () => {
+  it("stores and pulls a souvenir and a manual réalisation linking a project", async () => {
+    const db = await createTestDatabase();
+    try {
+      const user = await createPostgresUserRepository(db.db).create({
+        id: "20000000-0000-4000-8000-000000000007",
+        email: "code-projects-links@test.local",
+        googleSub: null,
+        createdAt: NOW,
+      });
+      const memories = createMemoriesGrowthSyncService({
+        ...createPostgresMemoriesGrowthRepositories(db.db),
+        now: () => NOW,
+      });
+      const link = { kind: "code_project" as const, id: PROJECT_ID };
+      await memories.push(user.id, {
+        souvenirs: [souvenirToWire(buildSouvenir({ links: [link] }))],
+        goals: [],
+        goalCheckins: [],
+        achievements: [
+          achievementToWire(
+            buildAchievement({
+              id: "d1111111-2222-4333-8444-000000000020",
+              origin: "manual",
+              ruleId: null,
+              ruleVersion: null,
+              threshold: null,
+              title: "Mise en ligne",
+              links: [link],
+            }),
+          ),
+        ],
+      });
+      const pulled = await memories.pull(user.id, null, 100);
+      expect(pulled.souvenirs[0]?.links).toEqual([link]);
+      expect(pulled.achievements[0]?.links).toEqual([link]);
+    } finally {
+      await db.destroy();
+    }
   });
 });
 

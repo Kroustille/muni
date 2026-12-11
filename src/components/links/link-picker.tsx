@@ -182,6 +182,7 @@ function LinkPickerSheet({
                 selected={filter === entry}
                 onClick={() => setFilter(entry)}
                 className="shrink-0"
+                data-testid={`link-picker-kind-${entry}`}
               >
                 {t(`links.filter.${entry}` as MessageKey)}
               </FilterChip>

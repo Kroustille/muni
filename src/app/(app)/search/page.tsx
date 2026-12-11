@@ -6,7 +6,15 @@ import { useCallback, useEffect, useState } from "react";
 import { searchMatchLine } from "@/application/search";
 import { domainColor, domainTint, LIST_TYPE_VISUAL } from "@/components/list-type-visual";
 import { useDebouncedSearch } from "@/components/use-debounced-search";
-import { getSearchUseCase, getSouvenirUseCases } from "@/composition/client";
+import {
+  getCodeProjectUseCases,
+  getSearchUseCase,
+  getSouvenirUseCases,
+} from "@/composition/client";
+import { searchCodeProjects } from "@/application/code-projects/project-search";
+import { ProjectIconTile } from "@/components/code-projects/project-row";
+import { projectHref } from "@/components/code-projects/code-projects-format";
+import type { CodeProject } from "@/domain/code-project";
 import { ideaDisplayTitle } from "@/domain/ideas/idea-text";
 import type { Item, ItemType } from "@/domain/item";
 import type { Souvenir } from "@/domain/souvenir";
@@ -27,6 +35,8 @@ export default function SearchPage() {
   const [results, setResults] = useState<Item[]>([]);
   // 015 FR-006: souvenirs match by title and place.
   const [souvenirs, setSouvenirs] = useState<Souvenir[]>([]);
+  // 020 FR-032: projects match by name, in their own « Projets » group.
+  const [projects, setProjects] = useState<CodeProject[]>([]);
   const [searched, setSearched] = useState(false);
 
   const runSearch = useCallback(async (): Promise<void> => {
@@ -34,14 +44,20 @@ export default function SearchPage() {
     if (trimmed.length === 0) {
       setResults([]);
       setSouvenirs([]);
+      setProjects([]);
       setSearched(false);
       return;
     }
     const search = await getSearchUseCase();
     const next = await search.search(trimmed);
     const nextSouvenirs = await (await getSouvenirUseCases()).searchSouvenirs(trimmed);
+    const nextProjects = searchCodeProjects(
+      await (await getCodeProjectUseCases()).listProjects(),
+      trimmed,
+    );
     setResults(next);
     setSouvenirs(nextSouvenirs);
+    setProjects(nextProjects);
     setSearched(true);
   }, [query]);
 
@@ -51,6 +67,7 @@ export default function SearchPage() {
     if (query.trim() === "") {
       setResults([]);
       setSouvenirs([]);
+      setProjects([]);
       setSearched(false);
     }
   }, [query]);
@@ -80,7 +97,7 @@ export default function SearchPage() {
           />
         </div>
       </form>
-      {searched && results.length === 0 && souvenirs.length === 0 ? (
+      {searched && results.length === 0 && souvenirs.length === 0 && projects.length === 0 ? (
         <p className="text-muted">{t("search.empty")}</p>
       ) : null}
       {results.length > 0 ? (
@@ -139,6 +156,37 @@ export default function SearchPage() {
             </li>
           ))}
         </ul>
+      ) : null}
+      {projects.length > 0 ? (
+        <section className="mt-4 flex flex-col gap-2" aria-labelledby="search-projects-title">
+          <h2 id="search-projects-title" className="surtitre">
+            {t("search.group.codeProjects")}
+          </h2>
+          <ul className="flex flex-col gap-2" data-testid="search-projects">
+            {projects.map((project) => (
+              <li
+                key={project.id}
+                className="flex items-center gap-3 rounded-xl border border-border bg-surface px-3 py-2"
+                data-testid="search-result-project"
+              >
+                <ProjectIconTile size="sm" />
+                <div className="min-w-0">
+                  <Link
+                    href={projectHref(project.id)}
+                    className="font-medium underline-offset-2 hover:underline"
+                  >
+                    {project.name}
+                  </Link>
+                  <p className="text-sm text-muted">
+                    {project.archivedAt !== null
+                      ? t("codeProjects.page.archived")
+                      : t("memories.links.kind.code_project")}
+                  </p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
       ) : null}
     </main>
   );

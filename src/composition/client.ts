@@ -318,6 +318,8 @@ function buildClientContext(): Promise<ClientContext> {
         getItem: (id) => repository.get(id),
         getWorkout: (id) => fitnessSync.workoutUseCases.getWorkout(id),
         getPlant: (id) => plantsGardenSync.plantUseCases.getPlant(id),
+        // 020: called after the code projects are wired below.
+        getCodeProject: (id) => codeProjects.codeProjectUseCases.getProject(id),
       },
     });
     memoriesGrowthSyncEngine = memoriesGrowthSync.memoriesGrowthEngine;
@@ -454,6 +456,10 @@ function buildClientContext(): Promise<ClientContext> {
       plants: plantUseCases,
       workouts: fitnessWorkoutUseCases,
       souvenirLinkActions: souvenirLinkActionsFrom(memoriesGrowthSync.souvenirUseCases),
+      codeProjects: {
+        projects: codeProjects.codeProjectUseCases,
+        progress: codeProjects.codeProgressUseCases,
+      },
     });
 
     const { suggestionsUseCases } = wireClientSuggestions({

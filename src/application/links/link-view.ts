@@ -2,6 +2,7 @@ import type { FitnessWorkoutLog } from "@/domain/fitness/workout-log";
 import type { Item, ItemType } from "@/domain/item";
 import type { Plant } from "@/domain/plant";
 import type { Souvenir } from "@/domain/souvenir";
+import type { CodeProject } from "@/domain/code-project";
 import type { SouvenirStore, Unsubscribe } from "@/application/ports/memories-growth-repositories";
 
 /**
@@ -10,7 +11,8 @@ import type { SouvenirStore, Unsubscribe } from "@/application/ports/memories-gr
  * source. The projection only knows edges, resolvers and a display order, so a new kind is a
  * new resolver (and, for 017, a new edge source) — nothing here changes.
  */
-export type LinkedKind = "souvenir" | "item" | "fitness_workout" | "plant" | "person" | "place";
+export type LinkedKind =
+  "souvenir" | "item" | "fitness_workout" | "plant" | "code_project" | "person" | "place";
 
 /** Display order of the Liés groups. */
 export const LINKED_KINDS: readonly LinkedKind[] = [
@@ -18,6 +20,7 @@ export const LINKED_KINDS: readonly LinkedKind[] = [
   "item",
   "fitness_workout",
   "plant",
+  "code_project",
   "person",
   "place",
 ];
@@ -37,6 +40,8 @@ export type LinkedSummary = {
   excerpt: string | null;
   /** Item type for `item` targets (icon, cover), else null. */
   itemType: ItemType | null;
+  /** An archived project (020): its row says « Archivé ». */
+  archived?: boolean;
 };
 
 export type LinkedEntry = {
@@ -138,6 +143,42 @@ export function workoutSummary(workout: FitnessWorkoutLog): LinkedSummary {
 
 export function plantSummary(plant: Plant): LinkedSummary {
   return { title: plant.title, date: null, excerpt: null, itemType: null };
+}
+
+/** 020: a project, dated by its last day of code (« Dernière avancée : … »). */
+export function codeProjectSummary(
+  project: CodeProject,
+  lastProgressOn: string | null,
+): LinkedSummary {
+  return {
+    title: project.name,
+    date: lastProgressOn,
+    excerpt: null,
+    itemType: null,
+    ...(project.archivedAt !== null ? { archived: true } : {}),
+  };
+}
+
+/** 020: each live project owns its links to items (and to people and places with 017). */
+export function codeProjectLinkEdges(projects: readonly CodeProject[]): LinkEdge[] {
+  return projects
+    .filter((project) => project.deletedAt === null)
+    .flatMap((project) =>
+      project.links.map((link) => ({
+        from: { kind: "code_project" as const, id: project.id },
+        to: { kind: link.kind, id: link.id },
+      })),
+    );
+}
+
+export function codeProjectEdgeSource(store: {
+  list(): Promise<CodeProject[]>;
+  subscribe(listener: () => void): Unsubscribe;
+}): LinkEdgeSource {
+  return {
+    edges: async () => codeProjectLinkEdges(await store.list()),
+    subscribe: (listener) => store.subscribe(listener),
+  };
 }
 
 /** Resolver over any store with soft deletes: a deleted or unknown row resolves to undefined. */

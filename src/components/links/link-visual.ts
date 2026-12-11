@@ -19,6 +19,8 @@ export function hrefForRef(ref: EntityRef): string {
       return `/fitness/workout/${ref.id}`;
     case "plant":
       return `/plants/${ref.id}`;
+    case "code_project":
+      return `/projects/${ref.id}`;
     case "person":
       return `/people/${ref.id}`;
     case "place":
@@ -46,6 +48,8 @@ export function linkTileVisual(kind: LinkedKind, summary: LinkedSummary | null):
       return tile(FEATURE_VISUAL.fitness.domain, FEATURE_VISUAL.fitness.icon);
     case "plant":
       return tile(FEATURE_VISUAL.plants.domain, FEATURE_VISUAL.plants.icon);
+    case "code_project":
+      return tile(FEATURE_VISUAL.code.domain, FEATURE_VISUAL.code.icon);
     case "person":
       return { icon: User, ...PLUME };
     case "place":
@@ -63,6 +67,7 @@ export const LINKED_KIND_LABEL: Record<LinkedKind, MessageKey> = {
   item: "nav.library",
   fitness_workout: "links.filter.fitness_workout",
   plant: "links.filter.plant",
+  code_project: "links.filter.code_project",
   person: "links.filter.person",
   place: "links.filter.place",
 };

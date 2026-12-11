@@ -32,6 +32,7 @@ const SOUVENIR_TARGET_KINDS: readonly string[] = [
   "item",
   "fitness_workout",
   "plant",
+  "code_project",
 ] satisfies readonly SouvenirLinkKind[];
 
 /** The 015 link a souvenir stores for `ref`, or null when souvenirs cannot link to that kind. */

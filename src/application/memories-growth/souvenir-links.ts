@@ -14,10 +14,13 @@ export type SouvenirLinkTargets = {
   getItem(id: string): Promise<(Target & { type: ItemType }) | undefined>;
   getWorkout?(id: string): Promise<Target | undefined>;
   getPlant?(id: string): Promise<Target | undefined>;
+  /** Projets de code (020): the project's name is its title. */
+  getCodeProject?(id: string): Promise<{ name: string; deletedAt: string | null } | undefined>;
 };
 
 /** Domain of a resolved target, for its chip colour and icon. */
-export type SouvenirLinkTargetType = Exclude<ItemType, "shopping"> | "fitness_workout" | "plant";
+export type SouvenirLinkTargetType =
+  Exclude<ItemType, "shopping"> | "fitness_workout" | "plant" | "code_project";
 
 export type ResolvedSouvenirLink =
   | { link: SouvenirLink; state: "present"; title: string; targetType: SouvenirLinkTargetType }
@@ -42,6 +45,11 @@ async function resolveOne(
     const item = await targets.getItem(link.id);
     if (item === undefined || item.deletedAt !== null || item.type === "shopping") return missing;
     return { link, state: "present", title: item.title, targetType: item.type };
+  }
+  if (link.kind === "code_project") {
+    const project = await targets.getCodeProject?.(link.id);
+    if (project === undefined || project.deletedAt !== null) return missing;
+    return { link, state: "present", title: project.name, targetType: "code_project" };
   }
   const lookup = link.kind === "plant" ? targets.getPlant : targets.getWorkout;
   const target = await lookup?.(link.id);

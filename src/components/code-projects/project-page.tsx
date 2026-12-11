@@ -8,6 +8,7 @@ import { useState } from "react";
 import { HISTORY_PAGE, progressSummary, projectHistory } from "@/application/code-projects/history";
 import { getCodeProgressUseCases } from "@/composition/client";
 import { DetailBackLink } from "@/components/DetailBackLink";
+import { LinkedSection } from "@/components/links/linked-section";
 import { DoneTodayButton } from "@/components/progress/done-today-button";
 import { useUndoDelete } from "@/components/UndoToast";
 import { buttonClasses } from "@/components/ui/button-styles";
@@ -276,6 +277,12 @@ export function ProjectPage({ projectId }: { projectId: string }) {
           </>
         )}
       </section>
+
+      <LinkedSection
+        target={{ kind: "code_project", id: project.id }}
+        testId="project-linked"
+        pickerTestId="project-link-picker"
+      />
 
       <NoteSheet
         target={sheet?.kind === "note" ? sheet.target : null}

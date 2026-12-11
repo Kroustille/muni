@@ -73,7 +73,7 @@ See the [spec Clarifications](spec.md#clarifications).
 - [x] T2013 IndexedDB adapters `src/adapters/indexeddb/code-projects-repositories.ts` (depends on T2011):
   - the next DB version in `src/adapters/indexeddb/db.ts`, with stores `codeProjects` and `codeProgress` (indexes `projectId`, `progressOn`) and their outboxes;
   - `OUTBOX_OF` entries in `remote-row.ts`.
-- [ ] T2014 Integration tests `tests/integration/code-projects-sync.test.ts`, items 1–8 of [contracts/code-projects-sync-api.md § Tests](contracts/code-projects-sync-api.md#tests-integration-testsintegrationcode-projects-synctestts): round trip, isolation, same-day convergence, rejections, batch order, paging, souvenir `code_project` link, migration round trip (use `eval "$(scripts/dev/test-db.sh code-projects)"`) — item 7 (souvenir `code_project` link) lands with T2056
+- [x] T2014 Integration tests `tests/integration/code-projects-sync.test.ts`, items 1–8 of [contracts/code-projects-sync-api.md § Tests](contracts/code-projects-sync-api.md#tests-integration-testsintegrationcode-projects-synctestts): round trip, isolation, same-day convergence, rejections, batch order, paging, souvenir `code_project` link, migration round trip (use `eval "$(scripts/dev/test-db.sh code-projects)"`) — item 7 (a souvenir and a manual réalisation linking a project) landed with T2056
 - [x] T2015 Server (depends on T2012, T2014):
   - `src/application/server/code-projects-sync-service.ts` (validation table, `pushRows`, orphan check, id check, day bound, immutable identity, `pullCursor`);
   - routes `src/app/api/sync/code-projects/push/route.ts` (session + same-origin, 500-row cap) and `pull/route.ts` (session only, no Origin check);
@@ -231,27 +231,27 @@ See the [spec Clarifications](spec.md#clarifications).
 
 **Goal**: FR-029–FR-032. **Independent test**: spec US6.
 
-- [ ] T2053 [P] [US6] Unit tests:
+- [x] T2053 [P] [US6] Unit tests (done as new files `tests/unit/code-projects/project-links.test.ts` and `project-link-actions.test.ts`, to keep the shared link tests untouched):
   - extend `tests/unit/memories-growth/souvenir-domain.test.ts` and `achievement-domain.test.ts`: kind `code_project` accepted;
   - extend `tests/unit/links/link-view.test.ts`: project edge source, resolver, group order, dangling « Élément supprimé »;
   - extend `tests/unit/links/link-search.test.ts`: projects by name, archived marked;
   - new `tests/unit/code-projects/project-link-actions.test.ts`: every project row of the [canonical owner table](data-model.md#where-each-link-lives-canonical-owner), max 20, no duplicates, shopping refused, unlink.
-- [ ] T2054 [P] [US6] Extend `tests/unit/search-use-case.test.ts`: project hits ignoring case and accents, deleted ones excluded, group order (coordinate with 017's union if it is on `main`)
-- [ ] T2055 [P] [US6] E2E `tests/e2e/code-projects-links.spec.ts`:
+- [x] T2054 [P] [US6] (done as `tests/unit/code-projects/project-search.test.ts`: 017's union is not on `main`) Extend `tests/unit/search-use-case.test.ts`: project hits ignoring case and accents, deleted ones excluded, group order (coordinate with 017's union if it is on `main`)
+- [x] T2055 [P] [US6] E2E `tests/e2e/code-projects-links.spec.ts`:
   - link a souvenir to a project from the souvenir;
   - link a book from the project page;
   - both « Liés » sides on reload and on a second context (SC-011);
-  - a deleted book disappears from the project's « Liés »;
+  - a deleted book shows as « Élément supprimé » in the project's « Liés », removable from the picker (spec US6 scenario 4);
   - search « CARNET » finds the project.
-- [ ] T2056 [US6] `"code_project"` in `souvenirLinkKinds` (`src/domain/memories-growth-shared.ts`); verify the memories-growth server validation accepts it (contract test 7) (depends on T2053)
-- [ ] T2057 [US6] Links (depends on T2053, T2056):
+- [x] T2056 [US6] `"code_project"` in `souvenirLinkKinds` (`src/domain/memories-growth-shared.ts`); verify the memories-growth server validation accepts it (contract test 7) (depends on T2053)
+- [x] T2057 [US6] Links (depends on T2053, T2056):
   - `code_project` in `LinkedKind` / `LINKED_KINDS`, `codeProjectLinkEdges`, `codeProjectSummary` (`src/application/links/link-view.ts`);
   - project indexing in `link-search.ts`;
   - `src/application/code-projects/project-link-actions.ts`;
   - wiring in `src/composition/client-links.ts`;
   - the « Projets » chip in `src/components/links/link-picker.tsx` and `link-visual.ts`;
   - `LinkedSection` with « Relier à… » on the project page.
-- [ ] T2058 [US6] Search: the hit union with `code_project` in `src/application/search.ts` and the « Projets » group in `src/app/(app)/search/page.tsx` (or wherever the nav branch moves search) (depends on T2054)
+- [x] T2058 [US6] Search (no hit union: 017's union is not on `main`, so `src/application/code-projects/project-search.ts` feeds its own group, like souvenirs): the hit union with `code_project` in `src/application/search.ts` and the « Projets » group in `src/app/(app)/search/page.tsx` (or wherever the nav branch moves search) (depends on T2054)
 
 ---
 

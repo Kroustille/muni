@@ -2,6 +2,7 @@ import type { FitnessWorkoutLog } from "@/domain/fitness/workout-log";
 import type { Item } from "@/domain/item";
 import type { Plant } from "@/domain/plant";
 import type { Souvenir } from "@/domain/souvenir";
+import type { CodeProject } from "@/domain/code-project";
 import { normalizeText } from "@/domain/text";
 import type { ItemRepository } from "@/application/ports/item-repository";
 import type { SouvenirStore } from "@/application/ports/memories-growth-repositories";
@@ -10,6 +11,7 @@ import {
   plantSummary,
   souvenirSummary,
   workoutSummary,
+  codeProjectSummary,
   type EntityRef,
   type LinkedKind,
   type LinkedSummary,
@@ -23,6 +25,10 @@ export type LinkSearchDeps = {
   items?: Pick<ItemRepository, "query">;
   plants?: { list(): Promise<Plant[]> };
   workouts?: { list(): Promise<FitnessWorkoutLog[]> };
+  /** Projets de code (020), with their last day of code; deleted ones are left out here. */
+  codeProjects?: {
+    list(): Promise<{ project: CodeProject; lastProgressOn: string | null }[]>;
+  };
 };
 
 export type LinkSearchOptions = {
@@ -92,6 +98,16 @@ export function createLinkSearch(deps: LinkSearchDeps): LinkSearch {
                 ref: { kind: "fitness_workout" as const, id: workout.id },
                 summary: workoutSummary(workout),
                 haystack: [workout.title],
+              }))
+          : [];
+      case "code_project":
+        return deps.codeProjects
+          ? (await deps.codeProjects.list())
+              .filter(({ project }) => project.deletedAt === null)
+              .map(({ project, lastProgressOn }) => ({
+                ref: { kind: "code_project" as const, id: project.id },
+                summary: codeProjectSummary(project, lastProgressOn),
+                haystack: [project.name],
               }))
           : [];
       default:

@@ -5,7 +5,7 @@ import { z } from "zod";
 export const timestampSchema = z.iso.datetime({ offset: true });
 export const calendarDateSchema = z.iso.date();
 
-export const souvenirLinkKinds = ["item", "fitness_workout", "plant"] as const;
+export const souvenirLinkKinds = ["item", "fitness_workout", "plant", "code_project"] as const;
 export type SouvenirLinkKind = (typeof souvenirLinkKinds)[number];
 
 export const souvenirLinkSchema = z.strictObject({

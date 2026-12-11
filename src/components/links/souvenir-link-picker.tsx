@@ -12,7 +12,12 @@ import { t } from "@/i18n";
 import { LinkPicker } from "./link-picker";
 
 /** What a souvenir can link to (015 data-model R3; items exclude shopping in the search). */
-const SOUVENIR_TARGETS: readonly LinkedKind[] = ["item", "fitness_workout", "plant"];
+const SOUVENIR_TARGETS: readonly LinkedKind[] = [
+  "item",
+  "fitness_workout",
+  "plant",
+  "code_project",
+];
 /** Souvenirs store at most 10 links (015 use cases). */
 const MAX_SOUVENIR_LINKS = 10;
 

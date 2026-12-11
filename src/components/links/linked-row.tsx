@@ -1,6 +1,6 @@
 import type { LinkedKind, LinkedSummary } from "@/application/links/link-view";
 import { localCalendarDate } from "@/domain/music-practice-dates";
-import { formatCalendarDateFr, formatTimestampDateFr } from "@/i18n/format";
+import { formatCalendarDateFr, formatDaysAgoFr, formatTimestampDateFr } from "@/i18n/format";
 import { t, type MessageKey } from "@/i18n";
 import { linkTileVisual } from "./link-visual";
 
@@ -9,6 +9,17 @@ function dateLabel(date: string | null): string | null {
   const today = localCalendarDate();
   if (/^\d{4}-\d{2}-\d{2}$/.test(date)) return formatCalendarDateFr(date, today);
   return formatTimestampDateFr(date, today, Intl.DateTimeFormat().resolvedOptions().timeZone);
+}
+
+/** A project (020): « Dernière avancée : hier », « Archivé ». */
+function projectLine(summary: LinkedSummary): string | null {
+  const parts: string[] = [];
+  if (summary.date !== null) {
+    const when = formatDaysAgoFr(summary.date, localCalendarDate());
+    parts.push(t("codeProjects.row.lastProgress").replace("{when}", when));
+  }
+  if (summary.archived === true) parts.push(t("codeProjects.page.archived"));
+  return parts.length > 0 ? parts.join(" · ") : null;
 }
 
 /** Leading tile + title + one line of context, shared by Liés rows and LinkPicker results. */
@@ -22,7 +33,11 @@ export function LinkedRowContent({
 }) {
   const visual = linkTileVisual(kind, summary);
   const Icon = visual.icon;
-  const date = summary ? dateLabel(summary.date) : null;
+  const date = !summary
+    ? null
+    : kind === "code_project"
+      ? projectLine(summary)
+      : dateLabel(summary.date);
   const typeLabel =
     kind === "item" && summary?.itemType ? t(`type.${summary.itemType}` as MessageKey) : null;
 
