@@ -321,45 +321,50 @@ describe("code-projects sync (020)", () => {
 });
 
 describe("souvenir and réalisation links to a project (020 contract test 7)", () => {
-  it("stores and pulls a souvenir and a manual réalisation linking a project", async () => {
-    const db = await createTestDatabase();
-    try {
-      const user = await createPostgresUserRepository(db.db).create({
-        id: "20000000-0000-4000-8000-000000000007",
-        email: "code-projects-links@test.local",
-        googleSub: null,
-        createdAt: NOW,
-      });
-      const memories = createMemoriesGrowthSyncService({
-        ...createPostgresMemoriesGrowthRepositories(db.db),
-        now: () => NOW,
-      });
-      const link = { kind: "code_project" as const, id: PROJECT_ID };
-      await memories.push(user.id, {
-        souvenirs: [souvenirToWire(buildSouvenir({ links: [link] }))],
-        goals: [],
-        goalCheckins: [],
-        achievements: [
-          achievementToWire(
-            buildAchievement({
-              id: "d1111111-2222-4333-8444-000000000020",
-              origin: "manual",
-              ruleId: null,
-              ruleVersion: null,
-              threshold: null,
-              title: "Mise en ligne",
-              links: [link],
-            }),
-          ),
-        ],
-      });
-      const pulled = await memories.pull(user.id, null, 100);
-      expect(pulled.souvenirs[0]?.links).toEqual([link]);
-      expect(pulled.achievements[0]?.links).toEqual([link]);
-    } finally {
-      await db.destroy();
-    }
-  });
+  // Its own database, migrated from scratch: as slow as the migration test below.
+  it(
+    "stores and pulls a souvenir and a manual réalisation linking a project",
+    { timeout: 30_000 },
+    async () => {
+      const db = await createTestDatabase();
+      try {
+        const user = await createPostgresUserRepository(db.db).create({
+          id: "20000000-0000-4000-8000-000000000007",
+          email: "code-projects-links@test.local",
+          googleSub: null,
+          createdAt: NOW,
+        });
+        const memories = createMemoriesGrowthSyncService({
+          ...createPostgresMemoriesGrowthRepositories(db.db),
+          now: () => NOW,
+        });
+        const link = { kind: "code_project" as const, id: PROJECT_ID };
+        await memories.push(user.id, {
+          souvenirs: [souvenirToWire(buildSouvenir({ links: [link] }))],
+          goals: [],
+          goalCheckins: [],
+          achievements: [
+            achievementToWire(
+              buildAchievement({
+                id: "d1111111-2222-4333-8444-000000000020",
+                origin: "manual",
+                ruleId: null,
+                ruleVersion: null,
+                threshold: null,
+                title: "Mise en ligne",
+                links: [link],
+              }),
+            ),
+          ],
+        });
+        const pulled = await memories.pull(user.id, null, 100);
+        expect(pulled.souvenirs[0]?.links).toEqual([link]);
+        expect(pulled.achievements[0]?.links).toEqual([link]);
+      } finally {
+        await db.destroy();
+      }
+    },
+  );
 });
 
 describe("migration 0026_code_projects", () => {

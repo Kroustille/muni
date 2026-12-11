@@ -2,7 +2,10 @@
 
 import { useMemo } from "react";
 import type { RecapActivityDay, RecapActivityViewportWindow, RecapDomainId } from "@/domain/recap";
-import { RECAP_DOMAIN_ACCENTS, heatmapSegmentStyles } from "@/components/recap/recap-domain-accents";
+import {
+  RECAP_DOMAIN_ACCENTS,
+  heatmapSegmentStyles,
+} from "@/components/recap/recap-domain-accents";
 import { buildRecapHeatmapWeekColumns } from "@/components/recap/recap-heatmap-week-columns";
 import { RECAP_DOMAIN_IDS } from "@/domain/recap";
 import { t, type MessageKey } from "@/i18n";
@@ -33,8 +36,7 @@ type RecapActivityHeatmapProps = {
 
 export function RecapActivityHeatmap({ days, viewportWindow }: RecapActivityHeatmapProps) {
   const weekColumns = useMemo(() => buildRecapHeatmapWeekColumns(days), [days]);
-  const titleKey =
-    viewportWindow === "84" ? "recap.heatmap.titleNarrow" : "recap.heatmap.title";
+  const titleKey = viewportWindow === "84" ? "recap.heatmap.titleNarrow" : "recap.heatmap.title";
 
   return (
     <section className="flex flex-col gap-3" aria-label={t(titleKey)}>
