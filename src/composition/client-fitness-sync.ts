@@ -55,7 +55,7 @@ export type ClientFitnessBundle = {
   exerciseCatalogUseCases: ExerciseCatalogUseCases;
 };
 
-const MUTATION_METHODS = [
+export const FITNESS_MUTATION_METHODS = [
   "createTemplate",
   "updateTemplate",
   "deleteTemplate",
@@ -73,6 +73,20 @@ const MUTATION_METHODS = [
   "duplicateWorkoutAsTemplate",
   "deleteWorkout",
   "restoreWorkout",
+  // 019 workout edits.
+  "editLoggedExercises",
+  "toggleDone",
+  "addSet",
+  "deleteSet",
+  "restoreSet",
+  "setWarmup",
+  "setExerciseNote",
+  "removeExercise",
+  "restoreExercise",
+  "moveExercise",
+  "updateWorkoutDetails",
+  "redoWorkout",
+  "saveWorkoutAsTemplate",
 ] as const;
 
 export function wireClientFitnessSync(deps: {
@@ -145,7 +159,7 @@ export function wireClientFitnessSync(deps: {
     useCases: T,
   ): T => {
     const wrapped = { ...useCases };
-    for (const key of MUTATION_METHODS) {
+    for (const key of FITNESS_MUTATION_METHODS) {
       const fn = (useCases as Record<string, unknown>)[key];
       if (typeof fn !== "function") continue;
       (wrapped as Record<string, unknown>)[key] = async (...args: unknown[]) => {

@@ -1,4 +1,8 @@
-import type { FitnessSessionTemplate } from "@/domain/fitness/session-template";
+import {
+  fitnessSessionTemplateSchema,
+  type FitnessSessionTemplate,
+  type TemplateExercise,
+} from "@/domain/fitness/session-template";
 import type { FitnessScheduledSession } from "@/domain/fitness/scheduled-session";
 import type { FitnessSessionTemplateRepository } from "@/application/ports/fitness-session-template-repository";
 import type { FitnessScheduledSessionRepository } from "@/application/ports/fitness-scheduled-session-repository";
@@ -18,6 +22,18 @@ import {
   type LoggedExercise,
 } from "@/domain/fitness/workout-log";
 import { sanitizeLoggedExercises } from "@/domain/fitness/field-input";
+import { loadTypeOf, measureOf } from "@/domain/fitness/catalog";
+import {
+  hasTarget,
+  rowWithTarget,
+  targetOfRow,
+  type ExerciseTarget,
+} from "@/domain/fitness/exercise-target";
+import type { SetPlaceholder } from "@/domain/fitness/set-placeholders";
+import { targetFromWorkSets } from "@/domain/fitness/target-from-sets";
+import * as edits from "@/domain/fitness/workout-edits";
+import type { RemovedExercise, RemovedSet, SetPosition } from "@/domain/fitness/workout-edits";
+import { workSets } from "@/domain/fitness/workout-log";
 import { createFitnessHlc } from "./hlc";
 import { localCalendarDate } from "./today";
 
@@ -52,7 +68,40 @@ export type FitnessWorkoutUseCases = {
   /** Undo of `deleteWorkout`: the row comes back with a later stamp, so it syncs too. */
   restoreWorkout(id: string): Promise<FitnessWorkoutLog | undefined>;
   applyRemoteWorkouts(rows: FitnessWorkoutLog[]): Promise<void>;
+  /** 019: any edit of the exercises, applied to the stored row and stamped. */
+  editLoggedExercises(
+    id: string,
+    edit: (exercises: LoggedExercise[]) => LoggedExercise[],
+  ): Promise<FitnessWorkoutLog>;
+  /** ✓ (FR-023): the placeholders fill the empty fields; ✓ again keeps the values. */
+  toggleDone(id: string, at: SetPosition, placeholder: SetPlaceholder): Promise<FitnessWorkoutLog>;
+  addSet(id: string, exerciseIndex: number): Promise<FitnessWorkoutLog>;
+  deleteSet(id: string, at: SetPosition): Promise<RemovedSet | undefined>;
+  restoreSet(id: string, removed: RemovedSet): Promise<FitnessWorkoutLog>;
+  setWarmup(id: string, at: SetPosition, warmup: boolean): Promise<FitnessWorkoutLog>;
+  setExerciseNote(id: string, exerciseIndex: number, note: string): Promise<FitnessWorkoutLog>;
+  removeExercise(id: string, exerciseIndex: number): Promise<RemovedExercise | undefined>;
+  restoreExercise(id: string, removed: RemovedExercise): Promise<FitnessWorkoutLog>;
+  moveExercise(id: string, exerciseIndex: number, direction: -1 | 1): Promise<FitnessWorkoutLog>;
+  /** « Renommer », and « Modifier » on a finished workout (FR-006): title and day, stamped. */
+  updateWorkoutDetails(
+    id: string,
+    patch: { title?: string; calendarDate?: string },
+  ): Promise<FitnessWorkoutLog>;
+  /** « Refaire » (FR-065): a new workout with the same exercises and targets, nothing performed. */
+  redoWorkout(sourceId: string): Promise<FitnessWorkoutLog>;
+  /** « Enregistrer comme séance » (FR-065): targets taken from the work sets. */
+  saveWorkoutAsTemplate(sourceId: string): Promise<FitnessSessionTemplate>;
 };
+
+const TITLE_MAX = 200;
+const CALENDAR_DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+function isCalendarDate(value: string): boolean {
+  if (!CALENDAR_DATE.test(value)) return false;
+  const date = new Date(`${value}T12:00:00.000Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
 
 async function catalogVersion(catalog: FitnessExerciseCatalogStore): Promise<number> {
   return (await catalog.getVersion()) ?? 1;
@@ -65,6 +114,11 @@ async function ensureSettings(settings: FitnessSettingsRepository): Promise<void
   }
 }
 
+/**
+ * One logged exercise per template row (FR-016): as many empty rows as the target's sets (one
+ * without), the target snapshot and the row key. The target is never written into the sets
+ * (A11): it shows as placeholders until ✓.
+ */
 function exercisesFromTemplate(
   template: FitnessSessionTemplate,
   catalog: FitnessExerciseCatalogStore,
@@ -72,18 +126,32 @@ function exercisesFromTemplate(
   return Promise.all(
     template.templateExercises.map(async (planned) => {
       const entry = await catalog.getById(planned.exerciseId);
-      const nameFr = entry?.nameFr ?? planned.exerciseId;
-      const setCount = planned.defaultSetCount ?? 1;
-      const sets = Array.from({ length: setCount }, () => ({
-        reps: planned.targetReps,
-      }));
-      return {
+      const target = targetOfRow(planned);
+      const exercise: LoggedExercise = {
         exerciseId: planned.exerciseId,
-        nameFrSnapshot: nameFr,
-        sets,
+        nameFrSnapshot: entry?.nameFr ?? planned.exerciseId,
+        sets: Array.from({ length: target.sets ?? 1 }, () => ({})),
       };
+      if (planned.key !== undefined) exercise.templateExerciseKey = planned.key;
+      if (Object.keys(target).length > 0) exercise.target = target;
+      return exercise;
     }),
   );
+}
+
+/** The current target of a row when the template still has it, else the snapshot. */
+function currentTarget(
+  template: FitnessSessionTemplate | undefined,
+  exercise: LoggedExercise,
+): ExerciseTarget | undefined {
+  const row = template?.templateExercises.find(
+    (candidate) => candidate.key !== undefined && candidate.key === exercise.templateExerciseKey,
+  );
+  if (row !== undefined) {
+    const target = targetOfRow(row);
+    return Object.keys(target).length > 0 ? target : undefined;
+  }
+  return exercise.target;
 }
 
 export function createFitnessWorkoutUseCases(
@@ -98,6 +166,24 @@ export function createFitnessWorkoutUseCases(
     queue = run.catch(() => undefined);
     return run;
   };
+  async function editExercises(
+    id: string,
+    edit: (exercises: LoggedExercise[]) => LoggedExercise[],
+  ): Promise<FitnessWorkoutLog> {
+    const current = await deps.workouts.get(id);
+    if (current === undefined) throw new Error("workout not found");
+    const loggedExercises = edit(current.loggedExercises);
+    if (loggedExercises === current.loggedExercises) return current;
+    const stamp = await hlc.nextFieldStamp();
+    const next = {
+      ...current,
+      // An invalid value is dropped on its own: the rest of the workout is still saved (A1).
+      loggedExercises: sanitizeLoggedExercises(loggedExercises),
+      fieldsUpdatedAt: { ...current.fieldsUpdatedAt, loggedExercises: stamp },
+    };
+    return deps.workouts.upsert(fitnessWorkoutLogSchema.parse(next) as FitnessWorkoutLog);
+  }
+
   const assertSingleInProgress = async (): Promise<void> => {
     const existing = await deps.workouts.getInProgress();
     if (existing !== undefined) {
@@ -325,6 +411,150 @@ export function createFitnessWorkoutUseCases(
         await deps.workouts.upsert(row, { enqueue: false });
       }
     },
+
+    editLoggedExercises: (id, edit) => editExercises(id, edit),
+
+    toggleDone: (id, at, placeholder) =>
+      editExercises(id, (exercises) => edits.toggleSetDone(exercises, at, placeholder)),
+
+    addSet: (id, exerciseIndex) =>
+      editExercises(id, (exercises) => edits.addSet(exercises, exerciseIndex)),
+
+    async deleteSet(id, at) {
+      let removed: RemovedSet | null = null;
+      await editExercises(id, (exercises) => {
+        const result = edits.removeSet(exercises, at);
+        removed = result.removed;
+        return result.exercises;
+      });
+      return removed ?? undefined;
+    },
+
+    restoreSet: (id, removed) =>
+      editExercises(id, (exercises) => edits.restoreSet(exercises, removed)),
+
+    setWarmup: (id, at, warmup) =>
+      editExercises(id, (exercises) => edits.setSetWarmup(exercises, at, warmup)),
+
+    setExerciseNote: (id, exerciseIndex, note) =>
+      editExercises(id, (exercises) => edits.setExerciseNote(exercises, exerciseIndex, note)),
+
+    async removeExercise(id, exerciseIndex) {
+      let removed: RemovedExercise | null = null;
+      await editExercises(id, (exercises) => {
+        const result = edits.removeExercise(exercises, exerciseIndex);
+        removed = result.removed;
+        return result.exercises;
+      });
+      return removed ?? undefined;
+    },
+
+    restoreExercise: (id, removed) =>
+      editExercises(id, (exercises) => edits.restoreExercise(exercises, removed)),
+
+    moveExercise: (id, exerciseIndex, direction) =>
+      editExercises(id, (exercises) => edits.moveExercise(exercises, exerciseIndex, direction)),
+
+    async updateWorkoutDetails(id, patch) {
+      const current = await deps.workouts.get(id);
+      if (current === undefined) throw new Error("workout not found");
+      const title = patch.title?.trim();
+      if (title !== undefined && (title.length === 0 || title.length > TITLE_MAX)) {
+        throw new Error("INVALID_TITLE");
+      }
+      if (patch.calendarDate !== undefined && !isCalendarDate(patch.calendarDate)) {
+        throw new Error("INVALID_DATE");
+      }
+      const stamp = await hlc.nextFieldStamp();
+      const next: FitnessWorkoutLog = {
+        ...current,
+        fieldsUpdatedAt: { ...current.fieldsUpdatedAt },
+      };
+      if (title !== undefined && title !== current.title) {
+        next.title = title;
+        next.fieldsUpdatedAt.title = stamp;
+      }
+      if (patch.calendarDate !== undefined && patch.calendarDate !== current.calendarDate) {
+        next.calendarDate = patch.calendarDate;
+        next.fieldsUpdatedAt.calendarDate = stamp;
+      }
+      return deps.workouts.upsert(fitnessWorkoutLogSchema.parse(next) as FitnessWorkoutLog);
+    },
+
+    async redoWorkout(sourceId) {
+      await assertSingleInProgress();
+      const source = await deps.workouts.get(sourceId);
+      if (source === undefined) throw new Error("workout not found");
+      await ensureSettings(deps.settings);
+      const template =
+        source.sessionTemplateId === null
+          ? undefined
+          : await deps.templates.get(source.sessionTemplateId);
+      const live = template?.deletedAt === null ? template : undefined;
+      const loggedExercises = source.loggedExercises.map((exercise) => {
+        const next: LoggedExercise = {
+          exerciseId: exercise.exerciseId,
+          nameFrSnapshot: exercise.nameFrSnapshot,
+          // Last time shows as placeholders: no performed value is copied (A9).
+          sets:
+            exercise.sets.length === 0
+              ? [{}]
+              : exercise.sets.map((set) => (set.warmup === true ? { warmup: true } : {})),
+        };
+        if (exercise.templateExerciseKey) next.templateExerciseKey = exercise.templateExerciseKey;
+        const target = currentTarget(live, exercise);
+        if (target !== undefined) next.target = target;
+        return next;
+      });
+      const stamp = await hlc.nextFieldStamp();
+      const log = fitnessWorkoutLogSchema.parse({
+        id: deps.idGenerator.newId(),
+        status: "in_progress",
+        calendarDate: localCalendarDate(deps.now()),
+        sessionTemplateId: source.sessionTemplateId,
+        scheduledSessionId: null,
+        title: source.title,
+        startedAt: new Date(deps.now()).toISOString(),
+        completedAt: null,
+        catalogVersion: await catalogVersion(deps.catalog),
+        loggedExercises,
+        recovery: null,
+        deletedAt: null,
+        fieldsUpdatedAt: { status: stamp, loggedExercises: stamp, title: stamp },
+      }) as FitnessWorkoutLog;
+      return deps.workouts.upsert(log);
+    },
+
+    async saveWorkoutAsTemplate(sourceId) {
+      const source = await deps.workouts.get(sourceId);
+      if (source === undefined) throw new Error("workout not found");
+      const templateExercises: TemplateExercise[] = await Promise.all(
+        source.loggedExercises.map(async (exercise) => {
+          const entry = await deps.catalog.getById(exercise.exerciseId);
+          const target = targetFromWorkSets(
+            workSets(exercise),
+            loadTypeOf(entry),
+            measureOf(entry),
+          );
+          const row: TemplateExercise = {
+            exerciseId: exercise.exerciseId,
+            key: deps.idGenerator.newId(),
+          };
+          return hasTarget(target) ? rowWithTarget(row, target) : row;
+        }),
+      );
+      const existing = await deps.templates.list();
+      const stamp = await hlc.nextFieldStamp();
+      const template = fitnessSessionTemplateSchema.parse({
+        id: deps.idGenerator.newId(),
+        title: source.title.trim().slice(0, TITLE_MAX) || "Séance",
+        sortOrder: existing.length,
+        templateExercises,
+        deletedAt: null,
+        fieldsUpdatedAt: { title: stamp, templateExercises: stamp, sortOrder: stamp },
+      }) as FitnessSessionTemplate;
+      return deps.templates.upsert(template);
+    },
   };
 
   const writes: Record<string, unknown> = { ...useCases };
@@ -335,7 +565,7 @@ export function createFitnessWorkoutUseCases(
   return writes as FitnessWorkoutUseCases;
 }
 
-const WORKOUT_WRITES = [
+export const WORKOUT_WRITES = [
   "startWorkoutFromTemplate",
   "startFreeWorkout",
   "completeWorkout",
@@ -347,4 +577,17 @@ const WORKOUT_WRITES = [
   "deleteWorkout",
   "restoreWorkout",
   "applyRemoteWorkouts",
+  "editLoggedExercises",
+  "toggleDone",
+  "addSet",
+  "deleteSet",
+  "restoreSet",
+  "setWarmup",
+  "setExerciseNote",
+  "removeExercise",
+  "restoreExercise",
+  "moveExercise",
+  "updateWorkoutDetails",
+  "redoWorkout",
+  "saveWorkoutAsTemplate",
 ] as const satisfies readonly (keyof FitnessWorkoutUseCases)[];

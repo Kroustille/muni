@@ -101,7 +101,7 @@
 - [x] T1925 Implement `src/domain/fitness/last-performance.ts` and `set-placeholders.ts` (depends on T1924)
 - [x] T1926 [P] Unit tests `tests/unit/fitness/set-input-layout.test.ts` (rewrite): columns for external, bodyweight (« Lest » folded away), assisted, time, cardio and mobility; an unknown entry falls back to reps + charge
 - [x] T1927 Implement `src/domain/fitness/set-input-layout.ts` v2 (depends on T1926, T1917)
-- [ ] T1928 [P] Unit tests `tests/unit/fitness/workout-use-cases-v2.test.ts`:
+- [x] T1928 [P] Unit tests `tests/unit/fitness/workout-use-cases-v2.test.ts`:
   - starting from a template creates `sets` rows, the snapshot and `templateExerciseKey`, and **never writes the target into `reps`** (A11);
   - `toggleDone` copies the placeholders;
   - `addSet`, `deleteSet` / restore, `setWarmup`;
@@ -110,7 +110,7 @@
   - `editFinished`: title and `calendarDate`, stamped;
   - `redoWorkout`: a new log with no performed values;
   - `saveWorkoutAsTemplate`: targets taken from work sets.
-- [ ] T1929 Implement the workout use cases v2 in `src/application/fitness/workout.ts`, and add the new mutation names to `MUTATION_METHODS` in `src/composition/client-fitness-sync.ts` (depends on T1928, T1917, T1925)
+- [x] T1929 Implement the workout use cases v2 in `src/application/fitness/workout.ts`, and add the new mutation names to `MUTATION_METHODS` in `src/composition/client-fitness-sync.ts` (depends on T1928, T1917, T1925)
 - [ ] T1930 [P] Unit tests `tests/unit/fitness/session-template-use-cases-v2.test.ts`:
   - `setExerciseTarget`: validation and stamps;
   - `moveExercise` and `removeExercise`;
