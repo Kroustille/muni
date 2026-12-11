@@ -12,6 +12,8 @@
 
 **Depends on**: Muni v1 (`001-typed-lists-companion`) movies list and quick-add; **implement after feature 002 complete (X1)**.
 
+**Amended by**: [018 — Livres envies](../018-livres-envies/spec.md) (2026-12-11): the « Recommandé par » field and line read « Conseillé par » (same `recommendedBy` data).
+
 ## Product scope (phased)
 
 | Phase | Theme | Status |

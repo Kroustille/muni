@@ -6,7 +6,7 @@
 
 **Created**: 2026-12-10
 
-**Status**: Planned — product decisions and answers to all eight open questions from the owner **2026-12-10** (no open question left); [plan](plan.md), [research](research.md), [data model](data-model.md), [contracts](contracts/) and [tasks](tasks.md) **2026-12-10** (T1801–T1899); implementation pending. **Deploy prerequisite**: production needs `SHARE_LINK_SECRET` set before the deploy that enables sharing ([plan § Deploy prerequisite](plan.md#deploy-prerequisite-share_link_secret)).
+**Status**: Implemented **2026-12-11** (every task but T1851, the production check run by the owner around the deploy) — product decisions and answers to all eight open questions from the owner **2026-12-10** (no open question left); [plan](plan.md), [research](research.md), [data model](data-model.md), [contracts](contracts/) and [tasks](tasks.md) **2026-12-10** (T1801–T1899). **Deploy prerequisite**: production needs `SHARE_LINK_SECRET` set before the deploy that enables sharing ([plan § Deploy prerequisite](plan.md#deploy-prerequisite-share_link_secret)).
 
 **Input**: The owner, in their words: « Pour les livres j'aimerais pouvoir indiquer ceux qui m'ont été conseillés mais qui ne sont pas encore dans ma bibliothèque » and « Je veux également pouvoir envoyer un lien privé pour lister ces livres et le donner à quelqu'un pour qu'il sache ce qu'il peut m'acheter ».
 

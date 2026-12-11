@@ -119,6 +119,7 @@ test("the owner shares « Pas chez moi » through one link: only the books to ge
   await sheet.getByTestId("wishlist-share-copy").click();
   await expect(page.getByRole("status").filter({ hasText: t("wishlist.share.copied") })).toBeVisible();
   expect(await readClipboard(page)).toBe(url);
+  await expectNoSeriousA11yViolations(page, { include: "[data-testid=wishlist-share-sheet]" });
 
   // Someone without an account opens it: the name, the count, the two books, nothing private.
   const visitor = await anonymousPage(browser);
@@ -188,6 +189,7 @@ test("the owner shares « Pas chez moi » through one link: only the books to ge
   // « Modifier le nom »: the page follows.
   await sheet.getByTestId("wishlist-share-rename").click();
   const renameSheet = page.getByTestId("wishlist-share-rename-sheet");
+  await expect(renameSheet.getByTestId("wishlist-share-rename-name")).toBeFocused();
   await renameSheet.getByTestId("wishlist-share-rename-name").fill("Idées cadeaux de Sam");
   await renameSheet.getByTestId("wishlist-share-rename-save").click();
   await expect(renameSheet).toHaveCount(0);
@@ -198,10 +200,12 @@ test("the owner shares « Pas chez moi » through one link: only the books to ge
   await sheet.getByTestId("wishlist-share-revoke").click();
   const confirmRevoke = page.getByTestId("wishlist-share-confirm-revoke");
   await expect(confirmRevoke).toContainText(t("wishlist.share.confirmRevoke.body"));
+  await expect(confirmRevoke.getByTestId("wishlist-share-confirm-revoke-ok")).toBeFocused();
   await expectNoSeriousA11yViolations(page, { include: "[data-testid=wishlist-share-confirm-revoke]" });
   await confirmRevoke.getByTestId("wishlist-share-confirm-revoke-ok").click();
   await expect(confirmRevoke).toHaveCount(0);
   await expect(sheet.getByTestId("wishlist-share-create")).toBeVisible();
+  await expect(sheet.getByTestId("wishlist-share-name")).toBeFocused();
   await expect(sheet.getByTestId("wishlist-share-url")).toHaveCount(0);
   await expect(page.getByTestId("wishlist-share-line")).toHaveText(t("wishlist.share.card.none"));
   expect((await visitor.goto(new URL(fresh).pathname))?.status()).toBe(404);
@@ -378,4 +382,48 @@ test("an expired or invalidated link, sharing switched off on the server and a s
   await expect(sheet.getByTestId("wishlist-share-revoke")).toBeVisible();
   await expect(sheet.getByTestId("wishlist-share-create")).toHaveCount(0);
   await expectNoSeriousA11yViolations(page, { include: "[data-testid=wishlist-share-sheet]" });
+});
+
+test("the public page reads well in both themes, 320 px wide and with text at 200 %", async ({
+  page,
+  browser,
+}) => {
+  await signIn(page);
+  await seedSyncedItems(page, [
+    {
+      type: "book",
+      title: "Anticonstitutionnellement : une histoire des mots les plus longs du français",
+      author: "Jean-Baptiste Andrea",
+      status: "to_read",
+      notOwned: true,
+      isbn: "9782378803759",
+      publisher: "L'Iconoclaste",
+      publicationYear: 2023,
+    },
+    WISHLIST[1],
+  ]);
+  const url = await createLinkViaApi(page, "Les envies de lecture de Sam pour son anniversaire");
+
+  // axe injects its own script: this context lets it past the page's script-free CSP.
+  const context = await browser.newContext({
+    serviceWorkers: "block",
+    bypassCSP: true,
+    viewport: { width: 320, height: 640 },
+  });
+  const visitor = await context.newPage();
+  await visitor.goto(new URL(url).pathname);
+  await expect(visitor.locator("main li")).toHaveCount(2);
+  await expectNoSeriousA11yViolations(visitor);
+
+  const overflow = () =>
+    visitor.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+  expect(await overflow()).toBeLessThanOrEqual(0);
+  await visitor.evaluate(() => {
+    document.documentElement.style.fontSize = "200%";
+  });
+  expect(await overflow()).toBeLessThanOrEqual(0);
+  await expect(visitor.getByRole("heading", { level: 1 })).toBeInViewport();
+  await context.close();
 });

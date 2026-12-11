@@ -14,6 +14,8 @@
 
 **Supersedes**: [`docs/design-specification.md`](../../docs/design-specification.md) "ink + teal / Fraunces" (rewritten for Aube) and [005](../005-design-system/spec.md). **Amends**: 001 shell and quick-add contract, 011's locked "Récap in bottom nav" (moves to Plus), 014 presentation (one idea at a time), 015 navigation and copy (see contracts/ui-routes.md § 015 deltas). **Followed by**: [017 Personnes & Lieux](../017-personnes-lieux/spec.md), which plugs people and places into the Liés section and the « Relier à… » picker defined here.
 
+**Amended by**: [018 — Livres envies](../018-livres-envies/spec.md) (2026-12-11) for the Livres tabs (a « Pas chez moi » tab after « Lus », with a share card), quick add (a « Pas encore chez moi » toggle chip and a « Conseillé par » button on book results), the item read and edit views (the chip, « Je l'ai », « Conseillé par » in « L'essentiel »), security headers (`/envies/*` answers carry their own: `no-store`, `no-referrer`, `noindex` and a CSP without scripts) and the service worker rules (`/envies/` and `/api/wishlist-share` are never cached).
+
 ## Clarifications
 
 ### Session 2026-12-09 (Valentin — locked)

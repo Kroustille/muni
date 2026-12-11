@@ -77,6 +77,11 @@ SMTP_FROM=Muni <no-reply@muni.example.com>
 # Optional Google sign-in
 GOOGLE_CLIENT_ID=
 GOOGLE_CLIENT_SECRET=
+
+# Wishlist share links (018): at least 32 random bytes, base64 or base64url
+# (openssl rand -base64 32). Empty = sharing off, deploys stay green. Changing it stops every
+# link. See deploy/README.md § Partage de la liste d'envies.
+SHARE_LINK_SECRET=
 ```
 
 `DATABASE_URL` must use host **`postgres`** (the Compose service name), not `localhost`.

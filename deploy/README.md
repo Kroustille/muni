@@ -54,7 +54,8 @@ needs a manual `node dist/db/migrate.js down` in the `migrate` container first.
    ```
 
    Keep access logs off, or strip query strings from them: the sign-in links carry one-time tokens
-   (`/auth/verify?token=…`).
+   (`/auth/verify?token=…`). Keep `/envies/*` paths out of them too: a shared wishlist link is its
+   own key, in the path.
 
 3. **Server**, as the deploy user (in the `docker` group):
 
@@ -74,6 +75,30 @@ needs a manual `node dist/db/migrate.js down` in the `migrate` container first.
      a required reviewer if deploys should wait for a click.
 
    The deploy logs in to GHCR with the workflow's own token for each pull, then logs out.
+
+## Partage de la liste d'envies
+
+The owner can share the books marked « Pas encore chez moi » through one private link
+(`/envies/…`). Every link is derived from `SHARE_LINK_SECRET`; the database keeps only a hash of
+it.
+
+- **Format**: at least 32 random bytes, base64 or base64url (43 characters or more). Generate it
+  with `openssl rand -base64 32` and paste the output whole into the stack's `.env`.
+- **When**: put it in `.env` **before** the deploy that ships sharing. Without it (empty or
+  invalid) sharing stays off: deploys stay green, the app logs `wishlist sharing disabled` at
+  start-up, Réglages › « Liste d'envies » says sharing is off, and every `/envies/…` answers 404.
+- **Check it is there without printing it** (the length only, from the stack's directory):
+
+  ```sh
+  docker compose exec app sh -c 'printf %s "$SHARE_LINK_SECRET" | wc -c'   # 43 or more
+  ```
+
+  After setting or changing it, recreate the app container so it reads the new value:
+  `docker compose up -d --force-recreate app`.
+- **Rotation**: a new value stops every existing link at once. The owner then opens Réglages ›
+  « Liste d'envies » (it says the link no longer works) and generates a new one.
+- **Backups**: the secret is not in the database or its dumps. Keep it with the stack's other
+  secrets; a restore without it means generating a new link.
 
 ## Not indexed
 
