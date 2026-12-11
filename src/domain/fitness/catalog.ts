@@ -45,6 +45,12 @@ export type MusclesCatalogDocument = z.infer<typeof musclesCatalogDocumentSchema
 
 export type StoredCatalogExercise = ExerciseCatalogEntry & { catalogVersion: number };
 
+/**
+ * The version of `public/fitness/exercises.catalog.json` this build ships (a unit test keeps them
+ * equal). A device whose store holds it never loads the document again (019 A15).
+ */
+export const BUNDLED_EXERCISE_CATALOG_VERSION = 2;
+
 export function searchCatalogExercises(
   exercises: ExerciseCatalogEntry[],
   query: string,
@@ -65,6 +71,18 @@ export function filterCatalogByMuscle(
 ): ExerciseCatalogEntry[] {
   if (muscleId === null || muscleId === "") return exercises;
   return exercises.filter((entry) => entry.category === muscleId);
+}
+
+/** Picker order: by muscle group (unknown groups last), then by name in French order. */
+export function sortCatalogForPicker<E extends Pick<ExerciseCatalogEntry, "category" | "nameFr">>(
+  entries: E[],
+  muscles: { id: string; sortOrder: number }[],
+): E[] {
+  const order = new Map(muscles.map((muscle) => [muscle.id, muscle.sortOrder]));
+  const rank = (entry: E) => order.get(entry.category) ?? Number.MAX_SAFE_INTEGER;
+  return [...entries].sort(
+    (a, b) => rank(a) - rank(b) || a.nameFr.localeCompare(b.nameFr, "fr", { sensitivity: "base" }),
+  );
 }
 
 export type LoadType = "external" | "bodyweight" | "assisted" | "none";

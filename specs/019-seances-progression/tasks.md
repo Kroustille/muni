@@ -77,7 +77,7 @@
   - `loadTypeOf`, `measureOf`, `defaultStepKg` and `harderVariantOf`: derivation and the explicit overrides (`tractions-assistees`, `planche`, `planche-laterale`);
   - `validate-catalog.mjs` rejects an unknown `load`, a missing variant id and a variant cycle.
 - [x] T1917 Implement the domain v2 types and helpers in `src/domain/fitness/session-template.ts`, `workout-log.ts` and `catalog.ts` (depends on T1913–T1916)
-- [ ] T1918 Catalog v2 (depends on T1917):
+- [x] T1918 Catalog v2 (depends on T1917):
   - `specs/008-fitness-training/exercises.catalog.json`: `version: 2`, with the overrides and variant chains from [data-model § Catalog v2](data-model.md#catalog-v2-specs008-fitness-trainingexercisescatalogjson-read-only-bundled);
   - `validate-catalog.mjs` and `public/fitness/*.json`;
   - `src/components/fitness/exercise-picker.tsx` reads the IndexedDB catalog store through a use case instead of `fetch` (A15);

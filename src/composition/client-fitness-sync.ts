@@ -30,10 +30,15 @@ import { createFitnessSyncEngine } from "../application/sync/fitness-sync-engine
 import type { ItemRepository } from "../application/ports/item-repository";
 import type { PausableSyncEngine } from "./sync-run";
 import type { FitnessUserSettings } from "../domain/fitness/workout-log";
+import { BUNDLED_EXERCISE_CATALOG_VERSION } from "../domain/fitness/catalog";
 import {
   fetchBundledExerciseCatalog,
   seedExerciseCatalogIfNeeded,
 } from "../application/fitness/seed-exercise-catalog";
+import {
+  createExerciseCatalogUseCases,
+  type ExerciseCatalogUseCases,
+} from "../application/fitness/exercise-catalog";
 
 export type ClientFitnessBundle = {
   fitnessEngine: PausableSyncEngine;
@@ -46,6 +51,8 @@ export type ClientFitnessBundle = {
   /** The settings changed, each stamped so a later change wins on every device. */
   updateUserSettings(patch: FitnessSettingsPatch): Promise<FitnessUserSettings>;
   ensureCatalogSeeded(): Promise<void>;
+  /** The exercise catalog as stored on the device (019 A15). */
+  exerciseCatalogUseCases: ExerciseCatalogUseCases;
 };
 
 const MUTATION_METHODS = [
@@ -169,7 +176,12 @@ export function wireClientFitnessSync(deps: {
     ensureCatalogSeeded: () =>
       seedExerciseCatalogIfNeeded({
         catalog,
+        bundledVersion: BUNDLED_EXERCISE_CATALOG_VERSION,
         loadExercises: fetchBundledExerciseCatalog,
       }),
+    exerciseCatalogUseCases: createExerciseCatalogUseCases({
+      catalog,
+      loadExercises: fetchBundledExerciseCatalog,
+    }),
   };
 }

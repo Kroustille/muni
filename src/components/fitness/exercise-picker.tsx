@@ -1,16 +1,22 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import {
   filterCatalogByMuscle,
+  musclesCatalogDocumentSchema,
   searchCatalogExercises,
+  sortCatalogForPicker,
   type ExerciseCatalogEntry,
-  type MusclesCatalogDocument,
 } from "@/domain/fitness/catalog";
 import { loadRecentExerciseIds } from "@/application/fitness/recent-exercises";
+import { useExerciseCatalog } from "@/components/fitness/use-exercise-catalog";
 import { FilterChip } from "@/components/ui/Chip";
 import { Sheet } from "@/components/ui/Sheet";
 import { t } from "@/i18n";
+import musclesDocument from "../../../public/fitness/muscles.catalog.json";
+
+/** About 1 KB: bundled, so opening the picker never needs the network (019 A15). */
+const muscles = musclesCatalogDocumentSchema.parse(musclesDocument).muscles;
 
 type ExercisePickerProps = {
   open: boolean;
@@ -19,21 +25,10 @@ type ExercisePickerProps = {
 };
 
 export function ExercisePicker({ open, onClose, onSelect }: ExercisePickerProps) {
-  const [exercises, setExercises] = useState<ExerciseCatalogEntry[]>([]);
-  const [muscles, setMuscles] = useState<MusclesCatalogDocument["muscles"]>([]);
+  const catalog = useExerciseCatalog();
+  const exercises = useMemo(() => sortCatalogForPicker(catalog, muscles), [catalog]);
   const [query, setQuery] = useState("");
   const [muscleId, setMuscleId] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    void Promise.all([
-      fetch("/fitness/exercises.catalog.json").then((r) => r.json()),
-      fetch("/fitness/muscles.catalog.json").then((r) => r.json()),
-    ]).then(([exDoc, musDoc]) => {
-      setExercises(exDoc.exercises ?? []);
-      setMuscles(musDoc.muscles ?? []);
-    });
-  }, [open]);
 
   // Read again at each opening: the exercise picked last time (the caller remembers it in
   // onSelect) then shows under « Récemment utilisés ».

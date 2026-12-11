@@ -1,18 +1,25 @@
 import type { ExerciseCatalogDocument, MusclesCatalogDocument } from "@/domain/fitness/catalog";
-import { exerciseCatalogDocumentSchema, musclesCatalogDocumentSchema } from "@/domain/fitness/catalog";
+import {
+  exerciseCatalogDocumentSchema,
+  musclesCatalogDocumentSchema,
+} from "@/domain/fitness/catalog";
 import type { FitnessExerciseCatalogStore } from "@/application/ports/fitness-settings-repository";
 
 export type SeedExerciseCatalogDeps = {
   catalog: FitnessExerciseCatalogStore;
   loadExercises: () => Promise<ExerciseCatalogDocument>;
   loadMuscles?: () => Promise<MusclesCatalogDocument>;
+  /** The version this build ships: when the store holds it, the document is not loaded. */
+  bundledVersion?: number;
 };
 
 export async function seedExerciseCatalogIfNeeded(deps: SeedExerciseCatalogDeps): Promise<void> {
-  const doc = exerciseCatalogDocumentSchema.parse(await deps.loadExercises());
   void deps.loadMuscles;
   const currentVersion = await deps.catalog.getVersion();
-  if (currentVersion !== undefined && currentVersion >= doc.version) return;
+  const upToDate = (version: number) => currentVersion !== undefined && currentVersion >= version;
+  if (deps.bundledVersion !== undefined && upToDate(deps.bundledVersion)) return;
+  const doc = exerciseCatalogDocumentSchema.parse(await deps.loadExercises());
+  if (upToDate(doc.version)) return;
   await deps.catalog.upsertMany(
     doc.exercises.map((entry) => ({ ...entry, catalogVersion: doc.version })),
   );

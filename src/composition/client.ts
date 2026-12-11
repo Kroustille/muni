@@ -38,6 +38,7 @@ import type { FitnessSessionTemplateUseCases } from "../application/fitness/sess
 import type { FitnessWorkoutUseCases } from "../application/fitness/workout";
 import type { FitnessUserSettings } from "../domain/fitness/workout-log";
 import type { FitnessSettingsPatch } from "../application/fitness/settings";
+import type { ExerciseCatalogUseCases } from "../application/fitness/exercise-catalog";
 import type { MusicCompositionUseCases } from "../application/music-practice/composition";
 import type { DjSetUseCases } from "../application/music-practice/dj-set";
 import type { PracticeInstrumentUseCases } from "../application/music-practice/instrument";
@@ -110,6 +111,7 @@ export type ClientContext = {
   cultureUseCases: CultureUseCases;
   careProfileUseCases: CareProfileUseCases;
   ensureFitnessCatalogSeeded(): Promise<void>;
+  fitnessExerciseCatalogUseCases: ExerciseCatalogUseCases;
   searchUseCase: SearchUseCase;
   sessionUseCases: SessionUseCases;
   suggestionsUseCases: SuggestionsUseCases;
@@ -537,6 +539,7 @@ function buildClientContext(): Promise<ClientContext> {
       cultureUseCases,
       careProfileUseCases,
       ensureFitnessCatalogSeeded: () => fitnessSync.ensureCatalogSeeded(),
+      fitnessExerciseCatalogUseCases: fitnessSync.exerciseCatalogUseCases,
       searchUseCase,
       // Sign-out wipes the database, caches (covers included, 016 FR-039) and restarts at /sign-in.
       sessionUseCases,
@@ -676,6 +679,11 @@ export function getCareProfileUseCases(): Promise<CareProfileUseCases> {
 
 export function ensureFitnessCatalogSeeded(): Promise<void> {
   return getClientContext().then((ctx) => ctx.ensureFitnessCatalogSeeded());
+}
+
+/** The exercise catalog read from the device, never the network (019 A15). */
+export function getFitnessExerciseCatalogUseCases(): Promise<ExerciseCatalogUseCases> {
+  return getClientContext().then((ctx) => ctx.fitnessExerciseCatalogUseCases);
 }
 
 export function getSearchUseCase(): Promise<SearchUseCase> {
