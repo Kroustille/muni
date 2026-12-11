@@ -236,7 +236,7 @@ The production method behind the owner's request (stages, one objective per sess
 **Decision**: A pure function `pickStallReminder` ([contracts/focus-and-stall-rules.md § Stall rule](contracts/focus-and-stall-rules.md#stall-rule)) with `STALL_AFTER_DAYS = 21`, `STALL_REST_DAYS = 7`, `STALL_SNOOZE_DAYS = 30`, and two synced fields on the composition: `stallRemindedOn` (the claim, a day) and `stallSnoozedUntil` (« Plus tard », a day). The rule:
 1. A composition whose `stallRemindedOn` is today is the day's reminder; it shows while eligible, otherwise nothing shows today.
 2. Nothing new within 7 days of the last reminder (any composition).
-3. Candidates: live, « En cours », past « Idée » and not « Sorti » (no stage counts), not the focus, no running session, inactive for 21 days, not snoozed.
+3. Candidates: live, « En cours », past « Idée » and not « Sorti » (no stage counts), neither the focus nor pinned, no running session, inactive for 21 days, not snoozed.
 4. The composition reminded last is dropped when another candidate exists.
 5. Order: closest to release, longest inactive, title, id. Claim the first.
 
