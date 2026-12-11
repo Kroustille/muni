@@ -128,7 +128,7 @@
 
 **Goal**: FR-001 to FR-007, FR-065 (labels). **Independent test**: spec US1.
 
-- [ ] T1932 [P] [US1] Unit tests `tests/unit/fitness/workout-summary.test.ts`: exercise count, work-set count, duration from `startedAt` / `completedAt`, status label key, plurals through keys
+- [x] T1932 [P] [US1] Unit tests `tests/unit/fitness/workout-summary.test.ts`: exercise count, work-set count, duration from `startedAt` / `completedAt`, status label key, plurals through keys
 - [ ] T1933 [P] [US1] E2E `tests/e2e/fitness-delete.spec.ts` (SC-001):
   - delete a séance from the list (swipe and menu) with undo, and from the séance page;
   - delete a workout from the workout page and from the history row menu (the history undo itself is covered by A4's test);
@@ -137,7 +137,7 @@
   - delete a set with undo and check the renumbering; remove and move an exercise;
   - **Modifier** a finished workout (weight and date) and check the history;
   - one offline run; a second context sees the result.
-- [ ] T1934 [US1] Implement `src/domain/fitness/workout-summary.ts` (depends on T1932)
+- [x] T1934 [US1] Implement `src/domain/fitness/workout-summary.ts` (depends on T1932)
 - [ ] T1935 [US1] `/fitness/sessions` list, `src/components/fitness/session-list.tsx` (depends on T1931):
   - rows with a summary and « il y a 3 jours »;
   - swipe-left delete with `showUndo`, and « ⋯ › Supprimer »;
@@ -162,14 +162,14 @@
 
 **Goal**: FR-010 to FR-017, FR-040. **Independent test**: spec US2.
 
-- [ ] T1940 [P] [US2] Unit tests `tests/unit/fitness/target-summary.test.ts`: « 3 × 15 », « 3 × 8–12 · 60 kg », « 62,5 kg », « 3 × 45 s », « 1 min 30 », « lest 5 kg », « assistance 20 kg », « repos 2 min » (information), and no target
+- [x] T1940 [P] [US2] Unit tests `tests/unit/fitness/target-summary.test.ts`: « 3 × 15 », « 3 × 8–12 · 60 kg », « 62,5 kg », « 3 × 45 s », « 1 min 30 », « lest 5 kg », « assistance 20 kg », « repos 2 min » (information), and no target
 - [ ] T1941 [P] [US2] E2E `tests/e2e/fitness-targets.spec.ts`:
   - create « Haut du corps » with 3 × 15 pompes, 3 × 8–12 at 60 kg développé couché and 3 × 45 s planche, with 2 min rest; reload and check the list summaries;
   - start: set-row counts and target chips match; the workout shows « Repos 2 min » with no countdown;
   - the invalid range hint keeps the last value; a blank title never duplicates a séance (moved from A2's test); leaving mid-edit loses nothing;
   - **Dupliquer** and reorder;
   - one offline run.
-- [ ] T1942 [US2] Implement `src/domain/fitness/target-summary.ts` (depends on T1940)
+- [x] T1942 [US2] Implement `src/domain/fitness/target-summary.ts` (depends on T1940)
 - [ ] T1943 [US2] Séance page, `src/components/fitness/session-page.tsx` + `src/app/(app)/fitness/sessions/[id]/page.tsx` (depends on T1935, T1942):
   - title autosave (400 ms) with the blank-title hint;
   - exercise rows with summaries, and « ⋯ » (Monter, Descendre, Voir la progression, Retirer);
