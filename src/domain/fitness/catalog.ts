@@ -76,7 +76,7 @@ export function filterCatalogByMuscle(
 /** Picker order: by muscle group (unknown groups last), then by name in French order. */
 export function sortCatalogForPicker<E extends Pick<ExerciseCatalogEntry, "category" | "nameFr">>(
   entries: E[],
-  muscles: { id: string; sortOrder: number }[],
+  muscles: readonly { id: string; sortOrder: number }[],
 ): E[] {
   const order = new Map(muscles.map((muscle) => [muscle.id, muscle.sortOrder]));
   const rank = (entry: E) => order.get(entry.category) ?? Number.MAX_SAFE_INTEGER;

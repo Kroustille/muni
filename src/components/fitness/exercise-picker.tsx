@@ -3,20 +3,16 @@
 import { useMemo, useState } from "react";
 import {
   filterCatalogByMuscle,
-  musclesCatalogDocumentSchema,
   searchCatalogExercises,
   sortCatalogForPicker,
   type ExerciseCatalogEntry,
 } from "@/domain/fitness/catalog";
+import { MUSCLE_GROUPS as muscles } from "@/domain/fitness/muscles";
 import { loadRecentExerciseIds } from "@/application/fitness/recent-exercises";
 import { useExerciseCatalog } from "@/components/fitness/use-exercise-catalog";
 import { FilterChip } from "@/components/ui/Chip";
 import { Sheet } from "@/components/ui/Sheet";
 import { t } from "@/i18n";
-import musclesDocument from "../../../public/fitness/muscles.catalog.json";
-
-/** About 1 KB: bundled, so opening the picker never needs the network (019 A15). */
-const muscles = musclesCatalogDocumentSchema.parse(musclesDocument).muscles;
 
 type ExercisePickerProps = {
   open: boolean;

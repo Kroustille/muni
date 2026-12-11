@@ -10,6 +10,7 @@ import {
   type ExerciseCatalogDocument,
   type StoredCatalogExercise,
 } from "@/domain/fitness/catalog";
+import { MUSCLE_GROUPS } from "@/domain/fitness/muscles";
 import { catalogEntries } from "./fixtures";
 
 /** T1918 (A15): the picker and the workout read the catalog from IndexedDB, not the network. */
@@ -38,6 +39,13 @@ const bundled: ExerciseCatalogDocument = {
 };
 
 describe("exercise catalog use cases", () => {
+  it("ships the muscle groups of the bundled muscles catalog", () => {
+    const doc = JSON.parse(readFileSync("public/fitness/muscles.catalog.json", "utf8")) as {
+      muscles: unknown[];
+    };
+    expect(MUSCLE_GROUPS).toEqual(doc.muscles);
+  });
+
   it("knows the version of the catalog it ships", () => {
     const doc = exerciseCatalogDocumentSchema.parse(
       JSON.parse(readFileSync("public/fitness/exercises.catalog.json", "utf8")),
