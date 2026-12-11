@@ -99,8 +99,8 @@
   - the target snapshot takes priority;
   - legacy sets.
 - [x] T1925 Implement `src/domain/fitness/last-performance.ts` and `set-placeholders.ts` (depends on T1924)
-- [ ] T1926 [P] Unit tests `tests/unit/fitness/set-input-layout.test.ts` (rewrite): columns for external, bodyweight (« Lest » folded away), assisted, time, cardio and mobility; an unknown entry falls back to reps + charge
-- [ ] T1927 Implement `src/domain/fitness/set-input-layout.ts` v2 (depends on T1926, T1917)
+- [x] T1926 [P] Unit tests `tests/unit/fitness/set-input-layout.test.ts` (rewrite): columns for external, bodyweight (« Lest » folded away), assisted, time, cardio and mobility; an unknown entry falls back to reps + charge
+- [x] T1927 Implement `src/domain/fitness/set-input-layout.ts` v2 (depends on T1926, T1917)
 - [ ] T1928 [P] Unit tests `tests/unit/fitness/workout-use-cases-v2.test.ts`:
   - starting from a template creates `sets` rows, the snapshot and `templateExerciseKey`, and **never writes the target into `reps`** (A11);
   - `toggleDone` copies the placeholders;

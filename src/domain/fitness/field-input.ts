@@ -1,3 +1,4 @@
+import { TARGET_LIMITS } from "./exercise-target";
 import type { SetField } from "./set-input-layout";
 import {
   loggedExerciseSchema,
@@ -19,6 +20,7 @@ const SET_KEY: Record<SetField, keyof SetRow> = {
   reps: "reps",
   charge: "chargeKg",
   duration: "durationSeconds",
+  seconds: "durationSeconds",
   rpe: "rpe",
   distanceNote: "distanceNote",
 };
@@ -51,6 +53,10 @@ function parseSetValue(field: SetField, raw: string): SetRow[keyof SetRow] | und
   if (field === "distanceNote") return raw.length === 0 ? undefined : raw;
   if (raw.length === 0) return undefined;
   if (field === "reps" || field === "rpe") return parseWhole(raw);
+  if (field === "seconds") {
+    const seconds = parseWhole(raw);
+    return seconds !== null && seconds <= TARGET_LIMITS.durationMaxSeconds ? seconds : null;
+  }
   const decimal = parseDecimal(raw);
   if (decimal === null || field === "charge") return decimal;
   const seconds = Math.round(decimal * 60);

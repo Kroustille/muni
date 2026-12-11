@@ -61,6 +61,7 @@ const INPUT_MODE: Record<SetField, "numeric" | "decimal" | "text"> = {
   rpe: "numeric",
   charge: "decimal",
   duration: "decimal",
+  seconds: "numeric",
   distanceNote: "text",
 };
 
