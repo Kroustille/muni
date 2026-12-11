@@ -32,7 +32,7 @@ export const PROJECTS_HUB_ENTRY = hubLink({
 - The entry's **activity line** is registered wherever the nav branch registers lines per entry key. It is provided by `codeProjectsActivityLine()` from `src/application/code-projects/activity-line.ts` and gives « Avancé aujourd'hui » · « Dernière avancée : il y a 3 jours » · « Pas encore d'avancée » · « Note tes projets de code ».
 - If the nav branch's API differs from `hubLink`, only this constant and that registration adapt. No other 020 file references the nav.
 
-Test id: `more-entry-projects` (or the Pratiques equivalent the nav branch uses for `key`).
+Test id: `practice-entry-projects` (the Pratiques hub row for `key`).
 
 ## Projets list (`/projects`)
 

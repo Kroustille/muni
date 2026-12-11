@@ -105,7 +105,7 @@ See the [spec Clarifications](spec.md#clarifications).
 
 **Goal**: FR-001–FR-007, FR-012, FR-013, FR-018 (swipe right), FR-022. **Independent test**: spec US1.
 
-- [ ] T2024 [P] [US1] E2E `tests/e2e/code-projects-today.spec.ts`:
+- [x] T2024 [P] [US1] E2E `tests/e2e/code-projects-today.spec.ts`:
   - offline: create a name-only project, and one with a link (name proposed from the link);
   - « Avancé aujourd'hui » in 1 tap (SC-001); a second tap opens the note sheet and the summary still says 1 day (SC-003); « Annuler »;
   - swipe right on a row; the « Déjà noté aujourd'hui » swipe;
@@ -113,16 +113,16 @@ See the [spec Clarifications](spec.md#clarifications).
   - the invalid-link hint;
   - the link opens in a new tab only on tap, and a request guard sees 0 third-party requests (SC-004);
   - creation in 3 taps from the hub, or from `/projects` before the nav branch (SC-002).
-- [ ] T2025 [P] [US1] E2E `tests/e2e/code-projects-two-devices.spec.ts`: two browser contexts on one account record the same project and day while offline, then sync: exactly one day on both and in the database (SC-003)
-- [ ] T2026 [US1] `src/components/progress/done-today-button.tsx` per [research R8](research.md#r8--consistency-with-pratiqué-aujourdhui-and-what-to-share) (label, done label, `pressed`, `onPress`, accessible name; secondary style; `aria-pressed`; 44 px). If the music branch's button is on `main`, generalise it to these props instead and keep its callers green
-- [ ] T2027 [US1] `src/app/(app)/projects/page.tsx` and `src/components/code-projects/project-list.tsx`, `project-row.tsx`, `use-code-projects.ts`:
+- [x] T2025 [P] [US1] E2E `tests/e2e/code-projects-two-devices.spec.ts`: two browser contexts on one account record the same project and day while offline, then sync: exactly one day on both and in the database (SC-003)
+- [x] T2026 [US1] `src/components/progress/done-today-button.tsx` per [research R8](research.md#r8--consistency-with-pratiqué-aujourdhui-and-what-to-share) (label, done label, `pressed`, `onPress`, accessible name; secondary style; `aria-pressed`; 44 px). If the music branch's button is on `main`, generalise it to these props instead and keep its callers green
+- [x] T2027 [US1] `src/app/(app)/projects/page.tsx` and `src/components/code-projects/project-list.tsx`, `project-row.tsx`, `use-code-projects.ts`:
   - header with count and **Ajouter**;
   - rows with the icon tile, meta and the « Aujourd'hui » indicator;
   - FR-012 sort;
   - swipe right (record today, or « Déjà noté aujourd'hui ») with the undo toast;
   - the empty state.
-- [ ] T2028 [US1] `src/components/code-projects/project-sheet.tsx`: name (required) and link (validation on blur, name proposal), « Créer », opening the page after creation
-- [ ] T2029 [US1] `src/app/(app)/projects/[id]/page.tsx` and `project-page.tsx`:
+- [x] T2028 [US1] `src/components/code-projects/project-sheet.tsx`: name (required) and link (validation on blur, name proposal), « Créer », opening the page after creation
+- [x] T2029 [US1] `src/app/(app)/projects/[id]/page.tsx` and `project-page.tsx`:
   - top bar;
   - name and link (`safeExternalUrl`, new tab, `rel="noopener noreferrer"`, accessible name);
   - **Avancé aujourd'hui** with `DoneTodayButton`, the « Avancée notée pour « {projet} ». » toast with « Annuler », and a second tap opening the note sheet (stubbed until T2034).

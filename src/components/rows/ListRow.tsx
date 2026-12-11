@@ -51,6 +51,10 @@ export type RowBehavior = {
 
 export type ListRowProps = RowBehavior & {
   itemId: string;
+  /** Where the row links; `/items/{itemId}` by default (020: `/projects/{id}`). */
+  href?: string;
+  /** `list-row` by default (020: `project-row`). */
+  testId?: string;
   title: string;
   titleClassName?: string;
   meta?: ReactNode;
@@ -84,6 +88,8 @@ function isModifiedClick(event: MouseEvent): boolean {
  */
 export function ListRow({
   itemId,
+  href,
+  testId = "list-row",
   title,
   titleClassName = "",
   meta,
@@ -217,7 +223,7 @@ export function ListRow({
 
   if (selection) {
     return (
-      <Element className="border-b border-trait" data-testid="list-row" data-item-id={itemId}>
+      <Element className="border-b border-trait" data-testid={testId} data-item-id={itemId}>
         <label
           className={`flex min-h-14 cursor-pointer items-center gap-3 py-1 pr-1 ${contentTone}`}
         >
@@ -245,7 +251,7 @@ export function ListRow({
   return (
     <Element
       className="group relative overflow-hidden border-b border-trait"
-      data-testid="list-row"
+      data-testid={testId}
       data-item-id={itemId}
     >
       {revealRight || revealLeft ? (
@@ -282,7 +288,7 @@ export function ListRow({
         {leading}
         <div className="min-w-0 flex-1">
           <Link
-            href={`/items/${itemId}`}
+            href={href ?? `/items/${itemId}`}
             draggable={false}
             className={`${titleClasses} block after:absolute after:inset-0 focus-visible:outline-none`}
             onClick={

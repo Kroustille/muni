@@ -376,6 +376,8 @@
   "codeProjects.field.url": "Lien (facultatif)",
   "codeProjects.field.urlInvalid": "Ce lien doit commencer par https:// ou http://",
   "codeProjects.field.urlTooLong": "Ce lien tient en 2 048 caractères.",
+  "codeProjects.field.urlPlaceholder": "https://…",
+  "codeProjects.error.saveFailed": "Impossible d'enregistrer pour l'instant. Réessaie dans un instant.",
   "codeProjects.page.menu": "Options du projet",
   "codeProjects.page.today": "Avancé aujourd'hui",
   "codeProjects.page.yesterday": "Hier",
