@@ -470,3 +470,13 @@ export function exerciseOccurrences(
     }))
     .reverse();
 }
+
+/** The kind of an exercise missing from the catalog, read from its logged work sets. */
+export function kindFromHistory(logs: FitnessWorkoutLog[], exerciseId: string): ExerciseKind {
+  const sets = occurrences(logs, exerciseId).flatMap((occurrence) => occurrence.sets);
+  if (sets.some((set) => positive(set.chargeKg))) return { loadType: "external", measure: "reps" };
+  if (sets.some((set) => positive(set.durationSeconds) && set.reps === undefined)) {
+    return { loadType: "bodyweight", measure: "time" };
+  }
+  return { loadType: "bodyweight", measure: "reps" };
+}

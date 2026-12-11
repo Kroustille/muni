@@ -1,4 +1,10 @@
-import type { ExerciseRecord, RecordKind } from "@/domain/fitness/progression";
+import type {
+  ExerciseKind,
+  ExerciseRecord,
+  ProgressionMetric,
+  RecordKind,
+} from "@/domain/fitness/progression";
+import type { SetRow } from "@/domain/fitness/workout-log";
 import { t, type MessageKey } from "@/i18n";
 import { fillMessage, formatDuration, formatKg } from "./fitness-format";
 
@@ -19,6 +25,9 @@ const SUMMARY_LINE: Record<RecordKind, MessageKey> = {
   longestHold: "fitness.summary.record.longestHold",
   leastAssistance: "fitness.summary.record.leastAssistance",
 };
+
+/** A volume in whole kilos, grouped by thousands (« 2 450 kg »). */
+const WHOLE = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 });
 
 /** An estimated max is shown to a tenth of a kilo (« 81,7 kg »). */
 const tenth = (value: number) => Math.round(value * 10) / 10;
@@ -64,4 +73,103 @@ export function recordSummaryLine(record: ExerciseRecord, exercise: string): str
     reps: record.value,
     load: formatKg(record.chargeKg ?? 0),
   });
+}
+
+const METRIC_LABEL: Record<ProgressionMetric, MessageKey> = {
+  e1rm: "fitness.progression.metric.e1rm",
+  heaviest: "fitness.progression.metric.load",
+  volume: "fitness.progression.metric.volume",
+  bestReps: "fitness.progression.metric.bestReps",
+  totalReps: "fitness.progression.metric.totalReps",
+  duration: "fitness.progression.metric.duration",
+  assistance: "fitness.progression.metric.assistance",
+};
+
+/** The tab of a metric (« Max estimé », « Charge »…). */
+export function metricLabel(metric: ProgressionMetric): string {
+  return t(METRIC_LABEL[metric]);
+}
+
+const repsText = (reps: number | string) => fillMessage(t("fitness.records.repsValue"), { reps });
+
+/** A value in the metric's unit (« 84 kg », « 2 450 kg », « 27 rép. », « 45 s »). */
+export function formatMetricValue(metric: ProgressionMetric, value: number): string {
+  switch (metric) {
+    case "e1rm":
+      return formatKg(Math.round(value));
+    case "volume":
+      return fillMessage(t("fitness.unit.kg"), { value: WHOLE.format(value) });
+    case "heaviest":
+    case "assistance":
+      return formatKg(value);
+    case "bestReps":
+    case "totalReps":
+      return repsText(value);
+    case "duration":
+      return formatDuration(value);
+  }
+}
+
+const weightOf = (set: SetRow) =>
+  set.chargeKg !== undefined && set.chargeKg > 0 ? set.chargeKg : null;
+
+/** « 60 kg × 12, 12 · 62,5 kg × 8 », « 15, 12 rép. » or « 45 s, 1 min » (work sets of a séance). */
+export function setsLine(sets: SetRow[], kind: ExerciseKind): string {
+  if (kind.measure === "time") {
+    return sets
+      .flatMap((set) =>
+        set.durationSeconds === undefined ? [] : [formatDuration(set.durationSeconds)],
+      )
+      .join(", ");
+  }
+  const groups: { weight: number | null; reps: number[] }[] = [];
+  for (const set of sets) {
+    if (set.reps === undefined) continue;
+    const weight = kind.loadType === "assisted" ? (set.chargeKg ?? null) : weightOf(set);
+    const last = groups.at(-1);
+    if (last !== undefined && last.weight === weight) last.reps.push(set.reps);
+    else groups.push({ weight, reps: [set.reps] });
+  }
+  return groups
+    .map(({ weight, reps }) =>
+      weight === null
+        ? repsText(reps.join(", "))
+        : fillMessage(t("fitness.workout.previousValue"), {
+            load: formatKg(weight),
+            reps: reps.join(", "),
+          }),
+    )
+    .join(" · ");
+}
+
+/** An Exercices row: the best work set (« 60 kg × 12 »), or « 3 × 15 » when every set is equal. */
+export function bestSetLine(sets: SetRow[], kind: ExerciseKind): string {
+  if (sets.length === 0) return "";
+  if (kind.measure === "time") {
+    const durations = sets.flatMap((set) => set.durationSeconds ?? []);
+    if (durations.length === 0) return "";
+    const longest = Math.max(...durations);
+    return durations.every((duration) => duration === longest) && durations.length > 1
+      ? fillMessage(t("fitness.target.summary.time"), {
+          sets: durations.length,
+          duration: formatDuration(longest),
+        })
+      : formatDuration(longest);
+  }
+  const loaded = sets.filter((set) => weightOf(set) !== null && set.reps !== undefined);
+  if (loaded.length > 0) {
+    const best = loaded.reduce((a, b) =>
+      weightOf(b)! > weightOf(a)! || (weightOf(b) === weightOf(a) && b.reps! > a.reps!) ? b : a,
+    );
+    return fillMessage(t("fitness.workout.previousValue"), {
+      load: formatKg(weightOf(best)!),
+      reps: best.reps!,
+    });
+  }
+  const reps = sets.flatMap((set) => set.reps ?? []);
+  if (reps.length === 0) return "";
+  const most = Math.max(...reps);
+  return reps.length > 1 && reps.every((count) => count === most)
+    ? fillMessage(t("fitness.target.summary.fixed"), { sets: reps.length, reps: most })
+    : repsText(most);
 }

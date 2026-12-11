@@ -316,13 +316,22 @@ export function FitnessHome() {
         <section data-testid="fitness-recent">
           <SectionTitle
             action={
-              <Link
-                href="/fitness/history"
-                className="inline-flex min-h-11 items-center text-sm font-semibold text-plume"
-                data-testid="fitness-history-link"
-              >
-                {t("fitness.home.recent.history")}
-              </Link>
+              <span className="flex gap-4">
+                <Link
+                  href="/fitness/history"
+                  className="inline-flex min-h-11 items-center text-sm font-semibold text-plume"
+                  data-testid="fitness-history-link"
+                >
+                  {t("fitness.home.recent.history")}
+                </Link>
+                <Link
+                  href="/fitness/exercises"
+                  className="inline-flex min-h-11 items-center text-sm font-semibold text-plume"
+                  data-testid="fitness-exercises-link"
+                >
+                  {t("fitness.home.recent.exercises")}
+                </Link>
+              </span>
             }
           >
             {t("fitness.home.recent.title")}

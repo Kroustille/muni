@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { expect, type Locator, type Page } from "@playwright/test";
 import fr from "../../src/i18n/fr.json";
 
@@ -162,3 +163,80 @@ export const readLocalWorkouts = (page: Page) =>
   readLocalRows<StoredWorkout>(page, "fitnessWorkoutLogs");
 export const readLocalTemplates = (page: Page) =>
   readLocalRows<StoredTemplate>(page, "fitnessSessionTemplates");
+
+export type SeedExercise = {
+  exerciseId: string;
+  nameFrSnapshot: string;
+  sets: StoredSet[];
+  target?: Record<string, number>;
+  templateExerciseKey?: string;
+};
+export type SeedWorkout = { calendarDate: string; title?: string; exercises: SeedExercise[] };
+export type SeedTemplate = { title: string; rows: Record<string, unknown>[] };
+
+/**
+ * Pushes finished workouts (and séances) straight to the server for the signed-in account, then
+ * reloads so the device pulls them: a long history without tapping through dozens of workouts.
+ */
+export async function seedWorkoutHistory(
+  page: Page,
+  workouts: readonly SeedWorkout[],
+  templates: readonly SeedTemplate[] = [],
+): Promise<{ workoutIds: string[]; templateIds: string[] }> {
+  const stamp = `${Date.now()}-0-e2e00000-0000-4000-8000-000000000019`;
+  const stamps = (fields: string[]) => Object.fromEntries(fields.map((field) => [field, stamp]));
+  const workoutRows = workouts.map((workout) => ({
+    id: randomUUID(),
+    status: "completed",
+    calendar_date: workout.calendarDate,
+    session_template_id: null,
+    scheduled_session_id: null,
+    title: workout.title ?? "Haut du corps",
+    started_at: `${workout.calendarDate}T17:00:00.000Z`,
+    completed_at: `${workout.calendarDate}T17:45:00.000Z`,
+    catalog_version: 1,
+    logged_exercises: workout.exercises,
+    recovery: null,
+    deleted_at: null,
+    fields_updated_at: stamps([
+      "status",
+      "calendar_date",
+      "session_template_id",
+      "scheduled_session_id",
+      "title",
+      "started_at",
+      "completed_at",
+      "catalog_version",
+      "logged_exercises",
+      "recovery",
+      "deleted_at",
+    ]),
+  }));
+  const templateRows = templates.map((template, index) => ({
+    id: randomUUID(),
+    title: template.title,
+    sort_order: index,
+    template_exercises: template.rows,
+    deleted_at: null,
+    fields_updated_at: stamps(["title", "sort_order", "template_exercises", "deleted_at"]),
+  }));
+  const origin = new URL(page.url()).origin;
+  for (let start = 0; start < Math.max(workoutRows.length, 1); start += 100) {
+    const response = await page.request.post("/api/sync/fitness/push", {
+      headers: { origin },
+      data: {
+        sessionTemplates: start === 0 ? templateRows : [],
+        workoutLogs: workoutRows.slice(start, start + 100),
+      },
+    });
+    expect(response.ok(), await response.text()).toBe(true);
+  }
+  await page.reload();
+  await expect
+    .poll(async () => (await readLocalWorkouts(page)).length, { timeout: 15_000 })
+    .toBe(workoutRows.length);
+  return {
+    workoutIds: workoutRows.map((row) => row.id),
+    templateIds: templateRows.map((row) => row.id),
+  };
+}

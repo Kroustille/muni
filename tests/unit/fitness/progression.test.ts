@@ -7,6 +7,7 @@ import {
   exerciseRecords,
   exercisesByLastUse,
   isPersonalRecordOnSave,
+  kindFromHistory,
   lowerIsBetter,
   metricsFor,
   metricValue,
@@ -537,5 +538,22 @@ describe("SC-005: 1 000 workouts", () => {
     exerciseRecords(logs, BENCH, EXTERNAL);
     exercisesByLastUse(logs);
     expect(performance.now() - started).toBeLessThan(100);
+  });
+});
+
+describe("kindFromHistory: an exercise missing from the catalog", () => {
+  it("reads the kind from its logged sets", () => {
+    expect(kindFromHistory([session("2026-11-03", [{ chargeKg: 60, reps: 8 }])], BENCH)).toEqual(
+      EXTERNAL,
+    );
+    expect(
+      kindFromHistory([session("2026-11-03", [{ chargeKg: undefined, reps: 8 }])], BENCH),
+    ).toEqual(BODYWEIGHT);
+    expect(
+      kindFromHistory(
+        [session("2026-11-03", [{ chargeKg: undefined, reps: undefined, durationSeconds: 30 }])],
+        BENCH,
+      ),
+    ).toEqual(TIMED);
   });
 });
