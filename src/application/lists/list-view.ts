@@ -95,6 +95,7 @@ const TABS: Record<ItemType, readonly ListTab[]> = {
   music_artist: [],
   recipe: [],
   shopping: [],
+  idea: [], // TODO(021) T2126: Ouvertes · Réalisées · Archivées
 };
 
 /** Tabs that list finished items ("Lus", "Vus", "Écoutés"). */

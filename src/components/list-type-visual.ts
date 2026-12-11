@@ -8,6 +8,7 @@ import {
   FolderCode,
   Guitar,
   Leaf,
+  Lightbulb,
   Mic2,
   Music,
   ShoppingBasket,
@@ -29,7 +30,8 @@ export type DomainId =
   | "fitness"
   | "musicPractice"
   | "souvenirs"
-  | "code";
+  | "code"
+  | "idea";
 
 /** CSS custom property (without var()) holding each domain colour. */
 export const DOMAIN_COLOR_TOKEN: Record<DomainId, string> = {
@@ -43,6 +45,8 @@ export const DOMAIN_COLOR_TOKEN: Record<DomainId, string> = {
   musicPractice: "--musique",
   souvenirs: "--souvenir",
   code: "--code",
+  // 021: ideas share plume with the owner's own inner world (research R14).
+  idea: "--plume",
 };
 
 export function domainColor(domain: DomainId): string {
@@ -78,6 +82,7 @@ export const LIST_TYPE_VISUAL: Record<ItemType, ListTypeVisual> = {
   // music lists stay distinguishable side by side.
   music_artist: visual("music", Mic2),
   music_track: visual("music", Music),
+  idea: visual("idea", Lightbulb),
 };
 
 /** Domains that are not item lists (hubs reached from Pratiques and the bottom nav). */

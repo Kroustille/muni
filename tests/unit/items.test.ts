@@ -121,6 +121,31 @@ describe("updateItem", () => {
     await expect(ctx.useCases.updateItem("missing", { title: "x" })).rejects.toThrow();
     expect(await ctx.useCases.getItem(created.id)).toEqual(created);
   });
+
+  it("stamps every field of the patch together when asked, even an unchanged one (021 FR-014)", async () => {
+    const created = await ctx.useCases.createItem("book", "La Peste", { notes: "Avant" });
+    ctx.advance(1000);
+    const updated = await ctx.useCases.updateItem(
+      created.id,
+      { title: "La Peste", notes: "Après" },
+      { stampTogether: true },
+    );
+    expect(updated.notes).toBe("Après");
+    expect(updated.fieldsUpdatedAt.title).toBe(updated.fieldsUpdatedAt.notes);
+    expect(updated.fieldsUpdatedAt.title).not.toBe(created.fieldsUpdatedAt.title);
+    expect(updated.fieldsUpdatedAt.author).toBe(created.fieldsUpdatedAt.author);
+  });
+
+  it("writes nothing when no field of a stamp-together patch changed", async () => {
+    const created = await ctx.useCases.createItem("book", "La Peste", { notes: "Avant" });
+    ctx.advance(1000);
+    const same = await ctx.useCases.updateItem(
+      created.id,
+      { title: "La Peste", notes: "Avant" },
+      { stampTogether: true },
+    );
+    expect(same.fieldsUpdatedAt).toEqual(created.fieldsUpdatedAt);
+  });
 });
 
 describe("deleteItem and restoreItem", () => {
@@ -216,6 +241,7 @@ describe("counts and recent", () => {
       recipe: 0,
       music_artist: 0,
       music_track: 0,
+      idea: 0,
     });
   });
 

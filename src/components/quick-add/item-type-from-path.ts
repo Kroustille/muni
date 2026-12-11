@@ -17,6 +17,7 @@ export type QuickAddPreset = QuickAddChip | ItemType;
 
 export function chipFromPreset(preset: QuickAddPreset): QuickAddChip {
   if (preset === "music_artist" || preset === "music_track") return "music";
+  if (preset === "idea") return "all"; // TODO(021) T2120: the « Idée » chip
   return preset;
 }
 

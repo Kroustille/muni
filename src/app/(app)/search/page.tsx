@@ -16,6 +16,7 @@ const TYPE_LABEL_KEY: Record<ItemType, MessageKey> = {
   recipe: "type.recipe",
   music_artist: "type.music_artist",
   music_track: "type.music_track",
+  idea: "type.idea",
 };
 
 export default function SearchPage() {
@@ -82,11 +83,11 @@ export default function SearchPage() {
       {results.length > 0 ? (
         <ul className="flex flex-col gap-2">
           {results.map((item) => (
-            <li
-              key={item.id}
-              className="rounded-xl border border-border bg-surface px-3 py-2"
-            >
-              <Link href={`/items/${item.id}`} className="font-medium underline-offset-2 hover:underline">
+            <li key={item.id} className="rounded-xl border border-border bg-surface px-3 py-2">
+              <Link
+                href={`/items/${item.id}`}
+                className="font-medium underline-offset-2 hover:underline"
+              >
                 {item.title}
               </Link>
               <p className="text-sm text-muted">{t(TYPE_LABEL_KEY[item.type])}</p>

@@ -244,7 +244,14 @@ export type FieldValues =
   | MovieFieldValues
   | MusicArtistFieldValues
   | MusicTrackFieldValues
-  | RecipeFieldValues;
+  | RecipeFieldValues
+  | IdeaFieldValues;
+
+/**
+ * 021: an idea has its own page (`idea-detail.tsx`), which writes its text through
+ * `updateIdeaText`; the generic form only ever reads it.
+ */
+export type IdeaFieldValues = { title: string; notes: string };
 
 export function valuesFromItem(item: Item): FieldValues {
   switch (item.type) {
@@ -260,6 +267,8 @@ export function valuesFromItem(item: Item): FieldValues {
       return itemToMusicArtistValues(item);
     case "music_track":
       return itemToMusicTrackValues(item);
+    case "idea":
+      return { title: item.title, notes: item.notes ?? "" };
   }
 }
 
@@ -280,6 +289,9 @@ export function patchFromValues(item: Item, values: FieldValues): ItemPatch {
       };
     case "music_track":
       return musicTrackValuesToPatch(values as MusicTrackFieldValues);
+    case "idea":
+      // The title and the text are written together by `updateIdeaText`, never field by field.
+      return {};
   }
 }
 

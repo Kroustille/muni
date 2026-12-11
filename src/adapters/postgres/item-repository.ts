@@ -74,6 +74,8 @@ function toWire(row: Selectable<Items>): ItemWire {
     finished_on: row.finished_on,
     finish_date_unknown: row.finish_date_unknown,
     not_owned: row.not_owned,
+    resurfaced_on: row.resurfaced_on,
+    snoozed_until: row.snoozed_until,
     server_updated_at: toIso(row.server_updated_at),
   };
 }
@@ -142,6 +144,8 @@ function toRow(userId: string, wire: ItemWire): Insertable<Items> {
     finished_on: wire.finished_on ?? null,
     finish_date_unknown: wire.finish_date_unknown ?? false,
     not_owned: wire.not_owned ?? false,
+    resurfaced_on: wire.resurfaced_on ?? null,
+    snoozed_until: wire.snoozed_until ?? null,
     server_updated_at: wire.server_updated_at,
   };
 }
@@ -235,6 +239,8 @@ function createRepo(db: DbOrTrx, inTransaction: boolean): ServerItemRepository {
               finished_on: values.finished_on,
               finish_date_unknown: values.finish_date_unknown,
               not_owned: values.not_owned,
+              resurfaced_on: values.resurfaced_on,
+              snoozed_until: values.snoozed_until,
               server_updated_at: values.server_updated_at,
             }),
           )

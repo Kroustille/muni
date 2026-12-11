@@ -39,12 +39,12 @@ export function createItemCelebrations(triggers: CelebrationTriggers): ItemCeleb
     wrap(items) {
       return {
         ...items,
-        updateItem(id, patch) {
-          if (!mayChangeDoneState(patch)) return items.updateItem(id, patch);
+        updateItem(id, patch, options) {
+          if (!mayChangeDoneState(patch)) return items.updateItem(id, patch, options);
           const origin = bulkDepth > 0 ? "bulk" : "local";
           return oneAtATime(async () => {
             const before = await items.getItem(id);
-            const after = await items.updateItem(id, patch);
+            const after = await items.updateItem(id, patch, options);
             void triggers.itemWritten(before, after, origin);
             return after;
           });

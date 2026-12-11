@@ -10,6 +10,7 @@ export const LIST_TITLE_KEY: Record<ItemType, MessageKey> = {
   music_track: "list.musicTracks",
   recipe: "list.recipes",
   shopping: "list.shopping",
+  idea: "list.ideas",
 };
 
 /** Count under the title: « 27 livres ». */
@@ -20,6 +21,7 @@ export const LIST_COUNT_KEY: Record<ItemType, PluralMessageBase> = {
   music_track: "library.count.tracks",
   recipe: "library.count.recipes",
   shopping: "library.count.shopping",
+  idea: "library.count.ideas",
 };
 
 export const LIST_SEARCH_PLACEHOLDER_KEY: Record<ItemType, MessageKey> = {
@@ -29,6 +31,7 @@ export const LIST_SEARCH_PLACEHOLDER_KEY: Record<ItemType, MessageKey> = {
   music_track: "list.search.placeholder.music_track",
   recipe: "list.search.placeholder.recipe",
   shopping: "list.search.placeholder.shopping",
+  idea: "list.search.placeholder.idea",
 };
 
 /** « ⋯ » › Statistiques (books and films only). */

@@ -79,6 +79,8 @@ function baseItem(type: Item["type"], id: string, overrides: Partial<Item> = {})
     finishedOn: null,
     finishDateUnknown: false,
     notOwned: false,
+    resurfacedOn: null,
+    snoozedUntil: null,
     ...overrides,
   };
 }

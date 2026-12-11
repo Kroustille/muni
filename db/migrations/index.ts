@@ -26,6 +26,7 @@ import * as m0023MagicLinkCodes from "./0023_magic_link_codes";
 import * as m0024ItemFinishDate from "./0024_item_finish_date";
 import * as m0025ItemWishlist from "./0025_item_wishlist";
 import * as m0026CodeProjects from "./0026_code_projects";
+import * as m0028IdeaItems from "./0028_idea_items";
 
 const migrations: Record<string, Migration> = {
   "0001_auth": m0001Auth,
@@ -54,6 +55,7 @@ const migrations: Record<string, Migration> = {
   "0024_item_finish_date": m0024ItemFinishDate,
   "0025_item_wishlist": m0025ItemWishlist,
   "0026_code_projects": m0026CodeProjects,
+  "0028_idea_items": m0028IdeaItems,
 };
 
 export const migrationProvider: MigrationProvider = {

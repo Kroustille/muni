@@ -60,6 +60,8 @@ function movie(partial: Partial<Item>): Item {
     finishedOn: null,
     finishDateUnknown: false,
     notOwned: false,
+    resurfacedOn: null,
+    snoozedUntil: null,
   };
 }
 

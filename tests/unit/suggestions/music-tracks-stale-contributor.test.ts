@@ -62,6 +62,8 @@ function track(overrides: Partial<Item> = {}): Item {
     finishedOn: null,
     finishDateUnknown: false,
     notOwned: false,
+    resurfacedOn: null,
+    snoozedUntil: null,
     ...overrides,
   };
 }

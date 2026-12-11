@@ -56,9 +56,18 @@ export type ItemUseCasesDeps = {
   cookbooks?: CookbookUseCases;
 };
 
+export type ItemWriteOptions = {
+  /**
+   * 021 (FR-014): stamp every field of the patch with one stamp, even one whose value did not
+   * change, so LWW resolves them from the same write (an idea's title and text). Nothing is
+   * written when no field changed.
+   */
+  stampTogether?: boolean;
+};
+
 export type ItemUseCases = {
   createItem(type: ItemType, title: string, extra?: CreateItemExtra): Promise<Item>;
-  updateItem(id: string, patch: ItemPatch): Promise<Item>;
+  updateItem(id: string, patch: ItemPatch, options?: ItemWriteOptions): Promise<Item>;
   deleteItem(id: string): Promise<void>;
   restoreItem(id: string): Promise<void>;
   getItem(id: string): Promise<Item | undefined>;
@@ -172,14 +181,20 @@ export function createItemUseCases({
     now,
   });
 
-  async function patchItem(id: string, patch: ItemPatch): Promise<Item> {
+  async function patchItem(
+    id: string,
+    patch: ItemPatch,
+    options: ItemWriteOptions = {},
+  ): Promise<Item> {
     const current = await requireItem(id);
     const fields = { ...patch };
     delete fields.fieldsUpdatedAt;
-    const changed = Object.entries(fields).filter(
-      ([key, value]) => value !== undefined && !sameValue(value, current[key as keyof Item]),
+    const defined = Object.entries(fields).filter(([, value]) => value !== undefined);
+    const changedOnly = defined.filter(
+      ([key, value]) => !sameValue(value, current[key as keyof Item]),
     );
-    if (changed.length === 0) return applyPatch(current, {});
+    if (changedOnly.length === 0) return applyPatch(current, {});
+    const changed = options.stampTogether ? defined : changedOnly;
     applyPatch(current, fields);
     assertFinishDaysNotFuture(Object.fromEntries(changed) as Partial<Item>, now());
     const stamp = await nextStamp();
@@ -255,7 +270,7 @@ export function createItemUseCases({
         return stamped;
       }),
 
-    updateItem: (id, patch) => serialized(() => patchItem(id, patch)),
+    updateItem: (id, patch, options) => serialized(() => patchItem(id, patch, options)),
 
     createRecipe: (title, extra = {}, source) =>
       serialized(async () => {

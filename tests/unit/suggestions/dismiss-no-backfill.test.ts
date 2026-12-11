@@ -74,6 +74,8 @@ function staleBook(id: string, title: string, days: number): Item {
     finishedOn: null,
     finishDateUnknown: false,
     notOwned: false,
+    resurfacedOn: null,
+    snoozedUntil: null,
   };
 }
 

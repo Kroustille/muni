@@ -59,6 +59,8 @@ const movie: Item = {
   finishedOn: null,
   finishDateUnknown: false,
   notOwned: false,
+  resurfacedOn: null,
+  snoozedUntil: null,
 };
 
 describe("watch insights", () => {

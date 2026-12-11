@@ -10,7 +10,8 @@ export type Generated<T> =
     ? ColumnType<S, I | undefined, U>
     : ColumnType<T, T | undefined, T>;
 
-export type ItemType = "book" | "movie" | "music_artist" | "music_track" | "recipe" | "shopping";
+export type ItemType =
+  "book" | "idea" | "movie" | "music_artist" | "music_track" | "recipe" | "shopping";
 
 export type Json = JsonValue;
 
@@ -271,9 +272,11 @@ export interface Items {
   rating: number | null;
   recommended_by: string | null;
   release_year: number | null;
+  resurfaced_on: string | null;
   series_name: string | null;
   series_position: Numeric | null;
   server_updated_at: Timestamp;
+  snoozed_until: string | null;
   soundcloud_url: string | null;
   source_page: string | null;
   spotify_url: string | null;

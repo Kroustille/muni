@@ -11,6 +11,7 @@ import {
   withinTextBudget,
 } from "./item-limits";
 import { isValidMusicBrainzId } from "./musicbrainz";
+import { calendarDateSchema } from "./memories-growth-shared";
 import {
   BOOK_ITEM_FIELD_KEYS,
   BOOK_MOODS,
@@ -66,6 +67,7 @@ export const ITEM_TYPES = [
   "recipe",
   "music_artist",
   "music_track",
+  "idea",
 ] as const;
 export type ItemType = (typeof ITEM_TYPES)[number];
 
@@ -76,10 +78,14 @@ const STATUSES = {
   recipe: [],
   music_artist: [],
   music_track: ["to_listen", "listened"],
+  idea: ["open", "realized", "archived"],
 } as const satisfies Record<ItemType, readonly string[]>;
 
 export type MusicTrackStatus = (typeof STATUSES.music_track)[number];
-export type ItemStatus = BookStatus | MovieStatus | MusicTrackStatus;
+/** 021: an idea is open (null reads as open), realised or archived; any state moves to any other. */
+export const IDEA_STATUSES = STATUSES.idea;
+export type IdeaStatus = (typeof IDEA_STATUSES)[number];
+export type ItemStatus = BookStatus | MovieStatus | MusicTrackStatus | IdeaStatus;
 
 export function statusesFor(type: ItemType): readonly string[] {
   return STATUSES[type];
@@ -150,6 +156,10 @@ export type Item = {
   finishDateUnknown: boolean;
   /** Books (018): « Pas encore chez moi », on the wishlist; independent of the status. */
   notOwned: boolean;
+  /** Ideas (021): the last Aujourd'hui day the idea came back (`YYYY-MM-DD`). */
+  resurfacedOn: string | null;
+  /** Ideas (021): « Plus tard » keeps the idea asleep while this day is after today. */
+  snoozedUntil: string | null;
 };
 
 const FIELDS_BY_TYPE: Record<ItemType, readonly (keyof Item)[]> = {
@@ -177,9 +187,10 @@ const FIELDS_BY_TYPE: Record<ItemType, readonly (keyof Item)[]> = {
     "spotifyUrl",
     "soundcloudUrl",
   ],
+  idea: ["notes", "status", "resurfacedOn", "snoozedUntil"],
 };
 
-const TYPE_SPECIFIC_FIELDS = [
+export const TYPE_SPECIFIC_FIELDS = [
   "author",
   "status",
   "recommendedBy",
@@ -226,6 +237,8 @@ const TYPE_SPECIFIC_FIELDS = [
   "sourcePage",
   "cookedDates",
   "finishedOn",
+  "resurfacedOn",
+  "snoozedUntil",
 ] as const satisfies readonly (keyof Item)[];
 
 /** Types whose finish day can be unknown (« Je ne sais plus »). */
@@ -283,6 +296,9 @@ const itemShape = {
   finishDateUnknown: z.boolean().default(false),
   // Same for « Pas encore chez moi » (018): an item without the key is « chez moi ».
   notOwned: z.boolean().default(false),
+  // Ideas (021); items stored before the fields existed have no key: null.
+  resurfacedOn: calendarDateSchema.nullable().default(null),
+  snoozedUntil: calendarDateSchema.nullable().default(null),
 };
 
 function checkCrossType(value: Item, ctx: z.RefinementCtx, path: (f: string) => string): void {
@@ -315,6 +331,13 @@ function checkCrossType(value: Item, ctx: z.RefinementCtx, path: (f: string) => 
       code: "custom",
       path: [path("notOwned")],
       message: "notOwned must be false outside wishlist types",
+    });
+  }
+  if (value.type === "idea" && (value.notes == null || !/\S/u.test(value.notes))) {
+    ctx.addIssue({
+      code: "custom",
+      path: [path("notes")],
+      message: "notes must not be blank for type idea",
     });
   }
   if (value.status !== null && !statusesFor(value.type).includes(value.status)) {
@@ -430,6 +453,8 @@ const SNAKE: Partial<Record<keyof Item, string>> = {
   finishedOn: "finished_on",
   finishDateUnknown: "finish_date_unknown",
   notOwned: "not_owned",
+  resurfacedOn: "resurfaced_on",
+  snoozedUntil: "snoozed_until",
 };
 
 const snakeOf = (field: string): string => SNAKE[field as keyof Item] ?? field;
@@ -513,6 +538,8 @@ export const itemWireSchema = z
     finished_on: finishedOnSchema.optional(),
     finish_date_unknown: z.boolean().optional(),
     not_owned: z.boolean().optional(),
+    resurfaced_on: calendarDateSchema.nullable().optional(),
+    snoozed_until: calendarDateSchema.nullable().optional(),
     server_updated_at: timestamp.nullable(),
   })
   .superRefine((wire, ctx) =>
@@ -589,6 +616,8 @@ export type NewItemInput = {
     | "finishedOn"
     | "finishDateUnknown"
     | "notOwned"
+    | "resurfacedOn"
+    | "snoozedUntil"
   >
 >;
 
@@ -674,6 +703,8 @@ export function newItem(input: NewItemInput): Item {
     finishedOn: input.finishedOn ?? null,
     finishDateUnknown: input.finishDateUnknown ?? false,
     notOwned: input.notOwned ?? false,
+    resurfacedOn: input.resurfacedOn ?? null,
+    snoozedUntil: input.snoozedUntil ?? null,
   };
   return itemSchema.parse(candidate) as Item;
 }
@@ -747,6 +778,8 @@ function coalesceCatalogWireFields(
     finishedOn: wire.finished_on ?? null,
     finishDateUnknown: wire.finish_date_unknown ?? false,
     notOwned: wire.not_owned ?? false,
+    resurfacedOn: wire.resurfaced_on ?? null,
+    snoozedUntil: wire.snoozed_until ?? null,
   };
 }
 
@@ -791,6 +824,8 @@ function restWithoutCatalog(
     finished_on,
     finish_date_unknown,
     not_owned,
+    resurfaced_on,
+    snoozed_until,
     ...rest
   } = wire;
   return rest as Record<string, unknown>;

@@ -64,6 +64,8 @@ function recipe(overrides: Partial<RecipeItem> = {}): RecipeItem {
     finishedOn: null,
     finishDateUnknown: false,
     notOwned: false,
+    resurfacedOn: null,
+    snoozedUntil: null,
     ...overrides,
   };
 }

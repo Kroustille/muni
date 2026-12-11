@@ -12,6 +12,7 @@ const EMPTY_MESSAGE_KEY: Record<ItemType, MessageKey> = {
   recipe: "list.empty.recipe",
   music_artist: "list.empty.music_artist",
   music_track: "list.empty.music_track",
+  idea: "list.empty.idea",
 };
 
 export type ListEmptyStateProps = {

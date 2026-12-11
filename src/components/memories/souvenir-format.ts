@@ -24,7 +24,9 @@ export function souvenirCardDate(occurredOn: string, today: string): string {
 /** Detail surtitle: « Dimanche 8 novembre », with the year when it is not this year. */
 export function souvenirDetailDate(occurredOn: string, today: string): string {
   const label = capitalize(formatWeekdayDateFr(occurredOn));
-  return occurredOn.slice(0, 4) === today.slice(0, 4) ? label : `${label} ${occurredOn.slice(0, 4)}`;
+  return occurredOn.slice(0, 4) === today.slice(0, 4)
+    ? label
+    : `${label} ${occurredOn.slice(0, 4)}`;
 }
 
 export function moodLabel(mood: BookMood): string {
@@ -49,14 +51,17 @@ export function souvenirErrorMessage(code: SouvenirErrorCode): string {
 
 export type LinkVisual = { domain: DomainId; icon: LucideIcon; kindLabel: string };
 
-const ITEM_TYPE_LABEL: Record<Exclude<SouvenirLinkTargetType, "fitness_workout" | "plant">, MessageKey> =
-  {
-    book: "type.book",
-    movie: "type.movie",
-    recipe: "type.recipe",
-    music_artist: "type.music_artist",
-    music_track: "type.music_track",
-  };
+const ITEM_TYPE_LABEL: Record<
+  Exclude<SouvenirLinkTargetType, "fitness_workout" | "plant">,
+  MessageKey
+> = {
+  book: "type.book",
+  movie: "type.movie",
+  recipe: "type.recipe",
+  music_artist: "type.music_artist",
+  music_track: "type.music_track",
+  idea: "type.idea",
+};
 
 /** Domain colour, icon and kind label of a link target. */
 export function linkVisual(targetType: SouvenirLinkTargetType): LinkVisual {

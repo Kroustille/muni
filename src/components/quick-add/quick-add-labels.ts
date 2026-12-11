@@ -35,6 +35,7 @@ const TYPE_LABEL: Record<ItemType, MessageKey> = {
   recipe: "type.recipe",
   music_artist: "type.music_artist",
   music_track: "type.music_track",
+  idea: "type.idea",
 };
 
 function fill(template: string, params: Record<string, string>): string {

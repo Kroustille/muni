@@ -4,19 +4,25 @@ import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
+import { IDEA_STATUSES, TYPE_SPECIFIC_FIELDS, itemFieldWireName } from "@/domain/item";
 import { BOOK_STATUSES } from "@/domain/item-book";
 import { MOVIE_STATUSES } from "@/domain/item-movie";
 import {
+  IDEA_STATUSES_SQL,
   migrationBookStatusCheckSql,
   migrationMovieStatusCheckSql,
   migrationStatusInList,
 } from "../../db/migrations/shared/item-type-status-sql";
 
 const migrationsDir = join(dirname(fileURLToPath(import.meta.url)), "../../db/migrations");
-const latestItemsMigration = readFileSync(
-  join(migrationsDir, "0011_movie_library_fields.ts"),
-  "utf8",
-);
+/** 021: the latest migration that replaces `items_type_fields` (adds the idea branch). */
+const latestItemsMigration = readFileSync(join(migrationsDir, "0028_idea_items.ts"), "utf8");
+
+/** The `WHEN 'idea' THEN …` branch of the latest check, up to the next WHEN or ELSE. */
+function ideaBranch(sql: string): string {
+  const match = /WHEN 'idea' THEN([\s\S]*?)(?:WHEN '|ELSE false)/u.exec(sql);
+  return match?.[1] ?? "";
+}
 
 function statusesFromInClause(clause: string): Set<string> {
   return new Set([...clause.matchAll(/'([^']+)'/g)].map((match) => match[1]));
@@ -60,6 +66,35 @@ describe("ITEM_TYPE_FIELDS_CHECK status enums", () => {
   it("latest items migration CHECK has valid CASE branch SQL (no glued tokens)", () => {
     expect(latestItemsMigration).not.toMatch(/THEN\n        AND /);
     expect(latestItemsMigration).not.toMatch(/\)[ \t]*WHEN '/);
+  });
+
+  it("documents idea statuses aligned with domain (021)", () => {
+    expect(IDEA_STATUSES_SQL).toBe("'open', 'realized', 'archived'");
+    expect(migrationStatusInList(IDEA_STATUSES)).toBe(IDEA_STATUSES_SQL);
+    expect(migrationCoversStatuses(latestItemsMigration, IDEA_STATUSES)).toBe(true);
+  });
+
+  it("has an idea branch: non-blank notes, false checked, every other column null (021)", () => {
+    const branch = ideaBranch(latestItemsMigration);
+    expect(branch).toContain("notes IS NOT NULL");
+    expect(branch).toContain("notes ~ '[^[:space:]]'");
+    expect(branch).toContain("checked = false");
+    expect(branch).toMatch(/status IS NULL OR status IN \('open', 'realized', 'archived'\)/u);
+    const ideaColumns = ["notes", "status", "resurfaced_on", "snoozed_until"];
+    // Kept off ideas by their own checks: items_recipe_source_fields (0015), items_finish_date (0024).
+    const ownCheck = ["cookbook_id", "source_page", "finished_on"];
+    for (const field of TYPE_SPECIFIC_FIELDS) {
+      const column = itemFieldWireName(field);
+      if (ideaColumns.includes(column) || ownCheck.includes(column)) continue;
+      const quoted = column === "cast" ? '"cast"' : column;
+      expect(branch, `${column} must be null for ideas`).toContain(`${quoted} IS NULL`);
+    }
+  });
+
+  it("keeps the resurfacing dates null outside ideas (021 items_idea_fields)", () => {
+    expect(latestItemsMigration).toContain("items_idea_fields");
+    expect(latestItemsMigration).toContain("(resurfaced_on IS NULL OR type::text = 'idea')");
+    expect(latestItemsMigration).toContain("(snoozed_until IS NULL OR type::text = 'idea')");
   });
 
   it("quotes reserved column name cast in CHECK SQL", () => {
