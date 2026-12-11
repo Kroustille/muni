@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import {
   PHONE,
   localDay,
+  localProgressCount,
   projectRow,
   projectRows,
   seedCodeProjects,
@@ -49,10 +50,12 @@ test.describe("Projets de code in Récap, fil de vie and réalisations (020 US5)
       { name: "Carnet", days, notes: { [days[3]!]: "Import des recettes" } },
       { name: "Budget", days: [days[0]!, days[5]!, days[11]!] },
     ]);
-    // The récap reads the device once: wait for the pull first.
+    // The récap reads the device once: wait until every day is pulled (the rows show with the
+    // projects, before their progress is stored).
     await page.goto("/projects");
     await page.reload();
     await expect(projectRows(page)).toHaveCount(2);
+    await expect.poll(() => localProgressCount(page)).toBe(15);
     await page.goto(recapUrl);
 
     const section = codeSection(page);

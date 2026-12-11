@@ -177,3 +177,21 @@ export async function seedCodeProjects(
   }
   return ids;
 }
+
+/** Days of progress on the device (IndexedDB `codeProgress`), deleted ones included. */
+export async function localProgressCount(page: Page): Promise<number> {
+  return page.evaluate(async () => {
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open("muni");
+      request.onerror = () => reject(request.error);
+      request.onsuccess = () => resolve(request.result);
+    });
+    const count = await new Promise<number>((resolve, reject) => {
+      const request = db.transaction("codeProgress").objectStore("codeProgress").count();
+      request.onerror = () => reject(request.error);
+      request.onsuccess = () => resolve(request.result);
+    });
+    db.close();
+    return count;
+  });
+}
