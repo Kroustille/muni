@@ -144,7 +144,8 @@ export function ItemDetailScreen({ id }: { id: string }) {
 
   return (
     <main className="mx-auto w-full max-w-2xl px-4 pt-2 pb-8">
-      <div className="mb-2 flex items-center justify-between gap-2">
+      {/* Wraps at 200 % text on a narrow screen (021 T2153) instead of pushing « Modifier » off. */}
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
         <DetailBackLink href={list.href} label={t(list.labelKey)} />
         <Button
           variant="quiet"

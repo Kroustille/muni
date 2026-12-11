@@ -91,6 +91,7 @@ Each section resolves a design question left open by the spec's "Defaults propos
 | `practice_sessions` | music_practice (practice logs) | 1, 10, 50, 100 |
 | `souvenirs_added` | souvenirs | 1, 10, 50, 100 |
 | `goals_completed` | goals reaching target | 1, 5, 10 |
+| `ideas_realized` *(021)* | live réalisée ideas, on the Europe/Paris day of their status stamp; no link | 1, 10, 25, 50, 100 |
 
 - **Fitness personal records** (spec US5 example) are **deferred to P3**: fitness PRs are explicitly post-v1 in 011 (T1194) and need 008 PR detection first.
 - **Deterministic id**: `id = uuidV5(MEMORIES_NAMESPACE, "${ruleId}:${threshold}")` computed with WebCrypto SHA-1 (available in browsers and Node 22). Combined with the `(user_id, id)` composite PK, two devices earning the same achievement offline produce the **same row** → sync merges (SC-004).

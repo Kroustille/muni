@@ -1,8 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { ideaTitleFromText } from "../../src/domain/ideas/idea-text";
+
 import { openSecondDevice, readLocalIdeas, signInReady, SYNC_WITHIN_MS } from "./ideas-helpers";
 import { closeQuickAdd, locators, openItem, quickAdd, t } from "./list-helpers";
 import { openListTab, openRowActions, row, rows, swipeRow } from "./list-row-helpers";
+import { buildItem, parisDateKey, seedLocal, waitForTodayReady } from "./today-helpers";
 
 /** 021 US2: Bibliothèque › Idées — open first, then réalisées and archivées (SC-006, SC-014). */
 
@@ -185,4 +188,91 @@ test("an idea's page: realise, reopen and archive, each with « Annuler »", asy
   await page.getByTestId("idea-reopen").click();
   await expect(page.getByTestId("idea-state")).toHaveText(t("status.open"));
   expect((await readLocalIdeas(page))[0]!.status).toBe("open");
+});
+
+/** 021 T2153: an idea noted `age` days ago, straight into the local store. */
+function seededIdea(text: string, age: number) {
+  const createdAt = `${parisDateKey(-age)}T10:00:00.000Z`;
+  return buildItem(
+    { type: "idea", title: ideaTitleFromText(text), notes: text, status: "open", createdAt },
+    { title: createdAt, notes: createdAt, status: createdAt },
+  );
+}
+
+const noHorizontalScroll = (page: Page) =>
+  page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
+
+/** The screen's own content fits its width (at 200 % the shared bottom bar is not ours to judge). */
+const mainFits = (page: Page) =>
+  page.evaluate(() => {
+    const main = document.querySelector("main")!;
+    return main.scrollWidth <= main.clientWidth;
+  });
+
+test("edge cases: 2 000 characters at 320 px, 200 % text, a pasted CRLF text", async ({
+  page,
+  context,
+}) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await signInReady(page);
+  await waitForTodayReady(page);
+  // One line of 2 000 characters, with a long unbroken address inside.
+  const words = `Garder https://exemple.test/${"chemin-tres-long-".repeat(10)}fin pour plus tard `;
+  const long = words
+    .repeat(Math.ceil(2_000 / words.length))
+    .slice(0, 2_000)
+    .trimEnd();
+  const old = seededIdea(long, 30);
+  await seedLocal(page, { items: [old] });
+
+  // Aujourd'hui: the card wraps.
+  await page.reload();
+  await waitForTodayReady(page);
+  await expect(page.getByTestId("today-idea-resurfacing")).toBeVisible();
+  expect(await noHorizontalScroll(page)).toBe(true);
+
+  // The list and the page wrap too.
+  await openIdeas(page);
+  await expect(rows(page)).toHaveCount(1);
+  expect(await noHorizontalScroll(page)).toBe(true);
+  await page.goto(`/items/${old.id}`);
+  await expect(page.getByTestId("idea-text")).toHaveText(long);
+  expect(await noHorizontalScroll(page)).toBe(true);
+
+  // 200 % text: the page and the card stay readable, their buttons on screen.
+  const zoom = (size: string) =>
+    page.evaluate((value) => {
+      document.documentElement.style.fontSize = value;
+    }, size);
+  await zoom("200%");
+  expect(await mainFits(page)).toBe(true);
+  const realize = (await page.getByTestId("idea-realize").boundingBox())!;
+  expect(realize.x + realize.width).toBeLessThanOrEqual(320);
+  await page.goto("/");
+  await waitForTodayReady(page);
+  await zoom("200%");
+  const card = page.getByTestId("today-idea-resurfacing");
+  await expect(card).toBeVisible();
+  expect(await mainFits(page)).toBe(true);
+  for (const id of ["realize", "archive", "later"]) {
+    const box = (await card.getByTestId(`today-idea-resurfacing-${id}`).boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(320);
+  }
+  await zoom("");
+
+  // A text pasted with Windows line breaks is stored with « \n ».
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.getByTestId("today-capture-idea").click();
+  await expect(quickAdd.input(page)).toBeFocused();
+  await page.evaluate(() =>
+    navigator.clipboard.writeText("Acheter des graines\r\nde tomates anciennes\r\n"),
+  );
+  await page.keyboard.press("ControlOrMeta+V");
+  await expect(quickAdd.input(page)).toHaveValue("Acheter des graines\nde tomates anciennes\n");
+  await quickAdd.ideaSave(page).click();
+  await expect(quickAdd.input(page)).toHaveValue("");
+  await closeQuickAdd(page);
+  const pasted = (await readLocalIdeas(page)).find((idea) => idea.title === "Acheter des graines");
+  expect(pasted?.notes).toBe("Acheter des graines\nde tomates anciennes");
 });

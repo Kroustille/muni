@@ -6,7 +6,7 @@
 
 **Created**: 2026-12-10
 
-**Status**: Planned. Every product decision was locked by the owner on **2026-12-10** ([Clarifications](#clarifications)); no open question is left. [Plan](plan.md), [research](research.md), [data model](data-model.md), [contracts](contracts/) and [tasks](tasks.md) (T2101–T2157) were written on 2026-12-10. Implementation has not started. The migration number **0028** is fixed at merge time ([research R17](research.md#r17--migration-numbering)).
+**Status**: Implemented on 2026-12-11 (T2101–T2156; the rollout check T2157 is the owner's). Every product decision was locked by the owner on **2026-12-10** ([Clarifications](#clarifications)); no open question is left. [Plan](plan.md), [research](research.md), [data model](data-model.md), [contracts](contracts/) and [tasks](tasks.md) (T2101–T2157) were written on 2026-12-10. The migration landed as **0027** (`0027_idea_items`) at merge time ([research R17](research.md#r17--migration-numbering)).
 
 **Input**: The owner, in their words: « J'aimerais noter des idées : des choses qui me traversent l'esprit et que j'ai envie de noter rapidement pour ne pas les oublier. »
 

@@ -102,6 +102,8 @@ Top: **Ajouter** button (primary, `data-testid="sidebar-quick-add"`). Then the b
 
 ## Quick-add sheet
 
+> **Amended by [021 — Idées](../../021-idees/spec.md) (2026-12-11).** A chip **Idée** (`Lightbulb`, `plume`) comes second, after « Tout »; under « Tout » the « Autre » rows gain « Idée « … » ». The field is a one-line text area that grows with its text, so an idea keeps its line breaks (« Noter l'idée », `quick-add-idea-save`). See [021 ui-routes](../../021-idees/contracts/ui-routes.md).
+
 | Element | Contract |
 |---|---|
 | Open from | + slot (preset from route: typed list → its chip; `/souvenirs*` → Souvenir; else Tout), Aujourd'hui capture field (Tout), list header « Ajouter », sidebar « Ajouter », welcome-card chips |
@@ -155,6 +157,8 @@ Sheet with a search field « Chercher dans tout Muni » and kind chips (Tout · 
 
 Order and visibility per research R13. Testids: `today-greeting`, `today-capture`, `today-celebration`, `on-this-day-card` (015), `today-in-progress`, `today-week`, `today-idea`, `today-quote`, `today-welcome`.
 
+> **Amended by [021 — Idées](../../021-idees/spec.md) (2026-12-11).** The capture field gains an **Idée** shortcut at its trailing edge (`today-capture-idea`), opening quick add on « Idée ». A new block « Il y a un mois, tu as noté… » (`today-idea-resurfacing`) sits between « Ta semaine » and the 014 block. The 014 block « Une idée » becomes **« Une suggestion »** (`today-suggestion`, keys `today.suggestion.*`), so « idée » only ever means the owner's own ideas. Order: greeting → capture (→ welcome) → Ce jour-là → En cours → Ta semaine → `today-idea-resurfacing` → `today-suggestion` → quote. `<main>` carries `data-today-ready` once the blocks are read (the `muni:today-ready` mark is not visible under a faked clock).
+
 - Réglages *(amendment 2026-12-10)*: a quiet gear IconButton link at the top right of the greeting header, accessible name « Réglages », 44×44 target, inside `pt-safe` like the rest of the screen (`data-testid="today-settings"`); mobile only, desktop has the sidebar's foot link.
 
 - Capture field: a button styled as a field, `+` in an `aube-pale` tile, text « Qu'est-ce que tu veux retenir ? ».
@@ -165,6 +169,8 @@ Order and visibility per research R13. Testids: `today-greeting`, `today-capture
 - Welcome (new account): « Note un livre, un film, un souvenir… Muni s'en souvient pour toi. » + chips « Un livre » · « Un film » · « Un souvenir » · « Des courses ».
 
 ## Celebration toast
+
+> **Amended by [021 — Idées](../../021-idees/spec.md) (2026-12-11).** A realised idea celebrates « Idée réalisée : {titre}. » (kind `idea_realized`, no second line, tap → the idea).
 
 Bottom, above the bottom bar (desktop: bottom-right); *(amendment 2026-12-10)* on a screen with its own sticky bar (edit mode, goal form: `data-action-bar`), above that bar on desktop too, never over « Enregistrer » — the same for the undo toast and « Nouvelle version »; `aube-pale` ground, `Feather` icon, title + optional line; `role="status"`, `aria-live="polite"`; 4 s; tap → source; one at a time. Copy examples: « Bravo, « L'Anomalie » rejoint tes livres lus. » · « Ton 18e livre de l'année. » · « Série terminée : Dix pour cent. » · « Objectif atteint : 20 livres en 2026. » Forbidden: points, levels, streak loss, comparisons (009).
 

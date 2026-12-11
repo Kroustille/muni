@@ -175,7 +175,7 @@ test("Ta semaine stays hidden in a week without activity, and so does the welcom
 
 /**
  * SC-010 (016): Aujourd'hui shows every block in < 1 s offline with 1 000 items and 200
- * souvenirs, CPU throttled 4×. Measured from the navigation start of an offline reload (shell from
+ * souvenirs, CPU throttled 4×. 021 SC-011: 300 of the items are ideas, one of them resurfaced. Measured from the navigation start of an offline reload (shell from
  * the service worker, IndexedDB reads, today's 014 snapshot computed again) to `muni:today-ready`.
  *
  * Method: the best of 3 such reloads, in the `perf` project, which CI runs alone after the rest of
@@ -186,14 +186,28 @@ test("Ta semaine stays hidden in a week without activity, and so does the welcom
  * time and a slower Today slows every reload, so the fastest of 3 drops the noise, not the signal.
  */
 test(
-  "SC-010: every block in under 1 s offline with 1 000 items and 200 souvenirs at 4× CPU",
+  "SC-010: every block in under 1 s offline with 1 000 items (300 ideas) and 200 souvenirs at 4× CPU",
   { tag: "@perf" },
   async ({ page, context }) => {
     test.slow();
     await signIn(page);
 
     const fixtures = todayFixtures();
-    const bulk = Array.from({ length: 1000 - fixtures.items.length }, (_, index) => {
+    // 021 SC-011: 300 ideas noted over the past year; old enough ones may come back.
+    const ideas = Array.from({ length: 300 }, (_, index) => {
+      const createdAt = `${parisDateKey(-(index + 1))}T10:00:00.000Z`;
+      return buildItem(
+        {
+          type: "idea",
+          title: `Idée ${index}`,
+          notes: `Idée ${index}\nune deuxième ligne`,
+          status: index % 10 === 0 ? "realized" : "open",
+          createdAt,
+        },
+        { title: createdAt, notes: createdAt, status: createdAt },
+      );
+    });
+    const bulk = Array.from({ length: 1000 - fixtures.items.length - ideas.length }, (_, index) => {
       switch (index % 4) {
         case 0:
           return buildItem(
@@ -221,7 +235,7 @@ test(
       buildSouvenir(`Souvenir ${index}`, parisDateKey(-7 * (index + 1))),
     );
     await seedLocal(page, {
-      items: [...fixtures.items, ...bulk],
+      items: [...fixtures.items, ...ideas, ...bulk],
       bookQuotes: [fixtures.quote],
       souvenirs,
     });
@@ -237,7 +251,13 @@ test(
       await seedLocal(page, {}); // each measured load computes a fresh 014 snapshot
       await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
       await page.reload();
-      for (const id of ["today-in-progress", "today-week", "today-suggestion", "today-quote"]) {
+      for (const id of [
+        "today-in-progress",
+        "today-week",
+        "today-idea-resurfacing",
+        "today-suggestion",
+        "today-quote",
+      ]) {
         await expect(page.getByTestId(id)).toBeVisible();
       }
       samples.push(

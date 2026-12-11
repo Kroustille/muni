@@ -83,7 +83,7 @@ Used **small only** — icon tile, chip swatch, cover placeholder and spine, fil
 | `--sport` | Sport | #D24A8E | #F07DB9 | `Dumbbell` |
 | `--souvenir` | Souvenirs (= aube) | #FF7A45 | #FF8E5E | `Feather` |
 
-People and places (spec 017) use `plume` for chips and avatar tiles.
+People and places (spec 017) use `plume` for chips and avatar tiles. Ideas (spec 021) use `plume` and the `Lightbulb` icon too: their row tile, the « Idée » chip and shortcut, and the Aujourd'hui card.
 
 ### 3.3 Verified contrast pairs
 
