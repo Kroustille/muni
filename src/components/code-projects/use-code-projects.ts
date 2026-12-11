@@ -96,6 +96,47 @@ export function useCodeProjects(): CodeProjectsState {
 }
 
 /**
+ * Archive (« « Carnet » rejoint les archives. »), unarchive, and delete (« Projet supprimé :
+ * Carnet »), each but unarchive with « Annuler » for 5 s (020 US3).
+ */
+export function useProjectTidy() {
+  const { showUndo } = useUndoDelete();
+  const archive = useCallback(
+    async (project: Pick<CodeProject, "id" | "name">) => {
+      const useCases = await getCodeProjectUseCases();
+      await useCases.archiveProject(project.id);
+      showUndo({
+        message: t("codeProjects.toast.archived").replace("{name}", project.name),
+        actionLabel: t("action.cancel"),
+        onUndo: async () => {
+          await useCases.unarchiveProject(project.id);
+        },
+      });
+    },
+    [showUndo],
+  );
+  const unarchive = useCallback(async (project: Pick<CodeProject, "id">) => {
+    const useCases = await getCodeProjectUseCases();
+    await useCases.unarchiveProject(project.id);
+  }, []);
+  const remove = useCallback(
+    async (project: Pick<CodeProject, "id" | "name">) => {
+      const useCases = await getCodeProjectUseCases();
+      await useCases.deleteProject(project.id);
+      showUndo({
+        message: t("codeProjects.toast.deleted").replace("{name}", project.name),
+        actionLabel: t("action.cancel"),
+        onUndo: async () => {
+          await useCases.restoreProject(project.id);
+        },
+      });
+    },
+    [showUndo],
+  );
+  return { archive, unarchive, remove };
+}
+
+/**
  * One tap « Avancé aujourd'hui » / « Hier » / a picked day: records it, then offers « Annuler »
  * for 5 s. A day already recorded writes nothing and resolves `already_recorded` (the caller
  * opens the note, or says « Déjà noté aujourd'hui. »).

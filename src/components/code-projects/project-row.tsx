@@ -1,6 +1,6 @@
 "use client";
 
-import { CircleCheck } from "lucide-react";
+import { CircleCheck, Trash2 } from "lucide-react";
 
 import type { ProjectSummary } from "@/application/code-projects/derived";
 import { FEATURE_VISUAL, domainColor, domainTint } from "@/components/list-type-visual";
@@ -75,7 +75,7 @@ export function ProjectRow({
         onDelete
           ? {
               label: t("codeProjects.action.delete"),
-              icon: null,
+              icon: <Trash2 className="size-5" strokeWidth={2} aria-hidden />,
               onCommit: onDelete,
             }
           : null

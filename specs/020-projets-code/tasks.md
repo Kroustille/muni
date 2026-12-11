@@ -159,18 +159,18 @@ See the [spec Clarifications](spec.md#clarifications).
 
 **Goal**: FR-005, FR-016–FR-018. **Independent test**: spec US3.
 
-- [ ] T2036 [P] [US3] Unit tests `tests/unit/code-projects/list-partition.test.ts`:
+- [x] T2036 [P] [US3] Unit tests `tests/unit/code-projects/list-partition.test.ts`:
   - live versus archived partition and counts;
   - archived projects keep their progress in counts and récap inputs;
   - deleted projects and their progress are hidden and come back on restore;
   - recording on an archived project keeps it archived.
-- [ ] T2037 [P] [US3] E2E `tests/e2e/code-projects-tidy.spec.ts`:
+- [x] T2037 [P] [US3] E2E `tests/e2e/code-projects-tidy.spec.ts`:
   - rename and change the link;
   - archive from the menu: the project moves to « Archivés · 1 » and opens with its history; unarchive;
   - swipe left to delete, « Annuler », delete again;
   - the row actions sheet via the **Actions** button (keyboard).
-- [ ] T2038 [US3] Edit mode of `project-sheet.tsx`; page « ⋯ » menu (Modifier, Archiver / Désarchiver, Supprimer); the « Archivé » chip
-- [ ] T2039 [US3] The « Archivés · {n} » disclosure on the list; the row actions sheet (« Avancé aujourd'hui », « Avancé hier », « Archiver » / « Désarchiver », « Supprimer »); swipe left to delete with the « Projet supprimé : {nom} » undo toast (depends on T2036)
+- [x] T2038 [US3] Edit mode of `project-sheet.tsx`; page « ⋯ » menu (Modifier, Archiver / Désarchiver, Supprimer); the « Archivé » chip
+- [x] T2039 [US3] The « Archivés · {n} » disclosure on the list; the row actions sheet (« Avancé aujourd'hui », « Avancé hier », « Archiver » / « Désarchiver », « Supprimer »); swipe left to delete with the « Projet supprimé : {nom} » undo toast (depends on T2036)
 
 ---
 
