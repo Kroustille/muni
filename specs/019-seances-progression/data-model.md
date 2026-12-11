@@ -77,9 +77,9 @@ There is no rest setting. 019 has no rest timer (OQ-8), and the target rest live
 
 The new wire field is **optional on push**. When it is absent, the server merge keeps the stored value because the incoming row has no stamp for it (`mergeLwwWire`). A new row gets the column default. Settings writes stamp every changed field: that fix (A3) landed before 019 with the quick-fix branch, and 019 adds the new field to the same write.
 
-### Postgres migration `0027_fitness_progression_settings.ts`
+### Postgres migration `0028_fitness_progression_settings.ts`
 
-Spec 018 (wishlist) takes `0025_item_wishlist`, so 019 uses **0027** (020 takes 0026). If the merge order changes, the number is fixed at merge time.
+Spec 018 (wishlist) takes `0025_item_wishlist`, so 019 uses **0028** (020 takes 0026, 021 takes 0027). If the merge order changes, the number is fixed at merge time.
 
 ```text
 ALTER TABLE fitness_user_settings

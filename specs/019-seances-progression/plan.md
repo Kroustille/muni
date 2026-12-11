@@ -36,7 +36,7 @@ There is **no rest timer** (owner, OQ-8).
 **Primary Dependencies**: the existing stack (zod 4 `looseObject`, Kysely, `idb`, HLC LWW `src/domain/fitness/merge-lww.ts`, `UndoDeleteProvider.showUndo`, the 016 UI kit). **No new dependency**: the chart is hand-built SVG.
 
 **Storage**:
-- Postgres: one additive migration **`0027_fitness_progression_settings.ts`**. Spec 018 takes `0025_item_wishlist`, and the number is fixed at merge time if the order changes. It adds 1 column on `fitness_user_settings`, `NOT NULL DEFAULT true`. `template_exercises` and `logged_exercises` stay jsonb with no migration. Regenerate `db-types.ts`.
+- Postgres: one additive migration **`0028_fitness_progression_settings.ts`**. Spec 018 takes `0025_item_wishlist`, and the number is fixed at merge time if the order changes. It adds 1 column on `fitness_user_settings`, `NOT NULL DEFAULT true`. `template_exercises` and `logged_exercises` stay jsonb with no migration. Regenerate `db-types.ts`.
 - IndexedDB: **no version bump** (version 10 stays; 017 may move it to 11 independently). Nothing in `localStorage`.
 - Catalog: `exercises.catalog.json` **version 2** (optional `load`, `measure`, `harderVariantId`), copied to `public/fitness/`, validated by `validate-catalog.mjs`.
 
@@ -124,7 +124,7 @@ src/components/fitness/
 src/components/today/in-progress-section.tsx  src/application/today/in-progress.ts   # workout tile
 src/components/nav-config.ts                    # ROUTE_ENTRY_POINTS (+2 routes)
 specs/008-fitness-training/exercises.catalog.json + validate-catalog.mjs; public/fitness/*.json
-db/migrations/0027_fitness_progression_settings.ts (+ index.ts)
+db/migrations/0028_fitness_progression_settings.ts (+ index.ts)
 src/i18n/fr.json                                 # fitness.* additions (additive)
 tests/unit/fitness/*.test.ts  tests/unit/memories-growth/tone.test.ts (scope + fitness.*)
 tests/integration/fitness-sync.test.ts  fitness-sync-compat.test.ts (new)  fitness-isolation.test.ts
@@ -139,7 +139,7 @@ tests/e2e/fitness-*.spec.ts  fitness-helpers.ts
 |---|---|---|---|
 | **0 — Quick fixes** (landed before 019) | — | A1, A2, A3, A4, A6, A16 fixed on the quick-fix branch | merged before 019 starts; 019 only verifies their regression tests (tasks Phase 2) |
 | **1 — Tolerant readers** | — | looseObject nested schemas, stripped top-level pull parse, optional settings wire field | **must be live in production before batch 2 merges** |
-| **2 — Foundation** | — | Domain v2 (targets, keys, snapshot, done/warmup, catalog v2), migration 0027, settings field, serial writer, delete/restore use cases, last performance, placeholders | |
+| **2 — Foundation** | — | Domain v2 (targets, keys, snapshot, done/warmup, catalog v2), migration 0028, settings field, serial writer, delete/restore use cases, last performance, placeholders | |
 | **3 — Delete & correct** | US1 | Delete everywhere with undo, set and exercise ops, edit finished, no « Abandonner », history labels | |
 | **4 — Targets & library** | US2 | Séance list and page, target sheet, autosave, duplicate and reorder, rest as information | |
 | **5 — Logging** | US3 | New workout screen, one-tap ✓, « Précédent », steps, warm-ups, resume card, busy sheet | |
@@ -179,7 +179,7 @@ tests/e2e/fitness-*.spec.ts  fitness-helpers.ts
 | OD-019-14 | Storage | jsonb row extensions + target snapshot; 1 settings column (R1, data-model) |
 | OD-019-15 | Logging | Placeholders + `done` flag, one tap per set (R2) |
 | OD-019-16 | Release | Tolerant readers first, separate deploy (R13) |
-| OD-019-17 | Migration | `0027_fitness_progression_settings` (018 takes 0025, 020 takes 0026); renumbered at merge time if the order changes (R20) |
+| OD-019-17 | Migration | `0028_fitness_progression_settings` (018 takes 0025, 020 takes 0026, 021 takes 0027); renumbered at merge time if the order changes (R20) |
 | OD-019-18 | Quick fixes | A1, A2, A3, A4, A6, A16 land before 019 on their own branch; 019 builds on them and keeps their regression tests |
 
 ### Open questions

@@ -83,7 +83,7 @@
   - `src/components/fitness/exercise-picker.tsx` reads the IndexedDB catalog store through a use case instead of `fetch` (A15);
   - a unit test proves the re-seed on the version bump.
 - [x] T1919 Migration (depends on T1917):
-  - `db/migrations/0027_fitness_progression_settings.ts` + `index.ts` (018 takes 0025, 020 takes 0026; renumber at merge time if the order changes);
+  - `db/migrations/0028_fitness_progression_settings.ts` + `index.ts` (018 takes 0025, 020 takes 0026, 021 takes 0027; renumber at merge time if the order changes);
   - regenerate `src/adapters/postgres/db-types.ts`;
   - map `progression_suggestions_enabled` in `src/adapters/postgres/fitness-settings-repository.ts` and in the settings domain wire;
   - integration test of the round trip and of contract test 4 (stamps) in `tests/integration/fitness-sync.test.ts`.
@@ -120,7 +120,7 @@
   - `restorePlanned` in `schedule.ts`.
 - [x] T1931 Implement the template and schedule use cases v2 in `src/application/fitness/session-template.ts` and `schedule.ts` (depends on T1930)
 
-**Checkpoint**: the domain and use cases are complete and tested, migration 0027 applies, the sync integration tests are green, and the quick-fix regression tests still pass.
+**Checkpoint**: the domain and use cases are complete and tested, migration 0028 applies, the sync integration tests are green, and the quick-fix regression tests still pass.
 
 ---
 

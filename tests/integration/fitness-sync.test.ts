@@ -14,7 +14,7 @@ import {
   fitnessUserSettingsToWire,
   fitnessWorkoutLogToWire,
 } from "@/domain/fitness/workout-log";
-import * as m0027 from "../../db/migrations/0027_fitness_progression_settings";
+import * as m0028 from "../../db/migrations/0028_fitness_progression_settings";
 import { createTestDatabase, type TestDatabase } from "../helpers/postgres-test-db";
 import {
   doneSet,
@@ -213,7 +213,7 @@ describe("019 fields through the fitness sync (T1919)", () => {
   });
 });
 
-describe("migration 0027_fitness_progression_settings", () => {
+describe("migration 0028_fitness_progression_settings", () => {
   it(
     "goes down and up again on a table with rows, which read as on",
     { timeout: 30_000 },
@@ -232,7 +232,7 @@ describe("migration 0027_fitness_progression_settings", () => {
           server_updated_at: NOW.toISOString(),
         })
         .execute();
-      await testDb.underSchemaLock(() => m0027.down(testDb!.db));
+      await testDb.underSchemaLock(() => m0028.down(testDb!.db));
       const columns = async () =>
         (
           await testDb!.db
@@ -244,7 +244,7 @@ describe("migration 0027_fitness_progression_settings", () => {
         ).map((column) => column.column_name as string);
       expect(await columns()).not.toContain("progression_suggestions_enabled");
 
-      await testDb.underSchemaLock(() => m0027.up(testDb!.db));
+      await testDb.underSchemaLock(() => m0028.up(testDb!.db));
       const row = await testDb.db
         .selectFrom("fitness_user_settings")
         .select("progression_suggestions_enabled")
