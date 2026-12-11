@@ -10,7 +10,7 @@ Synced entities follow the foundation (001) conventions:
 
 Wire and columns are snake_case; domain types are camelCase.
 
-- **Migration**: `db/migrations/0027_code_projects.ts`. 0025 and 0026 are reserved for 018 and 019, and the number is **fixed at merge time** by merge order ([research R12](research.md#r12--rollout-safety-migration-indexeddb-older-tabs)).
+- **Migration**: `db/migrations/0026_code_projects.ts` (fixed at merge on 2026-12-11: 018 took 0025 and 020 merged before 019, which moves to 0027). 0025 and 0026 are reserved for 018 and 019, and the number is **fixed at merge time** by merge order ([research R12](research.md#r12--rollout-safety-migration-indexeddb-older-tabs)).
 - **IndexedDB**: the next free version. It is **11** on `main` today, or **12** if 017 (which takes 11) merges first. It is fixed at merge time as well.
 
 ---
@@ -75,7 +75,7 @@ It reuses `deterministicUuid` (RFC 4122 v5, WebCrypto) from `src/domain/determin
 
 `day` must be ≤ the device's today (`localCalendarDate(now)`). The project must exist locally and be live: archived is fine, deleted is not.
 
-### Postgres (`0027_code_projects.ts`)
+### Postgres (`0026_code_projects.ts`)
 
 ```text
 code_project (

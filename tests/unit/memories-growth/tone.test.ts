@@ -52,3 +52,34 @@ describe("fitness copy tone (019 FR-035)", () => {
     expect(toneViolations(text, FITNESS_DENY_LIST)).toContain(word);
   });
 });
+
+/** 020 FR-033: Projets de code never scolds about the days the owner did not code. */
+const CODE_PROJECTS_DENY_LIST = [...DENY_LIST, "série", "dois", "manqué", "depuis trop"];
+
+function codeProjectsToneViolations(entries: Record<string, string>): string[] {
+  return Object.entries(entries).flatMap(([key, value]) =>
+    CODE_PROJECTS_DENY_LIST.filter((word) => value.toLowerCase().includes(word)).map(
+      (word) => `"${key}" contains "${word}"`,
+    ),
+  );
+}
+
+const codeProjectsCopy = Object.fromEntries(
+  Object.entries(fr as Record<string, string>).filter(([key]) => key.startsWith("codeProjects.")),
+);
+
+describe("projets de code copy tone (020)", () => {
+  it("defines codeProjects keys", () => {
+    expect(Object.keys(codeProjectsCopy).length).toBeGreaterThan(0);
+  });
+
+  it("avoids guilt, streak and duty words", () => {
+    expect(codeProjectsToneViolations(codeProjectsCopy)).toEqual([]);
+  });
+
+  it("catches a seeded bad string", () => {
+    expect(
+      codeProjectsToneViolations({ "codeProjects.bad": "Tu dois reprendre ta série !" }),
+    ).toEqual(['"codeProjects.bad" contains "série"', '"codeProjects.bad" contains "dois"']);
+  });
+});

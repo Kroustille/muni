@@ -230,7 +230,7 @@ Format: **Decision** / **Rationale** / **Alternatives rejected**. The owner's an
 ## R12 — Rollout safety: migration, IndexedDB, older tabs
 
 **Decision**:
-- **Migration `0027_code_projects.ts`**: two new tables, no change to existing tables. 0025 (018) and 0026 (019) are reserved, and the final number follows merge order (as 017, 018 and 019 note).
+- **Migration `0026_code_projects.ts`**: two new tables, no change to existing tables. 0025 (018) and 0026 (019) are reserved, and the final number follows merge order (as 017, 018 and 019 note).
 - **IndexedDB**: the next free version (11 today; 12 if 017 lands first). It is an additive `upgrade` step that creates four stores, and the version is fixed at merge time.
 - **No release gate** is needed:
   - the previous release never reads the new tables;

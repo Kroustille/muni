@@ -79,6 +79,11 @@ import {
   type MemoriesGrowthSyncService,
 } from "@/application/server/memories-growth-sync-service";
 import { createPostgresMemoriesGrowthRepositories } from "@/adapters/postgres/memories-growth-repositories";
+import {
+  createCodeProjectsSyncService,
+  type CodeProjectsSyncService,
+} from "@/application/server/code-projects-sync-service";
+import { createPostgresCodeProjectsRepository } from "@/adapters/postgres/code-projects-repositories";
 import { createPostgresFitnessSessionTemplateRepository } from "@/adapters/postgres/fitness-session-template-repository";
 import { createPostgresFitnessScheduledSessionRepository } from "@/adapters/postgres/fitness-scheduled-session-repository";
 import { createPostgresFitnessWorkoutRepository } from "@/adapters/postgres/fitness-workout-repository";
@@ -115,6 +120,7 @@ export interface ServerContainer {
   readonly musicPracticeSync: MusicPracticeSyncService;
   readonly plantsGardenSync: PlantsGardenSyncService;
   readonly memoriesGrowthSync: MemoriesGrowthSyncService;
+  readonly codeProjectsSync: CodeProjectsSyncService;
   readonly lookupBook: LookupBook;
   readonly searchBooks: SearchBooks;
   readonly searchMovies: SearchMovies;
@@ -223,6 +229,10 @@ export function createServerContainer(
     ...createPostgresMemoriesGrowthRepositories(db),
     now,
   });
+  const codeProjectsSync = createCodeProjectsSyncService({
+    repository: createPostgresCodeProjectsRepository(db),
+    now,
+  });
   const catalogCache = createPostgresCatalogCacheRepository(db);
   // ISBN lookups fall back to the BnF catalogue for French editions Open Library lacks.
   const bookCatalog = createChainedBookCatalogLookup({
@@ -255,6 +265,7 @@ export function createServerContainer(
     musicPracticeSync,
     plantsGardenSync,
     memoriesGrowthSync,
+    codeProjectsSync,
     lookupBook,
     searchBooks,
     searchMovies,

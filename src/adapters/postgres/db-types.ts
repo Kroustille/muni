@@ -65,6 +65,31 @@ export interface CatalogCache {
   provider: string;
 }
 
+export interface CodeProgress {
+  created_at: Timestamp;
+  deleted_at: Timestamp | null;
+  fields_updated_at: Json;
+  id: string;
+  note: string | null;
+  progress_on: string;
+  project_id: string;
+  server_updated_at: Timestamp;
+  user_id: string;
+}
+
+export interface CodeProject {
+  archived_at: Timestamp | null;
+  created_at: Timestamp;
+  deleted_at: Timestamp | null;
+  fields_updated_at: Json;
+  id: string;
+  links: Generated<Json>;
+  name: string;
+  server_updated_at: Timestamp;
+  url: string | null;
+  user_id: string;
+}
+
 export interface Cookbooks {
   author: string | null;
   created_at: Timestamp;
@@ -491,6 +516,8 @@ export interface DB {
   achievement: Achievement;
   book_quotes: BookQuotes;
   catalog_cache: CatalogCache;
+  code_progress: CodeProgress;
+  code_project: CodeProject;
   cookbooks: Cookbooks;
   cover_cache: CoverCache;
   dj_set: DjSet;

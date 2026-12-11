@@ -37,7 +37,7 @@
 **No new dependency.**
 
 **Storage**:
-- Postgres migration **`0027_code_projects.ts`** (number fixed at merge time; 0025 is 018's and 0026 is 019's): tables `code_project` and `code_progress` ([data-model.md](data-model.md)). Regenerate `src/adapters/postgres/db-types.ts`.
+- Postgres migration **`0026_code_projects.ts`** (number fixed at merge time; 0025 is 018's and 0026 is 019's): tables `code_project` and `code_progress` ([data-model.md](data-model.md)). Regenerate `src/adapters/postgres/db-types.ts`.
 - IndexedDB: the **next free version** (11 today, 12 if 017 merges first), with stores `codeProjects`, `codeProgress` (indexes `projectId`, `progressOn`), `codeProjectOutbox`, `codeProgressOutbox`, and the meta key `codeProjectsPullCursor`.
 - Shared changes:
   - `souvenirLinkKinds` gains `code_project`;
@@ -140,7 +140,7 @@ src/components/links/link-picker.tsx  link-visual.ts # « Projets » kind
 src/components/list-type-visual.ts  src/app/globals.css     # DomainId "code", --code token, FEATURE_VISUAL.code
 src/components/nav-config.ts                         # PROJECTS_HUB_ENTRY (the only nav change)
 src/i18n/fr.json  src/i18n/format.ts                 # codeProjects.*, formatDaysAgoFr (shared)
-db/migrations/0027_code_projects.ts (+ index.ts)
+db/migrations/0026_code_projects.ts (+ index.ts)
 docs/design-specification.md                         # § 3.2 domain colour row
 tests/unit/code-projects/*.test.ts
 tests/integration/code-projects-sync.test.ts  indexeddb-code-projects.test.ts
@@ -155,7 +155,7 @@ Each merge is safe on its own while the previous release serves (production depl
 
 | Batch | Stories | Outcome | Safe alone because |
 |---|---|---|---|
-| **1 — Foundation** | none | domain, derived id, migration 0027, repositories, IndexedDB version, channel, engine, `formatDaysAgoFr`, i18n, `--code` token | new tables and channel unused by older code; no UI yet |
+| **1 — Foundation** | none | domain, derived id, migration 0026, repositories, IndexedDB version, channel, engine, `formatDaysAgoFr`, i18n, `--code` token | new tables and channel unused by older code; no UI yet |
 | **2 — Projects and today** | US1 | list, create sheet, project page, « Avancé aujourd'hui », undo, swipe | new routes; reachable through the Pratiques entry (or the URL until the nav branch lands) |
 | **3 — Past days and notes** | US2 | « Hier », day picker, notes, history, summary | client only |
 | **— P1 checkpoint —** | | projects and progress end to end, offline and on two devices; CI green | |

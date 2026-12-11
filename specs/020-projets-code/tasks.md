@@ -35,12 +35,17 @@ See the [spec Clarifications](spec.md#clarifications).
 - [ ] T2001 [P] Add the i18n keys listed in [contracts/ui-routes.md § i18n](contracts/ui-routes.md#i18n-keys-new-srci18nfrjson-additive) to `src/i18n/fr.json`: additive, « tu », `_one`/`_other` pairs, no reordering
 - [ ] T2002 [P] Fixture builders `tests/unit/code-projects/fixtures.ts`: projects (with and without link, archived, deleted), progress rows built with `codeProgressId`, histories over several months, two simulated devices' HLC stamps
 - [ ] T2003 [P] Extend `tests/unit/memories-growth/tone.test.ts` to the `codeProjects.` keys and add « série », « dois », « manqué », « depuis trop » to the deny list for those keys. It must pass on the new copy and fail on a seeded bad string
-- [ ] T2004 [P] Check `main` and record the result here:
+- [x] T2004 [P] Check `main` and record the result here:
   - does `formatDaysAgoFr` (or an equivalent « il y a N jours » helper) exist?
   - does a « done today » button from the « Pratiqué aujourd'hui » branch exist?
   - is the « Pratiques » hub merged?
 
   T2009 and T2026 reuse or create accordingly ([research R8](research.md#r8--consistency-with-pratiqué-aujourdhui-and-what-to-share))
+
+  **Result (2026-12-11)**:
+  - `formatDaysAgoFr` is on `main` (`src/i18n/format.ts`, tested in `tests/unit/i18n/format.test.ts`) with music's thresholds: « aujourd'hui », « hier », « il y a N jours » up to 6 days, then « le 3 déc. » (« le 24 déc. 2025 » in another year). 020 reuses it unchanged and FR-013 follows it (one helper, one behaviour, R8).
+  - The music toggle is on `main`: `PractisedToggle` (`src/components/music-practice/practised-toggle.tsx`). T2026 generalises it as `DoneTodayButton` (`src/components/progress/done-today-button.tsx`); `PractisedToggle` keeps its API and renders it.
+  - The « Pratiques » hub is on `main`: `PRACTICE_ENTRIES` in `src/components/nav-config.ts`, rows `practice-entry-<key>`, activity lines through `PracticeActivitySource`.
 
 ---
 
@@ -62,7 +67,7 @@ See the [spec Clarifications](spec.md#clarifications).
 - [ ] T2007 [P] Unit tests `tests/unit/i18n/format.test.ts` (extend): `formatDaysAgoFr` boundaries 0, 1, 2, 13, 14, 59, 60, 364, 365 and plurals. Skip any case already covered on `main` (T2004)
 - [ ] T2008 Implement `src/domain/code-project.ts` and `src/domain/code-progress.ts` (`CODE_PROJECTS_NAMESPACE`, `codeProgressId`, schemas, codecs, merges, validation) (depends on T2005, T2006)
 - [ ] T2009 Implement `formatDaysAgoFr` and the `date.daysAgo` / `date.weeksAgo` / `date.monthsAgo` keys in `src/i18n/format.ts` and `fr.json`, or reuse the music branch's helper (depends on T2007, T2004)
-- [ ] T2010 Migration `db/migrations/0027_code_projects.ts` per [data-model § Postgres](data-model.md#postgres-0027_code_projectsts), registered in `db/migrations/index.ts`; regenerate `src/adapters/postgres/db-types.ts` (depends on T2008)
+- [ ] T2010 Migration `db/migrations/0026_code_projects.ts` per [data-model § Postgres](data-model.md#postgres-0026_code_projectsts), registered in `db/migrations/index.ts`; regenerate `src/adapters/postgres/db-types.ts` (depends on T2008)
 - [ ] T2011 [P] Ports `src/application/ports/code-projects-repositories.ts` (project and progress stores: `list`, `get`, `listByProject`, `upsert`, `outbox`, `resolveRemote`, `subscribe`), `code-projects-remote-store.ts`, and `codeProjectsPullCursor` in `MetaValues` (`src/application/ports/item-repository.ts`)
 - [ ] T2012 Postgres adapters `src/adapters/postgres/code-projects-repositories.ts`: user scoping, `pullSince`, `findByIds`, `existingProjectIds`, transaction (depends on T2010, T2011)
 - [ ] T2013 IndexedDB adapters `src/adapters/indexeddb/code-projects-repositories.ts` (depends on T2011):
