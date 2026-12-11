@@ -89,8 +89,8 @@
   - integration test of the round trip and of contract test 4 (stamps) in `tests/integration/fitness-sync.test.ts`.
 - [x] T1920 [P] Unit tests extending the A3 quick-fix settings tests: a change to `progression_suggestions_enabled` alone stamps only that field; the default is true when no row exists; an older row without the field keeps the server value
 - [x] T1921 Extend the stamped settings write from the A3 quick fix with `progression_suggestions_enabled`. Expose it from `src/composition/client.ts` if the quick fix did not (additive) (depends on T1919, T1920)
-- [ ] T1922 [P] Unit tests `tests/unit/fitness/serial-writer.test.ts`: writes for one key run in order; a write resolving late never overwrites a newer local state; writes coalesce per field key; errors reach an `onError` callback and never become unhandled rejections (consistent with the A1 quick fix)
-- [ ] T1923 Implement `src/application/fitness/serial-writer.ts` (depends on T1922)
+- [x] T1922 [P] Unit tests `tests/unit/fitness/serial-writer.test.ts`: writes for one key run in order; a write resolving late never overwrites a newer local state; writes coalesce per field key; errors reach an `onError` callback and never become unhandled rejections (consistent with the A1 quick fix)
+- [x] T1923 Implement `src/application/fitness/serial-writer.ts` (depends on T1922)
 - [ ] T1924 [P] Unit tests `tests/unit/fitness/last-performance.test.ts` and `set-placeholders.test.ts`:
   - the same séance's row first, then any workout;
   - matching by set index among work sets;
