@@ -57,7 +57,10 @@ export function TodayProjectsBlock({
               href={projectHref(summary.project.id)}
               className="flex min-h-11 min-w-0 flex-1 flex-col justify-center rounded-control"
             >
-              <span className="truncate font-semibold text-encre">{summary.project.name}</span>
+              {/* Two lines before an ellipsis: the toggle leaves little room at 390 px. */}
+              <span className="line-clamp-2 font-semibold break-words text-encre">
+                {summary.project.name}
+              </span>
               <span className="truncate text-[0.8125rem] text-sourdine">
                 {projectRowMeta(summary, today)}
               </span>
