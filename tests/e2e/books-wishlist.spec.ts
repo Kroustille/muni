@@ -15,6 +15,7 @@ import {
   t,
   tapQuickAddManualRow,
 } from "./list-helpers";
+import { expectNoSeriousA11yViolations } from "./a11y-helpers";
 import { openListTab, openRowActions, row, rows, seedItems, swipeRow } from "./list-row-helpers";
 
 /** 018 Livres envies, the MVP: the mention, the recommender, the « Pas chez moi » tab, « Je l'ai ». */
@@ -119,12 +120,14 @@ test("a recommended book is noted « Pas encore chez moi » with who recommended
   await expect(page.getByTestId("detail-status-chip")).toHaveText(t("status.to_read"));
   await expect(page.getByTestId("detail-not-owned")).toHaveText(t("books.wishlist.notOwned"));
   await expect(page.getByTestId("detail-recommended-by")).toHaveText(recommenderLabel("Camille"));
+  await expectNoSeriousA11yViolations(page);
 
   // Edit form: the recommender sits in « L'essentiel »; the switch on a « Lu » book keeps « Lu ».
   await editItem(page);
   const essentials = page.getByRole("region", { name: t("detail.section.essentials") });
   await expect(essentials.getByLabel(recommendedByLabel(), { exact: true })).toHaveValue("Camille");
   await expect(essentials.getByTestId("edit-not-owned")).toHaveAttribute("aria-checked", "true");
+  await expectNoSeriousA11yViolations(page, { include: "main" });
   await expect(
     page
       .getByRole("region", { name: t("detail.section.shelving") })
@@ -199,6 +202,7 @@ test("« Pas chez moi » lists the books to get, and « Je l'ai » takes one out
   await expect(rows(page)).toHaveCount(3);
   await expect(row(page, "Veiller sur elle")).toContainText(recommenderLabel("Camille"));
   await expect(row(page, "Dune")).toHaveCount(0);
+  await expectNoSeriousA11yViolations(page);
 
   // Offline: swipe right « Je l'ai », « Annuler » brings it back, then for good.
   await context.setOffline(true);
