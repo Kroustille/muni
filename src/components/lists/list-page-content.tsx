@@ -4,13 +4,14 @@ import { notFound } from "next/navigation";
 import { ListScreen } from "@/components/lists/list-screen";
 import type { ItemType } from "@/domain/item";
 
-export type ListRoute = "shopping" | "books" | "movies" | "recipes";
+export type ListRoute = "shopping" | "books" | "movies" | "recipes" | "ideas";
 
 const ROUTE_TO_TYPE: Record<ListRoute, ItemType> = {
   shopping: "shopping",
   books: "book",
   movies: "movie",
   recipes: "recipe",
+  ideas: "idea",
 };
 
 export function isListRoute(value: string): value is ListRoute {

@@ -11,6 +11,7 @@ import {
   DEFAULT_ACTIVITY_TIMEZONE,
   fieldStampToEpochMs,
   fieldStampToLocalDateKey,
+  toLocalDateKey,
 } from "@/application/shared/activity-days";
 import { datedFinishDay, finishDayOf } from "@/application/shared/finish-day";
 import { filterItemsByDiscovery } from "@/application/shared/discovery-filters";
@@ -53,7 +54,11 @@ export type ListTabId =
   | "to_listen"
   | "listened"
   | "not_owned"
-  | "all";
+  | "all"
+  // 021 Idées
+  | "open"
+  | "realized"
+  | "archived";
 
 export type ListTab = {
   id: ListTabId;
@@ -95,16 +100,20 @@ const TABS: Record<ItemType, readonly ListTab[]> = {
   music_artist: [],
   recipe: [],
   shopping: [],
-  idea: [], // TODO(021) T2126: Ouvertes · Réalisées · Archivées
+  idea: [
+    { id: "open", statuses: ["open"] },
+    { id: "realized", statuses: ["realized"] },
+    { id: "archived", statuses: ["archived"] },
+  ],
 };
 
 /** Tabs that list finished items ("Lus", "Vus", "Écoutés"). */
-const DONE_TABS: ReadonlySet<ListTabId> = new Set(["read", "watched", "listened"]);
+const DONE_TABS: ReadonlySet<ListTabId> = new Set(["read", "watched", "listened", "realized"]);
 
 /** Tabs that hold the "in progress" + "paused" pair. */
 const IN_PROGRESS_TABS: ReadonlySet<ListTabId> = new Set(["reading", "in_progress"]);
 
-const DONE_STATUSES: ReadonlySet<ItemStatus> = new Set(["read", "watched", "listened"]);
+const DONE_STATUSES: ReadonlySet<ItemStatus> = new Set(["read", "watched", "listened", "realized"]);
 
 export function listTabsFor(type: ItemType): readonly ListTab[] {
   return TABS[type];
@@ -146,6 +155,8 @@ export function defaultListTab(
 ): ListTabId | null {
   const tabs = TABS[type];
   if (tabs.length === 0) return null;
+  // 021 FR-019: Idées always open on « Ouvertes », whatever was left open last time.
+  if (type === "idea") return "open";
   if (isListTabId(type, remembered)) return remembered;
   if (items.length === 0) return "all";
   const firstWithItems = tabs.find((tab) => itemsInTab(type, items, tab.id).length > 0);
@@ -270,6 +281,7 @@ export type RowIndicator =
 
 /** The one trailing indicator of a row: progress > next episode > « Prêté » > stars. */
 export function rowIndicator(item: Item): RowIndicator {
+  if (item.type === "idea") return null;
   const status = effectiveStatus(item);
   const inProgress = status === "reading" || status === "in_progress" || status === "paused";
 
@@ -305,15 +317,30 @@ export type RowMetaPart =
   | { kind: "year"; year: number }
   | { kind: "series" }
   | { kind: "recommendedBy"; name: string }
-  | { kind: "ingredients"; count: number };
+  | { kind: "ingredients"; count: number }
+  /** 021: « notée hier », « réalisée il y a 3 jours », « archivée le 4 nov. ». */
+  | { kind: "idea"; state: "noted" | "realized" | "archived"; date: string };
 
 function firstLine(text: string | null): string | null {
   const line = text?.split("\n")[0]?.trim();
   return line ? line : null;
 }
 
+/** When an idea was noted, or entered its end state (the state's stamp, else the day noted). */
+function ideaMetaPart(item: Item, timeZone: string): RowMetaPart {
+  const noted = toLocalDateKey(item.createdAt, timeZone) ?? item.createdAt.slice(0, 10);
+  const status = effectiveStatus(item);
+  if (status !== "realized" && status !== "archived") {
+    return { kind: "idea", state: "noted", date: noted };
+  }
+  const stamp = item.fieldsUpdatedAt.status;
+  const date = (stamp ? fieldStampToLocalDateKey(stamp, timeZone) : null) ?? noted;
+  return { kind: "idea", state: status, date };
+}
+
 /** Pieces of the single meta line under a row title (joined with « · » by the row). */
 export function rowMetaParts(item: Item, tab: ListTabId | null, timeZone: string): RowMetaPart[] {
+  if (item.type === "idea") return [ideaMetaPart(item, timeZone)];
   const parts: RowMetaPart[] = [];
   const status = effectiveStatus(item);
   const finished = isDoneTab(tab) ? finishedOn(item, timeZone) : null;
@@ -381,13 +408,24 @@ export function nextStatus(item: Item): ItemStatus | null {
     }
     case "music_track":
       return status === "to_listen" ? "listened" : null;
+    case "idea":
+      return status === "open" ? "realized" : "open";
     default:
       return null;
   }
 }
 
 export type AdvanceLabel =
-  "start" | "resume" | "finish" | "watched" | "listened" | "check" | "uncheck" | "gotIt";
+  | "start"
+  | "resume"
+  | "finish"
+  | "watched"
+  | "listened"
+  | "check"
+  | "uncheck"
+  | "gotIt"
+  | "realize"
+  | "reopen";
 
 export type AdvanceAction =
   | { kind: "status"; to: ItemStatus; label: AdvanceLabel }
@@ -410,6 +448,9 @@ export function advanceAction(item: Item, tab: ListTabId | null = null): Advance
   }
   const to = nextStatus(item);
   if (to === null) return null;
+  if (item.type === "idea") {
+    return { kind: "status", to, label: to === "realized" ? "realize" : "reopen" };
+  }
   if (to === "reading" || to === "in_progress") {
     return { kind: "status", to, label: effectiveStatus(item) === "paused" ? "resume" : "start" };
   }
@@ -427,6 +468,8 @@ export function statusOptionsFor(item: Item): ItemStatus[] {
       return allowedMovieStatuses(item.mediaKind);
     case "music_track":
       return ["to_listen", "listened"];
+    case "idea":
+      return ["open", "realized", "archived"];
     default:
       return [];
   }

@@ -132,7 +132,8 @@ export const NAV_SLOTS: readonly NavDestination[] = [
 export const BOTTOM_NAV_START: readonly NavDestination[] = NAV_SLOTS.slice(0, 2);
 export const BOTTOM_NAV_END: readonly NavDestination[] = NAV_SLOTS.slice(2);
 
-export type LibraryEntryKey = "books" | "movies" | "artists" | "tracks" | "recipes" | "shopping";
+export type LibraryEntryKey =
+  "books" | "movies" | "artists" | "tracks" | "recipes" | "shopping" | "ideas";
 
 export type LibraryEntry = {
   key: LibraryEntryKey;
@@ -167,6 +168,8 @@ export const LIBRARY_ENTRIES: readonly LibraryEntry[] = [
   libraryEntry("tracks", "/music/tracks", "list.musicTracks", "music_track", "library.music"),
   libraryEntry("recipes", "/lists/recipes", "list.recipes", "recipe"),
   libraryEntry("shopping", "/lists/shopping", "list.shopping", "shopping"),
+  // 021 Idées: last, after Courses.
+  libraryEntry("ideas", "/lists/ideas", "list.ideas", "idea"),
 ];
 
 export type HubLink = {

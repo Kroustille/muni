@@ -13,6 +13,10 @@ function searchableFields(item: Item): string[] {
     case "music_track":
       if (item.artist) fields.push(item.artist);
       break;
+    case "idea":
+      // 021 FR-024: the whole text, not only its first line.
+      if (item.notes) fields.push(item.notes);
+      break;
     default:
       break;
   }

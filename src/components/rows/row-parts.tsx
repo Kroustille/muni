@@ -3,8 +3,8 @@
 import type { RowIndicator, RowMetaPart } from "@/application/lists/list-view";
 import { recommenderLabel } from "@/components/fields/labels";
 import { Stars } from "@/components/ui/Stars";
-import { t, tPlural } from "@/i18n";
-import { formatMonthShortFr } from "@/i18n/format";
+import { t, tPlural, type MessageKey } from "@/i18n";
+import { formatDaysAgoFr, formatMonthShortFr } from "@/i18n/format";
 
 /** Today on this device as YYYY-MM-DD (list dates are device-local). */
 export function localTodayKey(now: Date = new Date()): string {
@@ -31,6 +31,11 @@ function metaPartText(part: RowMetaPart, todayKey: string): string {
       return recommenderLabel(part.name);
     case "ingredients":
       return tPlural("list.meta.ingredients", part.count);
+    case "idea":
+      return t(`ideas.meta.${part.state}` as MessageKey).replace(
+        "{when}",
+        formatDaysAgoFr(part.date, todayKey),
+      );
   }
 }
 

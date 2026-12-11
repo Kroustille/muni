@@ -3,8 +3,11 @@
 import { Search } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import { searchMatchLine } from "@/application/search";
+import { domainColor, domainTint, LIST_TYPE_VISUAL } from "@/components/list-type-visual";
 import { useDebouncedSearch } from "@/components/use-debounced-search";
 import { getSearchUseCase, getSouvenirUseCases } from "@/composition/client";
+import { ideaDisplayTitle } from "@/domain/ideas/idea-text";
 import type { Item, ItemType } from "@/domain/item";
 import type { Souvenir } from "@/domain/souvenir";
 import { t, type MessageKey } from "@/i18n";
@@ -82,17 +85,44 @@ export default function SearchPage() {
       ) : null}
       {results.length > 0 ? (
         <ul className="flex flex-col gap-2">
-          {results.map((item) => (
-            <li key={item.id} className="rounded-xl border border-border bg-surface px-3 py-2">
-              <Link
-                href={`/items/${item.id}`}
-                className="font-medium underline-offset-2 hover:underline"
+          {results.map((item) => {
+            // 021 FR-025: an idea shows its display title, its tile, and the line that matched.
+            const matchLine = searchMatchLine(item, query);
+            const visual = LIST_TYPE_VISUAL[item.type];
+            const Icon = visual.icon;
+            return (
+              <li
+                key={item.id}
+                data-type={item.type}
+                className="flex items-start gap-3 rounded-xl border border-border bg-surface px-3 py-2"
               >
-                {item.title}
-              </Link>
-              <p className="text-sm text-muted">{t(TYPE_LABEL_KEY[item.type])}</p>
-            </li>
-          ))}
+                {item.type === "idea" ? (
+                  <span
+                    aria-hidden
+                    className="mt-0.5 flex size-[34px] shrink-0 items-center justify-center rounded-[10px]"
+                    style={{
+                      backgroundColor: domainTint(visual.domain, 16),
+                      color: domainColor(visual.domain),
+                    }}
+                  >
+                    <Icon className="size-[18px]" strokeWidth={1.9} />
+                  </span>
+                ) : null}
+                <div className="min-w-0">
+                  <Link
+                    href={`/items/${item.id}`}
+                    className="font-medium underline-offset-2 hover:underline"
+                  >
+                    {ideaDisplayTitle(item)}
+                  </Link>
+                  {matchLine !== null ? (
+                    <p className="line-clamp-1 text-sm text-encre">{matchLine}</p>
+                  ) : null}
+                  <p className="text-sm text-muted">{t(TYPE_LABEL_KEY[item.type])}</p>
+                </div>
+              </li>
+            );
+          })}
         </ul>
       ) : null}
       {souvenirs.length > 0 ? (

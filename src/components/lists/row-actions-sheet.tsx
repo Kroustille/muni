@@ -13,6 +13,7 @@ import Link from "next/link";
 import { statusOptionsFor } from "@/application/lists/list-view";
 import { statusLabelKey } from "@/components/lists/list-config";
 import { Sheet } from "@/components/ui/Sheet";
+import { ideaDisplayTitle } from "@/domain/ideas/idea-text";
 import type { Item, ItemStatus } from "@/domain/item";
 import { t } from "@/i18n";
 
@@ -47,7 +48,7 @@ export function RowActionsSheet({
   const notOwned = item.notOwned === true;
 
   return (
-    <Sheet open onClose={onClose} title={item.title} testId="list-row-actions-sheet">
+    <Sheet open onClose={onClose} title={ideaDisplayTitle(item)} testId="list-row-actions-sheet">
       <div className="flex flex-col gap-3 pb-2">
         {statuses.length > 0 ? (
           <fieldset className="min-w-0">

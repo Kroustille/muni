@@ -5,6 +5,7 @@ import { notOwnedPatch, statusChangePatch } from "@/application/lists/list-view"
 import { statusLabelKey } from "@/components/lists/list-config";
 import { localTodayKey } from "@/components/rows/row-parts";
 import { useUndoDelete } from "@/components/UndoToast";
+import { ideaDisplayTitle } from "@/domain/ideas/idea-text";
 import type { Item, ItemPatch, ItemStatus } from "@/domain/item";
 import { t } from "@/i18n";
 
@@ -39,7 +40,7 @@ export function useListRowActions({
       if (!(await patchItem(item.id, patch))) return;
       showUndo({
         message: t("list.statusChanged")
-          .replace("{title}", item.title)
+          .replace("{title}", ideaDisplayTitle(item))
           .replace("{status}", t(statusLabelKey(status))),
         actionLabel: t("action.cancel"),
         onUndo: async () => {

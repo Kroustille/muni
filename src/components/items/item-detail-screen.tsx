@@ -8,8 +8,9 @@ import { libraryEntryForItemType } from "@/components/nav-config";
 import { useHideBottomNav } from "@/components/nav-visibility";
 import { useUndoDelete } from "@/components/UndoToast";
 import { Button } from "@/components/ui/Button";
-import { Sheet } from "@/components/ui/Sheet";
 import { t } from "@/i18n";
+import { DiscardSheet } from "./discard-sheet";
+import { IdeaEditMode, IdeaReadView } from "./idea-detail";
 import { ItemDetailForm } from "./ItemDetailForm";
 import { ItemReadView } from "./item-read-view";
 import { useItem, useTagSuggestions } from "./use-item";
@@ -95,6 +96,28 @@ export function ItemDetailScreen({ id }: { id: string }) {
 
   const list = libraryEntryForItemType(item.type);
 
+  if (mode === "edit" && item.type === "idea") {
+    // 021 FR-027: an idea is edited as one text area.
+    return (
+      <IdeaEditMode
+        item={item}
+        onDirtyChange={setDirty}
+        onSaved={() => {
+          setDirty(false);
+          setSavedNotice(true);
+          leave();
+        }}
+        onCancel={() => (dirty ? setGuardOpen(true) : leave())}
+        guardOpen={guardOpen}
+        onKeepEditing={() => setGuardOpen(false)}
+        onDiscard={() => {
+          setDirty(false);
+          leave();
+        }}
+      />
+    );
+  }
+
   if (mode === "edit") {
     return (
       <ItemEditMode
@@ -142,15 +165,24 @@ export function ItemDetailScreen({ id }: { id: string }) {
       >
         {savedNotice ? t("item.saved") : null}
       </p>
-      <ItemReadView
-        item={item}
-        onSave={save}
-        onEdit={enter}
-        onReload={() => void reload()}
-        onDelete={() => {
-          void deleteWithUndo(item.id).then(() => router.push(list.href));
-        }}
-      />
+      {item.type === "idea" ? (
+        <IdeaReadView
+          item={item}
+          onDelete={() => {
+            void deleteWithUndo(item.id).then(() => router.push(list.href));
+          }}
+        />
+      ) : (
+        <ItemReadView
+          item={item}
+          onSave={save}
+          onEdit={enter}
+          onReload={() => void reload()}
+          onDelete={() => {
+            void deleteWithUndo(item.id).then(() => router.push(list.href));
+          }}
+        />
+      )}
     </main>
   );
 }
@@ -215,24 +247,7 @@ function ItemEditMode({
           </Button>
         </div>
       </div>
-      <Sheet
-        open={guardOpen}
-        onClose={onKeepEditing}
-        title={t("detail.discard.title")}
-        testId="detail-discard-sheet"
-        footer={
-          <div className="flex flex-col gap-2 sm:flex-row-reverse">
-            <Button variant="secondary" fullWidth onClick={onKeepEditing}>
-              {t("detail.discard.keep")}
-            </Button>
-            <Button variant="quiet" fullWidth className="text-sourdine" onClick={onDiscard}>
-              {t("detail.discard.confirm")}
-            </Button>
-          </div>
-        }
-      >
-        <p className="pb-2 text-sourdine">{t("detail.discard.body")}</p>
-      </Sheet>
+      <DiscardSheet open={guardOpen} onKeepEditing={onKeepEditing} onDiscard={onDiscard} />
     </>
   );
 }

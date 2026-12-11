@@ -51,6 +51,9 @@ export const LIST_TAB_KEY: Record<ListTabId, MessageKey> = {
   listened: "list.tab.listened",
   not_owned: "list.tab.not_owned",
   all: "list.tab.all",
+  open: "list.tab.open",
+  realized: "list.tab.realized",
+  archived: "list.tab.archived",
 };
 
 export function statusLabelKey(status: ItemStatus): MessageKey {
@@ -69,6 +72,7 @@ export function groupLabelKey(type: ItemType, group: ListGroupId): MessageKey | 
     case "recentlyDone":
       if (type === "book") return "list.group.recentlyDone.book";
       if (type === "movie") return "list.group.recentlyDone.movie";
+      if (type === "idea") return "list.group.recentlyDone.idea";
       return "list.group.recentlyDone.music_track";
     default:
       return null;

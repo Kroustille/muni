@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useUndoDelete } from "@/components/UndoToast";
 import { buttonClasses } from "@/components/ui/button-styles";
 import { t } from "@/i18n";
+import { IdeaReadView } from "./idea-detail";
 import { ItemReadView } from "./item-read-view";
 import { useItem } from "./use-item";
 
@@ -45,15 +46,24 @@ export function ItemDetailPanel({ itemId, onUpdated, onDeleted }: ItemDetailPane
           {t("action.edit")}
         </Link>
       </div>
-      <ItemReadView
-        key={item.id}
-        item={item}
-        headingLevel={2}
-        onSave={save}
-        onReload={() => void reload()}
-        onEdit={() => router.push(editHref)}
-        onDelete={() => void deleteWithUndo(itemId).then(() => onDeleted?.())}
-      />
+      {item.type === "idea" ? (
+        <IdeaReadView
+          key={item.id}
+          item={item}
+          headingLevel={2}
+          onDelete={() => void deleteWithUndo(itemId).then(() => onDeleted?.())}
+        />
+      ) : (
+        <ItemReadView
+          key={item.id}
+          item={item}
+          headingLevel={2}
+          onSave={save}
+          onReload={() => void reload()}
+          onEdit={() => router.push(editHref)}
+          onDelete={() => void deleteWithUndo(itemId).then(() => onDeleted?.())}
+        />
+      )}
     </div>
   );
 }

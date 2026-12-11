@@ -34,7 +34,13 @@ function staticRoutes(dir = APP_DIR): string[] {
 }
 
 /** /lists/[type] serves these typed lists (see isListRoute). */
-const LIST_PAGES = ["/lists/shopping", "/lists/books", "/lists/movies", "/lists/recipes"];
+const LIST_PAGES = [
+  "/lists/shopping",
+  "/lists/books",
+  "/lists/movies",
+  "/lists/recipes",
+  "/lists/ideas",
+];
 
 /** Every page a link can point to: static pages plus the typed lists. */
 const KNOWN_ROUTES = [...staticRoutes(), ...LIST_PAGES];
@@ -51,6 +57,7 @@ const TOP_LEVEL = [
   "/music/tracks",
   "/lists/recipes",
   "/lists/shopping",
+  "/lists/ideas",
   "/souvenirs",
   "/souvenirs/liste",
   "/progression",
@@ -218,6 +225,7 @@ describe("library entries", () => {
       "music_track",
       "recipe",
       "shopping",
+      "idea",
     ];
     expect(LIBRARY_ENTRIES.map((e) => e.itemType).sort()).toEqual([...types].sort());
     expect(LIBRARY_ENTRIES.map((e) => e.key)).toEqual([
@@ -227,8 +235,14 @@ describe("library entries", () => {
       "tracks",
       "recipes",
       "shopping",
+      "ideas",
     ]);
     expect(libraryEntryForItemType("book").href).toBe("/lists/books");
+    // 021: the idea page's back link « ← Idées ».
+    expect(libraryEntryForItemType("idea")).toMatchObject({
+      href: "/lists/ideas",
+      labelKey: "list.ideas",
+    });
     expect(libraryEntryForItemType("music_track").href).toBe("/music/tracks");
   });
 });

@@ -3,8 +3,10 @@
 import {
   BookOpenCheck,
   Check,
+  CheckCircle2,
   PackageCheck,
   Play,
+  RotateCcw,
   ShoppingBasket,
   Trash2,
   Undo2,
@@ -39,6 +41,7 @@ import { useListRowActions } from "@/components/lists/use-list-row-actions";
 import { MovieRecommendations } from "@/components/movies/movie-recommendations";
 import { BookMovieRow } from "@/components/rows/BookMovieRow";
 import { GenericRow } from "@/components/rows/GenericRow";
+import { IdeaRow } from "@/components/rows/IdeaRow";
 import type { RowBehavior, RowSwipeAction } from "@/components/rows/ListRow";
 import { MusicArtistRow } from "@/components/rows/MusicArtistRow";
 import { rowCoverSrc } from "@/components/rows/row-cover";
@@ -58,6 +61,8 @@ const SWIPE_LABEL: Record<AdvanceLabel, MessageKey> = {
   check: "list.swipe.check",
   uncheck: "list.swipe.uncheck",
   gotIt: "books.wishlist.gotIt",
+  realize: "list.swipe.realize",
+  reopen: "list.swipe.reopen",
 };
 
 const ICON = "size-5";
@@ -75,6 +80,10 @@ function swipeIcon(label: AdvanceLabel): ReactNode {
       return <Undo2 aria-hidden className={ICON} strokeWidth={1.75} />;
     case "gotIt":
       return <PackageCheck aria-hidden className={ICON} strokeWidth={1.75} />;
+    case "realize":
+      return <CheckCircle2 aria-hidden className={ICON} strokeWidth={1.75} />;
+    case "reopen":
+      return <RotateCcw aria-hidden className={ICON} strokeWidth={1.75} />;
     default:
       return <Check aria-hidden className={ICON} strokeWidth={1.75} />;
   }
@@ -223,6 +232,17 @@ export function ListScreen({ itemType }: ListScreenProps) {
             key={item.id}
             item={item as Item & { type: "book" | "movie" }}
             {...common}
+          />
+        );
+      case "idea":
+        return (
+          <IdeaRow
+            key={item.id}
+            item={item as Item & { type: "idea" }}
+            tab={tab}
+            todayKey={todayKey}
+            timeZone={timeZone}
+            behavior={behavior}
           />
         );
       case "music_artist":

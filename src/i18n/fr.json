@@ -365,6 +365,7 @@
   "ideas.action.reopen": "Rouvrir",
   "ideas.edit.label": "Ton idée",
   "ideas.edit.empty": "Écris quelque chose, ou supprime l'idée.",
+  "ideas.edit.error": "Impossible d'enregistrer pour l'instant. Réessaie.",
   "ideas.text.tooLong": "Ton idée est trop longue : 50 000 caractères au plus.",
   "ideas.resurface.heading": "{ago}, tu as noté…",
   "ideas.resurface.realize": "Réalisée",
