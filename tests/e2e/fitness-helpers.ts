@@ -93,6 +93,23 @@ export async function setRowTarget(page: Page, row: number, target: TargetInput)
   }
   await sheet.getByTestId("fitness-target-done").click();
   await expect(sheet).toHaveCount(0);
+  // The sheet closes before the row is written: wait for the device to hold the new target, so a
+  // test that leaves the page right after (Commencer, goto) starts from the saved séance.
+  const templateId = page.url().split("/").at(-1);
+  const wanted: Record<string, number> = {};
+  if (target.sets !== undefined) wanted.defaultSetCount = target.sets;
+  if (target.reps !== undefined) wanted.targetReps = Number(target.reps);
+  if (target.range !== undefined) wanted.targetRepsMax = Number(target.range[1]);
+  if (target.load !== undefined) wanted.targetLoadKg = Number(target.load.replace(",", "."));
+  await expect
+    .poll(async () => {
+      const stored = (await readLocalTemplates(page)).find((entry) => entry.id === templateId);
+      const saved = stored?.templateExercises[row];
+      return (
+        saved !== undefined && Object.entries(wanted).every(([key, value]) => saved[key] === value)
+      );
+    })
+    .toBe(true);
 }
 
 /** Commencer on the séance page; lands on the workout. */
