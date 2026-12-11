@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { mergeLwwWire } from "./merge-lww";
+import { knownFieldStamps } from "./wire-tolerance";
 
 const timestamp = z.iso.datetime({ offset: true });
 const calendarDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
@@ -8,23 +9,38 @@ const calendarDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 export const workoutStatusSchema = z.enum(["in_progress", "completed", "abandoned"]);
 export type WorkoutStatus = z.infer<typeof workoutStatusSchema>;
 
-export const setRowSchema = z.strictObject({
+const setRowShape = {
   reps: z.number().int().min(0).optional(),
   chargeKg: z.number().min(0).optional(),
   durationSeconds: z.number().int().min(0).optional(),
   distanceNote: z.string().max(500).optional(),
   rpe: z.number().int().min(1).max(10).optional(),
-});
+};
 
-export type SetRow = z.infer<typeof setRowSchema>;
+/**
+ * Loose (019 R13): the known keys are checked and a key written by a later version is kept, so
+ * a rewrite by this version never drops it.
+ */
+export const setRowSchema = z.looseObject(setRowShape);
 
-export const loggedExerciseSchema = z.strictObject({
+const setRowKnownSchema = z.object(setRowShape);
+
+/** The keys this version reads; others ride along untouched. */
+export type SetRow = z.infer<typeof setRowKnownSchema>;
+
+const loggedExerciseShape = {
   exerciseId: z.string().min(1),
   nameFrSnapshot: z.string().min(1),
   sets: z.array(setRowSchema),
-});
+};
 
-export type LoggedExercise = z.infer<typeof loggedExerciseSchema>;
+/** Loose, like its sets (019 R13). */
+export const loggedExerciseSchema = z.looseObject(loggedExerciseShape);
+
+const loggedExerciseKnownSchema = z.object({ ...loggedExerciseShape, sets: z.array(setRowKnownSchema) });
+
+/** The keys this version reads; others ride along untouched. */
+export type LoggedExercise = z.infer<typeof loggedExerciseKnownSchema>;
 
 export const recoveryCheckInSchema = z.strictObject({
   sleep: z.number().int().min(1).max(5).optional(),
@@ -68,6 +84,10 @@ const workoutShape = {
 };
 
 export const fitnessWorkoutLogSchema = z.strictObject(workoutShape);
+
+/** The pull-path reader: a top-level key from a later server is dropped (019 R13). */
+const pulledWorkoutSchema = z.object(workoutShape);
+const WORKOUT_FIELDS: ReadonlySet<string> = new Set(Object.keys(workoutShape));
 
 const SNAKE: Partial<Record<keyof FitnessWorkoutLog, string>> = {
   calendarDate: "calendar_date",
@@ -126,9 +146,9 @@ export function fitnessWorkoutLogToWire(
 export function wireToFitnessWorkoutLog(wire: FitnessWorkoutLogWire): FitnessWorkoutLog {
   const { fields_updated_at, server_updated_at, ...rest } = wire;
   void server_updated_at;
-  return fitnessWorkoutLogSchema.parse({
+  return pulledWorkoutSchema.parse({
     ...mapKeys(rest, camelOf),
-    fieldsUpdatedAt: mapKeys(fields_updated_at, camelOf),
+    fieldsUpdatedAt: knownFieldStamps(mapKeys(fields_updated_at, camelOf), WORKOUT_FIELDS),
   }) as FitnessWorkoutLog;
 }
 
@@ -187,6 +207,9 @@ const skipShape = {
 
 export const fitnessSkipRecordSchema = z.strictObject(skipShape);
 
+const pulledSkipSchema = z.object(skipShape);
+const SKIP_FIELDS: ReadonlySet<string> = new Set(Object.keys(skipShape));
+
 const SKIP_SNAKE: Partial<Record<keyof FitnessSkipRecord, string>> = {
   calendarDate: "calendar_date",
   scheduledSessionId: "scheduled_session_id",
@@ -233,9 +256,9 @@ export function fitnessSkipRecordToWire(
 export function wireToFitnessSkipRecord(wire: FitnessSkipRecordWire): FitnessSkipRecord {
   const { fields_updated_at, server_updated_at, ...rest } = wire;
   void server_updated_at;
-  return fitnessSkipRecordSchema.parse({
+  return pulledSkipSchema.parse({
     ...mapKeys(rest, skipCamelOf),
-    fieldsUpdatedAt: mapKeys(fields_updated_at, skipCamelOf),
+    fieldsUpdatedAt: knownFieldStamps(mapKeys(fields_updated_at, skipCamelOf), SKIP_FIELDS),
   }) as FitnessSkipRecord;
 }
 
@@ -277,6 +300,9 @@ const settingsShape = {
 
 export const fitnessUserSettingsSchema = z.strictObject(settingsShape);
 
+const pulledSettingsSchema = z.object(settingsShape);
+const SETTINGS_FIELDS: ReadonlySet<string> = new Set(Object.keys(settingsShape));
+
 const SETTINGS_SNAKE: Partial<Record<keyof FitnessUserSettings, string>> = {
   chargeUnit: "charge_unit",
   adherenceTrackingEnabled: "adherence_tracking_enabled",
@@ -295,6 +321,11 @@ export const fitnessUserSettingsWireSchema = z.strictObject({
   charge_unit: settingsShape.chargeUnit,
   adherence_tracking_enabled: settingsShape.adherenceTrackingEnabled,
   adherence_min_workouts_per_week: settingsShape.adherenceMinWorkoutsPerWeek,
+  /**
+   * 019 (FR-081): accepted so a later client can send it, and ignored by this version, which has
+   * no column for it yet.
+   */
+  progression_suggestions_enabled: z.boolean().optional(),
   deleted_at: settingsShape.deletedAt,
   fields_updated_at: settingsShape.fieldsUpdatedAt,
   server_updated_at: timestamp.nullable().optional(),
@@ -320,9 +351,9 @@ export function fitnessUserSettingsToWire(
 export function wireToFitnessUserSettings(wire: FitnessUserSettingsWire): FitnessUserSettings {
   const { fields_updated_at, server_updated_at, ...rest } = wire;
   void server_updated_at;
-  return fitnessUserSettingsSchema.parse({
+  return pulledSettingsSchema.parse({
     ...mapKeys(rest, settingsCamelOf),
-    fieldsUpdatedAt: mapKeys(fields_updated_at, settingsCamelOf),
+    fieldsUpdatedAt: knownFieldStamps(mapKeys(fields_updated_at, settingsCamelOf), SETTINGS_FIELDS),
   }) as FitnessUserSettings;
 }
 

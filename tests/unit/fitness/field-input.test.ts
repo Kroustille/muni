@@ -112,12 +112,26 @@ describe("sanitizeLoggedExercises", () => {
     expect(validateLoggedExercises(clean)).toBeNull();
   });
 
-  it("drops fields the set schema does not know", () => {
+  // 019 R13: the set schema is loose, so a field written by a later version no longer blocks a
+  // save; it is kept, so a rewrite here never strips it.
+  it("keeps fields a later version wrote, and the save still validates", () => {
     const withExtra = [
-      { exerciseId: "pompes", nameFrSnapshot: "Pompes", sets: [{ reps: 3, tempo: "3-1-1" }] },
+      {
+        exerciseId: "pompes",
+        nameFrSnapshot: "Pompes",
+        target: { sets: 3, reps: 15 },
+        sets: [{ reps: 3, tempo: "3-1-1", rpe: 12 }],
+      },
     ];
-    expect(sanitizeLoggedExercises(withExtra as never)).toEqual([
-      { exerciseId: "pompes", nameFrSnapshot: "Pompes", sets: [{ reps: 3 }] },
+    const clean = sanitizeLoggedExercises(withExtra as never);
+    expect(clean).toEqual([
+      {
+        exerciseId: "pompes",
+        nameFrSnapshot: "Pompes",
+        target: { sets: 3, reps: 15 },
+        sets: [{ reps: 3, tempo: "3-1-1" }],
+      },
     ]);
+    expect(validateLoggedExercises(clean)).toBeNull();
   });
 });

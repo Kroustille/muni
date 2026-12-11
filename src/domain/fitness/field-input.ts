@@ -87,23 +87,29 @@ export function formatSetField(set: SetRow, field: SetField): string {
   }
 }
 
-/** Keeps each field of a set the schema accepts, alone; drops the others. */
+/**
+ * Keeps each known field of a set the schema accepts, alone, and drops the others. A field this
+ * version does not know (written by a later one) is kept as it is (019 R13).
+ */
 export function sanitizeSetRow(set: Record<string, unknown>): SetRow {
+  const known: Record<string, { safeParse(value: unknown): { success: boolean } }> =
+    setRowSchema.shape;
   const clean: Record<string, unknown> = {};
-  for (const [key, schema] of Object.entries(setRowSchema.shape)) {
-    const value = set[key];
-    if (value !== undefined && schema.safeParse(value).success) clean[key] = value;
+  for (const [key, value] of Object.entries(set)) {
+    if (value === undefined) continue;
+    const schema = known[key];
+    if (schema === undefined || schema.safeParse(value).success) clean[key] = value;
   }
   return clean as SetRow;
 }
 
 /**
  * The logged exercises with every invalid set field dropped: one bad value never blocks the
- * save of the rest of the workout.
+ * save of the rest of the workout. Keys this version does not know are kept.
  */
 export function sanitizeLoggedExercises(exercises: LoggedExercise[]): LoggedExercise[] {
   return exercises.map((exercise) => ({
-    exerciseId: exercise.exerciseId,
+    ...exercise,
     nameFrSnapshot: exercise.nameFrSnapshot.trim() || exercise.exerciseId,
     sets: exercise.sets.map((set) => sanitizeSetRow(set as Record<string, unknown>)),
   }));

@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { mergeLwwWire } from "./merge-lww";
+import { knownFieldStamps } from "./wire-tolerance";
 import { templateExerciseSchema, type TemplateExercise } from "./session-template";
 
 const timestamp = z.iso.datetime({ offset: true });
@@ -29,6 +30,10 @@ const scheduledShape = {
 };
 
 export const fitnessScheduledSessionSchema = z.strictObject(scheduledShape);
+
+/** The pull-path reader: a top-level key from a later server is dropped (019 R13). */
+const pulledScheduledSchema = z.object(scheduledShape);
+const SCHEDULED_FIELDS: ReadonlySet<string> = new Set(Object.keys(scheduledShape));
 
 const SNAKE: Partial<Record<keyof FitnessScheduledSession, string>> = {
   calendarDate: "calendar_date",
@@ -82,9 +87,9 @@ export function wireToFitnessScheduledSession(
 ): FitnessScheduledSession {
   const { fields_updated_at, server_updated_at, ...rest } = wire;
   void server_updated_at;
-  return fitnessScheduledSessionSchema.parse({
+  return pulledScheduledSchema.parse({
     ...mapKeys(rest, camelOf),
-    fieldsUpdatedAt: mapKeys(fields_updated_at, camelOf),
+    fieldsUpdatedAt: knownFieldStamps(mapKeys(fields_updated_at, camelOf), SCHEDULED_FIELDS),
   }) as FitnessScheduledSession;
 }
 

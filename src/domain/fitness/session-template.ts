@@ -1,17 +1,27 @@
 import { z } from "zod";
 
 import { mergeLwwWire } from "./merge-lww";
+import { knownFieldStamps } from "./wire-tolerance";
 
 const timestamp = z.iso.datetime({ offset: true });
 
-export const templateExerciseSchema = z.strictObject({
+const templateExerciseShape = {
   exerciseId: z.string().min(1),
   defaultSetCount: z.number().int().min(0).optional(),
   targetReps: z.number().int().min(0).optional(),
   notes: z.string().max(2000).optional(),
-});
+};
 
-export type TemplateExercise = z.infer<typeof templateExerciseSchema>;
+/**
+ * Loose (019 R13): the known keys are checked and a key written by a later version is kept, so
+ * a rewrite by this version never drops it.
+ */
+export const templateExerciseSchema = z.looseObject(templateExerciseShape);
+
+const templateExerciseKnownSchema = z.object(templateExerciseShape);
+
+/** The keys this version reads; others ride along untouched. */
+export type TemplateExercise = z.infer<typeof templateExerciseKnownSchema>;
 
 export type FitnessSessionTemplate = {
   id: string;
@@ -32,6 +42,10 @@ const templateShape = {
 };
 
 export const fitnessSessionTemplateSchema = z.strictObject(templateShape);
+
+/** The pull-path reader: a top-level key from a later server is dropped (019 R13). */
+const pulledTemplateSchema = z.object(templateShape);
+const TEMPLATE_FIELDS: ReadonlySet<string> = new Set(Object.keys(templateShape));
 
 const SNAKE: Partial<Record<keyof FitnessSessionTemplate, string>> = {
   sortOrder: "sort_order",
@@ -75,12 +89,16 @@ export function fitnessSessionTemplateToWire(
   };
 }
 
+/**
+ * A wire row as this version holds it: unknown top-level keys and their stamps are dropped,
+ * unknown keys inside exercise rows are kept.
+ */
 export function wireToFitnessSessionTemplate(wire: FitnessSessionTemplateWire): FitnessSessionTemplate {
   const { fields_updated_at, server_updated_at, ...rest } = wire;
   void server_updated_at;
-  return fitnessSessionTemplateSchema.parse({
+  return pulledTemplateSchema.parse({
     ...mapKeys(rest, camelOf),
-    fieldsUpdatedAt: mapKeys(fields_updated_at, camelOf),
+    fieldsUpdatedAt: knownFieldStamps(mapKeys(fields_updated_at, camelOf), TEMPLATE_FIELDS),
   }) as FitnessSessionTemplate;
 }
 
