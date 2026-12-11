@@ -81,4 +81,25 @@ describe("service worker runtime caching", () => {
     expect(isPrivateApiRequest(at("/auth/verify"))).toBe(true);
     expect(isPrivateApiRequest(at("/authors"))).toBe(false);
   });
+
+  it("never keeps a share link, its covers or the owner's link status (018)", () => {
+    const at = (path: string, sameOrigin = true) => ({
+      sameOrigin,
+      url: new URL(path, ORIGIN),
+    });
+    const token = "A".repeat(43);
+    expect(isPrivateApiRequest(at(`/envies/${token}`))).toBe(true);
+    expect(isPrivateApiRequest(at(`/envies/${token}/cover?isbn=9782070612758&size=s`))).toBe(true);
+    expect(isPrivateApiRequest(at("/api/wishlist-share"))).toBe(true);
+    expect(isPrivateApiRequest(at("/enviesx"))).toBe(false);
+
+    const rules = buildRuntimeCaching(defaultCacheLike);
+    for (const path of [
+      `/envies/${token}`,
+      `/envies/${token}/cover?isbn=9782070612758&size=s`,
+      "/api/wishlist-share",
+    ]) {
+      expect(firstMatch(rules, path)?.handler, path).toBeInstanceOf(NetworkOnly);
+    }
+  });
 });

@@ -1,6 +1,7 @@
+import { randomBytes } from "node:crypto";
 import { describe, expect, it } from "vitest";
 
-import { loadConfig } from "@/composition/config";
+import { loadConfig, sharingDisabledMessage } from "@/composition/config";
 
 const validEnv = {
   DATABASE_URL: "postgres://muni:muni@localhost:5432/muni",
@@ -175,6 +176,108 @@ describe("loadConfig", () => {
     it("rejects an unknown SMTP_REQUIRE_TLS value", () => {
       expect(() => loadConfig({ ...validEnv, SMTP_REQUIRE_TLS: "maybe" })).toThrow(
         "SMTP_REQUIRE_TLS",
+      );
+    });
+  });
+
+  describe("SHARE_LINK_SECRET (018, fail closed)", () => {
+    /** 32 bytes whose standard base64 holds `+`, `/` and the `=` padding. */
+    const SLASHY = Uint8Array.from([
+      ...Array.from({ length: 5 }, () => [0xfb, 0xef, 0xbe]).flat(),
+      ...Array.from({ length: 5 }, () => [0xff, 0xff, 0xff]).flat(),
+      0x01,
+      0x02,
+    ]);
+    const RANDOM = Uint8Array.from(randomBytes(32));
+
+    const base64 = (bytes: Uint8Array) => Buffer.from(bytes).toString("base64");
+    const base64url = (bytes: Uint8Array) => Buffer.from(bytes).toString("base64url");
+
+    it("is off with reason unset when the variable is missing or empty", () => {
+      expect(loadConfig(validEnv).sharing).toEqual({ enabled: false, reason: "unset" });
+      expect(loadConfig({ ...validEnv, SHARE_LINK_SECRET: "" }).sharing).toEqual({
+        enabled: false,
+        reason: "unset",
+      });
+    });
+
+    it("decodes 32 random bytes written as base64url (43 characters)", () => {
+      const value = base64url(RANDOM);
+      expect(value).toHaveLength(43);
+      const sharing = loadConfig({ ...validEnv, SHARE_LINK_SECRET: value }).sharing;
+      expect(sharing.enabled).toBe(true);
+      if (!sharing.enabled) return;
+      expect(sharing.key).toBeInstanceOf(Uint8Array);
+      expect([...sharing.key]).toEqual([...RANDOM]);
+    });
+
+    it("decodes standard base64 with `+`, `/` and `=` (44 characters), or without the padding", () => {
+      const value = base64(SLASHY);
+      expect(value).toHaveLength(44);
+      expect(value).toMatch(/\+/);
+      expect(value).toMatch(/\//);
+      expect(value.endsWith("=")).toBe(true);
+      for (const written of [value, value.replace(/=+$/, "")]) {
+        const sharing = loadConfig({ ...validEnv, SHARE_LINK_SECRET: written }).sharing;
+        expect(sharing.enabled).toBe(true);
+        if (sharing.enabled) expect([...sharing.key]).toEqual([...SLASHY]);
+      }
+    });
+
+    it("accepts a longer key", () => {
+      const sharing = loadConfig({
+        ...validEnv,
+        SHARE_LINK_SECRET: base64url(Uint8Array.from(randomBytes(64))),
+      }).sharing;
+      expect(sharing.enabled && sharing.key.length).toBe(64);
+    });
+
+    const invalidValues: [string, string][] = [
+      ["42 characters", base64url(RANDOM).slice(0, 42)],
+      ["31 decoded bytes", base64(Uint8Array.from(randomBytes(31)))],
+      ["a value stripped by tr -d '/+='", base64(SLASHY).replace(/[/+=]/g, "")],
+      ["a leading space", ` ${base64url(RANDOM)}`],
+      ["a space inside", `${base64url(RANDOM).slice(0, 20)} ${base64url(RANDOM).slice(20)}`],
+      ["characters outside base64", `${base64url(RANDOM).slice(0, 40)}!@#`],
+      ["padding in the middle", `${base64(SLASHY).slice(0, 20)}=${base64(SLASHY).slice(20)}`],
+      ["a length no base64 has (4n + 1)", `${base64url(RANDOM)}AA`],
+    ];
+
+    it.each(invalidValues)(
+      "turns sharing off with reason invalid for %s, never throwing",
+      (_, value) => {
+        let config: ReturnType<typeof loadConfig> | undefined;
+        expect(() => {
+          config = loadConfig({ ...validEnv, SHARE_LINK_SECRET: value });
+        }).not.toThrow();
+        expect(config?.sharing).toEqual({ enabled: false, reason: "invalid" });
+        // The rest of the configuration is untouched.
+        expect(config?.databaseUrl).toBe(validEnv.DATABASE_URL);
+        expect(config?.appUrl).toBe(validEnv.APP_URL);
+        expect(config?.google).toEqual({ clientId: "client-id", clientSecret: "client-secret" });
+        expect(JSON.stringify(config?.sharing)).not.toContain(value.trim());
+      },
+    );
+
+    it("never echoes the value, in a configuration error or in the start-up line", () => {
+      const value = `${base64url(RANDOM).slice(0, 30)}!!`;
+      const env: Record<string, string> = { ...validEnv, SHARE_LINK_SECRET: value };
+      delete env.DATABASE_URL;
+      let message = "";
+      try {
+        loadConfig(env);
+      } catch (error) {
+        message = (error as Error).message;
+      }
+      expect(message).toContain("DATABASE_URL");
+      expect(message).not.toContain(value);
+      expect(message).not.toContain("SHARE_LINK_SECRET");
+
+      expect(sharingDisabledMessage("unset")).toBe(
+        "wishlist sharing disabled: SHARE_LINK_SECRET is not set",
+      );
+      expect(sharingDisabledMessage("invalid")).toBe(
+        "wishlist sharing disabled: SHARE_LINK_SECRET is invalid (needs at least 32 random bytes, base64 or base64url)",
       );
     });
   });

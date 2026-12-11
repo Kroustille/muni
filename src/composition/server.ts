@@ -103,7 +103,20 @@ import { createPostgresPlantsGardenCultureRepository } from "@/adapters/postgres
 import { createPostgresPlantsGardenMilestoneRepository } from "@/adapters/postgres/plants-garden-milestone-repository";
 import type { ServerItemRepository } from "@/application/ports/server-item-repository";
 import { createSyncService, type SyncService } from "@/application/server/sync-service";
-import { loadConfig, type ServerConfig } from "@/composition/config";
+import { createShareTokenDeriver } from "@/adapters/node/share-token-deriver";
+import { createPostgresWishlistShareRepository } from "@/adapters/postgres/wishlist-share-repository";
+import { createPostgresWishlistReader } from "@/adapters/postgres/wishlist-reader";
+import {
+  createWishlistShareService,
+  type WishlistShareService,
+} from "@/application/server/wishlist-share-service";
+import {
+  createWishlistShareLimits,
+  type WishlistShareLimits,
+} from "@/application/server/wishlist-share-limits";
+import type { TokenGenerator } from "@/application/ports/token-generator";
+import type { IdGenerator } from "@/application/ports/id-generator";
+import { loadConfig, sharingDisabledMessage, type ServerConfig } from "@/composition/config";
 
 export interface ServerContainer {
   readonly appUrl: string;
@@ -131,6 +144,9 @@ export interface ServerContainer {
     imdbId: string,
   ) => Promise<import("@/domain/item").StreamingProvider[]>;
   readonly resolveCover: ResolveCover;
+  /** 018 share link: owner operations and the public page (disabled without a valid secret). */
+  readonly wishlistShare: WishlistShareService;
+  readonly wishlistShareLimits: WishlistShareLimits;
   readonly destroy: () => Promise<void>;
 }
 
@@ -250,6 +266,7 @@ export function createServerContainer(
   const streamingAvailability = createNoOpStreamingAvailabilityLookup();
   const lookupMovieStreaming = (imdbId: string) =>
     lookupMovieStreamingFn(imdbId, { cache: catalogCache, lookup: streamingAvailability });
+  const resolveCover = wireResolveCover(db, catalogCache, config.covers, now);
 
   return {
     appUrl: config.appUrl,
@@ -273,9 +290,34 @@ export function createServerContainer(
     searchMusicArtists,
     searchMusicTracks,
     lookupMovieStreaming,
-    resolveCover: wireResolveCover(db, catalogCache, config.covers, now),
+    resolveCover,
+    wishlistShare: wireWishlistShare(db, config, { tokens, ids, now, resolveCover }),
+    wishlistShareLimits: createWishlistShareLimits(() => now().getTime()),
     destroy: () => pg.destroy(),
   };
+}
+
+/**
+ * 018 share link. The deriver (the only holder of the key) exists only with a valid
+ * SHARE_LINK_SECRET; otherwise the service runs disabled and one line says why — never the value.
+ */
+function wireWishlistShare(
+  db: PostgresDatabase["db"],
+  config: ServerConfig,
+  deps: { tokens: TokenGenerator; ids: IdGenerator; now: () => Date; resolveCover: ResolveCover },
+): WishlistShareService {
+  const { sharing } = config;
+  if (!sharing.enabled) console.warn(sharingDisabledMessage(sharing.reason));
+  return createWishlistShareService({
+    shares: createPostgresWishlistShareRepository(db),
+    reader: createPostgresWishlistReader(db),
+    deriver: sharing.enabled ? createShareTokenDeriver(sharing.key) : undefined,
+    hash: deps.tokens.hash,
+    ids: deps.ids,
+    now: deps.now,
+    appUrl: config.appUrl,
+    resolveCover: deps.resolveCover,
+  });
 }
 
 /** 016 covers: Postgres cache, live (guarded) or fixture fetchers, per-user miss budget. */

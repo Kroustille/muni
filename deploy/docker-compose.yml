@@ -57,6 +57,9 @@ services:
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
       # Covers come from Open Library / Wikidata, cached in Postgres up to this size (200 MB).
       COVER_CACHE_MAX_BYTES: ${COVER_CACHE_MAX_BYTES:-209715200}
+      # Wishlist share links. Empty default on purpose, never the required `:?` form: without it
+      # the app still starts and sharing stays off (deploy/README.md « Partage de la liste d'envies »).
+      SHARE_LINK_SECRET: ${SHARE_LINK_SECRET:-}
     <<: *hardening
     networks:
       default:

@@ -125,6 +125,44 @@ export interface ServerConfig {
     readonly cacheMaxBytes: number | undefined;
     readonly fixtureLatencyMs: number;
   };
+  /** Wishlist share links (018): on only with a valid `SHARE_LINK_SECRET`, else fail closed. */
+  readonly sharing: SharingConfig;
+}
+
+export type SharingConfig =
+  | { readonly enabled: true; readonly key: Uint8Array }
+  | { readonly enabled: false; readonly reason: "unset" | "invalid" };
+
+/** Shortest accepted key: 32 random bytes (43 base64url characters). */
+const SHARE_LINK_SECRET_MIN_BYTES = 32;
+const BASE64_OR_BASE64URL = /^[A-Za-z0-9+/_-]+={0,2}$/;
+
+/**
+ * `SHARE_LINK_SECRET`: base64url or standard base64 (padding optional) decoding to at least 32
+ * bytes. Unset or empty → `unset`; anything else that fails → `invalid`. Never throws and never
+ * puts the value in a message: sharing simply stays off (018 research R26).
+ */
+export function parseShareLinkSecret(raw: string | undefined): SharingConfig {
+  if (raw === undefined || raw === "") return { enabled: false, reason: "unset" };
+  const invalid = { enabled: false, reason: "invalid" } as const;
+  if (!BASE64_OR_BASE64URL.test(raw)) return invalid;
+  const unpadded = raw.replace(/=+$/, "").replace(/-/g, "+").replace(/_/g, "/");
+  if (unpadded.length % 4 === 1) return invalid;
+  let binary: string;
+  try {
+    binary = atob(unpadded.padEnd(Math.ceil(unpadded.length / 4) * 4, "="));
+  } catch {
+    return invalid;
+  }
+  if (binary.length < SHARE_LINK_SECRET_MIN_BYTES) return invalid;
+  return { enabled: true, key: Uint8Array.from(binary, (char) => char.charCodeAt(0)) };
+}
+
+/** The one start-up line when sharing is off; it never contains the value. */
+export function sharingDisabledMessage(reason: "unset" | "invalid"): string {
+  return reason === "unset"
+    ? "wishlist sharing disabled: SHARE_LINK_SECRET is not set"
+    : "wishlist sharing disabled: SHARE_LINK_SECRET is invalid (needs at least 32 random bytes, base64 or base64url)";
 }
 
 export function loadConfig(env: Record<string, string | undefined> = process.env): ServerConfig {
@@ -160,5 +198,6 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
       cacheMaxBytes: parsed.COVER_CACHE_MAX_BYTES,
       fixtureLatencyMs: parsed.COVER_FIXTURE_LATENCY_MS ?? 0,
     },
+    sharing: parseShareLinkSecret(env.SHARE_LINK_SECRET),
   };
 }

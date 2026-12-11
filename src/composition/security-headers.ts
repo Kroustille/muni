@@ -4,6 +4,8 @@
  * fetched server-side, so the browser only ever talks to its own origin.
  */
 
+import { PUBLIC_STYLE_SHA256 } from "../app/envies/_lib/public-style";
+
 export type SecurityHeader = { key: string; value: string };
 
 /**
@@ -50,5 +52,34 @@ export function securityHeaders({ dev }: { dev: boolean }): SecurityHeader[] {
     { key: "Permissions-Policy", value: "camera=(self), microphone=(), geolocation=()" },
     // Private app: never indexed, followed or archived (with robots.txt and the meta tag).
     { key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" },
+  ];
+}
+
+/**
+ * Every `/envies/*` answer (018 research R12): the URL is a capability, so nothing keeps a copy
+ * (`no-store`), nothing sends it on (`no-referrer`), nothing indexes it, and the page runs no
+ * script at all — its one stylesheet is allowed by hash. Set by the route handlers and by the
+ * `next.config.ts` entries placed after the global one, so both layers agree.
+ */
+export function shareSecurityHeaders(kind: "page" | "image"): SecurityHeader[] {
+  const csp =
+    kind === "page"
+      ? [
+          "default-src 'none'",
+          "img-src 'self'",
+          `style-src 'sha256-${PUBLIC_STYLE_SHA256}'`,
+          "base-uri 'none'",
+          "form-action 'none'",
+          "frame-ancestors 'none'",
+        ].join("; ")
+      : "default-src 'none'";
+  return [
+    { key: "Cache-Control", value: "no-store" },
+    { key: "Referrer-Policy", value: "no-referrer" },
+    { key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" },
+    { key: "Content-Security-Policy", value: csp },
+    { key: "X-Frame-Options", value: "DENY" },
+    { key: "X-Content-Type-Options", value: "nosniff" },
+    { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
   ];
 }

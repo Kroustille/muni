@@ -1,3 +1,5 @@
+import { z } from "zod";
+
 import {
   buildBookCoverKey,
   parseCoverIsbn,
@@ -81,6 +83,36 @@ export function shareExpiresAt(createdAt: Date): Date {
 export function isShareActive(expiresAt: Date, now: Date): boolean {
   return now.getTime() < expiresAt.getTime();
 }
+
+// ---------------------------------------------------------------------------------------------
+// Owner answer (`/api/wishlist-share`, contracts/wishlist-share-api.md)
+// ---------------------------------------------------------------------------------------------
+
+/**
+ * active: before the expiry and made under the current secret; expired: the expiry is reached;
+ * invalidated: the server secret changed since (only while sharing is available).
+ */
+export const SHARE_STATES = ["active", "expired", "invalidated"] as const;
+export type ShareState = (typeof SHARE_STATES)[number];
+
+export const shareStatusSchema = z.object({
+  displayName: z.string(),
+  /** ISO 8601 UTC: creation or last regeneration. */
+  createdAt: z.string(),
+  /** ISO 8601 UTC: createdAt + 3 calendar months. */
+  expiresAt: z.string(),
+  state: z.enum(SHARE_STATES),
+  /** The link itself: present only when sharing is available and the state is active. */
+  url: z.string().optional(),
+});
+export type ShareStatus = z.infer<typeof shareStatusSchema>;
+
+export const shareAnswerSchema = z.object({
+  /** False: the server has no valid SHARE_LINK_SECRET, sharing is off. */
+  available: z.boolean(),
+  share: shareStatusSchema.nullable(),
+});
+export type ShareAnswer = z.infer<typeof shareAnswerSchema>;
 
 // ---------------------------------------------------------------------------------------------
 // Display name

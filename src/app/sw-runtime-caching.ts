@@ -8,7 +8,14 @@ import { COVER_CLIENT_CACHE_NAME, COVER_ROUTE_PREFIX } from "@/domain/cover-key"
  * tokens (`/auth/verify?token=…` keeps it in a hidden input, `/auth/callback?code=…`): never
  * written to Cache Storage.
  */
-const PRIVATE_API_PREFIXES = ["/api/sync/", "/api/auth/", "/auth/"] as const;
+const PRIVATE_API_PREFIXES = [
+  "/api/sync/",
+  "/api/auth/",
+  "/auth/",
+  // 018: a share link and its covers (capability URLs) and the owner's link status.
+  "/envies/",
+  "/api/wishlist-share",
+] as const;
 
 export function isPrivateApiRequest({
   sameOrigin,
