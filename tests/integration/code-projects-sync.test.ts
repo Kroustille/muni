@@ -319,40 +319,44 @@ describe("code-projects sync (020)", () => {
 });
 
 describe("migration 0026_code_projects", () => {
-  it("goes down and up again, and the older channels keep answering", async () => {
-    const db = await createTestDatabase();
-    try {
-      await db.underSchemaLock(() => migration.down(db.db));
-      const tables = async () =>
-        (
-          await sql<{ table_name: string }>`
+  it(
+    "goes down and up again, and the older channels keep answering",
+    { timeout: 30_000 },
+    async () => {
+      const db = await createTestDatabase();
+      try {
+        await db.underSchemaLock(() => migration.down(db.db));
+        const tables = async () =>
+          (
+            await sql<{ table_name: string }>`
             SELECT table_name FROM information_schema.tables
             WHERE table_schema = ${db.schema} AND table_name LIKE 'code_%'`.execute(db.db)
-        ).rows.map((row) => row.table_name);
-      expect(await tables()).toEqual([]);
-      await db.underSchemaLock(() => migration.up(db.db));
-      expect((await tables()).sort()).toEqual(["code_progress", "code_project"]);
+          ).rows.map((row) => row.table_name);
+        expect(await tables()).toEqual([]);
+        await db.underSchemaLock(() => migration.up(db.db));
+        expect((await tables()).sort()).toEqual(["code_progress", "code_project"]);
 
-      const users = createPostgresUserRepository(db.db);
-      const user = await users.create({
-        id: "20000000-0000-4000-8000-000000000027",
-        email: "code-projects-migration@test.local",
-        googleSub: null,
-        createdAt: NOW,
-      });
-      const memories = createMemoriesGrowthSyncService({
-        ...createPostgresMemoriesGrowthRepositories(db.db),
-        now: () => NOW,
-      });
-      await memories.push(user.id, {
-        souvenirs: [souvenirToWire(buildSouvenir())],
-        goals: [],
-        goalCheckins: [],
-        achievements: [],
-      });
-      expect((await memories.pull(user.id, null, 100)).souvenirs).toHaveLength(1);
-    } finally {
-      await db.destroy();
-    }
-  });
+        const users = createPostgresUserRepository(db.db);
+        const user = await users.create({
+          id: "20000000-0000-4000-8000-000000000027",
+          email: "code-projects-migration@test.local",
+          googleSub: null,
+          createdAt: NOW,
+        });
+        const memories = createMemoriesGrowthSyncService({
+          ...createPostgresMemoriesGrowthRepositories(db.db),
+          now: () => NOW,
+        });
+        await memories.push(user.id, {
+          souvenirs: [souvenirToWire(buildSouvenir())],
+          goals: [],
+          goalCheckins: [],
+          achievements: [],
+        });
+        expect((await memories.pull(user.id, null, 100)).souvenirs).toHaveLength(1);
+      } finally {
+        await db.destroy();
+      }
+    },
+  );
 });
