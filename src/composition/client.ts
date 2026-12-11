@@ -71,6 +71,7 @@ import type { OnThisDayUseCases } from "../application/memories-growth/on-this-d
 import type { GoalUseCases } from "../application/memories-growth/goal-use-cases";
 import type { SouvenirLink } from "../domain/souvenir";
 import { createQuickAdd, type QuickAddUseCases } from "../application/quick-add/quick-add";
+import { createIdeaUseCases, type IdeaUseCases } from "../application/ideas/idea-use-cases";
 import { createHttpQuickAddCatalog } from "../application/quick-add/quick-add-catalog";
 import { THEME_STORAGE_KEY } from "../components/theme/theme-preference";
 
@@ -116,6 +117,8 @@ export type ClientContext = {
   /** Réalisations (015 US5): list, detail, manual form. */
   achievementUseCases: AchievementUseCases;
   quickAddUseCases: QuickAddUseCases;
+  /** Idées (021): capture, text, state and resurfacing writes, through the UI item use cases. */
+  ideaUseCases: IdeaUseCases;
   authGateway: AuthGateway;
   subscribeSyncStatus(listener: (state: SyncStatusState) => void): Unsubscribe;
   /** Liés (016 US6): link view, LinkPicker search and the souvenir link write port. */
@@ -480,6 +483,8 @@ function buildClientContext(): Promise<ClientContext> {
     achievementTriggers = achievements.triggers;
     void achievementTriggers.appStarted();
 
+    const ideaUseCases = createIdeaUseCases({ items: itemUseCases });
+
     const quickAddUseCases = createQuickAdd({
       items: { ...itemUseCases, listItems: () => repository.query() },
       catalog: createHttpQuickAddCatalog({ fetch: globalThis.fetch.bind(globalThis) }),
@@ -523,6 +528,7 @@ function buildClientContext(): Promise<ClientContext> {
       goalUseCases: goals.goalUseCases,
       achievementUseCases: achievements.achievementUseCases,
       quickAddUseCases,
+      ideaUseCases,
       authGateway,
       links,
       codeProjectUseCases: codeProjects.codeProjectUseCases,
@@ -697,6 +703,10 @@ export function getAchievementUseCases(): Promise<AchievementUseCases> {
 
 export function getQuickAddUseCases(): Promise<QuickAddUseCases> {
   return getClientContext().then((ctx) => ctx.quickAddUseCases);
+}
+
+export function getIdeaUseCases(): Promise<IdeaUseCases> {
+  return getClientContext().then((ctx) => ctx.ideaUseCases);
 }
 
 export { getCelebrationQueue } from "./client-celebrations";

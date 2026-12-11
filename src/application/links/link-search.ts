@@ -41,8 +41,9 @@ export type LinkSearch = {
 
 type Indexed = LinkCandidate & { haystack: string[] };
 
+// Courses and ideas (021 FR-064) are never linked.
 const SEARCHABLE_ITEM = (item: Item): boolean =>
-  item.type !== "shopping" && item.deletedAt === null;
+  item.type !== "shopping" && item.type !== "idea" && item.deletedAt === null;
 
 function indexSouvenir(souvenir: Souvenir): Indexed {
   return {

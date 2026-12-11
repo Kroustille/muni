@@ -141,6 +141,26 @@ export function formatYearsAgoFr(years: number): string {
   return tPlural("date.yearsAgo", years);
 }
 
+/** Whole calendar months from `from` to `to` (both `YYYY-MM-DD`, already validated). */
+function wholeMonthsBetween(from: RegExpExecArray, to: RegExpExecArray): number {
+  const months = (Number(to[1]) - Number(from[1])) * 12 + (Number(to[2]) - Number(from[2]));
+  return Number(to[3]) < Number(from[3]) ? months - 1 : months;
+}
+
+/**
+ * How long ago something was noted, in whole calendar units (021 FR-039, « Il y a un mois, tu
+ * as noté… »): the first week like {@link formatDaysAgoFr}, then « il y a 3 semaines » under one
+ * calendar month, « il y a un mois », « il y a 5 mois » up to eleven, then « il y a 1 an ».
+ */
+export function formatLongAgoFr(dateKey: string, todayKey: string): string {
+  const days = daysBetween(dateKey, todayKey);
+  if (days === null || days < 7) return formatDaysAgoFr(dateKey, todayKey);
+  const months = wholeMonthsBetween(CALENDAR_DATE.exec(dateKey)!, CALENDAR_DATE.exec(todayKey)!);
+  if (months < 1) return tPlural("date.weeksAgo", Math.floor(days / 7));
+  if (months < 12) return tPlural("date.monthsAgo", months);
+  return formatYearsAgoFr(yearsBetween(dateKey, todayKey));
+}
+
 /** ISO instant → its calendar day in `timeZone`, formatted like {@link formatCalendarDateFr}. */
 export function formatTimestampDateFr(iso: string, todayKey: string, timeZone: string): string {
   const instant = new Date(iso);

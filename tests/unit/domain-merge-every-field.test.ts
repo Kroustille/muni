@@ -163,6 +163,44 @@ describe("merge: changes made on device B reach device A", () => {
     expect(merge(b, a).tags).toEqual(["poche"]);
   });
 
+  it("merges an idea's resurfacing days and its text each on their own stamp (021)", () => {
+    const idea = (overrides: Partial<ItemWire>): ItemWire => ({
+      ...itemToWire(
+        newItem({
+          id: "11111111-1111-4111-8111-111111111121",
+          type: "idea",
+          title: "Une idée",
+          createdAt: "2026-01-01T10:00:00.000Z",
+          notes: "Une idée",
+        }),
+      ),
+      fields_updated_at: { title: BASE, notes: BASE },
+      ...overrides,
+    });
+    // A edited the text; B claimed the idea on Aujourd'hui, then snoozed it.
+    const a = idea({
+      title: "Nouvelle idée",
+      notes: "Nouvelle idée\nsuite",
+      fields_updated_at: { title: NEWER, notes: NEWER },
+    });
+    const b = idea({
+      resurfaced_on: "2026-01-02",
+      snoozed_until: "2026-02-01",
+      fields_updated_at: { title: BASE, notes: BASE, resurfaced_on: OLDER, snoozed_until: OLDER },
+    });
+
+    const merged = merge(a, b);
+
+    expect(merged).toMatchObject({
+      title: "Nouvelle idée",
+      notes: "Nouvelle idée\nsuite",
+      resurfaced_on: "2026-01-02",
+      snoozed_until: "2026-02-01",
+    });
+    expect(merge(b, a)).toEqual(merged);
+    expect(itemWireSchema.safeParse(merged).success).toBe(true);
+  });
+
   it("is idempotent and leaves a field neither side changed as it was", () => {
     const a = wire("recipe", {
       cooked_dates: ["2026-01-05", "2026-01-01"],

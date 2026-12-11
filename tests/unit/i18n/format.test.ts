@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   formatCalendarDateFr,
   formatDaysAgoFr,
+  formatLongAgoFr,
   formatMonthYearFr,
   formatRelativeDayFr,
   formatTimestampDateFr,
@@ -127,5 +128,50 @@ describe("formatDaysAgoFr", () => {
 
   it("leaves anything that is not a calendar date untouched", () => {
     expect(formatDaysAgoFr("bientôt", today)).toBe("bientôt");
+  });
+});
+
+describe("formatLongAgoFr (021 FR-039)", () => {
+  const today = "2026-12-10";
+
+  it("reads the first week like formatDaysAgoFr", () => {
+    expect(formatLongAgoFr("2026-12-10", today)).toBe("aujourd'hui");
+    expect(formatLongAgoFr("2026-12-09", today)).toBe("hier");
+    expect(formatLongAgoFr("2026-12-04", today)).toBe("il y a 6 jours");
+    expect(formatLongAgoFr("2026-12-12", today)).toBe("aujourd'hui");
+  });
+
+  it("counts whole weeks under one calendar month", () => {
+    expect(formatLongAgoFr("2026-12-03", today)).toBe("il y a une semaine");
+    expect(formatLongAgoFr("2026-11-19", today)).toBe("il y a 3 semaines");
+    expect(formatLongAgoFr("2026-11-17", today)).toBe("il y a 3 semaines");
+  });
+
+  it("counts whole calendar months, then « il y a un mois »", () => {
+    expect(formatLongAgoFr("2026-11-10", today)).toBe("il y a un mois");
+    expect(formatLongAgoFr("2026-11-30", "2026-12-31")).toBe("il y a un mois");
+    expect(formatLongAgoFr("2026-01-31", "2026-02-28")).toBe("il y a 4 semaines");
+    expect(formatLongAgoFr("2026-01-31", "2026-03-02")).toBe("il y a un mois");
+  });
+
+  it("names months up to eleven", () => {
+    expect(formatLongAgoFr("2026-07-01", today)).toBe("il y a 5 mois");
+    expect(formatLongAgoFr("2026-01-11", today)).toBe("il y a 10 mois");
+    expect(formatLongAgoFr("2025-12-11", today)).toBe("il y a 11 mois");
+  });
+
+  it("switches to years from twelve months", () => {
+    expect(formatLongAgoFr("2025-12-10", today)).toBe("il y a 1 an");
+    expect(formatLongAgoFr("2024-06-01", today)).toBe("il y a 2 ans");
+  });
+
+  it("handles a leap day", () => {
+    expect(formatLongAgoFr("2024-02-29", "2025-02-28")).toBe("il y a 11 mois");
+    expect(formatLongAgoFr("2024-02-29", "2025-03-01")).toBe("il y a 1 an");
+    expect(formatLongAgoFr("2024-02-29", "2024-03-29")).toBe("il y a un mois");
+  });
+
+  it("leaves anything that is not a calendar date untouched", () => {
+    expect(formatLongAgoFr("bientôt", today)).toBe("bientôt");
   });
 });
