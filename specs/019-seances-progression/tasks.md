@@ -58,7 +58,7 @@
   - server push validation still rejects an unknown **top-level** key;
   - known nested keys keep their type checks.
 - [x] T1911 Make `templateExerciseSchema`, `loggedExerciseSchema` and `setRowSchema` `z.looseObject`. Add pull-path parsers that strip unknown top-level keys in `src/domain/fitness/session-template.ts`, `workout-log.ts` and `scheduled-session.ts`. Declare the new settings wire field optional and ignored, since it has no column yet; mirror the change in server push validation (depends on T1910)
-- [ ] T1912 Integration tests `tests/integration/fitness-sync-compat.test.ts`, items 2 and 3 of [contracts/fitness-sync-api.md § Tests](contracts/fitness-sync-api.md#tests-integration-testsintegrationfitness-synctestts-and-new-fitness-sync-compattestts): an unknown nested key is preserved across push, pull and rewrite; 008-shaped rows (including `abandoned`) are accepted (depends on T1911)
+- [x] T1912 Integration tests `tests/integration/fitness-sync-compat.test.ts`, items 2 and 3 of [contracts/fitness-sync-api.md § Tests](contracts/fitness-sync-api.md#tests-integration-testsintegrationfitness-synctestts-and-new-fitness-sync-compattestts): an unknown nested key is preserved across push, pull and rewrite; 008-shaped rows (including `abandoned`) are accepted (depends on T1911)
 - [ ] T1913 Release step 1: `scripts/integrate-branch.sh --checks-only` is green; merge, confirm the deploy is live before starting T1917, and note the commit in this file
 
 **Checkpoint**: production reads and preserves fields it does not know.
