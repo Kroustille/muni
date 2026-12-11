@@ -1,47 +1,48 @@
 import { expect, test } from "@playwright/test";
-import fr from "../../src/i18n/fr.json";
 import { signIn } from "./list-helpers";
-import { seedFitnessSessionLibrary } from "./fitness-helpers";
+import { addSessionExercise, createSession, rowAction, t } from "./fitness-helpers";
 
-const t = (key: keyof typeof fr): string => fr[key];
-
-test("deletes session template with undo", async ({ page }) => {
+test("deletes a séance from the list, with undo", async ({ page }) => {
   await signIn(page);
-  await seedFitnessSessionLibrary(page, "À supprimer");
+  await createSession(page, "À supprimer");
   await page.goto("/fitness/sessions");
-  await page.getByTestId("fitness-session-template-delete").click();
-  await expect(page.getByRole("button", { name: /Annuler/i })).toBeVisible();
-  await page.getByRole("button", { name: /Annuler/i }).click();
-  await expect(page.getByTestId("fitness-session-template-title")).toHaveValue("À supprimer");
+  const row = page.getByTestId("fitness-session-row").filter({ hasText: "À supprimer" });
+  await rowAction(
+    page,
+    row.getByTestId("fitness-session-row-menu"),
+    "fitness-session-action-delete",
+  );
+  await expect(row).toHaveCount(0);
+  await page.getByRole("button", { name: t("action.undo") }).click();
+  await expect(row).toBeVisible();
 });
 
-test("shows French exercise labels and can remove from template", async ({ page }) => {
+test("shows French exercise labels and can remove one from a séance", async ({ page }) => {
   await signIn(page);
-  await page.goto("/fitness/sessions");
-  await page.getByRole("button", { name: /Ajouter une séance/i }).click();
-  await page.getByRole("button", { name: /Ajouter un exercice/i }).click();
-  await page.getByTestId("fitness-exercise-search").fill("pompes");
-  await page
-    .getByRole("button", { name: /^Pompes$/i })
-    .first()
-    .click();
-  await expect(page.getByTestId("fitness-session-exercise-label-pompes")).toHaveText("Pompes");
-  await page.getByTestId("fitness-session-template-exercise-remove").click();
-  await expect(page.getByTestId("fitness-session-exercise-label-pompes")).toHaveCount(0);
+  await createSession(page, "Labels");
+  await addSessionExercise(page, "pompes", /^Pompes$/i);
+  const rows = page.getByTestId("fitness-session-exercises").locator("li");
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first()).toContainText("Pompes");
+  await rowAction(
+    page,
+    rows.first().getByTestId("fitness-session-exercise-menu"),
+    "fitness-session-exercise-remove",
+  );
+  await expect(rows).toHaveCount(0);
 });
 
 test("lists the exercise just picked under recents when the picker opens again", async ({
   page,
 }) => {
   await signIn(page);
-  await page.goto("/fitness/sessions");
-  await page.getByRole("button", { name: /Ajouter une séance/i }).click();
+  await createSession(page, "Récents");
   const picker = page.getByTestId("fitness-exercise-picker");
   const recents = picker
     .locator("section")
     .filter({ has: page.getByRole("heading", { name: t("fitness.picker.recent") }) });
 
-  await page.getByRole("button", { name: /Ajouter un exercice/i }).click();
+  await page.getByTestId("fitness-session-add-exercise").click();
   await expect(picker.getByRole("button", { name: /^Pompes$/i }).first()).toBeVisible();
   await expect(recents).toHaveCount(0);
   await page.getByTestId("fitness-exercise-search").fill("pompes");
@@ -51,8 +52,7 @@ test("lists the exercise just picked under recents when the picker opens again",
     .click();
   await expect(picker).toHaveCount(0);
 
-  // The search typed before is kept; recents show with an empty search only.
-  await page.getByRole("button", { name: /Ajouter un exercice/i }).click();
+  await page.getByTestId("fitness-session-add-exercise").click();
   await page.getByTestId("fitness-exercise-search").fill("");
   await expect(recents.getByRole("button", { name: "Pompes" })).toBeVisible();
 });

@@ -72,7 +72,7 @@ export default function FitnessHistoryPage() {
     const template = await uc.saveWorkoutAsTemplate(id);
     showUndo({
       message: t("fitness.history.savedAsSession"),
-      actionLabel: t("action.undo"),
+      actionLabel: t("action.cancel"),
       onUndo: async () => {
         const templates = await getFitnessSessionTemplateUseCases();
         await templates.deleteTemplate(template.id);

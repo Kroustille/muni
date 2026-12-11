@@ -1,7 +1,15 @@
 import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
-import fr from "../../src/i18n/fr.json";
 import { signIn } from "./list-helpers";
-import { seedFitnessSessionLibrary } from "./fitness-helpers";
+import {
+  addWorkoutExercise,
+  createSession,
+  finishWorkout,
+  readLocalTemplates,
+  readLocalWorkouts,
+  rowAction,
+  startFreeWorkout,
+  t,
+} from "./fitness-helpers";
 
 /**
  * Fitness data that used to be lost: a poison value in a set, a blank séance title, settings
@@ -10,39 +18,7 @@ import { seedFitnessSessionLibrary } from "./fitness-helpers";
 
 test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 
-const t = (key: keyof typeof fr): string => fr[key];
-
 const SYNC_WITHIN_MS = 20_000;
-
-type StoredSet = { reps?: number; chargeKg?: number; rpe?: number };
-type StoredWorkout = {
-  id: string;
-  title: string;
-  deletedAt: string | null;
-  loggedExercises: { exerciseId: string; sets: StoredSet[] }[];
-};
-
-/** The workouts as IndexedDB holds them, deleted ones included. */
-function readLocalWorkouts(page: Page): Promise<StoredWorkout[]> {
-  return page.evaluate(
-    () =>
-      new Promise<StoredWorkout[]>((resolve, reject) => {
-        const open = indexedDB.open("muni");
-        open.onerror = () => reject(open.error);
-        open.onsuccess = () => {
-          const request = open.result
-            .transaction("fitnessWorkoutLogs")
-            .objectStore("fitnessWorkoutLogs")
-            .getAll();
-          request.onsuccess = () => {
-            open.result.close();
-            resolve(request.result as StoredWorkout[]);
-          };
-          request.onerror = () => reject(request.error);
-        };
-      }),
-  );
-}
 
 /** Retries `check` (each try reloads through `retry`) until it passes or the sync delay ends. */
 async function eventually(check: () => Promise<void>, retry: () => Promise<void>): Promise<void> {
@@ -78,17 +54,9 @@ async function openSecondDevice(
   return { context, page };
 }
 
-async function pickExercise(page: Page, search: string, name: RegExp): Promise<void> {
-  await page.getByRole("button", { name: /Ajouter un exercice/i }).click();
-  await page.getByTestId("fitness-exercise-search").fill(search);
-  await page.getByRole("button", { name }).first().click();
-}
-
 async function completeFreeWorkout(page: Page): Promise<void> {
-  await page.goto("/fitness");
-  await page.getByTestId("fitness-free-workout").click();
-  await expect(page.getByTestId("fitness-workout-editor")).toBeVisible();
-  await pickExercise(page, "squat", /^Squat à la barre$/i);
+  await startFreeWorkout(page);
+  await addWorkoutExercise(page, "squat", /^Squat à la barre$/i);
   const block = page.getByTestId("fitness-exercise-block-squat-barre");
   await block.getByTestId("fitness-set-reps").fill("5");
   await block.getByTestId("fitness-set-charge").fill("80");
@@ -99,8 +67,7 @@ async function completeFreeWorkout(page: Page): Promise<void> {
       ),
     )
     .toBe(true);
-  await page.getByTestId("fitness-workout-complete").click();
-  await expect(page.getByTestId("fitness-workout-finished")).toBeVisible();
+  await finishWorkout(page);
 }
 
 test("A1: an out-of-range value is not saved and every other set survives a reload", async ({
@@ -109,16 +76,14 @@ test("A1: an out-of-range value is not saved and every other set survives a relo
   const pageErrors: string[] = [];
   page.on("pageerror", (error) => pageErrors.push(error.message));
   await signIn(page);
-  await seedFitnessSessionLibrary(page, "Poison");
-  await page.goto("/fitness");
-  await page.getByTestId("fitness-free-workout").click();
-  await expect(page.getByTestId("fitness-workout-editor")).toBeVisible();
+  await startFreeWorkout(page);
 
-  await pickExercise(page, "deadlift", /Soulevé de terre/i);
+  await addWorkoutExercise(page, "deadlift", /Soulevé de terre/i);
   const deadlift = page.getByTestId("fitness-exercise-block-souleve-de-terre");
   await deadlift.getByTestId("fitness-set-reps").fill("8");
   await deadlift.getByTestId("fitness-set-charge").fill("100");
-  // The poison value: RPE goes from 1 to 10.
+  // The poison value: RPE goes from 1 to 10. It lives behind « Plus ».
+  await deadlift.getByTestId("fitness-exercise-more").click();
   await deadlift.getByTestId("fitness-set-rpe").fill("11");
   await expect.soft(deadlift.getByTestId("fitness-set-hint")).toHaveText(/1 à 10/);
   await expect
@@ -126,11 +91,11 @@ test("A1: an out-of-range value is not saved and every other set survives a relo
     .toHaveAttribute("aria-invalid", "true");
 
   // Every later change still saves: a second set, another exercise.
-  await deadlift.getByRole("button", { name: t("fitness.workout.addSet") }).click();
+  await deadlift.getByTestId("fitness-add-set").click();
   await deadlift.getByTestId("fitness-set-reps").nth(1).fill("6");
   await deadlift.getByTestId("fitness-set-charge").nth(1).fill("110");
   await deadlift.getByTestId("fitness-set-rpe").nth(1).fill("8");
-  await pickExercise(page, "pompes", /^Pompes$/i);
+  await addWorkoutExercise(page, "pompes", /^Pompes$/i);
   const pompes = page.getByTestId("fitness-exercise-block-pompes");
   await pompes.getByTestId("fitness-set-reps").fill("12");
 
@@ -140,15 +105,16 @@ test("A1: an out-of-range value is not saved and every other set survives a relo
   };
   await expect.poll(storedSets).toEqual([
     [
-      { reps: 8, chargeKg: 100 },
-      { reps: 6, chargeKg: 110, rpe: 8 },
+      { reps: 8, chargeKg: 100, done: true },
+      { reps: 6, chargeKg: 110, rpe: 8, done: true },
     ],
-    [{ reps: 12 }],
+    [{ reps: 12, done: true }],
   ]);
 
   await page.reload();
   await expect(page.getByTestId("fitness-workout-editor")).toBeVisible();
   const reloaded = page.getByTestId("fitness-exercise-block-souleve-de-terre");
+  await reloaded.getByTestId("fitness-exercise-more").click();
   await expect(reloaded.getByTestId("fitness-set-reps")).toHaveCount(2);
   await expect(reloaded.getByTestId("fitness-set-reps").nth(0)).toHaveValue("8");
   await expect(reloaded.getByTestId("fitness-set-charge").nth(0)).toHaveValue("100");
@@ -170,118 +136,74 @@ test("A1: an out-of-range value is not saved and every other set survives a relo
   await charge.fill("112,5");
   await expect.poll(storedSets).toEqual([
     [
-      { reps: 8, chargeKg: 100 },
-      { reps: 7, chargeKg: 112.5, rpe: 8 },
+      { reps: 8, chargeKg: 100, done: true },
+      { reps: 7, chargeKg: 112.5, rpe: 8, done: true },
     ],
-    [{ reps: 12 }],
+    [{ reps: 12, done: true }],
   ]);
   await page.reload();
   await expect(page.getByTestId("fitness-set-charge").nth(1)).toHaveValue("112,5");
   expect(pageErrors).toEqual([]);
 });
 
-test("A16: emptying the recovery energy clears it instead of failing", async ({ page }) => {
+test("A16: tapping the chosen recovery energy again clears it", async ({ page }) => {
   const pageErrors: string[] = [];
   page.on("pageerror", (error) => pageErrors.push(error.message));
   await signIn(page);
-  await seedFitnessSessionLibrary(page, "Récup");
-  await page.goto("/fitness");
-  await page.getByTestId("fitness-free-workout").click();
-  await page.getByTestId("fitness-workout-complete").click();
-  await expect(page.getByTestId("fitness-workout-finished")).toBeVisible();
+  await startFreeWorkout(page);
+  await finishWorkout(page);
 
-  const energy = page.getByTestId("fitness-recovery-energy");
   const storedRecovery = async () => {
     const [workout] = await readLocalWorkouts(page);
     return (workout as unknown as { recovery: unknown } | undefined)?.recovery;
   };
-  await energy.fill("4");
+  await page.getByTestId("fitness-recovery-energy-4").click();
   await expect.poll(storedRecovery).toEqual({ energy: 4 });
-  await energy.fill("6");
-  await expect(page.getByTestId("fitness-recovery-hint")).toBeVisible();
-  await expect.poll(storedRecovery).toEqual({ energy: 4 });
-  await energy.fill("");
-  await expect(page.getByTestId("fitness-recovery-hint")).toHaveCount(0);
+  await page.getByTestId("fitness-recovery-energy-3").click();
+  await expect.poll(storedRecovery).toEqual({ energy: 3 });
+  await expect(page.getByTestId("fitness-recovery-energy-3")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await page.getByTestId("fitness-recovery-energy-3").click();
   await expect.poll(storedRecovery).toBeNull();
   expect(pageErrors).toEqual([]);
 });
 
-test("A2: a blank séance title shows a hint, and saving again never duplicates", async ({
-  page,
-}) => {
+test("A2: a blank séance title shows a hint and is never saved or duplicated", async ({ page }) => {
   const pageErrors: string[] = [];
   page.on("pageerror", (error) => pageErrors.push(error.message));
   await signIn(page);
-  await page.goto("/fitness/sessions");
-  await page.getByRole("button", { name: /Ajouter une séance/i }).click();
-  await page.getByTestId("fitness-session-template-title").first().fill("Haut du corps");
-  await page.getByRole("button", { name: /Ajouter une séance/i }).click();
-  await page.getByTestId("fitness-session-template-title").nth(1).fill("   ");
-  await page.getByTestId("fitness-session-library-save").click();
+  await createSession(page, "Haut du corps");
+  const title = page.getByTestId("fitness-session-title");
+  await title.fill("   ");
+  await expect(page.getByTestId("fitness-session-title-hint")).toBeVisible();
+  await expect(title).toHaveAttribute("aria-invalid", "true");
+  await title.blur();
+  await page.waitForTimeout(600);
+  expect((await readLocalTemplates(page)).map((row) => row.title)).toEqual(["Haut du corps"]);
 
-  await expect(page.getByTestId("fitness-session-template-title-hint")).toBeVisible();
-  await expect(page.getByTestId("fitness-session-template-title").nth(1)).toHaveAttribute(
-    "aria-invalid",
-    "true",
-  );
-  await expect(page).toHaveURL(/\/fitness\/sessions$/);
-
-  await page.getByTestId("fitness-session-template-title").nth(1).fill("Bas du corps");
-  await expect(page.getByTestId("fitness-session-template-title-hint")).toHaveCount(0);
-  await page.getByTestId("fitness-session-library-save").click();
-  await expect(page).toHaveURL(/\/fitness$/);
-
-  await page.goto("/fitness/sessions");
+  await title.fill("Bas du corps");
+  await expect(page.getByTestId("fitness-session-title-hint")).toHaveCount(0);
   await expect
-    .poll(() =>
-      page
-        .getByTestId("fitness-session-template-title")
-        .evaluateAll((els) => els.map((el) => (el as HTMLInputElement).value)),
-    )
-    .toEqual(["Haut du corps", "Bas du corps"]);
+    .poll(async () => (await readLocalTemplates(page)).map((row) => row.title))
+    .toEqual(["Bas du corps"]);
   expect(pageErrors).toEqual([]);
 });
 
-test("A2: leaving the séance library keeps the séances edited there", async ({ page }) => {
+test("A2: leaving the séance page mid-edit keeps the title typed there", async ({ page }) => {
   await signIn(page);
-  await page.goto("/fitness");
-  await page.getByRole("link", { name: t("fitness.home.createSessions") }).click();
-  await expect(page).toHaveURL(/\/fitness\/sessions$/);
-  await page.getByRole("button", { name: /Ajouter une séance/i }).click();
-  await page.getByTestId("fitness-session-template-title").fill("Mobilité");
-  // Back without « Enregistrer »: the séance is kept.
+  await createSession(page, "Mobilité");
+  await page.getByTestId("fitness-session-title").fill("Mobilité douce");
+  // Back at once, before the 400 ms autosave: leaving saves it.
   await page.goBack();
-  await expect(page).toHaveURL(/\/fitness$/);
   await expect
-    .poll(() =>
-      page.evaluate(
-        () =>
-          new Promise<string[]>((resolve, reject) => {
-            const open = indexedDB.open("muni");
-            open.onerror = () => reject(open.error);
-            open.onsuccess = () => {
-              const request = open.result
-                .transaction("fitnessSessionTemplates")
-                .objectStore("fitnessSessionTemplates")
-                .getAll();
-              request.onsuccess = () => {
-                open.result.close();
-                resolve((request.result as { title: string }[]).map((row) => row.title));
-              };
-            };
-          }),
-      ),
-    )
-    .toEqual(["Mobilité"]);
-
+    .poll(async () => (await readLocalTemplates(page)).map((row) => row.title))
+    .toEqual(["Mobilité douce"]);
   await page.goto("/fitness/sessions");
-  await expect
-    .poll(() =>
-      page
-        .getByTestId("fitness-session-template-title")
-        .evaluateAll((els) => els.map((el) => (el as HTMLInputElement).value)),
-    )
-    .toEqual(["Mobilité"]);
+  await expect(
+    page.getByTestId("fitness-session-row").filter({ hasText: "Mobilité douce" }),
+  ).toBeVisible();
 });
 
 test("A3: a setting switched back on one device reaches the other", async ({ browser }) => {
@@ -289,44 +211,45 @@ test("A3: a setting switched back on one device reaches the other", async ({ bro
   await signIn(pageA);
   const { page: pageB, context: contextB } = await openSecondDevice(browser, pageA);
 
-  const saveUnit = async (page: Page, unit: "kg" | "lb", adherence: boolean) => {
+  const toggles = (page: Page) => ({
+    adherence: page.getByTestId("fitness-adherence-toggle"),
+    suggestions: page.getByTestId("fitness-suggestions-toggle"),
+  });
+  const save = async (page: Page, adherence: boolean, suggestions: boolean) => {
     await page.goto("/fitness/settings");
-    await page.getByLabel(t("fitness.settings.chargeUnit")).selectOption(unit);
-    await page.getByTestId("fitness-adherence-toggle").setChecked(adherence);
-    const pushed = page.waitForResponse(
-      (response) => response.url().includes("/api/sync/fitness/push") && response.ok(),
-    );
-    await page.getByTestId("fitness-settings-save").click();
-    await pushed;
+    const wanted = { adherence, suggestions };
+    for (const [name, toggle] of Object.entries(toggles(page))) {
+      await expect(toggle).toBeEnabled();
+      const on = (await toggle.getAttribute("aria-checked")) === "true";
+      if (on === wanted[name as keyof typeof wanted]) continue;
+      const pushed = page.waitForResponse(
+        (response) => response.url().includes("/api/sync/fitness/push") && response.ok(),
+      );
+      await toggle.click();
+      await pushed;
+    }
   };
-  const expectOnB = async (unit: "kg" | "lb", adherence: boolean) => {
+  const expectOnB = async (adherence: boolean, suggestions: boolean) => {
     await pageB.goto("/fitness/settings");
     await eventually(
       async () => {
-        await expect(pageB.getByLabel(t("fitness.settings.chargeUnit"))).toHaveValue(unit, {
-          timeout: 1_000,
-        });
-        if (adherence) {
-          await expect(pageB.getByTestId("fitness-adherence-toggle")).toBeChecked({ timeout: 1 });
-        } else {
-          await expect(pageB.getByTestId("fitness-adherence-toggle")).not.toBeChecked({
-            timeout: 1,
-          });
-        }
+        const { adherence: a, suggestions: s } = toggles(pageB);
+        await expect(a).toHaveAttribute("aria-checked", String(adherence), { timeout: 1_000 });
+        await expect(s).toHaveAttribute("aria-checked", String(suggestions), { timeout: 1 });
       },
       () => pageB.reload().then(() => undefined),
     );
   };
 
-  await saveUnit(pageA, "lb", true);
-  await expectOnB("lb", true);
+  await save(pageA, true, false);
+  await expectOnB(true, false);
 
-  // Switching back: kg and « off » used to lose to lb and « on » in the server merge.
-  await saveUnit(pageA, "kg", false);
-  await expectOnB("kg", false);
+  // Switching back: « off » used to lose to « on » in the server merge.
+  await save(pageA, false, true);
+  await expectOnB(false, true);
   await pageA.goto("/fitness/settings");
-  await expect(pageA.getByLabel(t("fitness.settings.chargeUnit"))).toHaveValue("kg");
-  await expect(pageA.getByTestId("fitness-adherence-toggle")).not.toBeChecked();
+  await expect(toggles(pageA).adherence).toHaveAttribute("aria-checked", "false");
+  await expect(toggles(pageA).suggestions).toHaveAttribute("aria-checked", "true");
 
   await contextB.close();
   await pageA.context().close();
@@ -337,7 +260,6 @@ test("A4: deletes a logged workout from the history, with undo, on both devices"
 }) => {
   const pageA = await browser.newPage({ viewport: { width: 390, height: 844 } });
   await signIn(pageA);
-  await seedFitnessSessionLibrary(pageA, "Jambes");
   await completeFreeWorkout(pageA);
   const { page: pageB, context: contextB } = await openSecondDevice(browser, pageA);
   const rowsOn = (page: Page) => page.getByTestId("fitness-history-row");
@@ -351,9 +273,11 @@ test("A4: deletes a logged workout from the history, with undo, on both devices"
   // Delete, then undo from the toast: the workout comes back on both devices.
   await pageA.goto("/fitness/history");
   await expect(rowsOn(pageA)).toHaveCount(1);
-  await rowsOn(pageA)
-    .getByRole("button", { name: t("action.delete") })
-    .click();
+  await rowAction(
+    pageA,
+    rowsOn(pageA).first().getByTestId("fitness-history-row-menu"),
+    "fitness-history-action-delete",
+  );
   await expect(rowsOn(pageA)).toHaveCount(0);
   await expect(pageA.getByText(t("fitness.history.deleted"))).toBeVisible();
   const restorePushed = pageA.waitForResponse(
@@ -383,9 +307,11 @@ test("A4: deletes a logged workout from the history, with undo, on both devices"
   const deletePushed = pageA.waitForResponse(
     (response) => response.url().includes("/api/sync/fitness/push") && response.ok(),
   );
-  await rowsOn(pageA)
-    .getByRole("button", { name: t("action.delete") })
-    .click();
+  await rowAction(
+    pageA,
+    rowsOn(pageA).first().getByTestId("fitness-history-row-menu"),
+    "fitness-history-action-delete",
+  );
   await expect(rowsOn(pageA)).toHaveCount(0);
   await deletePushed;
   const [stored] = await readLocalWorkouts(pageA);

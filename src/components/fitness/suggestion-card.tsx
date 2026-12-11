@@ -125,7 +125,7 @@ export function useSuggestionActions(options: {
       onChange();
       showUndo({
         message: t("fitness.suggest.applied"),
-        actionLabel: t("action.undo"),
+        actionLabel: t("action.cancel"),
         onUndo: async () => {
           await uc.undoApply(applied);
           onUndone?.(suggestion);

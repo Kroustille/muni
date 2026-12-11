@@ -143,6 +143,9 @@ export type SetRowViewProps = {
  * target and last time in grey; a value a field refuses stays on screen with its hint and is
  * never saved; swipe left deletes it.
  */
+/** How long − / + stay after the charge field loses focus. */
+const STEPPER_HIDE_MS = 250;
+
 export function SetRowView({
   set,
   number,
@@ -167,7 +170,14 @@ export function SetRowView({
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const [offset, setOffset] = useState(0);
   const [dragging, setDragging] = useState(false);
-  useEffect(() => () => clearTimeout(timer.current), []);
+  const hideStepper = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(
+    () => () => {
+      clearTimeout(timer.current);
+      clearTimeout(hideStepper.current);
+    },
+    [],
+  );
 
   const done = set.done === true;
   const label = set.warmup === true ? t("fitness.workout.warmupMark") : String(number);
@@ -283,10 +293,17 @@ export function SetRowView({
         data-testid={TEST_ID[field]}
         onChange={(event) => type(field, event.target.value)}
         onFocus={() => {
-          if (field === "charge" && editable) setStepping(true);
+          if (field !== "charge" || !editable) return;
+          clearTimeout(hideStepper.current);
+          setStepping(true);
         }}
         onBlur={(event) => {
-          if (!rowRef.current?.contains(event.relatedTarget as Node | null)) setStepping(false);
+          // Hidden a moment later: collapsing at once would move « + Série » or the next row
+          // under the finger between the press and the release, and the tap would be lost.
+          if (!rowRef.current?.contains(event.relatedTarget as Node | null)) {
+            clearTimeout(hideStepper.current);
+            hideStepper.current = setTimeout(() => setStepping(false), STEPPER_HIDE_MS);
+          }
           leave(field);
         }}
         className={`min-h-11 w-full min-w-0 rounded-control border px-1 text-center text-base font-semibold text-encre tabular-nums placeholder:font-medium placeholder:text-sourdine read-only:border-transparent read-only:bg-transparent ${

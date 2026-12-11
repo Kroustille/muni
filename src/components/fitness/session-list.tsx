@@ -50,7 +50,7 @@ export function useDuplicateSession(onChange: () => void) {
       onChange();
       showUndo({
         message: t("fitness.sessions.duplicated"),
-        actionLabel: t("action.undo"),
+        actionLabel: t("action.cancel"),
         onUndo: async () => {
           await uc.deleteTemplate(copy.id);
           onChange();

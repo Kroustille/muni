@@ -1,47 +1,43 @@
 import { expect, test } from "@playwright/test";
 import { signIn } from "./list-helpers";
-import { seedFitnessSessionLibrary } from "./fitness-helpers";
+import { finishWorkout, rowAction, startFreeWorkout } from "./fitness-helpers";
 
-test("duplicates workout from history", async ({ page }) => {
+test("redoes a workout from the history", async ({ page }) => {
   await signIn(page);
-  await seedFitnessSessionLibrary(page, "Dup");
-  await page.goto("/fitness");
-  await page.getByTestId("fitness-free-workout").click();
-  await page.getByTestId("fitness-workout-complete").click();
-  // Duplicating is refused while a workout is in progress. The finished notice shows once
-  // the completion is written; reloading the app before that would abort the write.
-  await expect(page.getByTestId("fitness-workout-finished")).toBeVisible();
+  await startFreeWorkout(page);
+  await finishWorkout(page);
   await page.goto("/fitness/history");
-  await page
-    .getByRole("button", { name: /Dupliquer/i })
-    .first()
-    .click();
+  await rowAction(
+    page,
+    page.getByTestId("fitness-history-row-menu").first(),
+    "fitness-history-action-redo",
+  );
   await expect(page).toHaveURL(/\/fitness\/workout\//);
-  await expect(page.getByTestId("fitness-workout-editor")).toBeVisible();
+  await expect(page.getByTestId("fitness-workout-editor")).toHaveAttribute("data-mode", "live");
   await expect(page.getByTestId("fitness-workout-complete")).toBeVisible();
 });
 
-test("explains why a workout cannot be duplicated while another is in progress", async ({
-  page,
-}) => {
+test("offers to resume when redoing while another workout is in progress", async ({ page }) => {
   const pageErrors: string[] = [];
   page.on("pageerror", (error) => pageErrors.push(error.message));
   await signIn(page);
-  await seedFitnessSessionLibrary(page, "Dup en cours");
-  await page.goto("/fitness");
-  await page.getByTestId("fitness-free-workout").click();
-  await page.getByTestId("fitness-workout-complete").click();
-  await expect(page.getByTestId("fitness-workout-finished")).toBeVisible();
-  // A second workout, left in progress: duplicating the first one is refused.
-  await page.goto("/fitness");
-  await page.getByTestId("fitness-free-workout").click();
-  await expect(page.getByTestId("fitness-workout-complete")).toBeVisible();
+  await startFreeWorkout(page);
+  await finishWorkout(page);
+  // A second workout, left in progress.
+  await startFreeWorkout(page);
+  const inProgress = page.url();
   await page.goto("/fitness/history");
-  await page
-    .getByRole("button", { name: /Dupliquer/i })
-    .first()
-    .click();
-  await expect(page.getByText("Une séance est déjà en cours.", { exact: false })).toBeVisible();
-  await expect(page).toHaveURL(/\/fitness\/history$/);
+  const finished = page
+    .getByTestId("fitness-history-row")
+    .filter({ hasNot: page.getByText("En cours", { exact: true }) });
+  await rowAction(
+    page,
+    finished.first().getByTestId("fitness-history-row-menu"),
+    "fitness-history-action-redo",
+  );
+  const busy = page.getByTestId("fitness-busy-sheet");
+  await expect(busy).toBeVisible();
+  await busy.getByTestId("fitness-busy-resume").click();
+  await expect(page).toHaveURL(inProgress);
   expect(pageErrors).toEqual([]);
 });

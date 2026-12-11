@@ -373,7 +373,7 @@ function WorkoutBody({
     if (created === undefined) return;
     showUndo({
       message: t("fitness.history.savedAsSession"),
-      actionLabel: t("action.undo"),
+      actionLabel: t("action.cancel"),
       onUndo: async () => {
         const uc = await getFitnessSessionTemplateUseCases();
         await uc.deleteTemplate(created.id);

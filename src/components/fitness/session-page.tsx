@@ -24,6 +24,7 @@ import {
   getFitnessWorkoutUseCases,
 } from "@/composition/client";
 import type { RowSuggestion } from "@/application/fitness/progression";
+import { rememberExerciseId } from "@/application/fitness/recent-exercises";
 import { isValidTemplateTitle } from "@/application/fitness/session-template";
 import type { ProgressionSuggestion } from "@/domain/fitness/progression-rules";
 import { localCalendarDate } from "@/application/fitness/today";
@@ -280,7 +281,7 @@ export function SessionPage({ templateId }: { templateId: string }) {
     await reload();
     showUndo({
       message: t("fitness.planned.added"),
-      actionLabel: t("action.undo"),
+      actionLabel: t("action.cancel"),
       onUndo: async () => {
         await uc.unplanifier(entry.id);
         await reload();
@@ -515,7 +516,10 @@ export function SessionPage({ templateId }: { templateId: string }) {
       <ExercisePicker
         open={pickerOpen}
         onClose={() => setPickerOpen(false)}
-        onSelect={(entry) => void withTemplates((uc) => uc.addExercise(template.id, entry.id))}
+        onSelect={(entry) => {
+          rememberExerciseId(entry.id);
+          void withTemplates((uc) => uc.addExercise(template.id, entry.id));
+        }}
       />
       {busySheet}
     </div>
