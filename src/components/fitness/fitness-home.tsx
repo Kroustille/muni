@@ -1,264 +1,370 @@
 "use client";
 
+import { CalendarX, Ellipsis, Settings } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { Settings } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useUndoDelete } from "@/components/UndoToast";
+import { Button } from "@/components/ui/Button";
+import { IconButton } from "@/components/ui/IconButton";
+import { buttonClasses, iconButtonClasses } from "@/components/ui/button-styles";
 import {
   ensureFitnessCatalogSeeded,
   getFitnessScheduleUseCases,
   getFitnessSessionTemplateUseCases,
   getFitnessWorkoutUseCases,
 } from "@/composition/client";
-import { buildWeekAdherenceView } from "@/domain/fitness/adherence";
-import type { FitnessSessionTemplate } from "@/domain/fitness/session-template";
-import type { FitnessScheduledSession } from "@/domain/fitness/scheduled-session";
-import type { FitnessSkipRecord, FitnessWorkoutLog } from "@/domain/fitness/workout-log";
+import { addCalendarDays } from "@/application/recap/period";
 import {
-  resolveTodayScheduledSessions,
   localCalendarDate,
+  resolveTodayScheduledSessions,
   type TodayScheduledSession,
 } from "@/application/fitness/today";
-import { WeekAdherenceStrip } from "@/components/fitness/week-strip";
-import { displayDate } from "@/components/format-date";
-import { buttonClasses, iconButtonClasses } from "@/components/ui/button-styles";
-import { t } from "@/i18n";
+import { buildWeekAdherenceView } from "@/domain/fitness/adherence";
+import type { FitnessScheduledSession } from "@/domain/fitness/scheduled-session";
+import type { FitnessSessionTemplate } from "@/domain/fitness/session-template";
+import type { FitnessSkipRecord, FitnessWorkoutLog } from "@/domain/fitness/workout-log";
+import { workoutSummary } from "@/domain/fitness/workout-summary";
+import { formatCalendarDateFr } from "@/i18n/format";
+import { t, tPlural } from "@/i18n";
+import { ActionsSheet } from "./actions-sheet";
+import { useStartWorkout } from "./busy-sheet";
+import {
+  fillMessage,
+  formatClockTime,
+  formatUpcomingDayFr,
+  formatWorkoutSummary,
+} from "./fitness-format";
+import { NewSessionSheet } from "./new-session-sheet";
+import { sessionLastDone, sortedTemplates } from "./session-meta";
+import { WeekAdherenceStrip } from "./week-strip";
 
-function statusLabel(status: TodayScheduledSession["status"]): string {
-  switch (status) {
-    case "todo":
-      return t("fitness.today.todo");
-    case "in_progress":
-      return t("fitness.today.inProgress");
-    case "done":
-      return t("fitness.today.done");
-    case "skipped":
-      return t("fitness.today.skipped");
-    default:
-      return t("fitness.today.past");
-  }
+const HOME_SESSIONS = 5;
+const RECENT = 3;
+const PLANNED_DAYS = 7;
+
+type HomeData = {
+  templates: FitnessSessionTemplate[];
+  scheduled: FitnessScheduledSession[];
+  logs: FitnessWorkoutLog[];
+  skips: FitnessSkipRecord[];
+};
+
+function SectionTitle({ children, action }: { children: string; action?: ReactNode }) {
+  return (
+    <div className="mb-1 flex items-center justify-between gap-2">
+      <h2 className="surtitre">{children}</h2>
+      {action}
+    </div>
+  );
 }
 
+/** Sport (019 ui-routes § Sport home, FR-060 to FR-062). */
 export function FitnessHome() {
-  const router = useRouter();
-  const [templates, setTemplates] = useState<FitnessSessionTemplate[]>([]);
-  const [scheduled, setScheduled] = useState<FitnessScheduledSession[]>([]);
-  const [logs, setLogs] = useState<FitnessWorkoutLog[]>([]);
-  const [skips, setSkips] = useState<FitnessSkipRecord[]>([]);
-  const [today, setToday] = useState<TodayScheduledSession[]>([]);
-  const [error, setError] = useState<string | null>(null);
-  const [pickedTemplateId, setPickedTemplateId] = useState<string>("");
+  const { showUndo } = useUndoDelete();
+  const { start, sheet: busySheet } = useStartWorkout();
+  const [data, setData] = useState<HomeData | null>(null);
+  const [creating, setCreating] = useState(false);
+  const [plannedMenu, setPlannedMenu] = useState<FitnessScheduledSession | null>(null);
+  const [todayKey] = useState(() => localCalendarDate());
 
-  const refresh = async () => {
-    const templateUseCases = await getFitnessSessionTemplateUseCases();
-    const scheduleUseCases = await getFitnessScheduleUseCases();
-    const workoutUseCases = await getFitnessWorkoutUseCases();
-    const allTemplates = await templateUseCases.listTemplates();
-    const allScheduled = await scheduleUseCases.listScheduled();
-    const allLogs = await workoutUseCases.listWorkouts();
-    const allSkips = await workoutUseCases.listSkips();
-    const todayDate = localCalendarDate();
-    setTemplates(allTemplates);
-    setScheduled(allScheduled);
-    setLogs(allLogs);
-    setSkips(allSkips);
-    setToday(
-      resolveTodayScheduledSessions(allScheduled, allTemplates, allLogs, allSkips, todayDate),
-    );
-  };
-
-  useEffect(() => {
-    void ensureFitnessCatalogSeeded().then(refresh);
+  const refresh = useCallback(async () => {
+    const [templateUseCases, scheduleUseCases, workoutUseCases] = await Promise.all([
+      getFitnessSessionTemplateUseCases(),
+      getFitnessScheduleUseCases(),
+      getFitnessWorkoutUseCases(),
+    ]);
+    const [templates, scheduled, logs, skips] = await Promise.all([
+      templateUseCases.listTemplates(),
+      scheduleUseCases.listScheduled(),
+      workoutUseCases.listWorkouts(),
+      workoutUseCases.listSkips(),
+    ]);
+    setData({ templates, scheduled, logs, skips });
   }, []);
 
   useEffect(() => {
-    setToday(resolveTodayScheduledSessions(scheduled, templates, logs, skips, localCalendarDate()));
-  }, [templates, scheduled, logs, skips]);
+    void ensureFitnessCatalogSeeded().then(refresh);
+  }, [refresh]);
 
-  useEffect(() => {
-    const sorted = templates
-      .filter((t) => t.deletedAt === null)
-      .sort((a, b) => a.sortOrder - b.sortOrder || a.title.localeCompare(b.title, "fr"));
-    if (sorted.length === 0) {
-      setPickedTemplateId("");
-      return;
-    }
-    setPickedTemplateId((current) =>
-      sorted.some((t) => t.id === current) ? current : sorted[0]!.id,
-    );
-  }, [templates]);
+  if (data === null) return null;
 
-  const activeTemplates = templates.filter((t) => t.deletedAt === null);
-  const sortedTemplates = [...activeTemplates].sort(
-    (a, b) => a.sortOrder - b.sortOrder || a.title.localeCompare(b.title, "fr"),
+  const templates = sortedTemplates(data.templates);
+  const inProgress = data.logs.find((log) => log.status === "in_progress");
+  const today = resolveTodayScheduledSessions(
+    data.scheduled,
+    data.templates,
+    data.logs,
+    data.skips,
+    todayKey,
   );
-  const weekView = buildWeekAdherenceView(scheduled, templates, logs, skips, localCalendarDate());
+  const featured: TodayScheduledSession | undefined =
+    inProgress === undefined
+      ? today.find((session) => session.status === "todo" && session.template !== null)
+      : undefined;
+  const lastPlannedDay = addCalendarDays(todayKey, PLANNED_DAYS - 1);
+  const todayDone = new Set(
+    today.filter((session) => session.status !== "todo").map((session) => session.scheduled.id),
+  );
+  const planned = data.scheduled
+    .filter(
+      (entry) =>
+        entry.deletedAt === null &&
+        entry.calendarDate >= todayKey &&
+        entry.calendarDate <= lastPlannedDay &&
+        entry.id !== featured?.scheduled.id &&
+        !todayDone.has(entry.id),
+    )
+    .sort((a, b) => a.calendarDate.localeCompare(b.calendarDate) || a.sortOrder - b.sortOrder);
+  const titleOf = (entry: FitnessScheduledSession) =>
+    data.templates.find((template) => template.id === entry.sessionTemplateId)?.title ??
+    entry.titleSnapshot ??
+    t("fitness.workout.defaultTitle");
+  const recent = data.logs.filter((log) => log.status !== "in_progress").slice(0, RECENT);
+  const weekView = buildWeekAdherenceView(
+    data.scheduled,
+    data.templates,
+    data.logs,
+    data.skips,
+    todayKey,
+  );
 
-  const startSession = async (session: TodayScheduledSession) => {
-    if (session.template === null) return;
-    try {
-      const workoutUseCases = await getFitnessWorkoutUseCases();
-      const log = await workoutUseCases.startWorkoutFromTemplate(
-        session.template,
-        session.scheduled,
-      );
-      router.push(`/fitness/workout/${log.id}`);
-    } catch (e) {
-      if (e instanceof Error && e.message === "WORKOUT_IN_PROGRESS") {
-        setError(t("fitness.inProgress.modal"));
-      }
-    }
+  const unplan = async (id: string) => {
+    const uc = await getFitnessScheduleUseCases();
+    await uc.unplanifier(id);
+    await refresh();
+    showUndo({
+      message: t("fitness.planned.removed"),
+      actionLabel: t("action.undo"),
+      onUndo: async () => {
+        await uc.restorePlanned(id);
+        await refresh();
+      },
+    });
   };
 
-  const startFree = async () => {
-    try {
-      const workoutUseCases = await getFitnessWorkoutUseCases();
-      const log = await workoutUseCases.startFreeWorkout();
-      router.push(`/fitness/workout/${log.id}`);
-    } catch (e) {
-      if (e instanceof Error && e.message === "WORKOUT_IN_PROGRESS") {
-        setError(t("fitness.inProgress.modal"));
-      }
-    }
+  const skip = async (session: TodayScheduledSession) => {
+    const uc = await getFitnessWorkoutUseCases();
+    await uc.skipScheduledSession(session.scheduled.id);
+    await refresh();
   };
-
-  const startPickedTemplate = async (templateId: string) => {
-    const template = activeTemplates.find((row) => row.id === templateId);
-    if (template === undefined) return;
-    try {
-      const workoutUseCases = await getFitnessWorkoutUseCases();
-      const log = await workoutUseCases.startWorkoutFromTemplate(template);
-      router.push(`/fitness/workout/${log.id}`);
-    } catch (e) {
-      if (e instanceof Error && e.message === "WORKOUT_IN_PROGRESS") {
-        setError(t("fitness.inProgress.modal"));
-      }
-    }
-  };
-
-  if (activeTemplates.length === 0) {
-    return (
-      <div className="mx-auto max-w-lg p-4" data-testid="fitness-home-empty">
-        <header className="mb-4 flex items-center justify-between gap-2">
-          <h1>{t("fitness.home.title")}</h1>
-          <FitnessSettingsLink />
-        </header>
-        <p className="mb-4 text-muted">{t("fitness.home.empty")}</p>
-        <Link href="/fitness/sessions" className={buttonClasses()}>
-          {t("fitness.home.createSessions")}
-        </Link>
-      </div>
-    );
-  }
 
   return (
-    <div className="mx-auto max-w-lg space-y-4 p-4" data-testid="fitness-home">
-      <header className="flex items-center justify-between">
+    <div className="mx-auto flex max-w-lg flex-col gap-6 p-4" data-testid="fitness-home">
+      <header className="flex items-center justify-between gap-2">
         <h1>{t("fitness.home.title")}</h1>
-        <div className="flex items-center gap-1">
-          <Link href="/fitness/sessions" className="text-sm text-plume">
-            {t("fitness.home.editSessions")}
-          </Link>
-          <FitnessSettingsLink />
-        </div>
+        <FitnessSettingsLink />
       </header>
-      {error !== null && <p className="text-sm text-danger">{error}</p>}
-      <WeekAdherenceStrip view={weekView} />
-      <section>
-        <ul className="space-y-2">
-          {today.map((session) => (
-            <li
-              key={session.scheduled.id}
-              className="flex items-center justify-between rounded-xl border border-border p-3"
-            >
-              <div>
-                <p className="font-medium">{session.title}</p>
-                <p className="text-xs text-muted">{statusLabel(session.status)}</p>
-              </div>
-              {session.status === "todo" && (
-                <div className="flex gap-2">
-                  <button
-                    type="button"
-                    className={buttonClasses({ size: "sm" })}
-                    onClick={() => startSession(session)}
-                    data-testid="fitness-start-session"
-                  >
-                    {t("fitness.action.start")}
-                  </button>
-                  <button
-                    type="button"
-                    className="rounded-lg border border-border px-3 py-2 text-xs"
-                    onClick={async () => {
-                      const workoutUseCases = await getFitnessWorkoutUseCases();
-                      await workoutUseCases.skipScheduledSession(session.scheduled.id);
-                      await refresh();
-                    }}
-                  >
-                    {t("fitness.action.skip")}
-                  </button>
-                </div>
-              )}
-              {session.status === "in_progress" && session.workoutId && (
-                <Link href={`/fitness/workout/${session.workoutId}`} className="text-sm text-plume">
-                  {t("fitness.today.inProgress")}
-                </Link>
-              )}
-            </li>
-          ))}
-        </ul>
-      </section>
-      {sortedTemplates.length > 0 && (
-        <section data-testid="fitness-session-picker-section">
-          <p className="mb-2 text-sm font-medium">{t("fitness.home.pickSession")}</p>
-          <div className="flex gap-2">
-            <select
-              className="min-w-0 flex-1 rounded-lg border border-border bg-background px-3 py-2 text-sm"
-              value={pickedTemplateId}
-              data-testid="fitness-session-picker"
-              onChange={(e) => setPickedTemplateId(e.target.value)}
-            >
-              {sortedTemplates.map((template) => (
-                <option key={template.id} value={template.id}>
-                  {template.title}
-                </option>
-              ))}
-            </select>
-            <button
-              type="button"
-              className={buttonClasses({ size: "sm", className: "shrink-0" })}
-              data-testid="fitness-start-picked-session"
-              onClick={() => {
-                if (pickedTemplateId) void startPickedTemplate(pickedTemplateId);
-              }}
+
+      {inProgress !== undefined ? (
+        <section
+          className="rounded-card bg-carte p-4 shadow-carte"
+          data-testid="fitness-resume-card"
+        >
+          <p className="surtitre">{t("fitness.home.resume.title")}</p>
+          <p className="mt-1 font-display text-lg font-bold text-encre">{inProgress.title}</p>
+          <p className="text-sm text-sourdine">
+            {fillMessage(t("fitness.home.resume.since"), {
+              time: formatClockTime(inProgress.startedAt),
+            })}
+          </p>
+          <Link
+            href={`/fitness/workout/${inProgress.id}`}
+            className={buttonClasses({ fullWidth: true, className: "mt-3" })}
+            data-variant="primary"
+            data-testid="fitness-resume"
+          >
+            {t("fitness.home.resume.action")}
+          </Link>
+        </section>
+      ) : featured !== undefined && featured.template !== null ? (
+        <section
+          className="rounded-card bg-carte p-4 shadow-carte"
+          data-testid="fitness-today-planned"
+        >
+          <p className="surtitre">{t("fitness.home.plannedToday")}</p>
+          <p className="mt-1 font-display text-lg font-bold text-encre">{featured.title}</p>
+          <div className="mt-3 flex flex-col gap-1">
+            <Button
+              fullWidth
+              data-testid="fitness-start-session"
+              onClick={() =>
+                void start((uc) =>
+                  uc.startWorkoutFromTemplate(featured.template!, featured.scheduled),
+                )
+              }
             >
               {t("fitness.action.start")}
-            </button>
+            </Button>
+            <Button
+              variant="quiet"
+              fullWidth
+              data-testid="fitness-skip-session"
+              onClick={() => void skip(featured)}
+            >
+              {t("fitness.planned.skip")}
+            </Button>
           </div>
         </section>
-      )}
-      <button
-        type="button"
-        className="w-full rounded-xl border border-border py-3 text-sm"
-        onClick={startFree}
+      ) : null}
+
+      {planned.length > 0 ? (
+        <section data-testid="fitness-planned-section">
+          <SectionTitle>{t("fitness.home.planned.title")}</SectionTitle>
+          <ul>
+            {planned.map((entry) => (
+              <li
+                key={entry.id}
+                className="flex min-h-12 items-center justify-between gap-2 border-b border-trait"
+                data-testid="fitness-planned-row"
+              >
+                <span className="min-w-0 truncate text-encre">
+                  {fillMessage(t("fitness.planned.row"), {
+                    day: formatUpcomingDayFr(entry.calendarDate, todayKey),
+                    title: titleOf(entry),
+                  })}
+                </span>
+                <IconButton
+                  label={t("fitness.planned.menu")}
+                  icon={<Ellipsis className="size-5" strokeWidth={1.75} />}
+                  data-testid="fitness-planned-menu"
+                  onClick={() => setPlannedMenu(entry)}
+                />
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
+      <section data-testid="fitness-session-list">
+        <SectionTitle
+          action={
+            templates.length > 0 ? (
+              <Link
+                href="/fitness/sessions"
+                className="inline-flex min-h-11 items-center text-sm font-semibold text-plume"
+                data-testid="fitness-sessions-see-all"
+              >
+                {t("fitness.home.sessions.seeAll")}
+              </Link>
+            ) : undefined
+          }
+        >
+          {t("fitness.home.sessions.title")}
+        </SectionTitle>
+        {templates.length === 0 ? (
+          <div className="flex flex-col gap-3">
+            <p className="text-sourdine">{t("fitness.home.sessions.empty")}</p>
+            <Button
+              variant={inProgress === undefined ? "primary" : "secondary"}
+              data-testid="fitness-new-session"
+              onClick={() => setCreating(true)}
+            >
+              {t("fitness.home.sessions.new")}
+            </Button>
+          </div>
+        ) : (
+          <ul>
+            {templates.slice(0, HOME_SESSIONS).map((template) => (
+              <li
+                key={template.id}
+                className="flex min-h-16 items-center gap-2 border-b border-trait py-2"
+                data-testid="fitness-home-session-row"
+              >
+                <div className="min-w-0 flex-1">
+                  <Link
+                    href={`/fitness/sessions/${template.id}`}
+                    className="block truncate font-semibold text-encre"
+                  >
+                    {template.title}
+                  </Link>
+                  <p className="truncate text-[0.8125rem] text-sourdine">
+                    {tPlural("fitness.sessions.exerciseCount", template.templateExercises.length)}
+                    {" · "}
+                    {sessionLastDone(template.id, data.logs, todayKey)}
+                  </p>
+                </div>
+                <Button
+                  variant="quiet"
+                  size="sm"
+                  disabled={template.templateExercises.length === 0}
+                  data-testid={`fitness-start-session-${template.id}`}
+                  onClick={() => void start((uc) => uc.startWorkoutFromTemplate(template))}
+                >
+                  {t("fitness.action.start")}
+                </Button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <Button
+        variant="secondary"
+        fullWidth
         data-testid="fitness-free-workout"
+        onClick={() => void start((uc) => uc.startFreeWorkout())}
       >
         {t("fitness.home.freeWorkout")}
-      </button>
+      </Button>
+
       <section>
-        <p className="mb-2 text-sm font-medium">{t("fitness.home.recent")}</p>
-        <ul className="space-y-1">
-          {logs.slice(0, 5).map((log) => (
-            <li key={log.id}>
-              <Link href={`/fitness/workout/${log.id}`} className="text-sm text-plume">
-                {log.title} — {displayDate(log.calendarDate)}
-              </Link>
-            </li>
-          ))}
-        </ul>
-        <Link href="/fitness/history" className="mt-2 inline-block text-sm text-muted">
-          {t("fitness.history.title")}
-        </Link>
+        <SectionTitle>{t("fitness.home.week.title")}</SectionTitle>
+        <WeekAdherenceStrip view={weekView} />
       </section>
+
+      {recent.length > 0 ? (
+        <section data-testid="fitness-recent">
+          <SectionTitle
+            action={
+              <Link
+                href="/fitness/history"
+                className="inline-flex min-h-11 items-center text-sm font-semibold text-plume"
+                data-testid="fitness-history-link"
+              >
+                {t("fitness.home.recent.history")}
+              </Link>
+            }
+          >
+            {t("fitness.home.recent.title")}
+          </SectionTitle>
+          <ul>
+            {recent.map((log) => (
+              <li key={log.id} className="border-b border-trait py-2">
+                <Link href={`/fitness/workout/${log.id}`} className="block">
+                  <span className="block truncate font-semibold text-encre">{log.title}</span>
+                  <span className="block truncate text-[0.8125rem] text-sourdine">
+                    {formatCalendarDateFr(log.calendarDate, todayKey)}
+                    {" · "}
+                    {formatWorkoutSummary(workoutSummary(log))}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
+      <ActionsSheet
+        open={plannedMenu !== null}
+        title={plannedMenu === null ? "" : titleOf(plannedMenu)}
+        onClose={() => setPlannedMenu(null)}
+        testId="fitness-planned-actions"
+        actions={
+          plannedMenu === null
+            ? []
+            : [
+                {
+                  label: t("fitness.planned.remove"),
+                  icon: <CalendarX className="size-5" strokeWidth={1.75} />,
+                  testId: "fitness-planned-action-remove",
+                  quiet: true,
+                  onSelect: () => void unplan(plannedMenu.id),
+                },
+              ]
+        }
+      />
+      <NewSessionSheet open={creating} onClose={() => setCreating(false)} />
+      {busySheet}
     </div>
   );
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { LastPerformance } from "@/domain/fitness/last-performance";
-import { setPlaceholders } from "@/domain/fitness/set-placeholders";
+import { placeholdersForSets, setPlaceholders } from "@/domain/fitness/set-placeholders";
 
 /** T1924: placeholders — the target snapshot first, then last time, then the previous set. */
 
@@ -147,5 +147,34 @@ describe("setPlaceholders", () => {
         setIndex: 0,
       }),
     ).toEqual({ chargeKg: 20, reps: 8 });
+  });
+});
+
+describe("placeholdersForSets", () => {
+  it("numbers work sets apart from warm-ups and carries a set on to the next added one", () => {
+    const last: LastPerformance = {
+      workoutId: "w",
+      calendarDate: "2026-12-01",
+      sameSession: true,
+      sets: [
+        { chargeKg: 60, reps: 12 },
+        { chargeKg: 60, reps: 10 },
+      ],
+    };
+    const sets = [{ warmup: true }, {}, { chargeKg: 62.5, reps: 8, done: true }, {}];
+    expect(
+      placeholdersForSets({
+        loadType: "external",
+        measure: "reps",
+        sets,
+        last,
+        target: { sets: 2 },
+      }),
+    ).toEqual([
+      {},
+      { chargeKg: 60, reps: 12 },
+      { chargeKg: 60, reps: 10 },
+      { chargeKg: 62.5, reps: 8 },
+    ]);
   });
 });

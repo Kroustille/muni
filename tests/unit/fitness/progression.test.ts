@@ -9,6 +9,7 @@ import {
 import type { FitnessScheduledSession } from "@/domain/fitness/scheduled-session";
 import type { FitnessSessionTemplate } from "@/domain/fitness/session-template";
 import type { FitnessWorkoutLog } from "@/domain/fitness/workout-log";
+import { doneSet, loggedExercise, warmupSet, workoutLog } from "./fixtures";
 
 const baseLog = (overrides: Partial<FitnessWorkoutLog>): FitnessWorkoutLog => ({
   id: overrides.id ?? "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
@@ -83,7 +84,11 @@ describe("fitness progression and adherence", () => {
       calendarDate: "2026-10-06",
       startedAt: "2026-10-06T10:00:00.000Z",
       loggedExercises: [
-        { exerciseId: "bench", nameFrSnapshot: "Développé couché", sets: [{ chargeKg: 14, reps: 10 }] },
+        {
+          exerciseId: "bench",
+          nameFrSnapshot: "Développé couché",
+          sets: [{ chargeKg: 14, reps: 10 }],
+        },
         { exerciseId: "row", nameFrSnapshot: "Rowing", sets: [{ chargeKg: 30 }] },
       ],
     });
@@ -101,7 +106,11 @@ describe("fitness progression and adherence", () => {
       calendarDate: "2026-10-13",
       startedAt: "2026-10-13T10:00:00.000Z",
       loggedExercises: [
-        { exerciseId: "bench", nameFrSnapshot: "Développé couché", sets: [{ chargeKg: 16, reps: 10 }] },
+        {
+          exerciseId: "bench",
+          nameFrSnapshot: "Développé couché",
+          sets: [{ chargeKg: 16, reps: 10 }],
+        },
         { exerciseId: "row", nameFrSnapshot: "Rowing", sets: [{ chargeKg: 25 }] },
         { exerciseId: "pullup", nameFrSnapshot: "Tractions", sets: [{ chargeKg: 5 }] },
         { exerciseId: "raise", nameFrSnapshot: "Élévations", sets: [] },
@@ -157,7 +166,11 @@ describe("fitness progression and adherence", () => {
       }),
       // Séance libre.
       baseLog({ id: "22222222-bbbb-4ccc-8ddd-eeeeeeeeeeee", calendarDate: wednesday }),
-      baseLog({ id: "33333333-bbbb-4ccc-8ddd-eeeeeeeeeeee", calendarDate: wednesday, status: "abandoned" }),
+      baseLog({
+        id: "33333333-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+        calendarDate: wednesday,
+        status: "abandoned",
+      }),
       baseLog({ id: "44444444-bbbb-4ccc-8ddd-eeeeeeeeeeee", calendarDate: "2026-10-11" }),
     ];
 
@@ -165,5 +178,35 @@ describe("fitness progression and adherence", () => {
 
     expect(view.completedCount).toBe(2);
     expect(view.plannedCount).toBe(0);
+  });
+});
+
+describe("records count work sets only (019 FR-027)", () => {
+  const earlier = workoutLog({
+    calendarDate: "2026-12-01",
+    loggedExercises: [loggedExercise({ sets: [doneSet({ chargeKg: 60 })] })],
+  });
+
+  it("ignores a heavier warm-up and a set never validated", () => {
+    const log = workoutLog({
+      calendarDate: "2026-12-03",
+      loggedExercises: [
+        loggedExercise({
+          sets: [warmupSet({ chargeKg: 100 }), { chargeKg: 90, reps: 5, done: false }, doneSet()],
+        }),
+      ],
+    });
+    expect(personalRecordExerciseIds(log, [earlier, log]).size).toBe(0);
+    expect(derivePersonalRecords([earlier, log]).get("developpe-couche-barre")?.maxChargeKg).toBe(
+      60,
+    );
+  });
+
+  it("still flags a heavier work set", () => {
+    const log = workoutLog({
+      calendarDate: "2026-12-03",
+      loggedExercises: [loggedExercise({ sets: [warmupSet(), doneSet({ chargeKg: 62.5 })] })],
+    });
+    expect([...personalRecordExerciseIds(log, [earlier, log])]).toEqual(["developpe-couche-barre"]);
   });
 });

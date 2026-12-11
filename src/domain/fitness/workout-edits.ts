@@ -33,24 +33,53 @@ function withSet(
   });
 }
 
+/** The placeholders in the fields left empty. */
+export function withPlaceholders(set: SetRow, placeholder: SetPlaceholder): SetRow {
+  const filled: SetRow = { ...set };
+  if (filled.chargeKg === undefined && placeholder.chargeKg !== undefined) {
+    filled.chargeKg = placeholder.chargeKg;
+  }
+  if (filled.reps === undefined && placeholder.reps !== undefined) filled.reps = placeholder.reps;
+  if (filled.durationSeconds === undefined && placeholder.durationSeconds !== undefined) {
+    filled.durationSeconds = placeholder.durationSeconds;
+  }
+  return filled;
+}
+
 /** ✓: the placeholders fill the empty fields and the set is done. ✓ again: undone, values kept. */
 export function toggleSetDone(
   exercises: LoggedExercise[],
   at: SetPosition,
   placeholder: SetPlaceholder,
 ): LoggedExercise[] {
-  return withSet(exercises, at, (set) => {
-    if (set.done === true) return { ...set, done: false };
-    const filled: SetRow = { ...set };
-    if (filled.chargeKg === undefined && placeholder.chargeKg !== undefined) {
-      filled.chargeKg = placeholder.chargeKg;
-    }
-    if (filled.reps === undefined && placeholder.reps !== undefined) filled.reps = placeholder.reps;
-    if (filled.durationSeconds === undefined && placeholder.durationSeconds !== undefined) {
-      filled.durationSeconds = placeholder.durationSeconds;
-    }
-    return { ...filled, done: true };
-  });
+  return withSet(exercises, at, (set) =>
+    set.done === true
+      ? { ...set, done: false }
+      : { ...withPlaceholders(set, placeholder), done: true },
+  );
+}
+
+const MEASURE_KEY = {
+  reps: "reps",
+  charge: "chargeKg",
+  seconds: "durationSeconds",
+  duration: "durationSeconds",
+} as const;
+
+/**
+ * A value typed in a set (FR-023): reps, a weight or a duration marks it done, with the
+ * placeholders it showed in its other empty fields; RPE, a note or an emptied field do not.
+ */
+export function typeInSet(
+  exercises: LoggedExercise[],
+  at: SetPosition,
+  next: SetRow,
+  field: string,
+  placeholder: SetPlaceholder,
+): LoggedExercise[] {
+  const key = MEASURE_KEY[field as keyof typeof MEASURE_KEY];
+  if (key === undefined || next[key] === undefined) return replaceSet(exercises, at, next);
+  return replaceSet(exercises, at, withPlaceholders(next, placeholder), { markDone: true });
 }
 
 /** A typed value replaces the set; reps, a weight or a duration also mark it done (FR-023). */

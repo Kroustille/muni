@@ -1,6 +1,7 @@
 import type { LoadType, Measure } from "./catalog";
 import type { ExerciseTarget } from "./exercise-target";
 import type { LastPerformance } from "./last-performance";
+import type { SetRow } from "./workout-log";
 
 /** What an empty set row shows, greyed; stored only when ✓ is tapped (FR-022, FR-023). */
 export type SetPlaceholder = {
@@ -57,4 +58,27 @@ export function setPlaceholders(input: SetPlaceholderInput): SetPlaceholder {
     if (inside && sameWeight(lastSet.chargeKg, chargeKg)) targetReps = lastSet.reps;
   }
   return compact({ chargeKg, reps: pick(targetReps, "reps") });
+}
+
+/** Each row's placeholders, in order: warm-ups get none; work sets count from 0. */
+export function placeholdersForSets(input: {
+  loadType: LoadType;
+  measure: Measure;
+  sets: SetRow[];
+  target?: ExerciseTarget;
+  last: LastPerformance | null;
+}): SetPlaceholder[] {
+  let workIndex = 0;
+  let previous: SetPlaceholder | undefined;
+  return input.sets.map((set) => {
+    if (set.warmup === true) return {};
+    const placeholder = setPlaceholders({ ...input, setIndex: workIndex, previous });
+    workIndex += 1;
+    previous = compact({
+      chargeKg: set.chargeKg ?? placeholder.chargeKg,
+      reps: set.reps ?? placeholder.reps,
+      durationSeconds: set.durationSeconds ?? placeholder.durationSeconds,
+    });
+    return placeholder;
+  });
 }

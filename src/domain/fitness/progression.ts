@@ -1,4 +1,4 @@
-import type { FitnessWorkoutLog, LoggedExercise, SetRow } from "./workout-log";
+import { workSets, type FitnessWorkoutLog, type LoggedExercise, type SetRow } from "./workout-log";
 
 export type PersonalRecord = {
   exerciseId: string;
@@ -16,7 +16,7 @@ export function derivePersonalRecords(logs: FitnessWorkoutLog[]): Map<string, Pe
         maxChargeKg: null,
         maxRepsAtMaxCharge: null,
       };
-      for (const set of exercise.sets) {
+      for (const set of workSets(exercise)) {
         const charge = set.chargeKg ?? null;
         const reps = set.reps ?? null;
         if (charge !== null && (current.maxChargeKg === null || charge > current.maxChargeKg)) {
@@ -87,21 +87,26 @@ export function isPersonalRecordOnSave(
   return newSets.some((set) => set.chargeKg !== undefined && set.chargeKg > priorMax);
 }
 
-/** Exercises of `workout` that set a PR against the workouts started before it. */
+/** Exercises of `workout` whose work sets beat the workouts started before it (019: no warm-up). */
 export function personalRecordExerciseIds(
   workout: FitnessWorkoutLog,
   logs: FitnessWorkoutLog[],
 ): Set<string> {
   const startedAt = Date.parse(workout.startedAt);
-  const prior = logs.filter((log) => log.id !== workout.id && Date.parse(log.startedAt) < startedAt);
+  const prior = logs.filter(
+    (log) => log.id !== workout.id && Date.parse(log.startedAt) < startedAt,
+  );
   return new Set(
     workout.loggedExercises
-      .filter((exercise) => isPersonalRecordOnSave(prior, exercise.exerciseId, exercise.sets))
+      .filter((exercise) => isPersonalRecordOnSave(prior, exercise.exerciseId, workSets(exercise)))
       .map((exercise) => exercise.exerciseId),
   );
 }
 
-export function bestSetFromExercise(exercise: LoggedExercise): { chargeKg: number | null; reps: number | null } {
+export function bestSetFromExercise(exercise: LoggedExercise): {
+  chargeKg: number | null;
+  reps: number | null;
+} {
   let bestCharge: number | null = null;
   let bestReps: number | null = null;
   for (const set of exercise.sets) {
