@@ -48,8 +48,14 @@ const series = (input: Partial<NewItemInput> = {}, extra: Partial<Item> = {}) =>
 const sortDateDesc = { field: "date", order: "desc" } as const;
 
 describe("listTabsFor", () => {
-  it("gives books En cours · À lire · Lus · Tous", () => {
-    expect(listTabsFor("book").map((tab) => tab.id)).toEqual(["reading", "to_read", "read", "all"]);
+  it("gives books En cours · À lire · Lus · Pas chez moi · Tous", () => {
+    expect(listTabsFor("book").map((tab) => tab.id)).toEqual([
+      "reading",
+      "to_read",
+      "read",
+      "not_owned",
+      "all",
+    ]);
     expect(listTabsFor("book")[0]!.statuses).toEqual(["reading", "paused"]);
   });
 

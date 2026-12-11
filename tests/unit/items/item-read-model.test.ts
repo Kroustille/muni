@@ -212,7 +212,6 @@ describe("informationRows", () => {
       ["Tags", "prix"],
       ["Ambiance", "Intense"],
       ["Rythme", "Rapide"],
-      ["Recommandé par", "Camille"],
     ]);
   });
 

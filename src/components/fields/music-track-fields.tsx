@@ -8,7 +8,7 @@ import { defaultStatus, statusesFor, type MusicTrackStatus } from "@/domain/item
 import { Select } from "@/components/ui/Select";
 import { TextField } from "@/components/ui/TextField";
 import { StarRating } from "@/components/StarRating";
-import { RecommendedByInput } from "@/components/RecommendedByInput";
+import { RecommenderField } from "@/components/fields/recommender-field";
 import { t, type MessageKey } from "@/i18n";
 
 import { MultilineField } from "./multiline-field";
@@ -151,12 +151,9 @@ export function MusicTrackFields({
         }
       />
       {ratingVisible(values.status) ? (
-        <StarRating
-          value={values.rating}
-          onChange={(rating) => onChange({ ...values, rating })}
-        />
+        <StarRating value={values.rating} onChange={(rating) => onChange({ ...values, rating })} />
       ) : null}
-      <RecommendedByInput
+      <RecommenderField
         value={values.recommendedBy}
         onChange={(recommendedBy) => onChange({ ...values, recommendedBy })}
       />

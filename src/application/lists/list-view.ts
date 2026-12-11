@@ -52,21 +52,33 @@ export type ListTabId =
   | "watched"
   | "to_listen"
   | "listened"
+  | "not_owned"
   | "all";
 
 export type ListTab = {
   id: ListTabId;
-  /** Statuses shown in the tab; null = every item ("Tous"). */
+  /** Statuses shown in the tab; null = every status. */
   statuses: readonly ItemStatus[] | null;
+  /** Extra condition on the items of the tab (« Pas chez moi »: the mention, any status). */
+  filter?: (item: Item) => boolean;
 };
 
 const ALL_TAB: ListTab = { id: "all", statuses: null };
+
+/** Stored items written before the field existed have no key: « chez moi ». */
+function isNotOwned(item: Item): boolean {
+  return item.notOwned === true;
+}
+
+/** « Pas chez moi » (018): books carrying « Pas encore chez moi », whatever their status. */
+const NOT_OWNED_TAB: ListTab = { id: "not_owned", statuses: null, filter: isNotOwned };
 
 const TABS: Record<ItemType, readonly ListTab[]> = {
   book: [
     { id: "reading", statuses: ["reading", "paused"] },
     { id: "to_read", statuses: ["to_read"] },
     { id: "read", statuses: ["read"] },
+    NOT_OWNED_TAB,
     ALL_TAB,
   ],
   movie: [
@@ -111,9 +123,12 @@ function effectiveStatus(item: Item): ItemStatus | null {
 
 /** Items of `items` that belong in `tab` (every item when the list has no tabs). */
 export function itemsInTab(type: ItemType, items: readonly Item[], tab: ListTabId | null): Item[] {
-  const statuses = TABS[type].find((entry) => entry.id === tab)?.statuses ?? null;
-  if (statuses === null) return [...items];
+  const entry = TABS[type].find((candidate) => candidate.id === tab);
+  const statuses = entry?.statuses ?? null;
+  const filter = entry?.filter;
   return items.filter((item) => {
+    if (filter !== undefined && !filter(item)) return false;
+    if (statuses === null) return true;
     const status = effectiveStatus(item);
     return status !== null && statuses.includes(status);
   });
@@ -302,6 +317,13 @@ export function rowMetaParts(item: Item, tab: ListTabId | null, timeZone: string
   const status = effectiveStatus(item);
   const finished = isDoneTab(tab) ? finishedOn(item, timeZone) : null;
 
+  // « Pas chez moi »: « {auteur} · Conseillé par {nom} », either part alone when only one is known.
+  if (tab === "not_owned" && item.type === "book") {
+    if (item.author) parts.push({ kind: "text", value: item.author });
+    if (item.recommendedBy) parts.push({ kind: "recommendedBy", name: item.recommendedBy });
+    return parts;
+  }
+
   switch (item.type) {
     case "book":
       if (item.author) parts.push({ kind: "text", value: item.author });
@@ -364,15 +386,22 @@ export function nextStatus(item: Item): ItemStatus | null {
 }
 
 export type AdvanceLabel =
-  "start" | "resume" | "finish" | "watched" | "listened" | "check" | "uncheck";
+  "start" | "resume" | "finish" | "watched" | "listened" | "check" | "uncheck" | "gotIt";
 
 export type AdvanceAction =
   | { kind: "status"; to: ItemStatus; label: AdvanceLabel }
   | { kind: "check"; checked: boolean; label: AdvanceLabel }
+  | { kind: "notOwned"; value: boolean; label: AdvanceLabel }
   | null;
 
-/** What swiping a row to the right does, with the label shown under the finger. */
-export function advanceAction(item: Item): AdvanceAction {
+/**
+ * What swiping a row to the right does, with the label shown under the finger. In « Pas chez
+ * moi » it is « Je l'ai » (018): the mention is cleared, the status stays.
+ */
+export function advanceAction(item: Item, tab: ListTabId | null = null): AdvanceAction {
+  if (tab === "not_owned" && item.type === "book" && isNotOwned(item)) {
+    return { kind: "notOwned", value: false, label: "gotIt" };
+  }
   if (item.type === "shopping") {
     return item.checked
       ? { kind: "check", checked: false, label: "uncheck" }
@@ -428,6 +457,19 @@ export function statusChangePatch(
     previous[field] = current;
   }
   return { patch, undo };
+}
+
+/**
+ * « Pas encore chez moi » on or off (018) and the patch that undoes it: only the mention is
+ * written, never the status, the finish date, the loan or the recommender (FR-004).
+ */
+export function notOwnedPatch(item: Item, value: boolean): { patch: ItemPatch; undo: ItemPatch } {
+  return { patch: { notOwned: value }, undo: { notOwned: isNotOwned(item) } };
+}
+
+/** « Je l'ai »: clears the mention; « Annuler » sets it back. */
+export function gotItPatch(item: Item): { patch: ItemPatch; undo: ItemPatch } {
+  return notOwnedPatch(item, false);
 }
 
 // ---------------------------------------------------------------------------------------------

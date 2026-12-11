@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback } from "react";
-import { statusChangePatch } from "@/application/lists/list-view";
+import { notOwnedPatch, statusChangePatch } from "@/application/lists/list-view";
 import { statusLabelKey } from "@/components/lists/list-config";
 import { localTodayKey } from "@/components/rows/row-parts";
 import { useUndoDelete } from "@/components/UndoToast";
@@ -17,6 +17,8 @@ export type ListRowActions = {
   changeStatus: (item: Item, status: ItemStatus) => Promise<void>;
   /** Courses check box; `withUndo` for the swipe and the action sheet. */
   setChecked: (item: Item, checked: boolean, withUndo: boolean) => Promise<void>;
+  /** « Pas encore chez moi » on, or « Je l'ai » (off), with an « Annuler » toast (018). */
+  setNotOwned: (item: Item, notOwned: boolean) => Promise<void>;
   /** Soft delete with the 001 undo toast. */
   remove: (items: readonly Item[]) => Promise<void>;
 };
@@ -62,6 +64,24 @@ export function useListRowActions({
     [patchItem, showUndo],
   );
 
+  const setNotOwned = useCallback(
+    async (item: Item, notOwned: boolean) => {
+      const { patch, undo } = notOwnedPatch(item, notOwned);
+      if (!(await patchItem(item.id, patch))) return;
+      showUndo({
+        message: t(notOwned ? "books.wishlist.notOwnedToast" : "books.wishlist.gotItToast").replace(
+          "{title}",
+          () => item.title,
+        ),
+        actionLabel: t("action.cancel"),
+        onUndo: async () => {
+          await patchItem(item.id, undo);
+        },
+      });
+    },
+    [patchItem, showUndo],
+  );
+
   const remove = useCallback(
     async (items: readonly Item[]) => {
       const ids = items.map((item) => item.id);
@@ -72,5 +92,5 @@ export function useListRowActions({
     [deleteManyWithUndo, dropItems],
   );
 
-  return { changeStatus, setChecked, remove };
+  return { changeStatus, setChecked, setNotOwned, remove };
 }

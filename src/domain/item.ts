@@ -40,6 +40,7 @@ import {
   type MovieStatus,
   type StreamingProvider,
 } from "./item-movie";
+import { WISHLIST_ITEM_TYPES } from "./wishlist";
 
 export { ITEM_TEXT_MAX_LENGTH, ITEM_TITLE_MAX_LENGTH };
 export { BOOK_MOODS, BOOK_PACES, BOOK_STATUSES, type BookMood, type BookPace, type BookStatus };
@@ -147,6 +148,8 @@ export type Item = {
   finishedOn: string | null;
   /** Books, films, series: finished on a day the user no longer knows. */
   finishDateUnknown: boolean;
+  /** Books (018): « Pas encore chez moi », on the wishlist; independent of the status. */
+  notOwned: boolean;
 };
 
 const FIELDS_BY_TYPE: Record<ItemType, readonly (keyof Item)[]> = {
@@ -278,6 +281,8 @@ const itemShape = {
   cookedDates: cookedDatesSchema.nullable(),
   // Items stored on a device before « Je ne sais plus » existed have no key: false.
   finishDateUnknown: z.boolean().default(false),
+  // Same for « Pas encore chez moi » (018): an item without the key is « chez moi ».
+  notOwned: z.boolean().default(false),
 };
 
 function checkCrossType(value: Item, ctx: z.RefinementCtx, path: (f: string) => string): void {
@@ -303,6 +308,13 @@ function checkCrossType(value: Item, ctx: z.RefinementCtx, path: (f: string) => 
       code: "custom",
       path: [path("finishDateUnknown")],
       message: "finishDateUnknown must be false outside books and films",
+    });
+  }
+  if (value.notOwned && !(WISHLIST_ITEM_TYPES as readonly ItemType[]).includes(value.type)) {
+    ctx.addIssue({
+      code: "custom",
+      path: [path("notOwned")],
+      message: "notOwned must be false outside wishlist types",
     });
   }
   if (value.status !== null && !statusesFor(value.type).includes(value.status)) {
@@ -417,6 +429,7 @@ const SNAKE: Partial<Record<keyof Item, string>> = {
   cookedDates: "cooked_dates",
   finishedOn: "finished_on",
   finishDateUnknown: "finish_date_unknown",
+  notOwned: "not_owned",
 };
 
 const snakeOf = (field: string): string => SNAKE[field as keyof Item] ?? field;
@@ -499,6 +512,7 @@ export const itemWireSchema = z
     // Without the domain defaults: a row from an older client keeps the keys absent.
     finished_on: finishedOnSchema.optional(),
     finish_date_unknown: z.boolean().optional(),
+    not_owned: z.boolean().optional(),
     server_updated_at: timestamp.nullable(),
   })
   .superRefine((wire, ctx) =>
@@ -574,6 +588,7 @@ export type NewItemInput = {
     | "cookedDates"
     | "finishedOn"
     | "finishDateUnknown"
+    | "notOwned"
   >
 >;
 
@@ -658,6 +673,7 @@ export function newItem(input: NewItemInput): Item {
     cookedDates: input.cookedDates ?? null,
     finishedOn: input.finishedOn ?? null,
     finishDateUnknown: input.finishDateUnknown ?? false,
+    notOwned: input.notOwned ?? false,
   };
   return itemSchema.parse(candidate) as Item;
 }
@@ -730,6 +746,7 @@ function coalesceCatalogWireFields(
     cookedDates: wire.cooked_dates ?? null,
     finishedOn: wire.finished_on ?? null,
     finishDateUnknown: wire.finish_date_unknown ?? false,
+    notOwned: wire.not_owned ?? false,
   };
 }
 
@@ -773,6 +790,7 @@ function restWithoutCatalog(
     soundcloud_url,
     finished_on,
     finish_date_unknown,
+    not_owned,
     ...rest
   } = wire;
   return rest as Record<string, unknown>;

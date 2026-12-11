@@ -5,7 +5,7 @@ import { StarRating } from "@/components/StarRating";
 import { TextField } from "@/components/ui/TextField";
 import { t } from "@/i18n";
 
-import { RecommendedByInput } from "@/components/RecommendedByInput";
+import { RecommenderField } from "@/components/fields/recommender-field";
 import { MultilineField } from "./multiline-field";
 
 export type MusicArtistFieldValues = {
@@ -62,12 +62,9 @@ export function MusicArtistFields({ values, onChange, titleError }: MusicArtistF
       />
       <div className="flex flex-col gap-1">
         <span className="text-sm text-muted">{t("field.rating")}</span>
-        <StarRating
-          value={values.rating}
-          onChange={(rating) => onChange({ ...values, rating })}
-        />
+        <StarRating value={values.rating} onChange={(rating) => onChange({ ...values, rating })} />
       </div>
-      <RecommendedByInput
+      <RecommenderField
         value={values.recommendedBy}
         onChange={(recommendedBy) => onChange({ ...values, recommendedBy })}
       />

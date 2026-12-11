@@ -73,6 +73,7 @@ function toWire(row: Selectable<Items>): ItemWire {
     cooked_dates: row.cooked_dates as ItemWire["cooked_dates"],
     finished_on: row.finished_on,
     finish_date_unknown: row.finish_date_unknown,
+    not_owned: row.not_owned,
     server_updated_at: toIso(row.server_updated_at),
   };
 }
@@ -140,6 +141,7 @@ function toRow(userId: string, wire: ItemWire): Insertable<Items> {
     cooked_dates: toJsonColumn(wire.cooked_dates ?? null),
     finished_on: wire.finished_on ?? null,
     finish_date_unknown: wire.finish_date_unknown ?? false,
+    not_owned: wire.not_owned ?? false,
     server_updated_at: wire.server_updated_at,
   };
 }
@@ -232,6 +234,7 @@ function createRepo(db: DbOrTrx, inTransaction: boolean): ServerItemRepository {
               cooked_dates: values.cooked_dates,
               finished_on: values.finished_on,
               finish_date_unknown: values.finish_date_unknown,
+              not_owned: values.not_owned,
               server_updated_at: values.server_updated_at,
             }),
           )

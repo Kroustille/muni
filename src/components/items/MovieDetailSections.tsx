@@ -9,7 +9,7 @@ import {
   type MovieDiscoveryFieldValues,
 } from "@/components/movies/movie-discovery-fields";
 import { MovieReleaseReminder } from "@/components/movies/movie-release-reminder";
-import { RecommendedByInput } from "@/components/RecommendedByInput";
+import { RecommenderField } from "@/components/fields/recommender-field";
 import { StarRating } from "@/components/StarRating";
 import { Select } from "@/components/ui/Select";
 import { TextField } from "@/components/ui/TextField";
@@ -123,7 +123,7 @@ export function MovieDetailSections({
           />
         </div>
         <MovieDiscoveryFields values={discoveryValues} onChange={onDiscoveryChange} />
-        <RecommendedByInput
+        <RecommenderField
           value={movie.recommendedBy}
           onChange={(recommendedBy) => change({ recommendedBy })}
         />

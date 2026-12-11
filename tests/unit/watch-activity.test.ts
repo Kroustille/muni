@@ -61,6 +61,7 @@ const base: Item = {
   cookedDates: null,
   finishedOn: null,
   finishDateUnknown: false,
+  notOwned: false,
 };
 
 describe("watch activity", () => {

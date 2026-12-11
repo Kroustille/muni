@@ -2,10 +2,8 @@
 
 import { useEffect, useId, useState } from "react";
 import { getItemUseCases } from "@/composition/client";
-import { t, type MessageKey } from "@/i18n";
+import { recommendedByLabel } from "@/components/fields/labels";
 import { TextField } from "@/components/ui/TextField";
-
-const recommendedByLabelKey = "field.recommendedBy" as MessageKey;
 
 export type RecommendedByInputProps = {
   value: string;
@@ -45,7 +43,7 @@ export function RecommendedByInput({ value, onChange }: RecommendedByInputProps)
   return (
     <div className="relative">
       <TextField
-        label={t(recommendedByLabelKey)}
+        label={recommendedByLabel()}
         value={value}
         onChange={(event) => onChange(event.target.value)}
         onFocus={() => setFocused(true)}

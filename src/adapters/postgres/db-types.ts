@@ -235,6 +235,7 @@ export interface Items {
   music_brainz_artist_id: string | null;
   music_brainz_recording_id: string | null;
   next_episode_key: string | null;
+  not_owned: Generated<boolean>;
   notes: string | null;
   pace: string | null;
   page_count: number | null;
@@ -477,6 +478,15 @@ export interface WatchGoals {
   year: number;
 }
 
+export interface WishlistShares {
+  created_at: Timestamp;
+  display_name: string;
+  expires_at: Timestamp;
+  id: string;
+  token_hash: string;
+  user_id: string;
+}
+
 export interface DB {
   achievement: Achievement;
   book_quotes: BookQuotes;
@@ -510,4 +520,5 @@ export interface DB {
   vegetable_culture: VegetableCulture;
   vegetable_milestone: VegetableMilestone;
   watch_goals: WatchGoals;
+  wishlist_shares: WishlistShares;
 }

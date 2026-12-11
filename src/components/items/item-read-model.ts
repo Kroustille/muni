@@ -4,6 +4,7 @@ import { allowedMovieStatuses } from "@/application/movies/movie-status-rules";
 import { finishDayOf } from "@/application/shared/finish-day";
 import { statusesFor, type Item, type ItemPatch, type ItemStatus } from "@/domain/item";
 import { finishDateForStatus, recordedFinishDate } from "@/domain/item-finish";
+import { recommendedByLabel, recommenderLabel } from "@/components/fields/labels";
 import type { DomainId } from "@/components/list-type-visual";
 import { LIST_TYPE_VISUAL } from "@/components/list-type-visual";
 import { formatCalendarDateFr } from "@/i18n/format";
@@ -256,8 +257,24 @@ export function informationRows(
       row("pace", "books.discovery.pace", paceLabel(item.pace)),
     );
   }
-  rows.push(row("recommendedBy", "field.recommendedBy", item.recommendedBy));
+  // Books show the recommender in the hero (018); other types keep it here.
+  const recommender = item.recommendedBy?.trim() ?? "";
+  if (item.type !== "book" && recommender !== "") {
+    rows.push({ key: "recommendedBy", label: recommendedByLabel(), value: recommender });
+  }
   return rows.filter((entry): entry is InformationRow => entry !== null);
+}
+
+/** « Conseillé par Camille » under the author line of a book's hero (018); null otherwise. */
+export function heroRecommenderLine(item: Item): string | null {
+  if (item.type !== "book") return null;
+  const name = item.recommendedBy?.trim() ?? "";
+  return name === "" ? null : recommenderLabel(name);
+}
+
+/** The neutral « Pas encore chez moi » chip next to the status chip. */
+export function showsNotOwnedChip(item: Item): boolean {
+  return item.notOwned === true;
 }
 
 /** Heading of the user's own words: « Tes notes de cuisine » for recipes, else « Tes impressions ». */

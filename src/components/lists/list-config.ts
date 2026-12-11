@@ -46,6 +46,7 @@ export const LIST_TAB_KEY: Record<ListTabId, MessageKey> = {
   watched: "list.tab.watched",
   to_listen: "list.tab.to_listen",
   listened: "list.tab.listened",
+  not_owned: "list.tab.not_owned",
   all: "list.tab.all",
 };
 

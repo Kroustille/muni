@@ -58,6 +58,7 @@ const movie: Item = {
   cookedDates: null,
   finishedOn: null,
   finishDateUnknown: false,
+  notOwned: false,
 };
 
 describe("watch insights", () => {

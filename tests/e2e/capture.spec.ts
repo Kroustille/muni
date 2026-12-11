@@ -13,11 +13,12 @@ import {
   submitQuickAdd,
   t,
 } from "./list-helpers";
+import { recommendedByLabel } from "../../src/components/fields/labels";
 
 /** French accessible names of the item form reached through « Compléter ». */
 const selectors = {
   fieldAuthor: t("field.author"),
-  fieldRecommendedBy: t("field.recommendedBy"),
+  fieldRecommendedBy: recommendedByLabel(),
   fieldNotes: t("field.notes"),
 };
 

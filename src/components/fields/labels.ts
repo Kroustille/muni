@@ -1,10 +1,17 @@
-import fr from "@/i18n/fr.json";
 import { t } from "@/i18n";
 
-/** Mirrors pending `field.recommendedBy` in fr.json (added in T064). */
+/**
+ * Label of the recommender field, « Conseillé par », on every type (018 FR-039). With 017 the
+ * recommender becomes a Personne: this helper, `recommenderLabel` and `RecommenderField` are the
+ * only places to swap.
+ */
 export function recommendedByLabel(): string {
-  const key = "field.recommendedBy";
-  return key in fr ? (fr as Record<string, string>)[key] : "Recommandé par";
+  return t("field.recommendedBy");
+}
+
+/** « Conseillé par Camille »: the recommender as shown in a meta line or the book hero. */
+export function recommenderLabel(name: string): string {
+  return t("list.meta.recommendedBy").replace("{name}", () => name);
 }
 
 /** Label of the step field at `index` (0-based): "Étape 1", "Étape 2"… */

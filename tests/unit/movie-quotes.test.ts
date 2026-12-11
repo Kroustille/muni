@@ -62,6 +62,7 @@ function movieItem(): Item {
     cookedDates: null,
     finishedOn: null,
     finishDateUnknown: false,
+    notOwned: false,
   };
 }
 

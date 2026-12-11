@@ -1,6 +1,7 @@
 "use client";
 
 import type { RowIndicator, RowMetaPart } from "@/application/lists/list-view";
+import { recommenderLabel } from "@/components/fields/labels";
 import { Stars } from "@/components/ui/Stars";
 import { t, tPlural } from "@/i18n";
 import { formatMonthShortFr } from "@/i18n/format";
@@ -27,7 +28,7 @@ function metaPartText(part: RowMetaPart, todayKey: string): string {
     case "series":
       return t("movies.mediaKind.series");
     case "recommendedBy":
-      return t("list.meta.recommendedBy").replace("{name}", part.name);
+      return recommenderLabel(part.name);
     case "ingredients":
       return tPlural("list.meta.ingredients", part.count);
   }

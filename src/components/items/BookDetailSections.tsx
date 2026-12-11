@@ -13,7 +13,7 @@ import {
   type BookDiscoveryFieldValues,
 } from "@/components/books/book-discovery-fields";
 import { TagChipEditor } from "@/components/books/tag-chip-editor";
-import { RecommendedByInput } from "@/components/RecommendedByInput";
+import { RecommenderField } from "@/components/fields/recommender-field";
 import { StarRating } from "@/components/StarRating";
 import { Button } from "@/components/ui/Button";
 import { Select } from "@/components/ui/Select";
@@ -163,7 +163,7 @@ export function BookDetailSections({
           />
         </div>
         <BookDiscoveryFields values={discoveryValues} onChange={onDiscoveryChange} />
-        <RecommendedByInput
+        <RecommenderField
           value={book.recommendedBy}
           onChange={(recommendedBy) => change({ recommendedBy })}
         />

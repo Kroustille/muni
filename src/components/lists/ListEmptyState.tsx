@@ -21,6 +21,7 @@ export type ListEmptyStateProps = {
   messageKey?: MessageKey;
   /** Hide the « add when you want » hint (empty tab or no match). */
   showHint?: boolean;
+  testId?: string;
 };
 
 export function ListEmptyState({
@@ -28,12 +29,18 @@ export function ListEmptyState({
   showRaven = true,
   messageKey,
   showHint = true,
+  testId,
 }: ListEmptyStateProps) {
   const { accentColor, accentSoft, icon: Icon } = LIST_TYPE_VISUAL[itemType];
   const message = t(messageKey ?? EMPTY_MESSAGE_KEY[itemType]);
 
   return (
-    <div className="flex flex-col items-center gap-4 py-12 text-center" role="status" aria-label={message}>
+    <div
+      className="flex flex-col items-center gap-4 py-12 text-center"
+      role="status"
+      aria-label={message}
+      data-testid={testId}
+    >
       {showRaven ? <RavenIllustration className="h-14 w-14 text-sourdine" /> : null}
       <div
         className="flex size-12 items-center justify-center rounded-[10px]"

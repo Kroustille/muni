@@ -13,7 +13,7 @@ export {
   type MovieFieldValues,
   type MovieFieldsProps,
 } from "./movie-fields";
-export { recommendedByLabel } from "./labels";
+export { recommendedByLabel, recommenderLabel } from "./labels";
 export { MultilineField, type MultilineFieldProps } from "./multiline-field";
 export {
   RecipeFields,

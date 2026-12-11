@@ -24,6 +24,7 @@ import * as m0021MemoriesGrowthTables from "./0021_memories_growth_tables";
 import * as m0022CoverCache from "./0022_cover_cache";
 import * as m0023MagicLinkCodes from "./0023_magic_link_codes";
 import * as m0024ItemFinishDate from "./0024_item_finish_date";
+import * as m0025ItemWishlist from "./0025_item_wishlist";
 
 const migrations: Record<string, Migration> = {
   "0001_auth": m0001Auth,
@@ -50,6 +51,7 @@ const migrations: Record<string, Migration> = {
   "0022_cover_cache": m0022CoverCache,
   "0023_magic_link_codes": m0023MagicLinkCodes,
   "0024_item_finish_date": m0024ItemFinishDate,
+  "0025_item_wishlist": m0025ItemWishlist,
 };
 
 export const migrationProvider: MigrationProvider = {

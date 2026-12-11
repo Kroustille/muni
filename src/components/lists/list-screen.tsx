@@ -1,6 +1,14 @@
 "use client";
 
-import { BookOpenCheck, Check, Play, ShoppingBasket, Trash2, Undo2 } from "lucide-react";
+import {
+  BookOpenCheck,
+  Check,
+  PackageCheck,
+  Play,
+  ShoppingBasket,
+  Trash2,
+  Undo2,
+} from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import {
@@ -49,6 +57,7 @@ const SWIPE_LABEL: Record<AdvanceLabel, MessageKey> = {
   listened: "list.swipe.listened",
   check: "list.swipe.check",
   uncheck: "list.swipe.uncheck",
+  gotIt: "books.wishlist.gotIt",
 };
 
 const ICON = "size-5";
@@ -64,6 +73,8 @@ function swipeIcon(label: AdvanceLabel): ReactNode {
       return <ShoppingBasket aria-hidden className={ICON} strokeWidth={1.75} />;
     case "uncheck":
       return <Undo2 aria-hidden className={ICON} strokeWidth={1.75} />;
+    case "gotIt":
+      return <PackageCheck aria-hidden className={ICON} strokeWidth={1.75} />;
     default:
       return <Check aria-hidden className={ICON} strokeWidth={1.75} />;
   }
@@ -158,15 +169,21 @@ export function ListScreen({ itemType }: ListScreenProps) {
   }, []);
 
   const swipeRightFor = (item: Item): RowSwipeAction | null => {
-    const advance = advanceAction(item);
+    const advance = advanceAction(item, tab);
     if (advance === null) return null;
     return {
       label: t(SWIPE_LABEL[advance.label]),
       icon: swipeIcon(advance.label),
-      onCommit: () =>
-        advance.kind === "status"
-          ? actions.changeStatus(item, advance.to)
-          : actions.setChecked(item, advance.checked, true),
+      onCommit: () => {
+        switch (advance.kind) {
+          case "status":
+            return actions.changeStatus(item, advance.to);
+          case "check":
+            return actions.setChecked(item, advance.checked, true);
+          case "notOwned":
+            return actions.setNotOwned(item, advance.value);
+        }
+      },
     };
   };
 
@@ -238,12 +255,16 @@ export function ListScreen({ itemType }: ListScreenProps) {
       body = <ListEmptyState itemType={itemType} />;
     } else if (groups.length === 0) {
       const narrowed = query.trim() !== "" || filterCount > 0;
+      const wishlist = tab === "not_owned" && !narrowed;
       body = (
         <ListEmptyState
           itemType={itemType}
-          messageKey={narrowed ? "list.search.empty" : "list.tab.empty"}
+          messageKey={
+            narrowed ? "list.search.empty" : wishlist ? "books.wishlist.empty" : "list.tab.empty"
+          }
           showRaven={false}
           showHint={false}
+          testId={wishlist ? "wishlist-empty" : undefined}
         />
       );
     } else {
@@ -264,9 +285,11 @@ export function ListScreen({ itemType }: ListScreenProps) {
               {t(
                 itemType === "shopping"
                   ? "list.swipe.hint.shopping"
-                  : hasTabs
-                    ? "list.swipe.hint"
-                    : "list.swipe.hint.delete",
+                  : tab === "not_owned"
+                    ? "books.wishlist.swipeHint"
+                    : hasTabs
+                      ? "list.swipe.hint"
+                      : "list.swipe.hint.delete",
               )}
             </p>
           ) : null}
@@ -342,6 +365,7 @@ export function ListScreen({ itemType }: ListScreenProps) {
         onClose={() => setActionItem(null)}
         onStatus={actions.changeStatus}
         onCheck={(item, checked) => actions.setChecked(item, checked, true)}
+        onNotOwned={(item, notOwned) => void actions.setNotOwned(item, notOwned)}
         onDelete={(item) => void actions.remove([item])}
       />
       {selectionMode ? (

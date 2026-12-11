@@ -78,6 +78,7 @@ function baseItem(type: Item["type"], id: string, overrides: Partial<Item> = {})
     cookedDates: null,
     finishedOn: null,
     finishDateUnknown: false,
+    notOwned: false,
     ...overrides,
   };
 }

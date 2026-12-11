@@ -59,6 +59,7 @@ function movie(partial: Partial<Item>): Item {
     cookedDates: null,
     finishedOn: null,
     finishDateUnknown: false,
+    notOwned: false,
   };
 }
 

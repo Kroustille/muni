@@ -1,6 +1,14 @@
 "use client";
 
-import { Check, ExternalLink, ShoppingBasket, Trash2, Undo2 } from "lucide-react";
+import {
+  Check,
+  ExternalLink,
+  PackageCheck,
+  PackageOpen,
+  ShoppingBasket,
+  Trash2,
+  Undo2,
+} from "lucide-react";
 import Link from "next/link";
 import { statusOptionsFor } from "@/application/lists/list-view";
 import { statusLabelKey } from "@/components/lists/list-config";
@@ -13,6 +21,8 @@ export type RowActionsSheetProps = {
   onClose: () => void;
   onStatus: (item: Item, status: ItemStatus) => void;
   onCheck: (item: Item, checked: boolean) => void;
+  /** Books: « Pas encore chez moi » (true) or « Je l'ai » (false), 018. */
+  onNotOwned?: (item: Item, notOwned: boolean) => void;
   onDelete: (item: Item) => void;
 };
 
@@ -23,10 +33,18 @@ const ROW =
  * Same choices as the swipes, without a gesture (WCAG 2.5.1): opened by a long-press, the
  * context-menu key or the row's « Actions » button. Status, open, quiet « Supprimer ».
  */
-export function RowActionsSheet({ item, onClose, onStatus, onCheck, onDelete }: RowActionsSheetProps) {
+export function RowActionsSheet({
+  item,
+  onClose,
+  onStatus,
+  onCheck,
+  onNotOwned,
+  onDelete,
+}: RowActionsSheetProps) {
   if (item === null) return null;
   const statuses = statusOptionsFor(item);
   const current = item.status;
+  const notOwned = item.notOwned === true;
 
   return (
     <Sheet open onClose={onClose} title={item.title} testId="list-row-actions-sheet">
@@ -82,6 +100,28 @@ export function RowActionsSheet({ item, onClose, onStatus, onCheck, onDelete }: 
                   )}
                 </span>
                 {t(item.checked ? "list.swipe.uncheck" : "list.swipe.check")}
+              </button>
+            </li>
+          ) : null}
+          {item.type === "book" && onNotOwned !== undefined ? (
+            <li>
+              <button
+                type="button"
+                data-testid={notOwned ? "row-action-got-it" : "row-action-not-owned"}
+                className={`${ROW} text-encre`}
+                onClick={() => {
+                  onClose();
+                  onNotOwned(item, !notOwned);
+                }}
+              >
+                <span aria-hidden className="inline-flex text-sourdine">
+                  {notOwned ? (
+                    <PackageCheck className="size-5" strokeWidth={1.75} />
+                  ) : (
+                    <PackageOpen className="size-5" strokeWidth={1.75} />
+                  )}
+                </span>
+                {t(notOwned ? "books.wishlist.gotIt" : "books.wishlist.notOwned")}
               </button>
             </li>
           ) : null}

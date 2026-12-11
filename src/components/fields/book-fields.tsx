@@ -14,7 +14,7 @@ import { TextField } from "@/components/ui/TextField";
 import { t, type MessageKey } from "@/i18n";
 
 import { StarRating } from "@/components/StarRating";
-import { RecommendedByInput } from "@/components/RecommendedByInput";
+import { RecommenderField } from "@/components/fields/recommender-field";
 import { TagChipEditor } from "@/components/books/tag-chip-editor";
 import { MultilineField } from "./multiline-field";
 
@@ -177,7 +177,7 @@ export function BookFields({
           />
         </div>
       ) : null}
-      <RecommendedByInput
+      <RecommenderField
         value={values.recommendedBy}
         onChange={(recommendedBy) => onChange({ ...values, recommendedBy })}
       />

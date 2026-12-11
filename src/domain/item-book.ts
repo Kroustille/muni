@@ -46,6 +46,7 @@ export const BOOK_ITEM_FIELD_KEYS = [
   "pace",
   "finishedOn",
   "finishDateUnknown",
+  "notOwned",
 ] as const satisfies readonly (keyof Item)[];
 
 const text = itemTextSchema;
