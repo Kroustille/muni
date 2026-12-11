@@ -19,8 +19,7 @@ export type ShareGatewayFailure =
   | "server";
 
 export type ShareGatewayResult =
-  | { ok: true; answer: ShareAnswer }
-  | { ok: false; reason: ShareGatewayFailure };
+  { ok: true; answer: ShareAnswer } | { ok: false; reason: ShareGatewayFailure };
 
 export type ShareGatewayDone = { ok: true } | { ok: false; reason: ShareGatewayFailure };
 

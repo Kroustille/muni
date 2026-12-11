@@ -1,12 +1,7 @@
 import { expect, test, type APIResponse, type Page } from "@playwright/test";
 
 import { signIn } from "./list-helpers";
-import {
-  createLinkViaApi,
-  outboxCount,
-  seedSyncedItems,
-  tokenOf,
-} from "./wishlist-share-helpers";
+import { createLinkViaApi, outboxCount, seedSyncedItems, tokenOf } from "./wishlist-share-helpers";
 
 /**
  * 018 share link, what must never leak (contracts/wishlist-share-api.md § Public page): the
@@ -83,7 +78,9 @@ test("every answer carries the share headers, and every token that opens nothing
   // Unknown, malformed, and stopped: one body, byte for byte.
   const unknown = await visitor.get(`/envies/${"A".repeat(43)}`);
   const malformed = await visitor.get("/envies/pas-un-jeton");
-  const unknownCover = await visitor.get(`/envies/${"A".repeat(43)}/cover?isbn=9782378803759&size=s`);
+  const unknownCover = await visitor.get(
+    `/envies/${"A".repeat(43)}/cover?isbn=9782378803759&size=s`,
+  );
   await page.evaluate(() => fetch("/api/wishlist-share", { method: "DELETE" }));
   const stopped = await visitor.get(path);
   const stoppedCover = await visitor.get(src ?? "");
@@ -129,9 +126,11 @@ test("the public page asks only its own origin, sends no Referer, holds no scrip
   await visitor.waitForLoadState("networkidle");
   await expect(visitor.locator("main li")).toHaveCount(2);
   await expect
-    .poll(() => visitor.locator("img").evaluateAll((images) =>
-      images.every((image) => (image as HTMLImageElement).complete),
-    ))
+    .poll(() =>
+      visitor
+        .locator("img")
+        .evaluateAll((images) => images.every((image) => (image as HTMLImageElement).complete)),
+    )
     .toBe(true);
 
   expect(requests.length).toBeGreaterThanOrEqual(2);
@@ -176,9 +175,11 @@ test("the owner's service worker keeps no share URL in Cache Storage", async ({ 
   await page.goto(new URL(url).pathname);
   await expect(page.locator("main li")).toHaveCount(2);
   await expect
-    .poll(() => page.locator("img").evaluateAll((images) =>
-      images.every((image) => (image as HTMLImageElement).complete),
-    ))
+    .poll(() =>
+      page
+        .locator("img")
+        .evaluateAll((images) => images.every((image) => (image as HTMLImageElement).complete)),
+    )
     .toBe(true);
 
   // Back in the app (the page itself runs nothing): no cache holds a share URL.

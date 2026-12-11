@@ -1,11 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { ShareView } from "@/application/wishlist/wishlist-share-client";
-import {
-  shareDateLabel,
-  shareStatusLine,
-  withShareDate,
-} from "@/components/wishlist/share-labels";
+import { shareDateLabel, shareStatusLine, withShareDate } from "@/components/wishlist/share-labels";
 import type { ShareStatus } from "@/domain/wishlist";
 import { t } from "@/i18n";
 
@@ -37,9 +33,9 @@ describe("share status line (card and Réglages)", () => {
   });
 
   it("says when a link expired, that it stopped working, or that sharing is off", () => {
-    expect(
-      shareStatusLine({ kind: "expired", share: share({ state: "expired" }) }, clock),
-    ).toBe("Ton lien a expiré le 10 mars 2027.");
+    expect(shareStatusLine({ kind: "expired", share: share({ state: "expired" }) }, clock)).toBe(
+      "Ton lien a expiré le 10 mars 2027.",
+    );
     expect(
       shareStatusLine({ kind: "invalidated", share: share({ state: "invalidated" }) }, clock),
     ).toBe(t("wishlist.share.invalidated"));

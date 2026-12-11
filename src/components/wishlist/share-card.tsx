@@ -20,7 +20,10 @@ export function WishlistShareCard() {
       className="mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2"
       data-testid="wishlist-share-card"
     >
-      <p className="min-w-0 flex-1 basis-48 text-[0.8125rem] text-sourdine" data-testid="wishlist-share-line">
+      <p
+        className="min-w-0 flex-1 basis-48 text-[0.8125rem] text-sourdine"
+        data-testid="wishlist-share-line"
+      >
         {line}
       </p>
       <Button

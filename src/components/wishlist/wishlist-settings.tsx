@@ -17,10 +17,18 @@ export function WishlistSettings() {
         {t("settings.wishlist.title")}
       </h2>
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-card border border-trait bg-carte p-4">
-        <p className="min-w-0 flex-1 basis-48 text-[0.8125rem] text-sourdine" data-testid="wishlist-share-line">
+        <p
+          className="min-w-0 flex-1 basis-48 text-[0.8125rem] text-sourdine"
+          data-testid="wishlist-share-line"
+        >
           {line}
         </p>
-        <Button variant="secondary" size="sm" onClick={() => setOpen(true)} data-testid="settings-wishlist-manage">
+        <Button
+          variant="secondary"
+          size="sm"
+          onClick={() => setOpen(true)}
+          data-testid="settings-wishlist-manage"
+        >
           {t("settings.wishlist.manage")}
         </Button>
       </div>

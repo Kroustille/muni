@@ -1,7 +1,4 @@
-import {
-  isSameOriginRequest,
-  resolveSessionUserId,
-} from "@/app/api/_lib/auth-cookies";
+import { isSameOriginRequest, resolveSessionUserId } from "@/app/api/_lib/auth-cookies";
 import { AUTH_BODY_MAX_BYTES, readBodyWithLimit } from "@/app/api/_lib/read-body";
 import { getServerContainer } from "@/app/api/_lib/server-container";
 import type { ShareWriteResult } from "@/application/server/wishlist-share-service";
@@ -17,8 +14,7 @@ import { normalizeDisplayName } from "@/domain/wishlist";
 const NO_STORE = { "Cache-Control": "no-store" } as const;
 
 const empty = (status: number) => new Response(null, { status, headers: NO_STORE });
-const json = (body: unknown, status: number) =>
-  Response.json(body, { status, headers: NO_STORE });
+const json = (body: unknown, status: number) => Response.json(body, { status, headers: NO_STORE });
 
 /** The session user of a same-origin write, or the refusal to send. */
 async function writer(request: Request): Promise<string | Response> {

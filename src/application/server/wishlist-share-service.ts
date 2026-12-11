@@ -30,8 +30,7 @@ import type { WishlistShareRepository, WishlistShareRow } from "../ports/wishlis
 export type ShareWriteError = "sharing_unavailable" | "invalid_display_name" | "no_share";
 
 export type ShareWriteResult =
-  | { ok: true; answer: ShareAnswer }
-  | { ok: false; error: ShareWriteError };
+  { ok: true; answer: ShareAnswer } | { ok: false; error: ShareWriteError };
 
 /** What the public page shows; `userId` and `shareId` stay on the server (cover budget only). */
 export type PublicWishlist = {

@@ -324,7 +324,12 @@ describe("owner API /api/wishlist-share", () => {
     const owner = await signIn(freshEmail("body"));
     const invalidJson = await callOwner(ownerRequest("POST", owner.cookie, { rawBody: "{" }));
     expect(invalidJson.status).toBe(400);
-    for (const body of [{}, { displayName: "" }, { displayName: 3 }, { displayName: "x".repeat(61) }]) {
+    for (const body of [
+      {},
+      { displayName: "" },
+      { displayName: 3 },
+      { displayName: "x".repeat(61) },
+    ]) {
       const response = await callOwner(ownerRequest("POST", owner.cookie, { body }));
       expect(response.status).toBe(422);
       await expect(response.json()).resolves.toEqual({ error: "invalid_display_name" });
@@ -575,7 +580,11 @@ describe("public page /envies/{token}", () => {
 
     await testDb.db
       .deleteFrom("items")
-      .where("id", "in", items.slice(100).map((item) => item.id))
+      .where(
+        "id",
+        "in",
+        items.slice(100).map((item) => item.id),
+      )
       .execute();
     const hundred = await (await getPage(token)).text();
     expect(hundred.match(/<li>/g)).toHaveLength(100);
@@ -614,7 +623,10 @@ describe("public covers /envies/{token}/cover", () => {
     ]) {
       const response = await getCover(token, query);
       expect(response.status, query).toBe(404);
-      expect(headerRecord(response)).toEqual({ ...image, "content-type": "text/html; charset=utf-8" });
+      expect(headerRecord(response)).toEqual({
+        ...image,
+        "content-type": "text/html; charset=utf-8",
+      });
       expect(await response.text()).toBe(notFoundBody);
     }
     expect((await getCover("Z".repeat(43), "isbn=9782070612758&size=s")).status).toBe(404);
@@ -696,7 +708,9 @@ describe("secret rotation (SC-016)", () => {
 
     state.container = buildContainer(TEST_KEY_B);
     expect((await getPage(oldToken)).status).toBe(404);
-    const status = (await (await callOwner(ownerRequest("GET", owner.cookie))).json()) as ShareAnswer;
+    const status = (await (
+      await callOwner(ownerRequest("GET", owner.cookie))
+    ).json()) as ShareAnswer;
     expect(status).toEqual({
       available: true,
       share: {

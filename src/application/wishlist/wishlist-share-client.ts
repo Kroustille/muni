@@ -37,7 +37,8 @@ export const SHARE_VIEW_LOADING: ShareView = { kind: "loading" };
 
 export type ShareActionFailure = "offline" | "error" | "invalid_display_name" | "rate_limited";
 
-export type ShareActionResult = { ok: true; view: ShareView } | { ok: false; reason: ShareActionFailure };
+export type ShareActionResult =
+  { ok: true; view: ShareView } | { ok: false; reason: ShareActionFailure };
 
 /** How a link left the device: through the share sheet, the clipboard, or not at all. */
 export type SendOutcome = "shared" | "copied" | "dismissed" | "failed";
@@ -80,7 +81,9 @@ export function shareViewOf(answer: ShareAnswer): ShareView {
   if (share === null) return { kind: "none" };
   switch (share.state) {
     case "active":
-      return share.url === undefined ? { kind: "error" } : { kind: "active", share, url: share.url };
+      return share.url === undefined
+        ? { kind: "error" }
+        : { kind: "active", share, url: share.url };
     case "expired":
       return { kind: "expired", share };
     case "invalidated":
@@ -113,7 +116,10 @@ export function createWishlistShareClient(deps: WishlistShareClientDeps): Wishli
         return { ok: false, reason: "rate_limited" };
       case "unavailable": {
         const view = await status();
-        return { ok: true, view: view.kind === "unavailable" ? view : { kind: "unavailable", share: null } };
+        return {
+          ok: true,
+          view: view.kind === "unavailable" ? view : { kind: "unavailable", share: null },
+        };
       }
       case "no_share":
         return { ok: true, view: await status() };

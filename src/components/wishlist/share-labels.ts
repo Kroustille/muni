@@ -39,7 +39,10 @@ export function shareStatusLine(view: ShareView, clock: ShareClock): string {
         shareDateLabel(view.share.expiresAt, clock),
       );
     case "expired":
-      return withShareDate(t("wishlist.share.expired"), shareDateLabel(view.share.expiresAt, clock));
+      return withShareDate(
+        t("wishlist.share.expired"),
+        shareDateLabel(view.share.expiresAt, clock),
+      );
     case "invalidated":
       return t("wishlist.share.invalidated");
     case "unavailable":

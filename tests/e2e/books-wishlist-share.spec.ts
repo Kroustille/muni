@@ -121,7 +121,9 @@ test("the owner shares « Pas chez moi » through one link: only the books to ge
 
   // « Copier »: the toast, and the clipboard holds the link.
   await sheet.getByTestId("wishlist-share-copy").click();
-  await expect(page.getByRole("status").filter({ hasText: t("wishlist.share.copied") })).toBeVisible();
+  await expect(
+    page.getByRole("status").filter({ hasText: t("wishlist.share.copied") }),
+  ).toBeVisible();
   expect(await readClipboard(page)).toBe(url);
   await expectNoSeriousA11yViolations(page, { include: "[data-testid=wishlist-share-sheet]" });
 
@@ -182,7 +184,9 @@ test("the owner shares « Pas chez moi » through one link: only the books to ge
   const freshToken = tokenOf(fresh);
   expect(freshToken).not.toBe(token);
   expect((await visitor.goto(new URL(url).pathname))?.status()).toBe(404);
-  await expect(visitor.getByRole("heading", { level: 1 })).toHaveText(t("wishlist.public.notFound"));
+  await expect(visitor.getByRole("heading", { level: 1 })).toHaveText(
+    t("wishlist.public.notFound"),
+  );
   expect((await visitor.goto(new URL(fresh).pathname))?.status()).toBe(200);
 
   // The first device's next opening shows the new link.
@@ -205,7 +209,9 @@ test("the owner shares « Pas chez moi » through one link: only the books to ge
   const confirmRevoke = page.getByTestId("wishlist-share-confirm-revoke");
   await expect(confirmRevoke).toContainText(t("wishlist.share.confirmRevoke.body"));
   await expect(confirmRevoke.getByTestId("wishlist-share-confirm-revoke-ok")).toBeFocused();
-  await expectNoSeriousA11yViolations(page, { include: "[data-testid=wishlist-share-confirm-revoke]" });
+  await expectNoSeriousA11yViolations(page, {
+    include: "[data-testid=wishlist-share-confirm-revoke]",
+  });
   await confirmRevoke.getByTestId("wishlist-share-confirm-revoke-ok").click();
   await expect(confirmRevoke).toHaveCount(0);
   await expect(sheet.getByTestId("wishlist-share-create")).toBeVisible();

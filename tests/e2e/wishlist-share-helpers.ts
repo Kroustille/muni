@@ -83,7 +83,10 @@ export async function openShareSheet(page: Page): Promise<void> {
 }
 
 export async function closeShareSheet(page: Page): Promise<void> {
-  await shareSheet(page).getByRole("button", { name: t("action.close") }).first().click();
+  await shareSheet(page)
+    .getByRole("button", { name: t("action.close") })
+    .first()
+    .click();
   await expect(shareSheet(page)).toHaveCount(0);
 }
 
@@ -102,7 +105,10 @@ export async function createLinkViaApi(page: Page, displayName = "Mes envies"): 
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ displayName: name }),
     });
-    return { status: response.status, body: (await response.json()) as { share?: { url?: string } } };
+    return {
+      status: response.status,
+      body: (await response.json()) as { share?: { url?: string } },
+    };
   }, displayName);
   expect(answer.status).toBe(201);
   const url = answer.body.share?.url;

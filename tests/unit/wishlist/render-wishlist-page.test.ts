@@ -34,7 +34,15 @@ function paragraphs(html: string): string[] {
   return [...html.matchAll(/<p[^>]*>([\s\S]*?)<\/p>/g)].map((match) => match[1]);
 }
 
-const FORBIDDEN = [/<script/i, /<form/i, /<a[\s>]/i, /<link/i, /<[^>]*\sstyle=/i, /og:/i, /<[^>]*\son\w+=/i];
+const FORBIDDEN = [
+  /<script/i,
+  /<form/i,
+  /<a[\s>]/i,
+  /<link/i,
+  /<[^>]*\sstyle=/i,
+  /og:/i,
+  /<[^>]*\son\w+=/i,
+];
 
 describe("public wishlist page renderer", () => {
   it("escapes every interpolated value (title, author, publisher, ISBN, display name)", () => {
@@ -70,7 +78,11 @@ describe("public wishlist page renderer", () => {
   });
 
   it("holds no script, form, link, inline style, Open Graph tag, handler or external URL", () => {
-    for (const html of [render([entry(), entry({ cover: null })], 2), NOT_FOUND_HTML, TOO_MANY_HTML]) {
+    for (const html of [
+      render([entry(), entry({ cover: null })], 2),
+      NOT_FOUND_HTML,
+      TOO_MANY_HTML,
+    ]) {
       for (const pattern of FORBIDDEN) expect(html).not.toMatch(pattern);
       expect(html).not.toMatch(/https?:\/\//);
     }

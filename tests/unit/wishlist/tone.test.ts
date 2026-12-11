@@ -26,8 +26,16 @@ function toneViolations(text: string): string[] {
 
 describe("wishlist copy tone (018)", () => {
   it("covers the tab, the share sheet, the public page and Réglages", () => {
-    for (const prefix of ["books.wishlist.", "wishlist.share.", "wishlist.public.", "settings.wishlist."]) {
-      expect(keys.some((key) => key.startsWith(prefix)), prefix).toBe(true);
+    for (const prefix of [
+      "books.wishlist.",
+      "wishlist.share.",
+      "wishlist.public.",
+      "settings.wishlist.",
+    ]) {
+      expect(
+        keys.some((key) => key.startsWith(prefix)),
+        prefix,
+      ).toBe(true);
     }
   });
 
