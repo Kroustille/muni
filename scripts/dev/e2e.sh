@@ -72,7 +72,11 @@ done
 
 eval "$("$script_dir/playwright-libs.sh" --print-env --quiet)"
 
-serve_args=(start "$port" --prod --build-if-stale --restart --env "COVER_FETCHER=$covers")
+# Wishlist share links (018) need a key: a fixed one, test only, never production. Must match
+# E2E_SHARE_LINK_SECRET in playwright.config.ts (CI starts its server from there).
+e2e_share_link_secret="e2e-only-never-production-0123456789abcdefg"
+serve_args=(start "$port" --prod --build-if-stale --restart --env "COVER_FETCHER=$covers"
+  --env "SHARE_LINK_SECRET=$e2e_share_link_secret")
 ((shared_db)) || serve_args+=(--isolated-db)
 ((allow_3000)) && serve_args+=(--allow-3000)
 "$script_dir/serve.sh" "${serve_args[@]}" >&2 || muni_die "could not start the server on $port"

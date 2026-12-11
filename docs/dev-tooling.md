@@ -26,6 +26,11 @@ lines, not five hundred. All of them answer `--help`.
   `--real-covers`. The cover cache lives in the app database: never let fixture and real
   covers share one (`covers.spec` asserts `image/png`), which is why e2e keeps its own
   database. `--shared-db` exists but shares that cache with every dev server.
+- **Share links (018).** e2e servers always get `--env SHARE_LINK_SECRET=<fixed value>`, a
+  test-only key (never production) also set in `playwright.config.ts` for CI, so wishlist links
+  work and keep the same signature across runs. Any other `serve.sh` server has sharing off
+  (the app says so) unless you pass that `--env` yourself; `scripts/smoke-compose.sh` stays
+  without it on purpose, proving the stack starts green with sharing off.
 - **Mailpit is shared.** Never `DELETE /api/v1/messages`: it wipes other runs' magic links
   ("No magic link received"). Use `signIn` / `requestMagicLink` / `clearMailFor` from
   `tests/e2e/list-helpers.ts`; they delete and read only one unique recipient's mail, sent
@@ -117,8 +122,8 @@ scripts/dev/e2e.sh <port> <spec…|--all> [--workers N] [--retries N] [--grep RE
 ```
 
 Sets up Chromium (`pw-env.sh`), rebuilds when the sources changed since this tree's last
-build, ensures a prod server on the port (`serve.sh --isolated-db --env COVER_FETCHER=fixture`,
-restarted when stale), then runs Playwright with `PLAYWRIGHT_SKIP_WEBSERVER_BUILD=1`.
+build, ensures a prod server on the port (`serve.sh --isolated-db --env COVER_FETCHER=fixture
+--env SHARE_LINK_SECRET=<test-only key>`, restarted when stale), then runs Playwright with `PLAYWRIGHT_SKIP_WEBSERVER_BUILD=1`.
 Specs may be given as `navigation`, `navigation.spec.ts` or a path (`file:line` works). Defaults:
 2 workers (the machine is shared) and 1 retry, so a test passing on retry is reported FLAKY.
 The server stays up for the next run unless `--stop`.

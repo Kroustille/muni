@@ -2,6 +2,9 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
+import { parseShareLinkSecret } from "@/composition/config";
+import { E2E_SHARE_LINK_SECRET } from "../../playwright.config";
+
 /**
  * 018 FR-043: the share-link secret must never turn a deploy red. The production compose file
  * passes it with an empty default (never the `:?` required form), to the app only, and both env
@@ -56,6 +59,20 @@ describe("deploy configuration for SHARE_LINK_SECRET", () => {
     expect([...services.keys()]).toEqual(expect.arrayContaining(["migrate", "app", "db"]));
     for (const [name, block] of services) {
       if (name !== "app") expect(block, name).not.toContain("SHARE_LINK_SECRET");
+    }
+  });
+
+  it("gives e2e servers one fixed test-only key, and the compose smoke test none", () => {
+    const script = read("scripts/dev/e2e.sh");
+    const fromScript = /^e2e_share_link_secret="([^"]+)"$/m.exec(script)?.[1];
+    expect(fromScript).toBe(E2E_SHARE_LINK_SECRET);
+    expect(script).toContain('--env "SHARE_LINK_SECRET=$e2e_share_link_secret"');
+    expect(read("playwright.config.ts")).toContain("SHARE_LINK_SECRET: E2E_SHARE_LINK_SECRET");
+    expect(parseShareLinkSecret(E2E_SHARE_LINK_SECRET).enabled).toBe(true);
+    // The production stack must prove it starts green with sharing off.
+    expect(read("scripts/smoke-compose.sh")).not.toContain("SHARE_LINK_SECRET");
+    for (const path of ["deploy/docker-compose.yml", "deploy/env.example", ".env.example"]) {
+      expect(read(path), path).not.toContain(E2E_SHARE_LINK_SECRET);
     }
   });
 

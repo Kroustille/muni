@@ -3,6 +3,12 @@ import { defineConfig, devices } from "@playwright/test";
 const port = Number(process.env.PORT ?? 3000);
 const skipWebServerBuild = process.env.PLAYWRIGHT_SKIP_WEBSERVER_BUILD === "1";
 
+/**
+ * Key of the wishlist share links (018) on e2e servers: test only, never production. The same
+ * value as in scripts/dev/e2e.sh, so a server started by either signs links the same way.
+ */
+export const E2E_SHARE_LINK_SECRET = "e2e-only-never-production-0123456789abcdefg";
+
 export default defineConfig({
   testDir: "tests/e2e",
   fullyParallel: false,
@@ -26,6 +32,9 @@ export default defineConfig({
     reuseExistingServer: !process.env.CI,
     timeout: skipWebServerBuild ? 120_000 : 180_000,
     // Offline, deterministic PNG covers (`covers.spec` asserts them); production keeps `live`.
-    env: { COVER_FETCHER: process.env.COVER_FETCHER ?? "fixture" },
+    env: {
+      COVER_FETCHER: process.env.COVER_FETCHER ?? "fixture",
+      SHARE_LINK_SECRET: E2E_SHARE_LINK_SECRET,
+    },
   },
 });
