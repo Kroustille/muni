@@ -226,7 +226,7 @@ export function ProjectPage({ projectId }: { projectId: string }) {
                     <li key={row.id} className="border-b border-trait last:border-b-0">
                       <button
                         type="button"
-                        className="flex min-h-12 w-full flex-col items-start justify-center gap-0.5 rounded-control px-2 py-1.5 text-left hover:bg-brume"
+                        className="-mx-2 flex min-h-12 w-[calc(100%+1rem)] flex-col items-start justify-center gap-0.5 rounded-control px-2 py-1.5 text-left hover:bg-brume"
                         onClick={() => setSheet({ kind: "day", target: target(row) })}
                         data-testid="project-day-row"
                         data-day={row.progressOn}
