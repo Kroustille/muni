@@ -235,7 +235,7 @@ Every key is tone-tested. `{when}` uses `formatRelativeDayFr`, dates `formatCale
 | `musicPractice.status.composition.archived` | Archivé | Archivée |
 | `musicPractice.empty.compositions` | Aucune composition — une idée suffit pour commencer | Aucune composition pour l'instant. Un titre suffit pour commencer. |
 
-`musicPractice.status.composition.idea` stays (stored snapshots, 021 FR-062) and is no longer displayed. `musicPractice.sessionNotes.*` stay until the old note form is removed (T2236), then are deleted. `suggestions.kind.advance_composition` stays.
+`musicPractice.status.composition.idea` stays (stored snapshots, 021 FR-062) and is no longer displayed. `musicPractice.sessionNotes.*` stay until the old note form is removed (T2240), then are deleted. `suggestions.kind.advance_composition` stays.
 
 ### New
 

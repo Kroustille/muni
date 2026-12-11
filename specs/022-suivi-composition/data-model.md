@@ -72,7 +72,7 @@ Nothing is rewritten on read. The first 022 write of the status or the stage wri
 
 Unchanged 012 fields: `title`, `status`, `startedAt`, `finishedAt`, `lastWorkedAt`, `genreStyle`, `tempoBpm`, `mood`, `notes`, `externalUrl`, `sessionNotes` (kept, **frozen**: 022 never appends), `linkedTrackIds`, `deletedAt`, `fieldsUpdatedAt`.
 
-Rows stored before 022 (IndexedDB or PostgreSQL) lack the new keys: readers default them (`null`, empty checklist). On the wire the keys are **optional on push** and always present on pull ([sync contract](contracts/composition-sync-api.md#wire-changes)).
+Rows stored before 022 (IndexedDB or PostgreSQL) lack the new keys: readers default them (`null`, empty checklist). On the wire the keys are **optional on push** and always present on pull ([sync contract](contracts/composition-sync-api.md#release-2--wire-changes)).
 
 ### Validation (`validateMusicComposition`, extended)
 
