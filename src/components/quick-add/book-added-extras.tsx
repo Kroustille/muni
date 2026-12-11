@@ -1,11 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import type { AddedItem } from "@/application/quick-add/quick-add-actions";
 import { recommenderLabel } from "@/components/fields/labels";
 import { RecommenderField } from "@/components/fields/recommender-field";
 import { Button } from "@/components/ui/Button";
+import { buttonClasses } from "@/components/ui/button-styles";
 import { FilterChip } from "@/components/ui/Chip";
 import { t } from "@/i18n";
 
@@ -22,6 +23,14 @@ export type BookAddedExtrasProps = {
 export function BookAddedExtras({ entry, onNotOwned, onRecommendedBy }: BookAddedExtrasProps) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(entry.recommendedBy ?? "");
+  const openRef = useRef<HTMLButtonElement>(null);
+  const wasEditing = useRef(false);
+
+  // Back on « Conseillé par… » once the field closes, so focus never falls to the page.
+  useEffect(() => {
+    if (wasEditing.current && !editing) openRef.current?.focus();
+    wasEditing.current = editing;
+  }, [editing]);
 
   const save = (name: string) => {
     setEditing(false);
@@ -39,9 +48,11 @@ export function BookAddedExtras({ entry, onNotOwned, onRecommendedBy }: BookAdde
           {t("books.wishlist.notOwned")}
         </FilterChip>
         {editing ? null : (
-          <Button
-            variant="quiet"
-            size="sm"
+          <button
+            ref={openRef}
+            type="button"
+            data-variant="quiet"
+            className={buttonClasses({ variant: "quiet", size: "sm" })}
             data-testid="quick-add-recommended-by-open"
             onClick={() => {
               setDraft(entry.recommendedBy ?? "");
@@ -51,7 +62,7 @@ export function BookAddedExtras({ entry, onNotOwned, onRecommendedBy }: BookAdde
             {entry.recommendedBy
               ? recommenderLabel(entry.recommendedBy)
               : t("books.wishlist.recommendedByOpen")}
-          </Button>
+          </button>
         )}
       </div>
       {editing ? (

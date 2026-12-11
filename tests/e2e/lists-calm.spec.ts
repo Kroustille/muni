@@ -57,7 +57,8 @@ test("SC-003: twelve read books show at least eight full rows, under only title,
   expect(fullyVisible.length).toBeGreaterThanOrEqual(8);
   for (const box of boxes) expect(box.height).toBeLessThanOrEqual(64);
 
-  // Above the first row: the title row (Ajouter, ⋯), four tabs, the search field, Filtres.
+  // Above the first row: the title row (Ajouter, ⋯), five tabs (« Pas chez moi », 018), the
+  // search field, Filtres.
   const firstRowTop = boxes[0]!.top;
   const controlsAbove = await page.locator("main").evaluate((main, limit) => {
     const controls = main.querySelectorAll<HTMLElement>("a[href], button, input, select, textarea");
@@ -73,11 +74,11 @@ test("SC-003: twelve read books show at least eight full rows, under only title,
           element.tagName.toLowerCase(),
       );
   }, firstRowTop);
-  expect(controlsAbove.filter((kind) => kind === "tab")).toHaveLength(4);
+  expect(controlsAbove.filter((kind) => kind === "tab")).toHaveLength(5);
   expect(controlsAbove).toContain("list-filters");
   expect(controlsAbove).toContain("list-menu");
   expect(controlsAbove).toContain("input");
-  expect(controlsAbove).toHaveLength(8);
+  expect(controlsAbove).toHaveLength(9);
 
   // No status select, no sort select, no per-row delete button.
   await expect(page.locator("main select")).toHaveCount(0);
