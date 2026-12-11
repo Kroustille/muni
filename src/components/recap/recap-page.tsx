@@ -79,7 +79,10 @@ export function RecapPage() {
         <RecapEmptyState />
       ) : (
         <>
-          <RecapDomainSections sections={snapshot.sections} yearGranularity={showYearMonths} />
+          {/* 021 US5: a period with only ideas has no empty sections block (no double gap). */}
+          {snapshot.sections.length > 0 ? (
+            <RecapDomainSections sections={snapshot.sections} yearGranularity={showYearMonths} />
+          ) : null}
           {/* 021 US5: « Idées » after the domain sections. */}
           {snapshot.ideas ? <RecapIdeasSection ideas={snapshot.ideas} /> : null}
         </>
