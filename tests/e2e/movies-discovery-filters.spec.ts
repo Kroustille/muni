@@ -16,7 +16,7 @@ test.describe("movies discovery filters", () => {
 
     // Quick-add takes the title; tag and mood are filled in through « Compléter ».
     await addItemAndComplete(page, "movie", tagged);
-    // « Conseillé par » on films too (018), read through the shared helper.
+    // The recommender label on films too (018), read through the shared helper.
     await expect(page.getByLabel(recommendedByLabel(), { exact: true })).toBeVisible();
     await page.getByLabel(t("books.tags.add")).fill("movie-disc-tag");
     await page.getByRole("button", { name: t("books.tags.add") }).click();

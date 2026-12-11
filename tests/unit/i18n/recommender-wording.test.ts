@@ -1,3 +1,5 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { newItem, type Item, type NewItemInput } from "@/domain/item";
@@ -23,6 +25,14 @@ function make(input: Partial<NewItemInput> & Pick<NewItemInput, "type">): Item {
 describe("« Conseillé par » wording", () => {
   it("leaves no « Recommandé par » in fr.json", () => {
     const offenders = Object.entries(fr).filter(([, value]) => /Recommandé par/i.test(value));
+    expect(offenders).toEqual([]);
+  });
+
+  it("keeps the wording out of the e2e files: they read it through the helpers (T1846)", () => {
+    const dir = join(process.cwd(), "tests/e2e");
+    const offenders = readdirSync(dir)
+      .filter((name) => name.endsWith(".ts"))
+      .filter((name) => /(Recommandé|Conseillé) par/i.test(readFileSync(join(dir, name), "utf8")));
     expect(offenders).toEqual([]);
   });
 

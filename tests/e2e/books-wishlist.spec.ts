@@ -17,7 +17,7 @@ import {
 } from "./list-helpers";
 import { openListTab, openRowActions, row, rows, seedItems, swipeRow } from "./list-row-helpers";
 
-/** 018 Livres envies, the MVP: « Pas encore chez moi », « Conseillé par », « Pas chez moi », « Je l'ai ». */
+/** 018 Livres envies, the MVP: the mention, the recommender, the « Pas chez moi » tab, « Je l'ai ». */
 
 // Serwist routes /api/* through the service worker, which bypasses page.route mocks.
 test.use({ serviceWorkers: "block" });
@@ -52,7 +52,7 @@ async function secondDevice(browser: Browser, page: Page): Promise<Page> {
   return context.newPage();
 }
 
-test("a recommended book is noted « Pas encore chez moi » with « Conseillé par », offline too", async ({
+test("a recommended book is noted « Pas encore chez moi » with who recommended it, offline too", async ({
   page,
   context,
   browser,
@@ -81,7 +81,7 @@ test("a recommended book is noted « Pas encore chez moi » with « Conseillé p
   await notOwned.click();
   await expect(notOwned).toHaveAttribute("aria-pressed", "true");
 
-  // « Conseillé par… » → « cam » → the « Camille » suggestion saves at once.
+  // The recommender button → « cam » → the « Camille » suggestion saves at once.
   await hit.getByTestId("quick-add-recommended-by-open").click();
   await hit.getByTestId("quick-add-recommended-by").fill("cam");
   await hit.getByRole("option", { name: "Camille", exact: true }).click();
@@ -114,13 +114,13 @@ test("a recommended book is noted « Pas encore chez moi » with « Conseillé p
     status: "to_read",
   });
 
-  // Detail: the chip next to « À lire » and « Conseillé par Camille » under the author.
+  // Detail: the chip next to « À lire » and the recommender line under the author.
   await openItem(page, "Veiller sur elle");
   await expect(page.getByTestId("detail-status-chip")).toHaveText(t("status.to_read"));
   await expect(page.getByTestId("detail-not-owned")).toHaveText(t("books.wishlist.notOwned"));
   await expect(page.getByTestId("detail-recommended-by")).toHaveText(recommenderLabel("Camille"));
 
-  // Edit form: « Conseillé par » sits in « L'essentiel »; the switch on a « Lu » book keeps « Lu ».
+  // Edit form: the recommender sits in « L'essentiel »; the switch on a « Lu » book keeps « Lu ».
   await editItem(page);
   const essentials = page.getByRole("region", { name: t("detail.section.essentials") });
   await expect(essentials.getByLabel(recommendedByLabel(), { exact: true })).toHaveValue("Camille");
