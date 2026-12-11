@@ -97,7 +97,7 @@ Validation on push (after the merge, per row; 422 for the batch with `{ errors: 
 | Rule | Message |
 |---|---|
 | `stage = released` and `released_on` null, or the reverse | `releasedOn must be set iff stage is released` |
-| `released_on` after the server's day (1c) | `date cannot be in the future` |
+| `released_on` more than 365 days after the server's day (1c) | `release date too far` |
 | `stage` outside the list | schema error |
 | `next_objective` empty or over 200 | schema error |
 | `checklist` not an object; an own item with an unknown stage, a label outside 1–80, a duplicate id; more than 5 own items for one stage | `checklist …` |

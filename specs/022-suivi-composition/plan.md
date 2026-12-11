@@ -191,7 +191,7 @@ Batches 2 to 4 should reach `main` together (one deploy), so the first deploy th
 | ID | Default | Research |
 |---|---|---|
 | OD-022-6 | Two fields: status (life) and stage (where); `idea` read as « En cours » at « Idée »; no data rewrite | R1 |
-| OD-022-7 | « Sorti » finishes the composition with `finishedAt = releasedOn` unless already finished; leaving « Sorti » clears the date only | R2 |
+| OD-022-7 | « Sorti » finishes the composition with `finishedAt = releasedOn` unless already finished; leaving « Sorti » clears the date only; amended 2026-12-11: a future release date (up to a year) is allowed, `finishedAt` = the earlier of it and today, and the release counts and celebrates from its day (FR-007a) | R2 |
 | OD-022-8 | « Étape suivante » skips Sound design | R2 |
 | OD-022-9 | 23 default items; up to 5 own items per stage; whole-field LWW | R3 |
 | OD-022-10 | Sessions as a new synced table, no foreign key | R4 |
@@ -212,7 +212,7 @@ Batches 2 to 4 should reach `main` together (one deploy), so the first deploy th
 
 ### Open questions
 
-None. Three defaults the owner may want to glance at before Batch 2: « Sorti » refuses future dates (OD-022-7); composition sessions now count toward the « Musique » goal and « Ta semaine » (OD-022-21); old notes appear in past récaps as sessions (OD-022-15).
+None. The owner answered the three defaults on 2026-12-11: a **future release date is allowed** and counts from its day (OD-022-7, amended, spec FR-007a); composition sessions count toward the « Musique » goal and « Ta semaine » (OD-022-21, kept); old notes appear in past récaps as sessions (OD-022-15, kept).
 
 ## Complexity Tracking
 

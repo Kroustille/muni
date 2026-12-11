@@ -119,7 +119,7 @@ All are `Sheet` (focus trap, labelled by their heading, close on « Fermer » an
 | Séance passée | `session-log-sheet` | « Jour » (date, today, not after today), « Durée » (optional), « Objectif », « Objectif atteint ? », « Étape travaillée », « Note » | **Enregistrer** (`session-log-submit`) |
 | Modifier la séance | `session-edit-sheet` | every field; for a timer session « Début » and « Durée » | **Enregistrer**; quiet **Supprimer** |
 | Une approche à essayer | `stuck-sheet` | approach name (Figtree 600, 17 px), its two lines (`stuck-approach-{id}`), « {n} sur 5 » (sourdine) | **J'essaie** (`stuck-try`); quiet **Autre approche** (`stuck-next`), **Noter un essai** (`stuck-note`, expands a note field and « Enregistrer ») |
-| Date de sortie | `release-sheet` | « Date de sortie » (date, today, not after today; error « La date de sortie ne peut pas être dans le futur. ») | **Enregistrer** (`release-submit`) |
+| Date de sortie | `release-sheet` | « Date de sortie » (date, today; past dates, or up to a year ahead for a scheduled release; error « La date de sortie doit être dans l'année qui vient. ») | **Enregistrer** (`release-submit`) |
 | Ajouter un point | `check-add-sheet` | « Nouveau point pour {étape} » (TextField, 1–80) | **Ajouter** (`check-add-submit`) |
 | Une séance est déjà en cours | `session-busy-sheet` | « {titre} : séance en cours depuis {heure}. » | **Reprendre** (opens that page); quiet **Terminer et commencer** (its end sheet, then this start sheet) |
 
@@ -266,7 +266,8 @@ Every key is tone-tested. `{when}` uses `formatRelativeDayFr`, dates `formatCale
 | `musicPractice.checklist.added` / `.removed` | Point ajouté / Point supprimé |
 | `musicPractice.checklist.tooLong` | 80 caractères au plus. |
 | `musicPractice.release.title` | Date de sortie |
-| `musicPractice.release.future` | La date de sortie ne peut pas être dans le futur. |
+| `musicPractice.release.tooFar` | La date de sortie doit être dans l'année qui vient. |
+| `musicPractice.release.planned` | Sortie prévue le {date} |
 | `musicPractice.release.meta` | Sorti le {date} |
 | `musicPractice.finished.meta` | Terminée le {date} |
 | `musicPractice.composition.tabs.in_progress` / `.paused` / `.finished` / `.archived` | En cours / En pause / Terminées / Archivées |

@@ -63,7 +63,7 @@ Nothing is rewritten on read. The first 022 write of the status or the stage wri
 | Domain field | Wire / column | Type | Rules |
 |---|---|---|---|
 | `stage` | `stage` | `CompositionStage \| null` / `varchar(32)` | null only for rows written before 022 (or by older tabs). Written with `releasedOn` under **one stamp** |
-| `releasedOn` | `released_on` | `YYYY-MM-DD \| null` / `date` | non-null **iff** `stage = "released"`; not after Paris today (client), not after Paris today + 1 (server) |
+| `releasedOn` | `released_on` | `YYYY-MM-DD \| null` / `date` | non-null **iff** `stage = "released"`; past, or up to Paris today + 365 days (client); up to Paris today + 366 (server). After today = a scheduled release (spec FR-007a) |
 | `checklist` | `checklist` | `CompositionChecklist` / `jsonb NOT NULL DEFAULT '{"done":[],"own":[]}'` | whole-field LWW; loose object (unknown keys kept); see below |
 | `nextObjective` | `next_objective` | `string \| null` / `text` | trimmed, 1–200 characters, empty → null |
 | `focusPinnedAt` | `focus_pinned_at` | ISO instant \| null / `timestamptz` | set by « Épingler sur Aujourd'hui »; the latest wins |
@@ -82,7 +82,7 @@ Existing 012 rules stay (finished ⇔ `finishedAt`, no future dates). Added:
 |---|---|
 | `stage === "released"` and `releasedOn === null` | `releasedOn required when stage is released` |
 | `releasedOn !== null` and `stage !== "released"` | `releasedOn must be null unless stage is released` |
-| `releasedOn` after today | `date cannot be in the future` |
+| `releasedOn` more than 365 days after today | `release date too far` |
 | `nextObjective` longer than 200 | schema error |
 | checklist: more than 5 own items for one stage, an own label outside 1–80 characters after trimming, an own item with an unknown stage, duplicate own ids | `checklist …` |
 

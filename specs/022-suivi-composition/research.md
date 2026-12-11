@@ -62,13 +62,12 @@ The production method behind the owner's request (stages, one objective per sess
 - « Terminée » keeps its 012 and 011 meaning: the owner considers the piece done. The récap's « Composition terminée » line and « Ta semaine » do not change.
 - A released track is, by definition, finished: setting « Terminée » with « Sorti » keeps one source of truth for « finished » and avoids two lines for one track. When the owner had already marked it finished (say, after mastering in November, released in January), the November line stays where it is.
 - Many tracks are finished and never released, or released months later: the two axes say both.
-- Not in the future: « Sorti » means it is out. A scheduled release is set on the day it comes out. This matches 012's rule for `finishedAt` and `performedAt`.
+- **Amended by the owner (2026-12-11): a future release date is allowed**, up to a year ahead, for a release scheduled with the distributor. It reads « Sortie prévue le {date} » until that day and counts as released only from that day. `finishedAt` takes the earlier of the release date and today, so 012's « not in the future » rule for `finishedAt` holds. The release celebration waits for the day (FR-007a).
 - Sound design is optional in the owner's method; making « Étape suivante » skip it keeps the common path one tap, and the stepper reaches it in one tap too.
 - Every change is undoable, so one tap is safe.
 
 **Alternatives rejected**:
 - **« Sorti » independent of « Terminée »**: a released but « En cours » track would be counted nowhere in the récap.
-- **A future release date** (« Sortie prévue »): a second meaning for the stage, and a date that can silently become false.
 - **A confirmation sheet for every stage change**: two taps instead of one, against owner decision 2. Undo covers mistakes.
 
 ---
