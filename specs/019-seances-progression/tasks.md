@@ -129,7 +129,7 @@
 **Goal**: FR-001 to FR-007, FR-065 (labels). **Independent test**: spec US1.
 
 - [x] T1932 [P] [US1] Unit tests `tests/unit/fitness/workout-summary.test.ts`: exercise count, work-set count, duration from `startedAt` / `completedAt`, status label key, plurals through keys
-- [ ] T1933 [P] [US1] E2E `tests/e2e/fitness-delete.spec.ts` (SC-001):
+- [x] T1933 [P] [US1] E2E `tests/e2e/fitness-delete.spec.ts` (SC-001):
   - delete a séance from the list (swipe and menu) with undo, and from the séance page;
   - delete a workout from the workout page and from the history row menu (the history undo itself is covered by A4's test);
   - **Supprimer la séance** on an in-progress workout, then **Commencer** works;
@@ -138,23 +138,23 @@
   - **Modifier** a finished workout (weight and date) and check the history;
   - one offline run; a second context sees the result.
 - [x] T1934 [US1] Implement `src/domain/fitness/workout-summary.ts` (depends on T1932)
-- [ ] T1935 [US1] `/fitness/sessions` list, `src/components/fitness/session-list.tsx` (depends on T1931):
+- [x] T1935 [US1] `/fitness/sessions` list, `src/components/fitness/session-list.tsx` (depends on T1931):
   - rows with a summary and « il y a 3 jours »;
   - swipe-left delete with `showUndo`, and « ⋯ › Supprimer »;
   - a minimal `/fitness/sessions/[id]` shell (title, exercise names, « ⋯ › Supprimer »), completed in US2;
   - remove the batch editor's route behaviour.
-- [ ] T1936 [US1] History, `src/app/(app)/fitness/history/page.tsx` (depends on T1929, T1934, T1907):
+- [x] T1936 [US1] History, `src/app/(app)/fitness/history/page.tsx` (depends on T1929, T1934, T1907):
   - summary and the status chips « En cours » and « Abandonnée »;
   - swipe left and « ⋯ » (Refaire, Enregistrer comme séance, Supprimer), on top of the A4 quick-fix delete with undo;
   - replaces « Dupliquer comme modèle ».
-- [ ] T1937 [US1] Workout header and modes, in `src/components/fitness/workout-log-editor.tsx` and `src/app/(app)/fitness/workout/[id]/page.tsx` (depends on T1929):
+- [x] T1937 [US1] Workout header and modes, in `src/components/fitness/workout-log-editor.tsx` and `src/app/(app)/fitness/workout/[id]/page.tsx` (depends on T1929):
   - back link, elapsed time, and « ⋯ » (Renommer, Supprimer la séance);
   - a finished workout is read-only, with **Modifier** opening an edit mode (sets, title, date) closed by **OK** / **Annuler**;
   - « Abandonner » removed (OQ-7).
-- [ ] T1938 [US1] Set and exercise actions (depends on T1937):
+- [x] T1938 [US1] Set and exercise actions (depends on T1937):
   - new `src/components/fitness/set-row.tsx` with **Supprimer la série** (swipe or « ⋯ », with undo);
   - exercise « ⋯ »: **Retirer l'exercice** (undo), **Monter**, **Descendre**.
-- [ ] T1939 [US1] Planned séances on the home: a minimal « Prévu » list with **Retirer du planning** and undo. The full section comes in US6 (depends on T1931)
+- [x] T1939 [US1] Planned séances on the home: a minimal « Prévu » list with **Retirer du planning** and undo. The full section comes in US6 (depends on T1931)
 
 ---
 
@@ -163,24 +163,24 @@
 **Goal**: FR-010 to FR-017, FR-040. **Independent test**: spec US2.
 
 - [x] T1940 [P] [US2] Unit tests `tests/unit/fitness/target-summary.test.ts`: « 3 × 15 », « 3 × 8–12 · 60 kg », « 62,5 kg », « 3 × 45 s », « 1 min 30 », « lest 5 kg », « assistance 20 kg », « repos 2 min » (information), and no target
-- [ ] T1941 [P] [US2] E2E `tests/e2e/fitness-targets.spec.ts`:
+- [x] T1941 [P] [US2] E2E `tests/e2e/fitness-targets.spec.ts`:
   - create « Haut du corps » with 3 × 15 pompes, 3 × 8–12 at 60 kg développé couché and 3 × 45 s planche, with 2 min rest; reload and check the list summaries;
   - start: set-row counts and target chips match; the workout shows « Repos 2 min » with no countdown;
   - the invalid range hint keeps the last value; a blank title never duplicates a séance (moved from A2's test); leaving mid-edit loses nothing;
   - **Dupliquer** and reorder;
   - one offline run.
 - [x] T1942 [US2] Implement `src/domain/fitness/target-summary.ts` (depends on T1940)
-- [ ] T1943 [US2] Séance page, `src/components/fitness/session-page.tsx` + `src/app/(app)/fitness/sessions/[id]/page.tsx` (depends on T1935, T1942):
+- [x] T1943 [US2] Séance page, `src/components/fitness/session-page.tsx` + `src/app/(app)/fitness/sessions/[id]/page.tsx` (depends on T1935, T1942):
   - title autosave (400 ms) with the blank-title hint;
   - exercise rows with summaries, and « ⋯ » (Monter, Descendre, Voir la progression, Retirer);
   - **Ajouter un exercice**;
   - **Commencer** / **Reprendre** as the primary action.
-- [ ] T1944 [US2] Target sheet, `src/components/fitness/target-sheet.tsx`, laid out by load type × measure (depends on T1943, T1927):
+- [x] T1944 [US2] Target sheet, `src/components/fitness/target-sheet.tsx`, laid out by load type × measure (depends on T1943, T1927):
   - steppers and the « Fixe · Fourchette » SegmentedTabs;
   - kg with − / + by step;
   - rest chips (information only, no timer), note, progression switch, and the « Avancé » step;
   - inline validation.
-- [ ] T1945 [US2] Library clean-up (depends on T1943):
+- [x] T1945 [US2] Library clean-up (depends on T1943):
   - the « Nouvelle séance » sheet, plus **Dupliquer** and **Monter / Descendre** on list rows;
   - delete `session-library-editor.tsx`;
   - update `tests/e2e/fitness-helpers.ts` and the existing fitness e2e specs (`fitness-sessions`, `fitness-program`, `fitness-today`, `fitness-logging`, `fitness-duplicate`, `fitness-companion`, `fitness-progression`) to the new flows.
@@ -191,7 +191,7 @@
 
 **Goal**: FR-020 to FR-029, FR-040, FR-060 (resume), FR-062. **Independent test**: spec US3.
 
-- [ ] T1946 [P] [US3] E2E `tests/e2e/fitness-logging-v2.spec.ts`:
+- [x] T1946 [P] [US3] E2E `tests/e2e/fitness-logging-v2.spec.ts`:
   - on a second run, « Précédent » and the placeholders show; ✓ saves the placeholder values;
   - − / + move by 2.5 kg; typing « 62,5 » stores 62.5;
   - the A1 quick-fix regression scenario, updated to the new selectors, passes against the rewritten editor (SC-003);
@@ -200,19 +200,19 @@
   - the resume card on the home and the busy sheet (no red);
   - a 4 × 3 séance done as planned takes ≤ 14 taps (SC-002);
   - a whole séance offline, then a second context.
-- [ ] T1947 [US3] Rewrite `src/components/fitness/workout-log-editor.tsx` with `set-row.tsx` (depends on T1938, T1925, T1927):
+- [x] T1947 [US3] Rewrite `src/components/fitness/workout-log-editor.tsx` with `set-row.tsx` (depends on T1938, T1925, T1927):
   - layouts (T1927) and placeholders (T1925);
   - ✓ toggle with `aria-pressed`;
   - per-field validation with inline hints, carried over from the A1 quick fix;
   - « , » / « . » parsing, `inputmode`, 16 px inputs, − / + by step;
   - **+ Série**, **Échauffement**, RPE behind « Plus »;
   - the rest information, the séance note and the day note.
-- [ ] T1948 [US3] Workout page wiring (depends on T1923, T1947):
+- [x] T1948 [US3] Workout page wiring (depends on T1923, T1947):
   - one `serial-writer` per workout, with local state as the source of truth;
   - debounced commits (300 ms, immediate on ✓ or blur);
   - the caught-error inline line from the A1 quick fix, kept;
   - the PR badge on work sets.
-- [ ] T1949 [US3] Sport home, `src/components/fitness/fitness-home.tsx` (depends on T1934, T1935):
+- [x] T1949 [US3] Sport home, `src/components/fitness/fitness-home.tsx` (depends on T1934, T1935):
   - resume card;
   - « Tes séances » rows with a quiet **Commencer**, replacing the `<select>`;
   - « Séance libre », and « Récent » with summaries;
@@ -226,30 +226,31 @@
 
 **Goal**: FR-030 to FR-035, FR-070 (suggestions switch). **Independent test**: spec US4. Rules locked by the owner (OQ-1, OQ-2, OQ-3, OQ-6).
 
-- [ ] T1950 [P] [US4] Unit tests `tests/unit/fitness/progression-rules.test.ts`: the full [test matrix](contracts/progression-rules.md#test-matrix-minimum-sc-004), at least 30 cases (SC-004)
-- [ ] T1951 [US4] Implement `src/domain/fitness/progression-rules.ts`: history selection by key with the legacy fallback, success evaluation, R0–R5, R3r, R3b, R3c, P1, suggestion keys and dismissal (depends on T1950)
-- [ ] T1952 [P] [US4] Unit tests `tests/unit/fitness/progression-use-cases.test.ts`:
+- [x] T1950 [P] [US4] Unit tests `tests/unit/fitness/progression-rules.test.ts`: the full [test matrix](contracts/progression-rules.md#test-matrix-minimum-sc-004), at least 30 cases (SC-004)
+- [x] T1951 [US4] Implement `src/domain/fitness/progression-rules.ts`: history selection by key with the legacy fallback, success evaluation, R0–R5, R3r, R3b, R3c, P1, suggestion keys and dismissal (depends on T1950)
+- [x] T1952 [P] [US4] Unit tests `tests/unit/fitness/progression-use-cases.test.ts`:
   - `applySuggestion` stamps `template_exercises`, clears the dismissal, and updates the in-progress snapshot and the empty placeholders; undo restores the previous array;
   - `dismissSuggestion` writes the key;
   - `setTargetFromWorkout`;
   - the per-row and global switches;
   - a deleted template hides suggestions.
-- [ ] T1953 [US4] Implement `src/application/fitness/progression.ts` (use cases), with composition wiring and `MUTATION_METHODS` (depends on T1951, T1952)
-- [ ] T1954 [P] [US4] E2E `tests/e2e/fitness-progression-suggestions.spec.ts`:
+- [x] T1953 [US4] Implement `src/application/fitness/progression.ts` (use cases), with composition wiring and `MUTATION_METHODS` (depends on T1951, T1952)
+- [x] T1954 [P] [US4] E2E `tests/e2e/fitness-progression-suggestions.spec.ts`:
   - seed 3 successful workouts through the API; finishing a 4th proposes +2.5 kg with reps reset;
   - **Appliquer**: the next start's placeholders read 62.5 × 8, and the undo toast shows;
   - **Plus tard**: hidden until the next success;
   - bodyweight 3 × 15 twice proposes 3 × 17; a free workout proposes « Garder … comme objectif ? »;
   - with the global switch off, nothing is proposed; no red on the summary.
-- [ ] T1955 [US4] Finish summary, `src/components/fitness/finish-summary.tsx` + `suggestion-card.tsx` (depends on T1953, T1948):
+  - *Done*: the workouts are logged through the UI, not seeded through the API: R1 needs one successful séance, so one is enough. Applying waits for the next séance before proposing again (the goal changed since the last one). An accessibility pass covers every Sport screen and sheet.
+- [x] T1955 [US4] Finish summary, `src/components/fitness/finish-summary.tsx` + `suggestion-card.tsx` (depends on T1953, T1948):
   - duration and sets, records, « Pour la prochaine fois »;
   - recovery as 1–5 chip rows, keeping the per-field saves from the A16 quick fix;
   - **Retour au sport** as the primary action.
-- [ ] T1956 [US4] Suggestion chips (depends on T1953, T1943, T1947):
+- [x] T1956 [US4] Suggestion chips (depends on T1953, T1943, T1947):
   - « Progression possible » on séance page rows;
   - the inline chip on workout exercises, with the small apply / later sheet;
   - **Modifier l'objectif** in the exercise « ⋯ ».
-- [ ] T1957 [US4] Réglages du sport, `src/app/(app)/fitness/settings/page.tsx` (depends on T1921):
+- [x] T1957 [US4] Réglages du sport, `src/app/(app)/fitness/settings/page.tsx` (depends on T1921):
   - autosave on the stamped write (A3 quick fix);
   - the **Suggestions de progression** switch, with adherence kept;
   - the kg/lb select removed (OQ-5);
