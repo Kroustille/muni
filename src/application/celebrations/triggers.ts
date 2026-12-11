@@ -6,6 +6,7 @@ import type {
   Unsubscribe,
 } from "@/application/ports/celebrations";
 import { DEFAULT_ACTIVITY_TIMEZONE, toLocalDateKey } from "@/application/shared/activity-days";
+import { ideaDisplayTitle } from "@/domain/ideas/idea-text";
 import type { Item } from "@/domain/item";
 import { recordedFinishDate } from "@/domain/item-finish";
 import { localCalendarDate } from "@/domain/music-practice-dates";
@@ -20,10 +21,11 @@ export type ItemCelebrationKind = Exclude<CelebrationKind, "goal_reached" | "ach
  */
 export type WriteOrigin = "local" | "bulk" | "sync";
 
-/** The celebrated « done » state an item is in: book read, film watched, series finished. */
+/** The celebrated « done » state an item is in: book read, film watched, series finished, idea realised. */
 export function doneKindOf(item: Item | undefined): ItemCelebrationKind | null {
   if (item === undefined || item.deletedAt !== null) return null;
   if (item.type === "book" && item.status === "read") return "book_read";
+  if (item.type === "idea" && item.status === "realized") return "idea_realized";
   if (item.type === "movie" && item.status === "watched") {
     return item.mediaKind === "series" ? "series_finished" : "film_watched";
   }
@@ -54,6 +56,8 @@ function celebratedKindOf(
   todayKeys: readonly string[],
 ): ItemCelebrationKind | null {
   const kind = doneKindOf(item);
+  // An idea has no « Terminé quand ? »: realising it is always today's (021 FR-046).
+  if (kind === "idea_realized") return kind;
   return kind !== null && finishedToday(item!, todayKeys) ? kind : null;
 }
 
@@ -169,7 +173,8 @@ export function createCelebrationTriggers({
   };
 
   async function lineFor(kind: ItemCelebrationKind, item: Item): Promise<CelebrationLine | null> {
-    if (yearGoals === undefined) return null;
+    // 021 FR-047: « Idée réalisée » has no second line.
+    if (yearGoals === undefined || kind === "idea_realized") return null;
     try {
       return await yearLineFor(kind, item, yearGoals, now(), timeZone);
     } catch {
@@ -199,7 +204,7 @@ export function createCelebrationTriggers({
         queue.push({
           key: change.key,
           kind: change.kind,
-          title: change.item.title,
+          title: ideaDisplayTitle(change.item),
           target: { kind: "item", id: change.item.id },
           line,
         });

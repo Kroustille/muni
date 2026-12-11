@@ -131,6 +131,7 @@ const emptyInputs: AchievementRuleInputs = {
   seriesIds: new Set(),
   souvenirs: [],
   completedGoals: [],
+  realizedIdeas: [],
   timeZone: "Europe/Paris",
 };
 
@@ -146,6 +147,7 @@ describe("achievement rules v1 (research R7)", () => {
       ["practice_sessions", 1, "music_practice", [1, 10, 50, 100]],
       ["souvenirs_added", 1, "souvenirs", [1, 10, 50, 100]],
       ["goals_completed", 1, "goals_completed", [1, 5, 10]],
+      ["ideas_realized", 1, "ideas_realized", [1, 10, 25, 50, 100]],
     ]);
     for (const r of ACHIEVEMENT_RULES) {
       expect(r.titleKey).toBe(`progression.achievement.rule.${r.ruleId}`);

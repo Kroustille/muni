@@ -5,6 +5,7 @@ const TITLE_KEY: Record<Celebration["kind"], MessageKey> = {
   book_read: "celebration.bookRead",
   film_watched: "celebration.filmWatched",
   series_finished: "celebration.seriesFinished",
+  idea_realized: "celebration.ideaRealized",
   goal_reached: "celebration.goalReached",
   achievement_earned: "celebration.achievementEarned",
 };

@@ -1,3 +1,4 @@
+import type { IdeasRecap } from "./ideas/ideas-recap";
 export const RECAP_DOMAIN_IDS = [
   "book",
   "movie",
@@ -24,11 +25,7 @@ export type RecapPeriodResolved = RecapPeriod & {
 };
 
 export type RecapMusicLineKind =
-  | "listened"
-  | "composition_finished"
-  | "dj_performed"
-  | "practice_session"
-  | "improvisation";
+  "listened" | "composition_finished" | "dj_performed" | "practice_session" | "improvisation";
 
 export type RecapAchievement = {
   domainId: RecapDomainId;
@@ -72,6 +69,9 @@ export type RecapSnapshot = {
   sections: RecapSection[];
   totalCount: number;
   activityDays: RecapActivityDay[];
+  /** 021 US5: ideas noted and realised in the period, outside the domain events; null when none. */
+  ideas: IdeasRecap | null;
+  /** True when the period has neither domain events nor ideas. */
   empty: boolean;
 };
 

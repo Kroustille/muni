@@ -91,14 +91,14 @@
 
 **Goal**: FR-046 to FR-051. **Independent tests**: spec US4 and US5.
 
-- [ ] T2141 [P] [US4] Unit tests `tests/unit/celebrations/idea-realized.test.ts`: entering `realized` from open or archived celebrates `idea_realized:{id}` with the display title; leaving it retracts; réalisée → ouverte → réalisée in one session shows **1**; a bulk update and a synced change show **0**; the copy « Idée réalisée : {titre}. » (SC-009)
-- [ ] T2142 [US4] Implement the `idea_realized` kind in `src/application/celebrations/celebration.ts` and `triggers.ts`, the copy in `src/components/celebration/celebration-copy.ts` (depends on T2141)
-- [ ] T2143 [P] [US4] Unit tests `tests/unit/memories-growth/achievement-ideas.test.ts`: `ideas_realized` thresholds 1, 10, 25, 50, 100; events ordered by status-stamp day; deleted and reopened ideas not counted; earned rows kept when an idea is reopened; deterministic ids; no link; titles « Première idée réalisée » / « {count} idées réalisées »
-- [ ] T2144 [US4] Implement the rule and its `realizedIdeas` input in `src/application/memories-growth/achievement-rules.ts` and the trigger inputs (`achievement-triggers.ts`) (depends on T2143)
-- [ ] T2145 [P] [US5] Unit tests `tests/unit/recap/ideas-recap.test.ts`: `summarizeIdeas` per week, month and year; an idea noted in October and realised in November counts in November's realised; deleted ideas excluded; sentence variants « 8 idées notées, 2 réalisées », « 3 idées notées », « 2 idées réalisées », « 1 idée notée, 1 réalisée »; a period with only ideas is not empty; Fil de vie, « Ta semaine » and heatmap inputs unchanged (SC-010)
-- [ ] T2146 [US5] Implement `src/domain/ideas/ideas-recap.ts`, `RecapSnapshot.ideas` in `src/domain/recap.ts` and the récap builder (depends on T2145)
-- [ ] T2147 [US5] `src/components/recap/recap-ideas-section.tsx` (`recap-ideas`, sentence, up to 10 lines, « et {n} autres ») in the récap screen (depends on T2146)
-- [ ] T2148 [P] [US4] [US5] E2E `tests/e2e/ideas-celebrate-recap.spec.ts`: one celebration for réalisée → ouverte → réalisée; « Première idée réalisée » in Réalisations; the récap of a seeded month reads « 8 idées notées, 2 réalisées » with 2 lines; a month without realisations reads « 3 idées notées » (SC-009, SC-010) (depends on T2142, T2144, T2147)
+- [x] T2141 [P] [US4] Unit tests `tests/unit/celebrations/idea-realized.test.ts`: entering `realized` from open or archived celebrates `idea_realized:{id}` with the display title; leaving it retracts; réalisée → ouverte → réalisée in one session shows **1**; a bulk update and a synced change show **0**; the copy « Idée réalisée : {titre}. » (SC-009)
+- [x] T2142 [US4] Implement the `idea_realized` kind in `src/application/celebrations/celebration.ts` and `triggers.ts`, the copy in `src/components/celebration/celebration-copy.ts` (depends on T2141)
+- [x] T2143 [P] [US4] Unit tests `tests/unit/memories-growth/achievement-ideas.test.ts`: `ideas_realized` thresholds 1, 10, 25, 50, 100; events ordered by status-stamp day; deleted and reopened ideas not counted; earned rows kept when an idea is reopened; deterministic ids; no link; titles « Première idée réalisée » / « {count} idées réalisées »
+- [x] T2144 [US4] Implement the rule and its `realizedIdeas` input in `src/application/memories-growth/achievement-rules.ts` and the trigger inputs (`achievement-triggers.ts`) (depends on T2143)
+- [x] T2145 [P] [US5] Unit tests `tests/unit/recap/ideas-recap.test.ts`: `summarizeIdeas` per week, month and year; an idea noted in October and realised in November counts in November's realised; deleted ideas excluded; sentence variants « 8 idées notées, 2 réalisées », « 3 idées notées », « 2 idées réalisées », « 1 idée notée, 1 réalisée »; a period with only ideas is not empty; Fil de vie, « Ta semaine » and heatmap inputs unchanged (SC-010)
+- [x] T2146 [US5] Implement `src/domain/ideas/ideas-recap.ts`, `RecapSnapshot.ideas` in `src/domain/recap.ts` and the récap builder (depends on T2145)
+- [x] T2147 [US5] `src/components/recap/recap-ideas-section.tsx` (`recap-ideas`, sentence, up to 10 lines, « et {n} autres ») in the récap screen (depends on T2146)
+- [x] T2148 [P] [US4] [US5] E2E `tests/e2e/ideas-celebrate-recap.spec.ts`: one celebration for réalisée → ouverte → réalisée; « Première idée réalisée » in Réalisations; the récap of a seeded month reads « 8 idées notées, 2 réalisées » with 2 lines; a month without realisations reads « 3 idées notées » (SC-009, SC-010) (depends on T2142, T2144, T2147)
 
 ---
 

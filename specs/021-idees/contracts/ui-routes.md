@@ -164,7 +164,7 @@ Existing toast: « Idée réalisée : {titre}. » (`celebration.ideaRealized`), 
 | `recap.ideas.realizedShort_one` / `_other` | {count} réalisée / {count} réalisées |
 | `recap.ideas.both` | {noted}, {realized} (→ « 8 idées notées, 2 réalisées ») |
 | `recap.ideas.realizedOnly_one` / `_other` | {count} idée réalisée / {count} idées réalisées |
-| `recap.ideas.more` | et {count} autres |
+| `recap.ideas.more_one` / `_other` | et {count} autre / et {count} autres |
 | `celebration.ideaRealized` | Idée réalisée : {title}. |
 | `progression.achievement.rule.ideas_realized_one` / `_other` | Première idée réalisée / {count} idées réalisées |
 

@@ -1,5 +1,10 @@
-import { toLocalDateKey } from "@/application/shared/activity-days";
+import {
+  fieldStampToEpochMs,
+  fieldStampToLocalDateKey,
+  toLocalDateKey,
+} from "@/application/shared/activity-days";
 import type { GoalMetric } from "@/domain/goal";
+import type { Item } from "@/domain/item";
 import type { SouvenirLink } from "@/domain/memories-growth-shared";
 import type { RecapAchievement, RecapDomainId } from "@/domain/recap";
 import type { Souvenir } from "@/domain/souvenir";
@@ -20,6 +25,8 @@ export const ACHIEVEMENT_RULE_IDS = [
   "practice_sessions",
   "souvenirs_added",
   "goals_completed",
+  // 021 FR-048.
+  "ideas_realized",
 ] as const;
 export type AchievementRuleId = (typeof ACHIEVEMENT_RULE_IDS)[number];
 
@@ -42,13 +49,15 @@ export type AchievementRuleInputs = {
   souvenirs: readonly Souvenir[];
   /** Goals that reached their target (015 US3); empty until goal progress is wired. */
   completedGoals: readonly CompletedGoal[];
+  /** 021: live ideas in the réalisée state, each counted on the day of its state stamp. */
+  realizedIdeas: readonly Item[];
   timeZone: string;
 };
 
 export type AchievementRule = {
   ruleId: AchievementRuleId;
   version: number;
-  metric: GoalMetric | "goals_completed";
+  metric: GoalMetric | "goals_completed" | "ideas_realized";
   thresholds: readonly number[];
   /**
    * i18n plural base (`<key>_one` « Premier livre lu » / `<key>_other` « {count} livres lus »),
@@ -125,6 +134,26 @@ function firstPerSource(
 }
 
 const PRACTICE_KINDS = new Set(["practice_session", "improvisation"]);
+
+/**
+ * 021: each live réalisée idea on the Europe/Paris day of its last state change (the status
+ * stamp; the day it was noted when the stamp is missing), oldest first. No link (FR-064).
+ */
+function realizedIdeaEvents(inputs: AchievementRuleInputs): AchievementEvent[] {
+  return inputs.realizedIdeas
+    .filter((item) => item.type === "idea" && item.status === "realized" && item.deletedAt === null)
+    .map((item) => {
+      const stamp = item.fieldsUpdatedAt.status;
+      const day =
+        (stamp !== undefined ? fieldStampToLocalDateKey(stamp, inputs.timeZone) : null) ??
+        toLocalDateKey(item.createdAt, inputs.timeZone) ??
+        item.createdAt.slice(0, 10);
+      const ms =
+        (stamp !== undefined ? fieldStampToEpochMs(stamp) : null) ?? Date.parse(item.createdAt);
+      return { occurredOn: day, sortKey: `${String(ms).padStart(16, "0")}|${item.id}` };
+    })
+    .sort(compareEvents);
+}
 
 export const ACHIEVEMENT_RULES: readonly AchievementRule[] = [
   {
@@ -215,5 +244,13 @@ export const ACHIEVEMENT_RULES: readonly AchievementRule[] = [
           sortKey: `${goal.completedOn}|${goal.goalId}`,
         }))
         .sort(compareEvents),
+  },
+  {
+    ruleId: "ideas_realized",
+    version: 1,
+    metric: "ideas_realized",
+    thresholds: [1, 10, 25, 50, 100],
+    titleKey: "progression.achievement.rule.ideas_realized",
+    countEvents: realizedIdeaEvents,
   },
 ];

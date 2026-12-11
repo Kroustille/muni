@@ -7,14 +7,12 @@ import type { RecapPeriod, RecapSnapshot } from "@/domain/recap";
 import { getRecapUseCases } from "@/composition/client-recap";
 import { RecapActivityHeatmap } from "@/components/recap/recap-activity-heatmap";
 import { RecapDomainSections, RecapEmptyState } from "@/components/recap/recap-domain-sections";
+import { RecapIdeasSection } from "@/components/recap/recap-ideas-section";
 import { RecapPeriodControls } from "@/components/recap/recap-period-controls";
 import { useRecapHeatmapViewportWindow } from "@/components/recap/use-recap-heatmap-viewport-window";
 import { t } from "@/i18n";
 
-function periodFromSearchParams(
-  params: URLSearchParams,
-  timeZone: string,
-): RecapPeriod {
+function periodFromSearchParams(params: URLSearchParams, timeZone: string): RecapPeriod {
   const base = defaultRecapPeriod(timeZone);
   const periodParam = params.get("period");
   const dateParam = params.get("date");
@@ -66,7 +64,10 @@ export function RecapPage() {
     <main className="mx-auto flex w-full max-w-4xl flex-col gap-6 p-4">
       <h1>{t("recap.title")}</h1>
       {snapshot ? (
-        <RecapActivityHeatmap days={snapshot.activityDays} viewportWindow={activityViewportWindow} />
+        <RecapActivityHeatmap
+          days={snapshot.activityDays}
+          viewportWindow={activityViewportWindow}
+        />
       ) : null}
       <RecapPeriodControls period={period} onChange={setPeriod} />
       <p className="text-sm text-muted">{intro}</p>
@@ -77,7 +78,11 @@ export function RecapPage() {
       ) : snapshot.empty ? (
         <RecapEmptyState />
       ) : (
-        <RecapDomainSections sections={snapshot.sections} yearGranularity={showYearMonths} />
+        <>
+          <RecapDomainSections sections={snapshot.sections} yearGranularity={showYearMonths} />
+          {/* 021 US5: « Idées » after the domain sections. */}
+          {snapshot.ideas ? <RecapIdeasSection ideas={snapshot.ideas} /> : null}
+        </>
       )}
     </main>
   );

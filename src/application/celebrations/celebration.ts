@@ -7,6 +7,8 @@ export type CelebrationKind =
   | "book_read"
   | "film_watched"
   | "series_finished"
+  /** 021 US4: an idea marked réalisée (no second line). */
+  | "idea_realized"
   | "goal_reached"
   /** A réalisation (015 US5) newly earned on this device. */
   | "achievement_earned";

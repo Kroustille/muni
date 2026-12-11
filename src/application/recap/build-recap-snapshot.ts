@@ -11,9 +11,13 @@ import {
   DEFAULT_RECAP_TIMEZONE,
 } from "@/domain/recap";
 import type { RecapDeps } from "@/application/recap/contributor-types";
+import { collectIdeasRecap } from "@/application/ideas/ideas-recap-query";
 import { RECAP_CONTRIBUTORS } from "@/application/recap/contributors";
 import { localTodayDateKey, resolvePeriodBounds } from "@/application/recap/period";
-import { buildActivityDays, recapActivityWindowStart } from "@/application/recap/recap-activity-days";
+import {
+  buildActivityDays,
+  recapActivityWindowStart,
+} from "@/application/recap/recap-activity-days";
 
 export { buildActivityDays };
 
@@ -59,9 +63,13 @@ export async function buildRecapSnapshot(input: BuildRecapSnapshotInput): Promis
     timeZone: resolved.timeZone,
   };
 
-  const chunks = await Promise.all(
-    RECAP_CONTRIBUTORS.map((contributor) => contributor.collectAchievements(input.deps, range)),
-  );
+  const [chunks, ideas] = await Promise.all([
+    Promise.all(
+      RECAP_CONTRIBUTORS.map((contributor) => contributor.collectAchievements(input.deps, range)),
+    ),
+    // 021 US5: ideas are summarised on their own, never as domain events (FR-051).
+    collectIdeasRecap(input.deps, range),
+  ]);
   const periodAchievements = chunks.flat();
   const sections = groupSections(periodAchievements);
   const totalCount = periodAchievements.length;
@@ -80,7 +88,8 @@ export async function buildRecapSnapshot(input: BuildRecapSnapshotInput): Promis
     sections,
     totalCount,
     activityDays: buildActivityDays(allForHeatmap, today, activityViewportWindow),
-    empty: totalCount === 0,
+    ideas,
+    empty: totalCount === 0 && ideas === null,
   };
 }
 

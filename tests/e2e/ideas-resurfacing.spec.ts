@@ -117,9 +117,13 @@ test("an old idea comes back once a day; « Plus tard », the rest days, « Réa
   await cancel(page).click();
   await expect(card(page).getByTestId("today-idea-resurfacing-text")).toHaveText(pottery);
 
-  // Realised for good: it is in « Réalisées ».
+  // Realised for good: one « Idée réalisée » (US4), and it is in « Réalisées ».
   await card(page).getByTestId("today-idea-resurfacing-realize").click();
   await expect(card(page)).toHaveCount(0);
+  await expect(page.getByTestId("celebration-toast")).toContainText(
+    t("celebration.ideaRealized").replace("{title}", pottery),
+    { timeout: 15_000 },
+  );
   await page.goto("/lists/ideas");
   await openListTab(page, "realized");
   await expect(row(page, pottery)).toBeVisible();

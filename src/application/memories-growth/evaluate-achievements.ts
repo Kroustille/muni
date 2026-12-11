@@ -31,7 +31,7 @@ export const ACHIEVEMENT_CELEBRATION_WINDOW_DAYS = 7;
 export type EvaluateAchievementsDeps = {
   achievements: Pick<AchievementStore, "get" | "list" | "upsert">;
   domainEvents: DomainEventsQuery;
-  /** Movie items, to tell films from series. */
+  /** Movie items, to tell films from series; réalisée ideas (021). */
   items: Pick<ItemRepository, "query">;
   souvenirs: Pick<SouvenirStore, "list">;
   /** Goals completed in a range (015 US3); without it the goal rule earns nothing. */
@@ -55,9 +55,10 @@ async function loadInputs(
   timeZone: string,
 ): Promise<AchievementRuleInputs> {
   const range = { startDate: BEGINNING, endDate: today };
-  const [domainEvents, movies, souvenirs, completedGoals] = await Promise.all([
+  const [domainEvents, movies, realizedIdeas, souvenirs, completedGoals] = await Promise.all([
     deps.domainEvents.list({ ...range, timeZone }, ACHIEVEMENT_EVENT_DOMAINS),
     deps.items.query({ type: "movie" }),
+    deps.items.query({ type: "idea", status: "realized" }),
     deps.souvenirs.list(),
     // Goal progress belongs to another story: if it fails, the other rules still count.
     deps.completedGoals ? deps.completedGoals(range).catch(() => []) : Promise.resolve([]),
@@ -67,6 +68,7 @@ async function loadInputs(
     seriesIds: new Set(movies.filter((m) => m.mediaKind === "series").map((m) => m.id)),
     souvenirs,
     completedGoals,
+    realizedIdeas,
     timeZone,
   };
 }
