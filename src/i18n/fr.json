@@ -575,7 +575,7 @@
   "wishlist.share.unavailable": "Le partage par lien n'est pas activé sur ce serveur.",
   "wishlist.share.unavailable.body": "Le partage par lien n'est pas activé sur ce serveur. Tes envies restent dans Muni.",
   "wishlist.share.offline": "Il faut être en ligne pour afficher et gérer le lien.",
-  "wishlist.share.intro": "Qui reçoit le lien voit les livres de « Pas chez moi » : titre, auteur, couverture, édition et ISBN. Ni tes notes, ni qui te les a conseillés. Le lien marche 3 mois.",
+  "wishlist.share.intro": "Qui reçoit le lien voit les livres de « Pas chez moi » : titre, auteur, couverture, édition et ISBN. Ni tes notes, ni qui te les a conseillés. Le lien marche 3 mois.",
   "wishlist.share.name": "Nom affiché",
   "wishlist.share.name.default": "Mes envies de lecture",
   "wishlist.share.name.invalid": "Choisis un nom de 1 à 60 caractères.",

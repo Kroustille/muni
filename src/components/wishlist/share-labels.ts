@@ -19,21 +19,27 @@ export function shareDateLabel(iso: string, clock: ShareClock): string {
 }
 
 /**
+ * Puts `date` into a `{date}` template. An abbreviated month already ends the date with its own
+ * full stop (« 1er déc. »): the template's sentence-ending one is then dropped.
+ */
+export function withShareDate(template: string, date: string): string {
+  const slot = date.endsWith(".") && template.includes("{date}.") ? "{date}." : "{date}";
+  return template.replace(slot, date);
+}
+
+/**
  * The one line of the « Pas chez moi » card and of Réglages › Liste d'envies. Before the server
  * answered (loading, offline, error) it shows the no-link line: the card never guesses.
  */
 export function shareStatusLine(view: ShareView, clock: ShareClock): string {
   switch (view.kind) {
     case "active":
-      return t("wishlist.share.card.active").replace(
-        "{date}",
+      return withShareDate(
+        t("wishlist.share.card.active"),
         shareDateLabel(view.share.expiresAt, clock),
       );
     case "expired":
-      return t("wishlist.share.expired").replace(
-        "{date}",
-        shareDateLabel(view.share.expiresAt, clock),
-      );
+      return withShareDate(t("wishlist.share.expired"), shareDateLabel(view.share.expiresAt, clock));
     case "invalidated":
       return t("wishlist.share.invalidated");
     case "unavailable":

@@ -13,7 +13,11 @@ import { TextField } from "@/components/ui/TextField";
 import { Toast } from "@/components/ui/Toast";
 import { useOnline } from "@/components/use-online";
 import { PreviewSheet } from "@/components/wishlist/preview-sheet";
-import { deviceShareClock, shareDateLabel } from "@/components/wishlist/share-labels";
+import {
+  deviceShareClock,
+  shareDateLabel,
+  withShareDate,
+} from "@/components/wishlist/share-labels";
 import { getWishlistShareClient } from "@/composition/client";
 import { SHARE_DISPLAY_NAME_MAX } from "@/domain/wishlist";
 import { t } from "@/i18n";
@@ -251,8 +255,8 @@ export function ShareSheet({
           />
           <div className="flex flex-col gap-0.5 text-[0.8125rem] text-sourdine">
             <p data-testid="wishlist-share-valid-until">
-              {t("wishlist.share.validUntil").replace(
-                "{date}",
+              {withShareDate(
+                t("wishlist.share.validUntil"),
                 shareDateLabel(view.share.expiresAt, clock),
               )}
             </p>
@@ -309,8 +313,8 @@ export function ShareSheet({
       content = (
         <>
           <p data-testid="wishlist-share-expired">
-            {t("wishlist.share.expired.body").replace(
-              "{date}",
+            {withShareDate(
+              t("wishlist.share.expired.body"),
               shareDateLabel(view.share.expiresAt, clock),
             )}
           </p>

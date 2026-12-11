@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 
 import type { ShareView } from "@/application/wishlist/wishlist-share-client";
-import { shareDateLabel, shareStatusLine } from "@/components/wishlist/share-labels";
+import {
+  shareDateLabel,
+  shareStatusLine,
+  withShareDate,
+} from "@/components/wishlist/share-labels";
 import type { ShareStatus } from "@/domain/wishlist";
 import { t } from "@/i18n";
 
@@ -41,6 +45,20 @@ describe("share status line (card and Réglages)", () => {
     ).toBe(t("wishlist.share.invalidated"));
     expect(shareStatusLine({ kind: "unavailable", share: null }, clock)).toBe(
       t("wishlist.share.unavailable"),
+    );
+  });
+
+  it("never doubles the full stop after an abbreviated month", () => {
+    const view: ShareView = {
+      kind: "expired",
+      share: share({ state: "expired", expiresAt: "2026-12-01T10:00:00.000Z" }),
+    };
+    expect(shareStatusLine(view, clock)).toBe("Ton lien a expiré le 1er déc.");
+    expect(withShareDate(t("wishlist.share.expired.body"), "1er déc.")).toBe(
+      "Ton lien a expiré le 1er déc. Personne ne peut plus l'ouvrir.",
+    );
+    expect(withShareDate(t("wishlist.share.validUntil"), "1er déc.")).toBe(
+      "Valable jusqu'au 1er déc.",
     );
   });
 

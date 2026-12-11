@@ -1,7 +1,11 @@
 import { expect, test, type Browser, type Page, type Route } from "@playwright/test";
 
 import { recommenderLabel } from "../../src/components/fields/labels";
-import { deviceShareClock, shareDateLabel } from "../../src/components/wishlist/share-labels";
+import {
+  deviceShareClock,
+  shareDateLabel,
+  withShareDate,
+} from "../../src/components/wishlist/share-labels";
 import { expectNoSeriousA11yViolations } from "./a11y-helpers";
 import { openItem, signIn, t } from "./list-helpers";
 import { row, seedItems, swipeRow } from "./list-row-helpers";
@@ -312,11 +316,11 @@ test("an expired or invalidated link, sharing switched off on the server and a s
   await mockShareStatus(page, { body: { available: true, share: mockedShare("expired") } });
   await openWishlistTab(page);
   await expect(page.getByTestId("wishlist-share-line")).toHaveText(
-    t("wishlist.share.expired").replace("{date}", expiredOn),
+    withShareDate(t("wishlist.share.expired"), expiredOn),
   );
   await openShareSheet(page);
   await expect(sheet.getByTestId("wishlist-share-expired")).toHaveText(
-    t("wishlist.share.expired.body").replace("{date}", expiredOn),
+    withShareDate(t("wishlist.share.expired.body"), expiredOn),
   );
   await expect(sheet.getByTestId("wishlist-share-regenerate")).toHaveText(
     t("wishlist.share.regenerateFresh"),
