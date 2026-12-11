@@ -24,6 +24,8 @@ export type FitnessScheduleUseCases = {
     calendarDate: string;
   }): Promise<FitnessScheduledSession>;
   unplanifier(id: string): Promise<void>;
+  /** Undo of `unplanifier` (FR-003): back, with a later stamp, so it syncs too. */
+  restorePlanned(id: string): Promise<FitnessScheduledSession | undefined>;
 };
 
 export function createFitnessScheduleUseCases(
@@ -62,6 +64,17 @@ export function createFitnessScheduleUseCases(
       await deps.scheduled.upsert({
         ...current,
         deletedAt: new Date(deps.now()).toISOString(),
+        fieldsUpdatedAt: { ...current.fieldsUpdatedAt, deletedAt: stamp },
+      });
+    },
+
+    async restorePlanned(id) {
+      const current = await deps.scheduled.get(id);
+      if (current === undefined) return undefined;
+      const stamp = await hlc.nextFieldStamp();
+      return deps.scheduled.upsert({
+        ...current,
+        deletedAt: null,
         fieldsUpdatedAt: { ...current.fieldsUpdatedAt, deletedAt: stamp },
       });
     },

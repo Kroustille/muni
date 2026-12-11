@@ -87,6 +87,13 @@ export const FITNESS_MUTATION_METHODS = [
   "updateWorkoutDetails",
   "redoWorkout",
   "saveWorkoutAsTemplate",
+  // 019 séance and planning edits.
+  "setExerciseTarget",
+  "setExerciseNotes",
+  "addExercise",
+  "duplicateTemplate",
+  "moveTemplate",
+  "restorePlanned",
 ] as const;
 
 export function wireClientFitnessSync(deps: {
@@ -113,6 +120,7 @@ export function wireClientFitnessSync(deps: {
 
   const baseTemplates = createFitnessSessionTemplateUseCases({
     templates,
+    scheduled,
     meta: deps.items.meta,
     idGenerator,
     now,

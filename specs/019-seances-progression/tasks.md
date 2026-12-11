@@ -111,14 +111,14 @@
   - `redoWorkout`: a new log with no performed values;
   - `saveWorkoutAsTemplate`: targets taken from work sets.
 - [x] T1929 Implement the workout use cases v2 in `src/application/fitness/workout.ts`, and add the new mutation names to `MUTATION_METHODS` in `src/composition/client-fitness-sync.ts` (depends on T1928, T1917, T1925)
-- [ ] T1930 [P] Unit tests `tests/unit/fitness/session-template-use-cases-v2.test.ts`:
+- [x] T1930 [P] Unit tests `tests/unit/fitness/session-template-use-cases-v2.test.ts`:
   - `setExerciseTarget`: validation and stamps;
   - `moveExercise` and `removeExercise`;
   - `duplicateTemplate`: « (copie) » and new keys;
   - `moveTemplate`;
   - `deleteTemplate` cascades to planned séances dated today or later, and `restoreTemplate` restores both;
   - `restorePlanned` in `schedule.ts`.
-- [ ] T1931 Implement the template and schedule use cases v2 in `src/application/fitness/session-template.ts` and `schedule.ts` (depends on T1930)
+- [x] T1931 Implement the template and schedule use cases v2 in `src/application/fitness/session-template.ts` and `schedule.ts` (depends on T1930)
 
 **Checkpoint**: the domain and use cases are complete and tested, migration 0027 applies, the sync integration tests are green, and the quick-fix regression tests still pass.
 
