@@ -37,8 +37,14 @@ export async function pickExercise(
   await expect(page.getByTestId("fitness-exercise-picker")).toHaveCount(0);
 }
 
+/** The exercise rows of the séance page (`fitness-session-exercise-<key>`). */
+const sessionRows = (page: Page) => page.locator('li[data-testid^="fitness-session-exercise-"]');
+
+/** Adds an exercise and waits for its row: the séance is saved before the test moves on. */
 export async function addSessionExercise(page: Page, search: string, name: RegExp): Promise<void> {
+  const before = await sessionRows(page).count();
   await pickExercise(page, page.getByTestId("fitness-session-add-exercise"), search, name);
+  await expect(sessionRows(page)).toHaveCount(before + 1);
 }
 
 export async function addWorkoutExercise(page: Page, search: string, name: RegExp): Promise<void> {
