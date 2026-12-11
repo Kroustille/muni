@@ -60,9 +60,7 @@ export function watchThirdPartyRequests(page: Page, appOrigin: string): string[]
 }
 
 /** Server rows of the account (`/api/sync/code-projects/pull`). */
-export async function pullCodeProjects(
-  page: Page,
-): Promise<{
+export async function pullCodeProjects(page: Page): Promise<{
   projects: { id: string; name: string }[];
   progress: {
     project_id: string;

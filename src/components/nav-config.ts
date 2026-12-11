@@ -15,6 +15,7 @@ import {
   readPlantsActivity,
   type PracticeActivity,
 } from "@/application/practices/practice-activity";
+import { readCodeProjectsActivity } from "@/application/code-projects/activity-line";
 import { FEATURE_VISUAL, type DomainId } from "@/components/list-type-visual";
 import type { ClientContext } from "@/composition/client";
 import type { ItemType } from "@/domain/item";
@@ -83,6 +84,7 @@ export const PRACTICES_SECTION_ROOTS = [
   "/fitness",
   "/music-practice",
   "/plants",
+  "/projects",
 ];
 
 /** Aujourd'hui also holds Réglages: its gear lives there, so the bar shows the way back. */
@@ -284,6 +286,26 @@ export const PRACTICE_ENTRIES: readonly PracticeEntry[] = [
         ),
       lastKey: "practices.plants.last",
       countKey: "practices.plants.count",
+    },
+  }),
+  // 020 Projets de code: « Avancé aujourd'hui » · « Dernière avancée : … » · « Pas encore
+  // d'avancée » · « Note tes projets de code » (the hint, while there is no project).
+  hubLink<PracticeEntry>({
+    key: "projects",
+    href: "/projects",
+    labelKey: "codeProjects.nav",
+    hintKey: "codeProjects.activity.empty",
+    icon: FEATURE_VISUAL.code.icon,
+    domain: "code",
+    activity: {
+      read: (context, today) =>
+        readCodeProjectsActivity(
+          { projects: context.codeProjectUseCases, progress: context.codeProgressUseCases },
+          today,
+        ),
+      lastKey: "codeProjects.activity.last",
+      todayKey: "codeProjects.activity.today",
+      countKey: "codeProjects.activity.noneYet",
     },
   }),
 ];

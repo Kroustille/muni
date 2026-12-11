@@ -133,23 +133,23 @@ See the [spec Clarifications](spec.md#clarifications).
 
 **Goal**: FR-008–FR-011, FR-014. **Independent test**: spec US2.
 
-- [ ] T2030 [P] [US2] Unit tests `tests/unit/code-projects/history.test.ts`:
+- [x] T2030 [P] [US2] Unit tests `tests/unit/code-projects/history.test.ts`:
   - month grouping and order;
   - date labels (« aujourd'hui », « hier », weekday form, other-year form);
   - pages of 60 with « Voir plus »;
   - summary plurals (« 1 jour d'avancée », « dont 0 » hidden);
   - removed rows excluded.
-- [ ] T2031 [P] [US2] E2E `tests/e2e/code-projects-history.spec.ts`:
+- [x] T2031 [P] [US2] E2E `tests/e2e/code-projects-history.spec.ts`:
   - « Hier » in 1 tap and its done state;
   - the day picker cannot pick tomorrow; a picked day 10 days ago gets a note;
   - picking yesterday again opens its note;
   - remove with undo, then remove;
   - recording a removed day again brings back its note;
   - everything survives a reload offline (SC-005).
-- [ ] T2032 [US2] Implement the history grouping and summary in `src/application/code-projects/history.ts` (depends on T2030)
-- [ ] T2033 [US2] **Hier** and **Autre jour…** on the page; `src/components/code-projects/day-picker-sheet.tsx` (native date input, `max` = today, « Voir la note » for recorded days)
-- [ ] T2034 [US2] `note-sheet.tsx` (280-character field with a counter from 240, empty clears) and `day-sheet.tsx` (note plus « Retirer cette avancée » with undo); « + note » beside the done state and on rows
-- [ ] T2035 [US2] « Tes avancées » list and summary on the project page, 60 at a time, with the empty-history line (depends on T2032)
+- [x] T2032 [US2] Implement the history grouping and summary in `src/application/code-projects/history.ts` (depends on T2030)
+- [x] T2033 [US2] **Hier** and **Autre jour…** on the page; `src/components/code-projects/day-picker-sheet.tsx` (native date input, `max` = today, « Voir la note » for recorded days)
+- [x] T2034 [US2] `note-sheet.tsx` (280-character field with a counter from 240, empty clears) and `day-sheet.tsx` (note plus « Retirer cette avancée » with undo); « + note » beside the done state and on rows
+- [x] T2035 [US2] « Tes avancées » list and summary on the project page, 60 at a time, with the empty-history line (depends on T2032)
 
 **P1 checkpoint**: projects and progress work end to end, offline and on two devices; `scripts/integrate-branch.sh --checks-only --base main` is green.
 
@@ -188,7 +188,7 @@ See the [spec Clarifications](spec.md#clarifications).
   - the Aujourd'hui block shows 3 recent projects (not the archived one, not the one untouched for 2 months);
   - one tap records with « Annuler » (SC-001);
   - « Ta semaine » shows « 2 projets avancés » (SC-008).
-- [ ] T2042 [US4] `PROJECTS_HUB_ENTRY` in `src/components/nav-config.ts`, appended to the Pratiques group and its section roots, plus the activity-line registration through `src/application/code-projects/activity-line.ts`, per [contracts/ui-routes.md § Navigation](contracts/ui-routes.md#navigation-the-single-place-in-nav-configts). `tests/unit/navigation/route-map.test.ts` stays green, and `/projects` is added to its top-level list (depends on T2040)
+- [x] T2042 [US4] `PROJECTS_HUB_ENTRY` in `src/components/nav-config.ts`, appended to the Pratiques group and its section roots, plus the activity-line registration through `src/application/code-projects/activity-line.ts`, per [contracts/ui-routes.md § Navigation](contracts/ui-routes.md#navigation-the-single-place-in-nav-configts). `tests/unit/navigation/route-map.test.ts` stays green, and `/projects` is added to its top-level list (depends on T2040) — done with the MVP (2026-12-11) so « Projets » is one tap from Pratiques once merged, with `activity-line.test.ts` written first
 - [ ] T2043 [US4] Aujourd'hui block (depends on T2040):
   - `TodaySnapshot.projects` in `src/application/today/today-use-cases.ts`, with the code-projects deps in `src/composition/client-today.ts`;
   - `src/components/code-projects/today-projects-block.tsx` with `DoneTodayButton` (accessible name with the project);

@@ -35,6 +35,7 @@ test.describe("navigation (016)", () => {
       ["fitness", /\/fitness$/],
       ["music-practice", /\/music-practice\/compositions$/],
       ["plants", /\/plants$/],
+      ["projects", /\/projects$/],
     ];
     for (const [key, url] of practices) {
       await bar.getByTestId("nav-slot-pratiques").click();

@@ -64,5 +64,7 @@ test("two devices record the same project and day offline: one day everywhere (S
   await other.reload();
   await expect(other.getByTestId("project-today")).toHaveAttribute("aria-pressed", "true");
   await expect(other.getByTestId("project-today-note")).toHaveText("refonte du login");
+  await expect(other.getByTestId("project-day-row")).toHaveCount(1);
+  await expect(page.getByTestId("project-day-row")).toHaveCount(1);
   await other.context().close();
 });

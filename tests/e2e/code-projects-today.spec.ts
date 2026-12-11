@@ -99,6 +99,11 @@ test.describe("Projets de code: « Avancé aujourd'hui » (020 US1)", () => {
     await todayButton.click();
     const noteSheet = page.getByTestId("project-note-sheet");
     await expect(noteSheet).toBeVisible();
+    // The second tap added no day (SC-003).
+    await expect(page.getByTestId("project-summary")).toHaveText(
+      "1 jour d'avancée, dont 1 ce mois-ci",
+    );
+    await expect(page.getByTestId("project-day-row")).toHaveCount(1);
     await noteSheet.getByTestId("project-note-input").fill("refonte du login");
     await noteSheet.getByTestId("project-note-save").click();
     await expect(noteSheet).toHaveCount(0);
@@ -136,12 +141,18 @@ test.describe("Projets de code: « Avancé aujourd'hui » (020 US1)", () => {
     expect(thirdParty).toEqual([]);
   });
 
-  test("a new project opens its page right after « Créer »", async ({ page }) => {
+  test("a new project from Pratiques in three taps opens its page (SC-002)", async ({ page }) => {
     await signInReady(page);
-    await page.goto("/projects");
+    await page.goto("/pratiques");
+    const entry = page.getByTestId("practice-entry-projects");
+    await expect(entry).toContainText(t("codeProjects.activity.empty"));
+    await entry.click();
     await createProject(page, { name: "Muni" });
     await expect(page).toHaveURL(/\/projects\/[0-9a-f-]{36}$/);
     await expect(page.getByRole("heading", { level: 1, name: "Muni" })).toBeVisible();
     await expect(page.getByTestId("project-today")).toHaveAttribute("aria-pressed", "false");
+    await page.getByTestId("project-today").click();
+    await page.getByTestId("nav-slot-pratiques").filter({ visible: true }).click();
+    await expect(entry).toContainText(t("codeProjects.activity.today"));
   });
 });

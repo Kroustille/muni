@@ -1,8 +1,14 @@
 import type { ProjectSummary } from "@/application/code-projects/derived";
+import { dayLabelKind, type ProgressSummary } from "@/application/code-projects/history";
 import type { CodeProjectErrorCode } from "@/domain/code-project";
 import type { CodeProgressErrorCode } from "@/domain/code-progress";
-import { t } from "@/i18n";
-import { formatCalendarDateFr, formatDaysAgoFr } from "@/i18n/format";
+import { t, tPlural } from "@/i18n";
+import {
+  formatCalendarDateFr,
+  formatDaysAgoFr,
+  formatMonthYearFr,
+  formatWeekdayDateFr,
+} from "@/i18n/format";
 
 export const PROJECTS_HREF = "/projects";
 
@@ -50,6 +56,32 @@ export function recordedToast(projectName: string, day: string, today: string): 
 export function shiftDay(day: string, delta: number): string {
   const [year, month, date] = day.split("-").map(Number) as [number, number, number];
   return new Date(Date.UTC(year, month - 1, date + delta)).toISOString().slice(0, 10);
+}
+
+/** A history row's day: « aujourd'hui », « hier », « mercredi 9 décembre », « 9 déc. 2025 ». */
+export function historyDayLabel(day: string, today: string): string {
+  switch (dayLabelKind(day, today)) {
+    case "today":
+      return t("date.today");
+    case "yesterday":
+      return t("date.yesterday");
+    case "weekday":
+      return formatWeekdayDateFr(day);
+    case "otherYear":
+      return formatCalendarDateFr(day, today);
+  }
+}
+
+/** A month heading (« décembre 2026 », shown as a surtitre). */
+export function historyMonthLabel(month: string): string {
+  return formatMonthYearFr(month);
+}
+
+/** « 14 jours d'avancée, dont 5 ce mois-ci » · « 1 jour d'avancée » (« dont 0 » left out). */
+export function progressSummaryText(summary: ProgressSummary): string {
+  const days = tPlural("codeProjects.page.summary", summary.total);
+  if (summary.thisMonth === 0) return days;
+  return tPlural("codeProjects.page.summaryMonth", summary.thisMonth).replace("{days}", days);
 }
 
 export function projectFieldError(

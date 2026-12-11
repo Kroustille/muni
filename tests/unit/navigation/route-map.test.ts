@@ -62,6 +62,7 @@ const TOP_LEVEL = [
   "/fitness",
   "/music-practice",
   "/plants",
+  "/projects",
 ];
 
 const firstTap = new Set(NAV_SLOTS.map((slot) => slot.href));
@@ -180,11 +181,12 @@ describe("route map", () => {
 });
 
 describe("hubs", () => {
-  it("lists Sport · Musique · Plantes on Pratiques, each with its activity line", () => {
+  it("lists Sport · Musique · Plantes · Projets on Pratiques, each with its activity line", () => {
     expect(PRACTICE_ENTRIES.map((entry) => [entry.key, entry.href, entry.labelKey])).toEqual([
       ["fitness", "/fitness", "fitness.nav"],
       ["music-practice", "/music-practice", "practices.musicPractice"],
       ["plants", "/plants", "plants.nav"],
+      ["projects", "/projects", "codeProjects.nav"],
     ]);
     for (const entry of PRACTICE_ENTRIES) {
       expect(typeof entry.activity.read, entry.key).toBe("function");
