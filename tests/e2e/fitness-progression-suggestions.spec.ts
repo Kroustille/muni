@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { expectNoSeriousA11yViolations } from "./a11y-helpers";
 import { signIn } from "./list-helpers";
 import {
   addSessionExercise,
@@ -152,4 +153,36 @@ test("with the suggestions switch off, nothing is proposed", async ({ page }) =>
   await page.goto(`/fitness/sessions/${id}`);
   await expect(page.getByTestId("fitness-session-exercise-summary")).toBeVisible();
   await expect(page.getByTestId("fitness-session-suggestion")).toHaveCount(0);
+});
+
+test("every Sport screen passes the accessibility checks", async ({ page }) => {
+  test.slow();
+  await signIn(page);
+  const id = await benchSession(page);
+  await expectNoSeriousA11yViolations(page);
+  await page.getByTestId("fitness-session-exercise-open").first().click();
+  await expectNoSeriousA11yViolations(page, { include: '[data-testid="fitness-target-sheet"]' });
+  await page.getByTestId("fitness-target-done").click();
+
+  await startSession(page);
+  const reps = benchBlock(page).getByTestId("fitness-set-reps");
+  for (let n = 0; n < 3; n += 1) await reps.nth(n).fill("12");
+  await expectNoSeriousA11yViolations(page);
+  await finishWorkout(page);
+  await expect(nextTime(page).locator("li")).toHaveCount(1);
+  await expectNoSeriousA11yViolations(page);
+  await page.goto("/fitness");
+  await expect(page.getByTestId("fitness-home")).toBeVisible();
+  await expectNoSeriousA11yViolations(page);
+
+  await page.goto(`/fitness/sessions/${id}`);
+  await page.getByTestId("fitness-session-suggestion").click();
+  await expectNoSeriousA11yViolations(page, {
+    include: '[data-testid="fitness-suggestion-sheet"]',
+  });
+  for (const route of ["/fitness/sessions", "/fitness/history", "/fitness/settings"]) {
+    await page.goto(route);
+    await expect(page.locator("h1")).toBeVisible();
+    await expectNoSeriousA11yViolations(page);
+  }
 });

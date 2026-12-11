@@ -16,9 +16,11 @@ export async function createSession(page: Page, title: string): Promise<string> 
   return page.url().split("/").at(-1)!;
 }
 
-/** Kept for the specs written before 019: one séance, no exercise. */
+/** Kept for the specs written before 019: one séance, no exercise, then back on the Sport home. */
 export async function seedFitnessSessionLibrary(page: Page, title: string): Promise<void> {
   await createSession(page, title);
+  await page.goto("/fitness");
+  await expect(page.getByTestId("fitness-home")).toBeVisible();
 }
 
 /** Picks an exercise in the picker opened by `opener`. */

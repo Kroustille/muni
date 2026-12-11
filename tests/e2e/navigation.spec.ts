@@ -102,7 +102,7 @@ test.describe("navigation (016)", () => {
 
     // Finished, it becomes the last session.
     await page.getByTestId("fitness-workout-complete").click();
-    await expect(page.getByTestId("fitness-workout-finished")).toBeVisible();
+    await expect(page.getByTestId("fitness-finish-summary")).toBeVisible();
     await bar.getByTestId("nav-slot-pratiques").click();
     await expect(fitness).toContainText(
       t("practices.fitness.last").replace("{when}", t("date.today")),
