@@ -12,30 +12,30 @@
 
 ## Phase 1: Setup
 
-- [ ] T1701 [P] Add `people.*`, `places.*`, `links.role.*`, `search.group.people`, `search.group.places` i18n keys in `src/i18n/fr.json` (tutoiement, plural pairs) per [contracts/ui-routes.md](contracts/ui-routes.md)
-- [ ] T1702 [P] Fixture builders `tests/unit/people-places/fixtures.ts`: person, place, items with legacy `recommendedBy` / `loanedTo`, souvenirs with links and legacy `place`, achievements with links
+- [x] T1701 [P] Add `people.*`, `places.*`, `links.role.*`, `search.group.people`, `search.group.places` i18n keys in `src/i18n/fr.json` (tutoiement, plural pairs) per [contracts/ui-routes.md](contracts/ui-routes.md)
+- [x] T1702 [P] Fixture builders `tests/unit/people-places/fixtures.ts`: person, place, items with legacy `recommendedBy` / `loanedTo`, souvenirs with links and legacy `place`, achievements with links
 
 ---
 
 ## Phase 2: Foundational (blocks all stories)
 
-- [ ] T1703 [P] Unit tests `tests/unit/people-places/person-place-domain.test.ts`: name trimmed 1–100 (person) / 1–120 (place), note ≤ 2 000, `mergedIntoId` ≠ `id`, wire codec round trip, LWW merge, genesis stamp `0-0-migration` loses to a real rename
-- [ ] T1704 [P] Unit tests `tests/unit/people-places/entity-name-key.test.ts`: case, accents, repeated and edge spaces; deterministic ids for `person:` / `place:` keys under `PEOPLE_PLACES_NAMESPACE` (fixed vectors)
-- [ ] T1705 [P] Unit tests `tests/unit/people-places/item-people-fields.test.ts`: role fields allowed per type, `links` ≤ 20, unique, person/place only, never on shopping, loan pair rule with `loanedToPersonId`, wire round trip, LWW merge of the three new fields
-- [ ] T1706 [P] Extend `tests/unit/memories-growth/souvenir-domain.test.ts` and `achievement-domain.test.ts`: kinds `person` / `place` accepted, 20 links accepted, 21 rejected
-- [ ] T1707 Implement `src/domain/person.ts`, `src/domain/place.ts`, `src/domain/entity-link.ts`, `src/domain/entity-name-key.ts` and `PEOPLE_PLACES_NAMESPACE` in `src/domain/deterministic-uuid.ts` (depends on T1703, T1704)
-- [ ] T1708 Extend items and links: `src/domain/item.ts`, `item-book.ts`, `item-movie.ts`, `merge.ts` (`MERGED_FIELDS`), `src/application/books/book-pause-lending.ts`; `src/domain/memories-growth-shared.ts` kinds + `MAX_LINKS = 20` (depends on T1705, T1706)
-- [ ] T1709 Migration `db/migrations/0030_people_places.ts` (provisional number; additive only) + register in `db/migrations/index.ts`; regenerate `src/adapters/postgres/db-types.ts`; map the three new columns in `src/adapters/postgres/item-repository.ts`, omitting each from the pulled row while null (research R11); `wishlist-reader.ts` untouched
-- [ ] T1710 [P] Ports `src/application/ports/people-places-repositories.ts` (person, place: `list`, `get`, `upsert`, `pullSince`, `subscribe`)
-- [ ] T1711 Postgres adapters `src/adapters/postgres/people-places-repositories.ts` (user scoping, `pullSince`, LWW merge) (depends on T1709, T1710)
-- [ ] T1712 IndexedDB adapters `src/adapters/indexeddb/people-places-repositories.ts` + version 13 in `src/adapters/indexeddb/db.ts` (`persons`, `places`, `personOutbox`, `placeOutbox`; provisional version) (depends on T1710)
-- [ ] T1713 Integration tests `tests/integration/people-places-sync.test.ts` per [contracts/people-places-sync-api.md](contracts/people-places-sync-api.md): round trip, two-user isolation (read and write), tombstone wins, same deterministic id from two devices → one row, genesis row loses to rename, items channel carries the new fields, memories channel accepts person/place links and rejects 21
-- [ ] T1714 Server: `src/application/server/people-places-sync-service.ts`, routes `src/app/api/sync/people-places/push/route.ts` (session + same-origin) and `pull/route.ts` (session only, no Origin check on GET); update validation in `memories-growth-sync-service.ts` and the items sync service (depends on T1713)
-- [ ] T1715 Client: `src/application/sync/people-places-sync-engine.ts`, `src/adapters/http/people-places-remote-store.ts`, `src/composition/client-people-places-sync.ts`, `runSync` registration in `src/composition/client.ts`; server container wiring in `src/app/api/_lib/server-container.ts`
-- [ ] T1716 [P] Unit tests `tests/unit/people-places/link-index.test.ts`: backlinks per role (role fields, item links, souvenir links, achievement links), deleted sources excluded, merged targets resolved (≤ 5 hops), entries unique per (neighbour, role); benchmark SC-003 (3 000 items + 1 000 souvenirs < 200 ms)
-- [ ] T1717 Extend 016's `src/application/links/link-view.ts` (edge `role`/`since`, merged-id resolution) with item and achievement edge sources (`src/application/people-places/item-edges.ts`), `resolve-merged.ts`, person/place resolvers and picker search (`link-search.ts`); souvenir chips resolve people and places (`souvenir-links.ts`) (depends on T1716, 016 T1670)
-- [ ] T1718 [P] Unit tests `tests/unit/people-places/link-actions.test.ts`: every row of the canonical-owner table ([data-model.md](data-model.md#canonical-owner-which-side-stores-a-link-created-from-the-picker)), role choice writes, replacing an existing recommender, unlink
-- [ ] T1719 Implement `src/application/people-places/link-actions.ts` and `people-places-use-cases.ts` (create, find-or-create by name, rename, note, delete/restore, list with per-role counts); wire in `src/composition/client.ts` (depends on T1718)
+- [x] T1703 [P] Unit tests `tests/unit/people-places/person-place-domain.test.ts`: name trimmed 1–100 (person) / 1–120 (place), note ≤ 2 000, `mergedIntoId` ≠ `id`, wire codec round trip, LWW merge, genesis stamp `0-0-migration` loses to a real rename
+- [x] T1704 [P] Unit tests `tests/unit/people-places/entity-name-key.test.ts`: case, accents, repeated and edge spaces; deterministic ids for `person:` / `place:` keys under `PEOPLE_PLACES_NAMESPACE` (fixed vectors)
+- [x] T1705 [P] Unit tests `tests/unit/people-places/item-people-fields.test.ts`: role fields allowed per type, `links` ≤ 20, unique, person/place only, never on shopping, loan pair rule with `loanedToPersonId`, wire round trip, LWW merge of the three new fields
+- [x] T1706 [P] Extend `tests/unit/memories-growth/souvenir-domain.test.ts` and `achievement-domain.test.ts`: kinds `person` / `place` accepted, 20 links accepted, 21 rejected
+- [x] T1707 Implement `src/domain/person.ts`, `src/domain/place.ts`, `src/domain/entity-link.ts`, `src/domain/entity-name-key.ts` and `PEOPLE_PLACES_NAMESPACE` in `src/domain/deterministic-uuid.ts` (depends on T1703, T1704)
+- [x] T1708 Extend items and links: `src/domain/item.ts`, `item-book.ts`, `item-movie.ts`, `merge.ts` (`MERGED_FIELDS`), `src/application/books/book-pause-lending.ts`; `src/domain/memories-growth-shared.ts` kinds + `MAX_LINKS = 20` (depends on T1705, T1706)
+- [x] T1709 Migration `db/migrations/0030_people_places.ts` (provisional number; additive only) + register in `db/migrations/index.ts`; regenerate `src/adapters/postgres/db-types.ts`; map the three new columns in `src/adapters/postgres/item-repository.ts`, omitting each from the pulled row while null (research R11); `wishlist-reader.ts` untouched
+- [x] T1710 [P] Ports `src/application/ports/people-places-repositories.ts` (person, place: `list`, `get`, `upsert`, `pullSince`, `subscribe`)
+- [x] T1711 Postgres adapters `src/adapters/postgres/people-places-repositories.ts` (user scoping, `pullSince`, LWW merge) (depends on T1709, T1710)
+- [x] T1712 IndexedDB adapters `src/adapters/indexeddb/people-places-repositories.ts` + version 13 in `src/adapters/indexeddb/db.ts` (`persons`, `places`, `personOutbox`, `placeOutbox`; provisional version) (depends on T1710)
+- [x] T1713 Integration tests `tests/integration/people-places-sync.test.ts` per [contracts/people-places-sync-api.md](contracts/people-places-sync-api.md): round trip, two-user isolation (read and write), tombstone wins, same deterministic id from two devices → one row, genesis row loses to rename, items channel carries the new fields, memories channel accepts person/place links and rejects 21
+- [x] T1714 Server: `src/application/server/people-places-sync-service.ts`, routes `src/app/api/sync/people-places/push/route.ts` (session + same-origin) and `pull/route.ts` (session only, no Origin check on GET); update validation in `memories-growth-sync-service.ts` and the items sync service (depends on T1713)
+- [x] T1715 Client: `src/application/sync/people-places-sync-engine.ts`, `src/adapters/http/people-places-remote-store.ts`, `src/composition/client-people-places-sync.ts`, `runSync` registration in `src/composition/client.ts`; server container wiring in `src/app/api/_lib/server-container.ts` — composition lives in `src/composition/client-people-places.ts`
+- [x] T1716 [P] Unit tests `tests/unit/people-places/link-index.test.ts`: backlinks per role (role fields, item links, souvenir links, achievement links), deleted sources excluded, merged targets resolved (≤ 5 hops), entries unique per (neighbour, role); benchmark SC-003 (3 000 items + 1 000 souvenirs < 200 ms)
+- [x] T1717 Extend 016's `src/application/links/link-view.ts` (edge `role`/`since`, merged-id resolution) with item and achievement edge sources (`src/application/people-places/item-edges.ts`), `resolve-merged.ts`, person/place resolvers and picker search (`link-search.ts`); souvenir chips resolve people and places (`souvenir-links.ts`) (depends on T1716, 016 T1670)
+- [x] T1718 [P] Unit tests `tests/unit/people-places/link-actions.test.ts`: every row of the canonical-owner table ([data-model.md](data-model.md#canonical-owner-which-side-stores-a-link-created-from-the-picker)), role choice writes, replacing an existing recommender, unlink
+- [x] T1719 Implement `src/application/people-places/link-actions.ts` and `people-places-use-cases.ts` (create, find-or-create by name, rename, note, delete/restore, list with per-role counts); wire in `src/composition/client.ts` (depends on T1718)
 
 **Checkpoint**: migration applies, sync integration tests green, link index serves 016's Liés.
 
@@ -45,12 +45,12 @@
 
 **Goal**: FR-001–FR-011. **Independent test**: spec US1.
 
-- [ ] T1720 [P] [US1] E2E `tests/e2e/people-souvenirs.spec.ts`: offline souvenir + « Nouvelle personne « Camille » » from the picker in ≤ 3 taps (SC-001) → chip; Camille's page lists it under « Souvenirs ensemble »; book linked with « T'a conseillé » shows in both Liés; linking from Camille's page adds her to a souvenir; second device sees everything after sync
-- [ ] T1721 [US1] LinkPicker extensions in `src/components/links/link-picker.tsx`: Personnes / Lieux chips, create rows, selected entity chips, role chips on items with « Remplacer … ? » confirmation (depends on T1719, 016 T1673)
-- [ ] T1722 [US1] Person page `src/app/(app)/people/[id]/page.tsx` + `src/components/people-places/person-page.tsx` (initials tile, name, note, Liés groups with counts, Relier à…, « ⋯ » menu shell)
-- [ ] T1723 [US1] `src/components/people-places/entity-chip.tsx` on the souvenir « Avec » row (015 `souvenir-form.tsx`), fil de vie entries, Ce jour-là card; role labels in the item read view's Liés
-- [ ] T1724 [US1] Personnes list page `src/app/(app)/people/page.tsx` (minimal: alphabetical rows, Ajouter), Souvenirs « Ton carnet » entry, `SOUVENIRS_SECTION_ROOTS` and `ROUTE_ENTRY_POINTS` in `src/components/nav-config.ts` (016 route-map test stays green)
-- [ ] T1748 [US1] Quick add « Avec qui ? » (owner, 2026-12-13; spec FR-027, research R18): under a souvenir just added, an optional person field links picked or created people at once; the souvenir row still saves on one tap. Unit test on the quick-add action, e2e step in `tests/e2e/people-souvenirs.spec.ts`
+- [x] T1720 [P] [US1] E2E `tests/e2e/people-souvenirs.spec.ts`: offline souvenir + « Nouvelle personne « Camille » » from the picker in ≤ 3 taps (SC-001) → chip; Camille's page lists it under « Souvenirs ensemble »; book linked with « T'a conseillé » shows in both Liés; linking from Camille's page adds her to a souvenir; second device sees everything after sync
+- [x] T1721 [US1] LinkPicker extensions in `src/components/links/link-picker.tsx`: Personnes / Lieux chips, create rows, selected entity chips, role chips on items with « Remplacer … ? » confirmation (depends on T1719, 016 T1673) — no « Remplacer … ? » modal: picking a new holder moves the previous one back to « Lien simple », visibly, before « Terminé »
+- [x] T1722 [US1] Person page `src/app/(app)/people/[id]/page.tsx` + `src/components/people-places/person-page.tsx` (initials tile, name, note, Liés groups with counts, Relier à…, « ⋯ » menu shell)
+- [x] T1723 [US1] `src/components/people-places/entity-chip.tsx` on the souvenir « Avec » row (015 `souvenir-form.tsx`), fil de vie entries, Ce jour-là card; role labels in the item read view's Liés — Ce jour-là reads the same chip resolver as the fil de vie (not covered by its own e2e)
+- [x] T1724 [US1] Personnes list page `src/app/(app)/people/page.tsx` (minimal: alphabetical rows, Ajouter), Souvenirs « Ton carnet » entry, `SOUVENIRS_SECTION_ROOTS` and `ROUTE_ENTRY_POINTS` in `src/components/nav-config.ts` (016 route-map test stays green)
+- [x] T1748 [US1] Quick add « Avec qui ? » (owner, 2026-12-13; spec FR-027, research R18): under a souvenir just added, an optional person field links picked or created people at once; the souvenir row still saves on one tap. Unit test on the quick-add action, e2e step in `tests/e2e/people-souvenirs.spec.ts`
 
 ---
 
@@ -58,12 +58,12 @@
 
 **Goal**: FR-006, FR-018–FR-020, FR-023. **Independent test**: spec US2.
 
-- [ ] T1725 [P] [US2] Unit tests `tests/unit/people-places/reconcile-legacy-text.test.ts`: grouping by key; display name (most frequent, ties `fr` order); > 100 chars → cut name + full note; genesis stamps; source patch clears text and keeps `loanedAt`; second run writes nothing; two simulated devices → identical rows; old-client text after migration converted; text-vs-role-field stamp rule; merged target followed; tombstoned target still linked; empty key only cleared
-- [ ] T1726 [P] [US2] E2E `tests/e2e/people-migration.spec.ts`: seed books recommended by « Camille », « camille », « Papa » and lent to « Léa » on 8 Nov through the items API → after start: 3 people, links, « depuis le 8 nov. »; reload: nothing changes; PersonField proposes and creates; Filtres « Conseillé par : Camille »; update the 018 specs that read the recommender text from IndexedDB (`books-wishlist.spec.ts`) to the person model
-- [ ] T1727 [US2] Implement `src/application/people-places/reconcile-legacy-text.ts` (items part); run it after pulls and on start in `src/composition/client.ts`, non-blocking (depends on T1725)
-- [ ] T1728 [US2] `src/components/people-places/person-field.tsx` replacing `src/components/RecommendedByInput.tsx` and the `loanedTo` text field (`src/components/fields/book-fields.tsx`, `src/components/items/item-detail-shared.ts`, movie and music fields); remove `recommenders()` from `src/application/items.ts`
+- [x] T1725 [P] [US2] Unit tests `tests/unit/people-places/reconcile-legacy-text.test.ts`: grouping by key; display name (most frequent, ties `fr` order); > 100 chars → cut name + full note; genesis stamps; source patch clears text and keeps `loanedAt`; second run writes nothing; two simulated devices → identical rows; old-client text after migration converted; text-vs-role-field stamp rule; merged target followed; tombstoned target still linked; empty key only cleared
+- [x] T1726 [P] [US2] E2E `tests/e2e/people-migration.spec.ts`: seed books recommended by « Camille », « camille », « Papa » and lent to « Léa » on 8 Nov through the items API → after start: 3 people, links, « depuis le 8 nov. »; reload: nothing changes; PersonField proposes and creates; Filtres « Conseillé par : Camille »; update the 018 specs that read the recommender text from IndexedDB (`books-wishlist.spec.ts`) to the person model
+- [x] T1727 [US2] Implement `src/application/people-places/reconcile-legacy-text.ts` (items part); run it after pulls and on start in `src/composition/client.ts`, non-blocking (depends on T1725) — souvenir `place` conversion is implemented and unit-tested but not wired until T1733 (the « Où » row) lands
+- [x] T1728 [US2] `src/components/people-places/person-field.tsx` replacing `src/components/RecommendedByInput.tsx` and the `loanedTo` text field (`src/components/fields/book-fields.tsx`, `src/components/items/item-detail-shared.ts`, movie and music fields); remove `recommenders()` from `src/application/items.ts`
   - Note (018): « Conseillé par » now reads « Conseillé par ». The places to swap are `RecommenderField` (`src/components/fields/recommender-field.tsx`, used by quick add and the book, film and music edit fields) and the label helpers `recommendedByLabel` and `recommenderLabel` (`src/components/fields/labels.ts`); 017's labels and filters follow « Conseillé par ».
-- [ ] T1729 [US2] Rows and filters: « Prêté à Léa » meta and recommender names from people in `src/components/rows/BookMovieRow.tsx` and `src/components/lists/`; « Conseillé par » person filter in the Filtres sheet (`src/components/lists/filters-sheet.tsx`, from 016 T1651) and `src/application/shared/discovery-filters.ts`
+- [x] T1729 [US2] Rows and filters: « Prêté à Léa » meta and recommender names from people in `src/components/rows/BookMovieRow.tsx` and `src/components/lists/`; « Conseillé par » person filter in the Filtres sheet (`src/components/lists/filters-sheet.tsx`, from 016 T1651) and `src/application/shared/discovery-filters.ts` — rows keep the « Prêté » indicator; the borrower's name shows in the read view (Liés « Prêté depuis le … », Informations)
 
 **P1 checkpoint**: people linked and migrated end to end; full CI green.
 
@@ -75,7 +75,7 @@
 
 - [ ] T1730 [P] [US3] Extend `reconcile-legacy-text.test.ts` for souvenir `place` (link added once, text cleared, grouping by key) and `link-actions.test.ts` for place links
 - [ ] T1731 [P] [US3] E2E `tests/e2e/places-souvenirs.spec.ts`: inline « Nouveau lieu « Strasbourg » » on a souvenir; existing place on a second souvenir; place page lists both newest first; legacy « strasbourg » place text migrated onto the same place
-- [ ] T1732 [US3] Place page `src/app/(app)/places/[id]/page.tsx` + `place-page.tsx`; Lieux list page `src/app/(app)/places/page.tsx` (minimal), Souvenirs « Ton carnet » entry and `ROUTE_ENTRY_POINTS`
+- [x] T1732 [US3] Place page `src/app/(app)/places/[id]/page.tsx` + `place-page.tsx`; Lieux list page `src/app/(app)/places/page.tsx` (minimal), Souvenirs « Ton carnet » entry and `ROUTE_ENTRY_POINTS` — generic entity page and list (`entity-page.tsx`, `entity-list.tsx`) shared with people
 - [ ] T1733 [US3] Souvenir « Où » row replacing the free-text Lieu field in 015 `souvenir-form.tsx`; reconcile handles `souvenir.place` (depends on T1727, T1730)
 
 ---
@@ -97,10 +97,10 @@
 
 **Goal**: FR-013, FR-021–FR-022. **Independent test**: spec US5.
 
-- [ ] T1740 [P] [US5] Unit tests `tests/unit/people-places/search.test.ts`: person/place hits case- and accent-insensitive, tombstones excluded, group order; benchmark SC-006 (< 100 ms with 500 people, 3 000 items)
+- [x] T1740 [P] [US5] Unit tests `tests/unit/people-places/search.test.ts`: person/place hits case- and accent-insensitive, tombstones excluded, group order; benchmark SC-006 (< 100 ms with 500 people, 3 000 items)
 - [ ] T1741 [P] [US5] E2E `tests/e2e/people-search.spec.ts`: « elodie » finds Élodie under « Personnes »; Souvenirs › Personnes in French order with plural summaries; LinkPicker search works offline
 - [ ] T1742 [US5] `src/application/search.ts` returns a `SearchHit` union including people and places (coordinate with 015 T1527 souvenir hits); groups « Personnes », « Lieux » in `src/app/(app)/search/page.tsx` (depends on T1740)
-- [ ] T1743 [US5] Full lists in `src/components/people-places/entity-list.tsx`: `Intl.Collator("fr")`, search field, per-role summaries with `plural()`
+- [x] T1743 [US5] Full lists in `src/components/people-places/entity-list.tsx`: `Intl.Collator("fr")`, search field, per-role summaries with `plural()`
 
 ---
 
