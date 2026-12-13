@@ -1,5 +1,9 @@
 import type { FitnessWorkoutLog } from "@/domain/fitness/workout-log";
 import type { MusicComposition } from "@/domain/music-composition";
+import {
+  isRunningSession,
+  type CompositionSession,
+} from "@/domain/music-practice/composition-session";
 import type { Plant } from "@/domain/plant";
 import type { PracticeLog } from "@/domain/practice-log";
 
@@ -51,11 +55,27 @@ export function fitnessActivity(
   );
 }
 
-/** Musique: the latest practice log or composition session. */
+/**
+ * Musique: a composition session running on a live composition first (022 FR-024, the row leads
+ * to it), else the latest practice log or composition session.
+ */
 export function musicPracticeActivity(
-  sources: { logs: readonly PracticeLog[]; compositions: readonly MusicComposition[] },
+  sources: {
+    logs: readonly PracticeLog[];
+    compositions: readonly MusicComposition[];
+    sessions?: readonly CompositionSession[];
+  },
   today: string,
 ): PracticeActivity {
+  const live = new Set(
+    sources.compositions
+      .filter((composition) => composition.deletedAt === null)
+      .map((composition) => composition.id),
+  );
+  const running = (sources.sessions ?? [])
+    .filter((session) => isRunningSession(session) && live.has(session.compositionId))
+    .sort((a, b) => (a.startedAt! < b.startedAt! ? 1 : a.startedAt! > b.startedAt! ? -1 : 0))[0];
+  if (running !== undefined) return { kind: "ongoing", id: running.compositionId };
   const days = [
     ...sources.logs.filter((log) => log.deletedAt === null).map((log) => log.practicedAt),
     ...sources.compositions
@@ -92,17 +112,19 @@ export async function readFitnessActivity(
 export type MusicPracticeActivityReaders = {
   logs: { listLogs(): Promise<PracticeLog[]> };
   compositions: { listCompositions(): Promise<MusicComposition[]> };
+  sessions?: { listAllSessions(): Promise<CompositionSession[]> };
 };
 
 export async function readMusicPracticeActivity(
   readers: MusicPracticeActivityReaders,
   today: string,
 ): Promise<PracticeActivity> {
-  const [logs, compositions] = await Promise.all([
+  const [logs, compositions, sessions] = await Promise.all([
     readers.logs.listLogs(),
     readers.compositions.listCompositions(),
+    readers.sessions?.listAllSessions() ?? Promise.resolve([]),
   ]);
-  return musicPracticeActivity({ logs, compositions }, today);
+  return musicPracticeActivity({ logs, compositions, sessions }, today);
 }
 
 export type PlantsActivityReaders = {

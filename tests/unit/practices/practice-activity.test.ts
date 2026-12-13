@@ -10,12 +10,34 @@ import {
   readPlantsActivity,
 } from "@/application/practices/practice-activity";
 import type { FitnessWorkoutLog } from "@/domain/fitness/workout-log";
+import type { CompositionSession } from "@/domain/music-practice/composition-session";
 import type { PracticeLog } from "@/domain/practice-log";
 import { buildMusicComposition } from "../music-practice/fixtures";
 import { buildPlant } from "../plants-garden/fixtures";
 
 const TODAY = "2026-12-10";
 const STAMP = "2026-01-01T12:00:00.000Z-0-dev";
+const COMPOSITION_ID = "0b6f5c1e-6d0a-4c7e-9c55-1a2b3c4d5e6f";
+const OTHER_ID = "1c7a6d2f-7e1b-4d8f-8d66-2b3c4d5e6f70";
+
+function compositionSession(overrides: Partial<CompositionSession> = {}): CompositionSession {
+  return {
+    id: "s-1",
+    compositionId: COMPOSITION_ID,
+    date: TODAY,
+    startedAt: "2026-12-10T19:00:00.000Z",
+    endedAt: null,
+    durationMinutes: null,
+    objective: null,
+    objectiveReached: null,
+    stage: null,
+    approach: null,
+    note: null,
+    deletedAt: null,
+    fieldsUpdatedAt: {},
+    ...overrides,
+  };
+}
 
 function workout(overrides: Partial<FitnessWorkoutLog> = {}): FitnessWorkoutLog {
   return {
@@ -135,6 +157,57 @@ describe("Musique line", () => {
       TODAY,
     );
     expect(activity).toEqual({ kind: "none" });
+  });
+
+  it("a running composition session is ongoing and leads to its composition (022)", () => {
+    const composition = buildMusicComposition({ id: COMPOSITION_ID, lastWorkedAt: "2026-12-07" });
+    const activity = musicPracticeActivity(
+      {
+        logs: [practiceLog({ practicedAt: "2026-12-09" })],
+        compositions: [composition],
+        sessions: [compositionSession({ compositionId: COMPOSITION_ID })],
+      },
+      TODAY,
+    );
+    expect(activity).toEqual({ kind: "ongoing", id: COMPOSITION_ID });
+  });
+
+  it("an ended, deleted or orphan session is not ongoing; the last day still follows lastWorkedAt and logs", () => {
+    const composition = buildMusicComposition({ id: COMPOSITION_ID, lastWorkedAt: "2026-12-07" });
+    const activity = musicPracticeActivity(
+      {
+        logs: [practiceLog({ practicedAt: "2026-12-05" })],
+        compositions: [
+          composition,
+          buildMusicComposition({ id: OTHER_ID, deletedAt: "2026-12-10T09:00:00.000Z" }),
+        ],
+        sessions: [
+          compositionSession({
+            id: "s-ended",
+            endedAt: "2026-12-09T21:00:00.000Z",
+            durationMinutes: 60,
+          }),
+          compositionSession({ id: "s-deleted", deletedAt: "2026-12-10T08:00:00.000Z" }),
+          compositionSession({ id: "s-orphan", compositionId: OTHER_ID }),
+        ],
+      },
+      TODAY,
+    );
+    expect(activity).toEqual({ kind: "last", date: "2026-12-07" });
+  });
+
+  it("reads the running sessions from the device store", async () => {
+    const readers = {
+      logs: { listLogs: async () => [] },
+      compositions: {
+        listCompositions: async () => [buildMusicComposition({ id: COMPOSITION_ID })],
+      },
+      sessions: { listAllSessions: async () => [compositionSession()] },
+    };
+    await expect(readMusicPracticeActivity(readers, TODAY)).resolves.toEqual({
+      kind: "ongoing",
+      id: COMPOSITION_ID,
+    });
   });
 
   it("reads logs and compositions from the device store", async () => {

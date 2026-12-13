@@ -81,11 +81,11 @@
 
 **Independent Test**: [spec US2](spec.md#user-story-2---work-in-sessions-with-one-objective-priority-p1).
 
-- [ ] T2238 [P] [US2] E2E `tests/e2e/composition-sessions.spec.ts` (failing first): start with the prefilled objective, close the page, +47 min, reopen « Séance en cours · 47 min », end with the defaults (SC-003); ≤ 2 taps to start and ≤ 2 to end (SC-002, page part); the 90-minute line; +6 h left running asks the duration; manual session; edit and delete with « Annuler »; the busy sheet; three old notes shown once and converted on edit; 23:40 → 00:50 (SC-012)
-- [ ] T2239 [P] [US2] E2E `tests/e2e/composition-two-devices.spec.ts` (failing first): start in context A, sync, end in context B, sync both: identical ended session (SC-004, e2e part); a note written on A and the objective answer on B are both kept
-- [ ] T2240 [US2] Implement the session UI: `src/components/music-practice/composition-sessions.tsx` (running card, history, « Prochaine séance ») and `composition-sheets.tsx` (start, end, log, edit, busy, next objective), the `?session=start|end` deep links, the elapsed time refreshed each minute without a live region; remove the old note form and the `musicPractice.sessionNotes.*` keys (depends on T2231, T2236)
-- [ ] T2241 [P] [US2] Unit tests `tests/unit/practices/practice-activity.test.ts` (extend): a running composition session yields `{ kind: "ongoing" }` with its composition; « Pratiqué {when} » still follows `lastWorkedAt` and logs
-- [ ] T2242 [US2] Implement the hub's ongoing composition session in `src/application/practices/practice-activity.ts` and its row label `practices.musicPractice.ongoing` (depends on T2231, T2241)
+- [x] T2238 [P] [US2] E2E `tests/e2e/composition-sessions.spec.ts` (failing first): start with the prefilled objective, close the page, +47 min, reopen « Séance en cours · 47 min », end with the defaults (SC-003); ≤ 2 taps to start and ≤ 2 to end (SC-002, page part); the 90-minute line; +6 h left running asks the duration; manual session; edit and delete with « Annuler »; the busy sheet; three old notes shown once and converted on edit; 23:40 → 00:50 (SC-012)
+- [x] T2239 [P] [US2] E2E `tests/e2e/composition-two-devices.spec.ts` (failing first): start in context A, sync, end in context B, sync both: identical ended session (SC-004, e2e part); a note written on A and the objective answer on B are both kept
+- [x] T2240 [US2] Implement the session UI: `src/components/music-practice/composition-sessions.tsx` (running card, history, « Prochaine séance ») and `composition-sheets.tsx` (start, end, log, edit, busy, next objective), the `?session=start|end` deep links, the elapsed time refreshed each minute without a live region; remove the old note form and the `musicPractice.sessionNotes.*` keys (depends on T2231, T2236)
+- [x] T2241 [P] [US2] Unit tests `tests/unit/practices/practice-activity.test.ts` (extend): a running composition session yields `{ kind: "ongoing" }` with its composition; « Pratiqué {when} » still follows `lastWorkedAt` and logs
+- [x] T2242 [US2] Implement the hub's ongoing composition session in `src/application/practices/practice-activity.ts` and its row label `practices.musicPractice.ongoing` (depends on T2231, T2241)
 
 ---
 

@@ -129,3 +129,32 @@ export async function openSecondDevice(browser: Browser, signedIn: Page) {
   const page = await context.newPage();
   return { context, page };
 }
+
+const parisClock = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Europe/Paris",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+
+/** The instant `day` at `time` (« HH:MM ») on the Europe/Paris clock. */
+export function parisInstant(day: string, time: string): Date {
+  for (const offset of ["+01:00", "+02:00"]) {
+    const candidate = new Date(`${day}T${time}:00${offset}`);
+    if (parisClock.format(candidate) === time) return candidate;
+  }
+  throw new Error(`no Paris instant for ${day} ${time}`);
+}
+
+/** Signs in, then runs the page on a fake clock from `time` (it flows from there). */
+export async function signInWithClock(page: Page, time: Date): Promise<void> {
+  await signIn(page);
+  await page.clock.install({ time });
+  await page.goto(COMPOSITIONS);
+  await expect(page.getByTestId("composition-list")).toBeVisible();
+  await expect(page.getByTestId("composition-quick-add-title")).toBeEditable();
+}
+
+/** History rows of the open composition. */
+export const sessionRows = (page: Page): Locator =>
+  page.getByTestId("composition-sessions").locator('[data-testid^="composition-session-"]');

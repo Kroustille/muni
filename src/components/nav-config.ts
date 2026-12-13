@@ -284,10 +284,18 @@ export const PRACTICE_ENTRIES: readonly PracticeEntry[] = [
     activity: {
       read: (context, today) =>
         readMusicPracticeActivity(
-          { logs: context.practiceLogUseCases, compositions: context.musicCompositionUseCases },
+          {
+            logs: context.practiceLogUseCases,
+            compositions: context.musicCompositionUseCases,
+            sessions: context.compositionSessionUseCases,
+          },
           today,
         ),
       lastKey: "practices.musicPractice.last",
+      ongoing: {
+        key: "practices.musicPractice.ongoing",
+        href: (id) => `/music-practice/compositions/${id}`,
+      },
     },
   }),
   hubLink<PracticeEntry>({

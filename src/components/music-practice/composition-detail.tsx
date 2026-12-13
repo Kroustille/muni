@@ -27,7 +27,11 @@ import {
   nextStage,
   type CompositionStage,
 } from "@/domain/music-practice/composition-stage";
-import type { CompositionSessionView } from "@/domain/music-practice/composition-session";
+import {
+  compareSessionHistory,
+  type CompositionSession,
+  type CompositionSessionView,
+} from "@/domain/music-practice/composition-session";
 import { t } from "@/i18n";
 import { formatCalendarDateFr, formatDurationFr } from "@/i18n/format";
 import { formatTrackLabel, TrackLinkPicker } from "@/components/music-practice/track-link-picker";
@@ -48,6 +52,7 @@ import {
   menuActions,
   type CompositionMenuAction,
 } from "./composition-page-sheets";
+import { useCompositionSessions } from "./composition-sessions";
 import { CompositionStepper } from "./composition-stepper";
 import { useCompositionData } from "./use-compositions";
 
@@ -227,35 +232,15 @@ function minutesByStage(
   return minutes;
 }
 
-export type CompositionSlotInput = {
-  composition: MusicComposition;
-  sessions: CompositionSessionView[];
-  today: string;
-  stage: CompositionStage | null;
-};
-
-export type CompositionDetailProps = {
-  id: string;
-  /** The running card, above the stepper (022 US2). */
-  runningSlot?: (input: CompositionSlotInput) => ReactNode;
-  /** The sessions area (022 US2), after the stage section. */
-  sessionsSlot?: (input: CompositionSlotInput) => ReactNode;
-};
+const back = <DetailBackLink href={COMPOSITIONS_HREF} label={t("musicPractice.tabs.compositions")} />;
 
 /**
- * A composition (022 US1, ui-routes § Composition page): the stage stepper, the checklist of the
- * current stage, « Étape suivante », every stage and the 012 details; status, pin, rename and
- * delete in « ⋯ ». Every change has its « Annuler ».
+ * A composition (022 US1–US2, ui-routes § Composition page): the stage stepper, the checklist of
+ * the current stage, « Étape suivante », sessions, every stage and the 012 details; status, pin,
+ * rename and delete in « ⋯ ». Every change has its « Annuler ».
  */
-export function CompositionDetail({ id, sessionsSlot, runningSlot }: CompositionDetailProps) {
-  const { ready, today, compositions, sessions } = useCompositionData();
-  const { showUndo } = useUndoDelete();
-  const router = useRouter();
-  const [sheet, setSheet] = useState<OpenSheet>(null);
-
-  const back = (
-    <DetailBackLink href={COMPOSITIONS_HREF} label={t("musicPractice.tabs.compositions")} />
-  );
+export function CompositionDetail({ id }: { id: string }) {
+  const { ready, today, compositions, sessions, storedSessions } = useCompositionData();
   if (!ready) return <div aria-busy="true" className="min-h-40" />;
 
   const composition = compositions.find((row) => row.id === id);
@@ -275,9 +260,45 @@ export function CompositionDetail({ id, sessionsSlot, runningSlot }: Composition
     );
   }
 
-  const current = composition;
-  const own = sessions.filter((session) => session.compositionId === id);
+  return (
+    <CompositionPage
+      composition={composition}
+      sessions={sessions
+        .filter((session) => session.compositionId === id)
+        .sort(compareSessionHistory)}
+      storedSessions={storedSessions}
+      compositions={compositions}
+      today={today}
+    />
+  );
+}
+
+function CompositionPage({
+  composition: current,
+  sessions: own,
+  storedSessions,
+  compositions,
+  today,
+}: {
+  composition: MusicComposition;
+  sessions: CompositionSessionView[];
+  storedSessions: CompositionSession[];
+  compositions: MusicComposition[];
+  today: string;
+}) {
+  const id = current.id;
+  const { showUndo } = useUndoDelete();
+  const router = useRouter();
+  const [sheet, setSheet] = useState<OpenSheet>(null);
   const { stage, status } = compositionState(current, own.length > 0);
+  const sessionUi = useCompositionSessions({
+    composition: current,
+    sessions: own,
+    storedSessions,
+    compositions,
+    today,
+    stage,
+  });
   const pinned = current.focusPinnedAt !== null;
   const lastSession = lastSessionDay(current, own);
   const following = stage === "mastering" || stage === "released" ? null : nextStage(stage);
@@ -391,7 +412,6 @@ export function CompositionDetail({ id, sessionsSlot, runningSlot }: Composition
   }
 
   const byStage = minutesByStage(own);
-  const slotInput: CompositionSlotInput = { composition: current, sessions: own, today, stage };
 
   return (
     <div className="flex flex-col gap-5" data-testid="composition-detail">
@@ -427,7 +447,7 @@ export function CompositionDetail({ id, sessionsSlot, runningSlot }: Composition
         </p>
       </header>
 
-      {runningSlot?.(slotInput)}
+      {sessionUi.running}
 
       <section className="flex flex-col gap-2" data-testid="composition-stage">
         <CompositionStepper stage={stage} onPick={pickStage} />
@@ -465,7 +485,7 @@ export function CompositionDetail({ id, sessionsSlot, runningSlot }: Composition
         ) : null}
       </section>
 
-      {sessionsSlot?.(slotInput)}
+      {sessionUi.area}
 
       <Disclosure label={t("musicPractice.stage.all")} testId="composition-all-stages">
         {COMPOSITION_STAGES.filter((value) => value !== "released").map((value) => {
@@ -500,6 +520,7 @@ export function CompositionDetail({ id, sessionsSlot, runningSlot }: Composition
         <CompositionDetails composition={current} />
       </Disclosure>
 
+      {sessionUi.sheets}
       <CompositionMenuSheet
         open={sheet?.kind === "menu"}
         title={title}
