@@ -8,6 +8,8 @@ import { createIndexedDbFitnessWorkoutRepository } from "@/adapters/indexeddb/fi
 import { createIndexedDbItemRepository } from "@/adapters/indexeddb/item-repository";
 import { createIndexedDbMemoriesGrowthStores } from "@/adapters/indexeddb/memories-growth-repositories";
 import { createIndexedDbMovieQuoteRepository } from "@/adapters/indexeddb/movie-quote-repository";
+import { createIndexedDbMusicPracticeCompositionRepository } from "@/adapters/indexeddb/music-practice-composition-repository";
+import { createIndexedDbMusicPracticeCompositionSessionRepository } from "@/adapters/indexeddb/music-practice-composition-session-repository";
 import { createIndexedDbPlantsGardenCareEventRepository } from "@/adapters/indexeddb/plants-garden-care-event-repository";
 import { createIndexedDbPlantsGardenCultureRepository } from "@/adapters/indexeddb/plants-garden-culture-repository";
 import { createIndexedDbPlantsGardenMilestoneRepository } from "@/adapters/indexeddb/plants-garden-milestone-repository";
@@ -23,6 +25,8 @@ import {
 import {
   getCodeProgressUseCases,
   getCodeProjectUseCases,
+  getCompositionSessionUseCases,
+  getMusicCompositionUseCases,
   getIdeaUseCases,
   getItemUseCases,
   getSouvenirUseCases,
@@ -50,6 +54,8 @@ async function buildTodayUseCases(): Promise<TodayUseCases> {
   const fitnessScheduled = createIndexedDbFitnessScheduledSessionRepository(db);
   const fitnessTemplates = createIndexedDbFitnessSessionTemplateRepository(db);
   const fitnessSkips = createIndexedDbFitnessSkipRepository(db);
+  const compositions = createIndexedDbMusicPracticeCompositionRepository(db);
+  const compositionSessions = createIndexedDbMusicPracticeCompositionSessionRepository(db);
   return createTodayUseCases({
     items: createIndexedDbItemRepository(db),
     // Same récap sources as client-recap (011), music practice included.
@@ -82,6 +88,11 @@ async function buildTodayUseCases(): Promise<TodayUseCases> {
       template: (id) => fitnessTemplates.get(id),
       skips: () => fitnessSkips.list(),
     },
+    // 022 US3: the focus composition; this read also feeds Ta semaine.
+    compositions: {
+      listCompositions: () => compositions.listAll(),
+      listSessions: () => compositionSessions.listAll(),
+    },
   });
 }
 
@@ -92,22 +103,28 @@ export function getTodayUseCases(): Promise<TodayUseCases> {
 }
 
 /**
- * Calls `listener` when items, souvenirs or code projects change on this device or arrive
+ * Calls `listener` when items, souvenirs, code projects or compositions change on this device or arrive
  * through sync, so Aujourd'hui follows quick-add and the first pull after sign-in. Returns the
  * unsubscribe.
  */
 export async function subscribeToday(listener: () => void): Promise<() => void> {
-  const [items, souvenirs, codeProjects, codeProgress] = await Promise.all([
-    getItemUseCases(),
-    getSouvenirUseCases(),
-    getCodeProjectUseCases(),
-    getCodeProgressUseCases(),
-  ]);
+  const [items, souvenirs, codeProjects, codeProgress, compositions, compositionSessions] =
+    await Promise.all([
+      getItemUseCases(),
+      getSouvenirUseCases(),
+      getCodeProjectUseCases(),
+      getCodeProgressUseCases(),
+      getMusicCompositionUseCases(),
+      getCompositionSessionUseCases(),
+    ]);
   const unsubscribers = [
     items.subscribe(listener),
     souvenirs.subscribe(listener),
     codeProjects.subscribe(listener),
     codeProgress.subscribe(listener),
+    // 022: the focus tile follows sessions, pins and stages, here or synced.
+    compositions.subscribe(listener),
+    compositionSessions.subscribe(listener),
   ];
   return () => {
     for (const unsubscribe of unsubscribers) unsubscribe();

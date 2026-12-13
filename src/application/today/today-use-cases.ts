@@ -14,6 +14,14 @@ import {
   type InProgressWorkoutCard,
 } from "@/application/today/in-progress";
 import type { FitnessWorkoutRepository } from "@/application/ports/fitness-workout-repository";
+import {
+  compositionFocusCard,
+  type CompositionFocusCard,
+  type CompositionTodaySource,
+} from "@/application/music-practice/composition-focus";
+import type { MusicPracticeRecapRepository } from "@/application/ports/music-practice-recap-repository";
+import type { MusicComposition } from "@/domain/music-composition";
+import type { CompositionSession } from "@/domain/music-practice/composition-session";
 import type { FitnessScheduledSession } from "@/domain/fitness/scheduled-session";
 import type { FitnessSessionTemplate } from "@/domain/fitness/session-template";
 import type { FitnessSkipRecord, FitnessWorkoutLog } from "@/domain/fitness/workout-log";
@@ -51,6 +59,8 @@ export type TodayDeps = {
   resurfacing?: Pick<ResurfacingUseCase, "resurface">;
   /** 019 FR-064: without it « En cours » has no workout tile. */
   fitness?: TodayFitnessSource;
+  /** 022 US3: compositions and their sessions; without it « En cours » has no focus tile. */
+  compositions?: CompositionTodaySource;
 };
 
 /** Everything Aujourd'hui shows from local data; each block is null/empty when it has nothing to say. */
@@ -67,6 +77,8 @@ export type TodaySnapshot = {
   resurfacedIdea: ResurfacedIdea | null;
   /** 019 FR-064: the séance in progress or planned today, first in « En cours ». */
   workout: InProgressWorkoutCard | null;
+  /** 022 US3: the composition in focus, above the « En cours » grid. */
+  compositionFocus: CompositionFocusCard | null;
 };
 
 export type TodayUseCases = {
@@ -94,6 +106,23 @@ function withSharedList(
 ): FitnessWorkoutRepository {
   const shared = Object.create(repository) as FitnessWorkoutRepository;
   shared.list = () => rows.then((list) => [...list]);
+  return shared;
+}
+
+type CompositionRows = { compositions: MusicComposition[]; sessions: CompositionSession[] };
+
+/** The récap source with its compositions answered by the focus read (SC-010: one read). */
+function withSharedCompositions(
+  repository: MusicPracticeRecapRepository,
+  rows: Promise<CompositionRows | null>,
+): MusicPracticeRecapRepository {
+  const shared = Object.create(repository) as MusicPracticeRecapRepository;
+  shared.listCompositions = () =>
+    rows.then((read) =>
+      read === null
+        ? repository.listCompositions()
+        : read.compositions.filter((row) => row.deletedAt === null),
+    );
   return shared;
 }
 
@@ -161,6 +190,35 @@ export function createTodayUseCases(deps: TodayDeps): TodayUseCases {
     }
   }
 
+  async function readCompositions(): Promise<CompositionRows | null> {
+    if (deps.compositions === undefined) return null;
+    try {
+      const [compositions, sessions] = await Promise.all([
+        deps.compositions.listCompositions(),
+        deps.compositions.listSessions(),
+      ]);
+      return { compositions, sessions };
+    } catch (error) {
+      // A local read; if it fails the other blocks still show.
+      console.error("Aujourd'hui: composition read failed", error);
+      return null;
+    }
+  }
+
+  async function loadCompositionFocus(
+    rows: Promise<CompositionRows | null>,
+    dateKey: string,
+  ): Promise<CompositionFocusCard | null> {
+    const read = await rows;
+    if (read === null) return null;
+    try {
+      return await compositionFocusCard({ today: dateKey, ...read });
+    } catch (error) {
+      console.error("Aujourd'hui: composition focus failed", error);
+      return null;
+    }
+  }
+
   async function hasSouvenirs(): Promise<boolean> {
     const rows = await deps.souvenirs.list();
     return rows.some((row) => row.deletedAt === null);
@@ -183,9 +241,15 @@ export function createTodayUseCases(deps: TodayDeps): TodayUseCases {
       const greeting = greetingFor(deps.now(), timeZone);
       // One read of the workouts feeds Ta semaine and the Sport tile of En cours (019 FR-064).
       const workoutRows = deps.recap.fitnessWorkouts.list();
+      // One read of the compositions feeds the focus tile (022) and Ta semaine.
+      const compositionRows = readCompositions();
       const recap = {
         ...deps.recap,
         fitnessWorkouts: withSharedList(deps.recap.fitnessWorkouts, workoutRows),
+        musicPractice:
+          deps.compositions === undefined
+            ? deps.recap.musicPractice
+            : withSharedCompositions(deps.recap.musicPractice, compositionRows),
       };
       // One read of the items feeds every block: En cours, Ta semaine, the quote titles. Deleted
       // rows are read too, for the idea resurfacing rule only (021 FR-034). Projects (020) are
@@ -196,11 +260,12 @@ export function createTodayUseCases(deps: TodayDeps): TodayUseCases {
         loadWorkout(workoutRows, greeting.dateKey),
       ]);
       const items = rows.filter((item) => item.deletedAt === null);
-      const [week, quote, hasContent, resurfacedIdea] = await Promise.all([
+      const [week, quote, hasContent, resurfacedIdea, compositionFocus] = await Promise.all([
         loadWeekSentence({ ...recap, items: snapshotItemQuery(items) }, greeting.dateKey, timeZone),
         loadQuote(items, greeting.dateKey),
         items.length > 0 || hasLiveProject(code.projects) ? Promise.resolve(true) : hasSouvenirs(),
         loadResurfacedIdea(rows, greeting.dateKey),
+        loadCompositionFocus(compositionRows, greeting.dateKey),
       ]);
       return {
         greeting,
@@ -215,6 +280,7 @@ export function createTodayUseCases(deps: TodayDeps): TodayUseCases {
         newAccount: !hasContent,
         resurfacedIdea,
         workout,
+        compositionFocus,
       };
     },
   };

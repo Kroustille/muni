@@ -95,11 +95,11 @@
 
 **Independent Test**: [spec US3](spec.md#user-story-3---one-composition-in-focus-on-aujourdhui-priority-p2).
 
-- [ ] T2243 [P] [US3] Unit tests `tests/unit/music-practice/composition-focus.test.ts`: the 28 cases of the [focus decision table](contracts/focus-and-stall-rules.md#focus-decision-table) (SC-005, focus part) and `lastActivityDay` (sessions, old notes, `lastWorkedAt`, each counted stamp, the four ignored stamps, deleted sessions)
-- [ ] T2244 [US3] Implement `lastActivityDay` and `pickFocusComposition` in `src/domain/music-practice/composition-rules.ts` with the constants (depends on T2213, T2221, T2243)
-- [ ] T2245 [P] [US3] Unit tests `tests/unit/today/today-composition.test.ts`: the today snapshot carries the focus decision read from local stores; « En cours » is shown with only the tile; the tile joins the first-read gate
-- [ ] T2246 [US3] Implement `src/application/music-practice/composition-focus.ts`, the snapshot field in `src/application/today/today-use-cases.ts` and `src/composition/client-today.ts`, `src/components/today/composition-focus-tile.tsx`, and its place in `in-progress-section.tsx` / `today-screen.tsx` per [ui-routes § Aujourd'hui](contracts/ui-routes.md#aujourdhui-amends-016) (depends on T2240, T2244, T2245)
-- [ ] T2247 [P] [US3] E2E `tests/e2e/composition-focus.spec.ts`: the US3 independent test; from Aujourd'hui, a session starts in ≤ 3 taps (SC-002, Aujourd'hui part); « Terminer » on the tile opens the end sheet; the tile follows a pin and its removal (depends on T2246)
+- [x] T2243 [P] [US3] Unit tests `tests/unit/music-practice/composition-focus.test.ts`: the 28 cases of the [focus decision table](contracts/focus-and-stall-rules.md#focus-decision-table) (SC-005, focus part) and `lastActivityDay` (sessions, old notes, `lastWorkedAt`, each counted stamp, the four ignored stamps, deleted sessions)
+- [x] T2244 [US3] Implement `lastActivityDay` and `pickFocusComposition` in `src/domain/music-practice/composition-rules.ts` with the constants (depends on T2213, T2221, T2243)
+- [x] T2245 [P] [US3] Unit tests `tests/unit/today/today-composition.test.ts`: the today snapshot carries the focus decision read from local stores; « En cours » is shown with only the tile; the tile joins the first-read gate
+- [x] T2246 [US3] Implement `src/application/music-practice/composition-focus.ts`, the snapshot field in `src/application/today/today-use-cases.ts` and `src/composition/client-today.ts`, `src/components/today/composition-focus-tile.tsx`, and its place in `in-progress-section.tsx` / `today-screen.tsx` per [ui-routes § Aujourd'hui](contracts/ui-routes.md#aujourdhui-amends-016) (depends on T2240, T2244, T2245)
+- [x] T2247 [P] [US3] E2E `tests/e2e/composition-focus.spec.ts`: the US3 independent test; from Aujourd'hui, a session starts in ≤ 3 taps (SC-002, Aujourd'hui part); « Terminer » on the tile opens the end sheet; the tile follows a pin and its removal (depends on T2246)
 
 ---
 

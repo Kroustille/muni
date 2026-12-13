@@ -10,16 +10,16 @@ import {
   type CompositionTab,
 } from "@/application/music-practice/composition-list-view";
 import { getMusicCompositionUseCases } from "@/composition/client";
-import { FEATURE_VISUAL, domainColor, domainTint } from "@/components/list-type-visual";
 import { ListRow } from "@/components/rows/ListRow";
 import { useUndoDelete } from "@/components/UndoToast";
 import { Button } from "@/components/ui/Button";
 import { SegmentedTabList } from "@/components/ui/SegmentedTabs";
 import { t, type MessageKey } from "@/i18n";
 import { compositionHref, fill, rowMetaText, stageLabel } from "./composition-format";
+import { CompositionIconTile } from "./composition-icon-tile";
 import { useCompositionData } from "./use-compositions";
 
-const MUSIC = FEATURE_VISUAL.musicPractice;
+export { CompositionIconTile };
 
 const TAB_KEYS: Record<CompositionTab, MessageKey> = {
   in_progress: "musicPractice.composition.tabs.in_progress",
@@ -27,22 +27,6 @@ const TAB_KEYS: Record<CompositionTab, MessageKey> = {
   finished: "musicPractice.composition.tabs.finished",
   archived: "musicPractice.composition.tabs.archived",
 };
-
-/** The `Guitar` tile in the music colour (list rows, Aujourd'hui). */
-export function CompositionIconTile({ size = "md" }: { size?: "sm" | "md" }) {
-  const Icon = MUSIC.icon;
-  return (
-    <span
-      aria-hidden
-      className={`flex shrink-0 items-center justify-center rounded-[10px] ${
-        size === "sm" ? "size-9" : "size-10"
-      }`}
-      style={{ backgroundColor: domainTint("musicPractice"), color: domainColor("musicPractice") }}
-    >
-      <Icon className="size-5" strokeWidth={1.8} />
-    </span>
-  );
-}
 
 function CompositionRow({
   row,

@@ -1,7 +1,9 @@
 import Link from "next/link";
 
 import { coverPathFor } from "@/application/covers/cover-path";
+import type { CompositionFocusCard } from "@/application/music-practice/composition-focus";
 import type { InProgressCard, InProgressWorkoutCard } from "@/application/today/in-progress";
+import { CompositionFocusTile } from "@/components/today/composition-focus-tile";
 import { TodayWorkoutTile } from "@/components/fitness/today-workout-tile";
 import { domainColor, type DomainId } from "@/components/list-type-visual";
 import { Cover } from "@/components/ui/Cover";
@@ -62,16 +64,22 @@ function InProgressTile({ card }: { card: InProgressCard }) {
 
 /**
  * « En cours »: up to four books being read and series in progress, two per row. A séance in
- * progress or planned today (019 FR-064) comes first, across the row.
+ * progress or planned today (019 FR-064) comes first, across the row. The composition in focus
+ * (022 US3) sits above them all; it never counts in the four tiles.
  */
 export function InProgressSection({
   cards,
   workout = null,
+  compositionFocus = null,
+  today = "",
 }: {
   cards: readonly InProgressCard[];
   workout?: InProgressWorkoutCard | null;
+  compositionFocus?: CompositionFocusCard | null;
+  /** Europe/Paris day, for the focus tile's « il y a 2 jours ». */
+  today?: string;
 }) {
-  if (cards.length === 0 && workout === null) return null;
+  if (cards.length === 0 && workout === null && compositionFocus === null) return null;
   return (
     <section
       data-testid="today-in-progress"
@@ -82,6 +90,11 @@ export function InProgressSection({
         {t("today.inProgress.title")}
       </h2>
       <ul className="grid grid-cols-2 gap-2">
+        {compositionFocus !== null ? (
+          <li className="col-span-2 min-w-0">
+            <CompositionFocusTile card={compositionFocus} today={today} />
+          </li>
+        ) : null}
         {workout !== null ? (
           <li className="col-span-2 min-w-0">
             <TodayWorkoutTile card={workout} />

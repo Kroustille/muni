@@ -15,7 +15,6 @@ import { Card } from "@/components/ui/Card";
 import { Toast } from "@/components/ui/Toast";
 import type { MusicComposition } from "@/domain/music-composition";
 import type { CompositionApproach } from "@/domain/music-practice/composition-approaches";
-import { addDays, compositionDayKey } from "@/domain/music-practice/composition-day";
 import {
   SESSION_OBJECTIVE_MAX,
   SESSION_TARGET_MINUTES,
@@ -29,14 +28,9 @@ import {
 } from "@/domain/music-practice/composition-session";
 import type { CompositionStage } from "@/domain/music-practice/composition-stage";
 import { t, tPlural } from "@/i18n";
-import {
-  formatCalendarDateFr,
-  formatClockTimeFr,
-  formatDaysAgoFr,
-  formatDurationFr,
-  formatWeekdayDateFr,
-} from "@/i18n/format";
+import { formatCalendarDateFr, formatDurationFr } from "@/i18n/format";
 import { approachName, compositionHref, fill, stageLabel } from "./composition-format";
+import { runningHeading, useElapsedNow } from "./composition-running";
 import { TextSheet } from "./composition-page-sheets";
 import {
   BusySheet,
@@ -51,51 +45,6 @@ import {
 /** History rows shown before « Voir les {n} séances » (ui-routes § History). */
 const HISTORY_PAGE = 10;
 const NOTICE_MS = 4000;
-
-/**
- * Now, refreshed when the elapsed minute of `startedAt` changes (and when the page shows again):
- * the running card reads the stored start, never a counter (FR-024).
- */
-export function useElapsedNow(startedAt: string | null): number {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    if (startedAt === null) return;
-    const start = Date.parse(startedAt);
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const tick = () => {
-      const current = Date.now();
-      setNow(current);
-      const into = (((current - start) % 60_000) + 60_000) % 60_000;
-      timer = setTimeout(tick, 60_000 - into + 50);
-    };
-    tick();
-    const onVisible = () => {
-      if (document.visibilityState === "visible") setNow(Date.now());
-    };
-    document.addEventListener("visibilitychange", onVisible);
-    return () => {
-      clearTimeout(timer);
-      document.removeEventListener("visibilitychange", onVisible);
-    };
-  }, [startedAt]);
-  return now;
-}
-
-/** « Séance en cours · 47 min », or « Le minuteur tourne depuis hier, 21 h 10 » past 4 h. */
-export function runningHeading(session: CompositionSession, nowMs: number, today: string): string {
-  const startedAt = session.startedAt!;
-  if (isLeftRunning(session, nowMs)) {
-    const time = formatClockTimeFr(startedAt);
-    const day = compositionDayKey(Date.parse(startedAt));
-    if (day === today) return fill(t("musicPractice.session.runningSinceToday"), { time });
-    const when =
-      day === addDays(today, -1) ? formatDaysAgoFr(day, today) : formatWeekdayDateFr(day);
-    return fill(t("musicPractice.session.runningSince"), { when, time });
-  }
-  const elapsed = elapsedMinutes(startedAt, nowMs);
-  if (elapsed < 1) return t("musicPractice.session.runningNow");
-  return fill(t("musicPractice.session.running"), { duration: formatDurationFr(elapsed) });
-}
 
 function RunningCard({
   session,

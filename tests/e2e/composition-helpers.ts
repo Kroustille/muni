@@ -158,3 +158,94 @@ export async function signInWithClock(page: Page, time: Date): Promise<void> {
 /** History rows of the open composition. */
 export const sessionRows = (page: Page): Locator =>
   page.getByTestId("composition-sessions").locator('[data-testid^="composition-session-"]');
+
+/** A composition as a release-2 device pushes it, every field stamped at `stampMs`. */
+export function compositionWire(input: {
+  title: string;
+  stampMs: number;
+  id?: string;
+  status?: "in_progress" | "paused" | "finished" | "archived";
+  stage?: string | null;
+  nextObjective?: string | null;
+  lastWorkedAt?: string | null;
+}): Record<string, unknown> {
+  const stamp = `${input.stampMs}-0-e2e-seed`;
+  const fields = [
+    "title",
+    "status",
+    "started_at",
+    "finished_at",
+    "last_worked_at",
+    "stage",
+    "released_on",
+    "checklist",
+    "next_objective",
+    "focus_pinned_at",
+    "stall_reminded_on",
+    "stall_snoozed_until",
+  ];
+  return {
+    id: input.id ?? randomUUID(),
+    title: input.title,
+    status: input.status ?? "in_progress",
+    started_at: null,
+    finished_at: null,
+    last_worked_at: input.lastWorkedAt ?? null,
+    genre_style: null,
+    tempo_bpm: null,
+    mood: null,
+    notes: null,
+    external_url: null,
+    session_notes: [],
+    linked_track_ids: null,
+    deleted_at: null,
+    stage: input.stage === undefined ? "idea" : input.stage,
+    released_on: null,
+    checklist: { done: [], own: [] },
+    next_objective: input.nextObjective ?? null,
+    focus_pinned_at: null,
+    stall_reminded_on: null,
+    stall_snoozed_until: null,
+    fields_updated_at: Object.fromEntries(fields.map((field) => [field, stamp])),
+    server_updated_at: null,
+  };
+}
+
+/** An ended manual session on `date`. */
+export function sessionWire(input: {
+  compositionId: string;
+  date: string;
+  stampMs: number;
+  durationMinutes?: number;
+  stage?: string | null;
+}): Record<string, unknown> {
+  const stamp = `${input.stampMs}-0-e2e-seed`;
+  const fields = [
+    "composition_id",
+    "date",
+    "started_at",
+    "ended_at",
+    "duration_minutes",
+    "objective",
+    "objective_reached",
+    "stage",
+    "approach",
+    "note",
+  ];
+  return {
+    id: randomUUID(),
+    composition_id: input.compositionId,
+    date: input.date,
+    started_at: null,
+    ended_at: null,
+    duration_minutes: input.durationMinutes ?? 60,
+    objective: null,
+    objective_reached: null,
+    stage: input.stage ?? null,
+    approach: null,
+    note: null,
+    deleted_at: null,
+    fields_updated_at: Object.fromEntries(fields.map((field) => [field, stamp])),
+    server_updated_at: null,
+  };
+}

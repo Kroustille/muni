@@ -60,6 +60,7 @@ describe("createTodayUseCases().load", () => {
       newAccount: true,
       resurfacedIdea: null,
       workout: null,
+      compositionFocus: null,
     });
   });
 
