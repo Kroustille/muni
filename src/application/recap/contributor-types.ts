@@ -3,6 +3,7 @@ import type { FitnessWorkoutRepository } from "@/application/ports/fitness-worko
 import type { MusicPracticeRecapRepository } from "@/application/ports/music-practice-recap-repository";
 import type { PlantsRecapRepository } from "@/application/ports/plants-recap-repository";
 import type { CodeProjectsRecapRepository } from "@/application/ports/code-projects-recap-repository";
+import type { MemoriesHighlightsQuery } from "@/application/memories-growth/highlights";
 
 export type RecapDateRange = {
   startDate: string;
@@ -18,6 +19,8 @@ export type RecapDeps = {
   plants: PlantsRecapRepository;
   /** Projets de code (020); without it the « Code » domain has no line. */
   codeProjects?: CodeProjectsRecapRepository;
+  /** « Moments forts » (015 US6) of a month or a year; without it the section never shows. */
+  highlights?: MemoriesHighlightsQuery;
 };
 
 export type DomainRecapContributor = {

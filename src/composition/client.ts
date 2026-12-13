@@ -71,6 +71,10 @@ import type { ResolvedSouvenirLink } from "../application/memories-growth/souven
 import type { TimelineUseCases } from "../application/memories-growth/timeline";
 import type { OnThisDayUseCases } from "../application/memories-growth/on-this-day";
 import type { GoalUseCases } from "../application/memories-growth/goal-use-cases";
+import {
+  createMemoriesHighlightsQuery,
+  type MemoriesHighlightsQuery,
+} from "../application/memories-growth/highlights";
 import type { SouvenirLink } from "../domain/souvenir";
 import { createQuickAdd, type QuickAddUseCases } from "../application/quick-add/quick-add";
 import { createIdeaUseCases, type IdeaUseCases } from "../application/ideas/idea-use-cases";
@@ -126,6 +130,8 @@ export type ClientContext = {
   goalUseCases: GoalUseCases;
   /** Réalisations (015 US5): list, detail, manual form. */
   achievementUseCases: AchievementUseCases;
+  /** Récap « Moments forts » (015 US6). */
+  memoriesHighlightsQuery: MemoriesHighlightsQuery;
   quickAddUseCases: QuickAddUseCases;
   /** Idées (021): capture, text, state and resurfacing writes, through the UI item use cases. */
   ideaUseCases: IdeaUseCases;
@@ -553,6 +559,11 @@ function buildClientContext(): Promise<ClientContext> {
       onThisDayUseCases: resurfacing.onThisDayUseCases,
       goalUseCases: goals.goalUseCases,
       achievementUseCases: achievements.achievementUseCases,
+      memoriesHighlightsQuery: createMemoriesHighlightsQuery({
+        souvenirs: memoriesGrowthSync.memoriesGrowthStores.souvenirs,
+        achievements: memoriesGrowthSync.memoriesGrowthStores.achievements,
+        completedGoals: (range) => goals.goalUseCases.listCompleted(range),
+      }),
       quickAddUseCases,
       ideaUseCases,
       authGateway,
@@ -730,6 +741,11 @@ export function getOnThisDayUseCases(): Promise<OnThisDayUseCases> {
 /** Objectifs (015 US3): goals with derived progress, check-ins, `listCompleted` for Fil de vie. */
 export function getGoalUseCases(): Promise<GoalUseCases> {
   return getClientContext().then((ctx) => ctx.goalUseCases);
+}
+
+/** Récap « Moments forts » (015 US6): souvenirs, réalisations and goals of a month or a year. */
+export function getMemoriesHighlightsQuery(): Promise<MemoriesHighlightsQuery> {
+  return getClientContext().then((ctx) => ctx.memoriesHighlightsQuery);
 }
 
 /** Réalisations (015 US5): newest first, detail, manual add/edit, delete with undo. */

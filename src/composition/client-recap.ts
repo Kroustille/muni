@@ -8,13 +8,14 @@ import { createIndexedDbPlantsGardenMilestoneRepository } from "@/adapters/index
 import { createIndexedDbPlantsGardenPlantRepository } from "@/adapters/indexeddb/plants-garden-plant-repository";
 import { createPlantsRecapRepository } from "@/application/plants-garden/plants-recap-query";
 import { createRecapUseCases, type RecapUseCases } from "@/application/recap/recap-use-cases";
+import type { HighlightsPeriod } from "@/application/memories-growth/highlights";
 import { createClientMusicPracticeRecap } from "./client-music-practice-recap";
 import { createClientCodeProjectsRecap } from "./client-code-projects-recap";
 import {
   recordRecipeCooked,
   type RecordRecipeCookedInput,
 } from "@/application/recipes/record-cooked";
-import { getItemUseCases } from "./client";
+import { getItemUseCases, getMemoriesHighlightsQuery } from "./client";
 
 let recapUseCases: Promise<RecapUseCases> | undefined;
 
@@ -32,6 +33,11 @@ async function buildRecapDeps() {
       milestones: createIndexedDbPlantsGardenMilestoneRepository(db),
     }),
     codeProjects: createClientCodeProjectsRecap(db),
+    // 015 US6 « Moments forts »: souvenirs and goals live in the app context (goal progress).
+    highlights: {
+      forPeriod: async (period: HighlightsPeriod) =>
+        (await getMemoriesHighlightsQuery()).forPeriod(period),
+    },
   };
 }
 

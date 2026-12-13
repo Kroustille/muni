@@ -7,9 +7,11 @@ import {
   type RecapSection,
   type RecapSnapshot,
   type RecapPeriod,
+  type RecapPeriodResolved,
   type RecapActivityViewportWindow,
   DEFAULT_RECAP_TIMEZONE,
 } from "@/domain/recap";
+import type { MemoriesHighlights } from "@/domain/memories-highlights";
 import type { RecapDeps } from "@/application/recap/contributor-types";
 import { collectIdeasRecap } from "@/application/ideas/ideas-recap-query";
 import { RECAP_CONTRIBUTORS } from "@/application/recap/contributors";
@@ -55,6 +57,21 @@ function groupSections(achievements: RecapAchievement[]): RecapSection[] {
   return sections;
 }
 
+/**
+ * 015 US6 « Moments forts » of a month or a year (research R12): presentation over 015 data,
+ * outside the domain sections. The récap never fails on it.
+ */
+async function collectHighlights(
+  deps: RecapDeps,
+  period: RecapPeriodResolved,
+): Promise<MemoriesHighlights | undefined> {
+  if (!deps.highlights || (period.granularity !== "month" && period.granularity !== "year")) {
+    return undefined;
+  }
+  const { granularity, startDate, endDate } = period;
+  return deps.highlights.forPeriod({ granularity, startDate, endDate }).catch(() => undefined);
+}
+
 export async function buildRecapSnapshot(input: BuildRecapSnapshotInput): Promise<RecapSnapshot> {
   const resolved = resolvePeriodBounds(input.period);
   const range = {
@@ -63,12 +80,13 @@ export async function buildRecapSnapshot(input: BuildRecapSnapshotInput): Promis
     timeZone: resolved.timeZone,
   };
 
-  const [chunks, ideas] = await Promise.all([
+  const [chunks, ideas, highlights] = await Promise.all([
     Promise.all(
       RECAP_CONTRIBUTORS.map((contributor) => contributor.collectAchievements(input.deps, range)),
     ),
     // 021 US5: ideas are summarised on their own, never as domain events (FR-051).
     collectIdeasRecap(input.deps, range),
+    collectHighlights(input.deps, resolved),
   ]);
   const periodAchievements = chunks.flat();
   const sections = groupSections(periodAchievements);
@@ -89,7 +107,8 @@ export async function buildRecapSnapshot(input: BuildRecapSnapshotInput): Promis
     totalCount,
     activityDays: buildActivityDays(allForHeatmap, today, activityViewportWindow),
     ideas,
-    empty: totalCount === 0 && ideas === null,
+    ...(highlights ? { highlights } : {}),
+    empty: totalCount === 0 && ideas === null && highlights === undefined,
   };
 }
 

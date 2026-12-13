@@ -1,4 +1,5 @@
 import type { IdeasRecap } from "./ideas/ideas-recap";
+import type { MemoriesHighlights } from "./memories-highlights";
 export const RECAP_DOMAIN_IDS = [
   "book",
   "movie",
@@ -75,7 +76,9 @@ export type RecapSnapshot = {
   activityDays: RecapActivityDay[];
   /** 021 US5: ideas noted and realised in the period, outside the domain events; null when none. */
   ideas: IdeasRecap | null;
-  /** True when the period has neither domain events nor ideas. */
+  /** 015 US6 « Moments forts » of a month or a year; undefined otherwise or when empty. */
+  highlights?: MemoriesHighlights;
+  /** True when the period has no domain events, ideas or Moments forts. */
   empty: boolean;
 };
 
