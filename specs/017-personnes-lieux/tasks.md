@@ -98,7 +98,7 @@
 **Goal**: FR-013, FR-021–FR-022. **Independent test**: spec US5.
 
 - [x] T1740 [P] [US5] Unit tests `tests/unit/people-places/search.test.ts`: person/place hits case- and accent-insensitive, tombstones excluded, group order; benchmark SC-006 (< 100 ms with 500 people, 3 000 items)
-- [ ] T1741 [P] [US5] E2E `tests/e2e/people-search.spec.ts`: « elodie » finds Élodie under « Personnes »; Souvenirs › Personnes in French order with plural summaries; LinkPicker search works offline
+- [x] T1741 [P] [US5] E2E `tests/e2e/people-search.spec.ts`: « elodie » finds Élodie under « Personnes »; Souvenirs › Personnes in French order with plural summaries; LinkPicker search works offline
 - [x] T1742 [US5] `src/application/search.ts` returns a `SearchHit` union including people and places (coordinate with 015 T1527 souvenir hits); groups « Personnes », « Lieux » in `src/app/(app)/search/page.tsx` (depends on T1740) — no `SearchHit` union: the page adds `searchPeoplePlaces` groups beside items, souvenirs and projects, and souvenirs at a matching place match too (015 FR-006)
 - [x] T1743 [US5] Full lists in `src/components/people-places/entity-list.tsx`: `Intl.Collator("fr")`, search field, per-role summaries with `plural()`
 
