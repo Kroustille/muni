@@ -7,17 +7,14 @@ import {
   filterOptionsFor,
   type ListFilters,
 } from "@/application/lists/list-view";
+import { compareByName } from "@/application/people-places/people-places-use-cases";
+import { usePersonNames } from "@/components/people-places/use-person-names";
+import { recommendedByLabel } from "@/components/fields/labels";
 import { Button } from "@/components/ui/Button";
 import { FilterChip } from "@/components/ui/Chip";
 import { SegmentedTabList } from "@/components/ui/SegmentedTabs";
 import { Sheet } from "@/components/ui/Sheet";
-import {
-  BOOK_MOODS,
-  BOOK_PACES,
-  MEDIA_KINDS,
-  type Item,
-  type ItemType,
-} from "@/domain/item";
+import { BOOK_MOODS, BOOK_PACES, MEDIA_KINDS, type Item, type ItemType } from "@/domain/item";
 import type { ListSortField, ListSortOrder } from "@/domain/list-sort";
 import { t, type MessageKey } from "@/i18n";
 
@@ -68,6 +65,14 @@ export function FiltersSheet({
   onChange,
 }: FiltersSheetProps) {
   const options = filterOptionsFor(itemType, items);
+  // 017: « Conseillé par » chips, people in French order (names from the people directory).
+  const nameOf = usePersonNames();
+  const recommenders = options.recommenders
+    .flatMap((id) => {
+      const name = nameOf(id);
+      return name === undefined ? [] : [{ id, name }];
+    })
+    .sort(compareByName);
   const set = (patch: Partial<ListFilters>) => onChange({ ...value, ...patch });
   const toggleTag = (tag: string) =>
     set({
@@ -192,6 +197,24 @@ export function FiltersSheet({
                   onClick={() => set({ collection: value.collection === name ? null : name })}
                 >
                   {name}
+                </FilterChip>
+              ))}
+            </Chips>
+          </Section>
+        ) : null}
+        {recommenders.length > 0 ? (
+          <Section label={recommendedByLabel()}>
+            <Chips>
+              {recommenders.map((person) => (
+                <FilterChip
+                  key={person.id}
+                  selected={value.recommenderId === person.id}
+                  onClick={() =>
+                    set({ recommenderId: value.recommenderId === person.id ? null : person.id })
+                  }
+                  data-testid="list-filter-recommender"
+                >
+                  {person.name}
                 </FilterChip>
               ))}
             </Chips>

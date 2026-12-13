@@ -4,6 +4,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { recommendedByLabel, recommenderLabel } from "../../src/components/fields/labels";
 import { itemToWire, newItem, type NewItemInput } from "../../src/domain/item";
 import { editItem, openItem, openList, readLocalItem, saveItem, signIn, t } from "./list-helpers";
+import { openListTab, rows } from "./list-row-helpers";
 
 /**
  * 017 US2 (T1726): « Conseillé par » and « Prêté à » text written before 017 becomes people on
@@ -118,4 +119,17 @@ test("legacy recommenders and borrowers become people once, then the field propo
   await expect(personRow(page, "Camille")).toContainText("4 conseils");
   await expect(personRow(page, "Léa")).toContainText("2 prêts");
   await expect(personRow(page, "Papa")).toContainText(t("people.summary.none"));
+
+  // Filtres « Conseillé par : Camille »: her books only.
+  await openList(page, "books");
+  await openListTab(page, "all");
+  await page.getByTestId("list-filters").click();
+  const sheet = page.getByTestId("list-filters-sheet");
+  await expect(sheet.getByTestId("list-filter-recommender")).toHaveText(["Camille", "Margot"]);
+  await sheet.getByTestId("list-filter-recommender").filter({ hasText: "Camille" }).click();
+  await sheet.getByRole("button", { name: t("list.filters.apply") }).click();
+  await expect(rows(page)).toHaveCount(3);
+  for (const title of ["Veiller sur elle", "La Horde du Contrevent", "Le Petit Prince"]) {
+    await expect(page.getByRole("link", { name: title, exact: true })).toBeVisible();
+  }
 });

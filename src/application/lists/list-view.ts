@@ -300,7 +300,7 @@ export function rowIndicator(item: Item): RowIndicator {
     return { kind: "nextEpisode", episode: item.nextEpisodeKey };
   }
 
-  if (item.type === "book" && item.loanedTo) return { kind: "loan" };
+  if (item.type === "book" && (item.loanedTo || item.loanedToPersonId)) return { kind: "loan" };
 
   const finished = status !== null && DONE_STATUSES.has(status);
   if (item.rating !== null && (finished || item.type === "music_artist")) {
@@ -532,6 +532,8 @@ export type ListFilters = {
   collection: string | null;
   /** Books currently lent. */
   loanedOnly: boolean;
+  /** « Conseillé par » (017): the person who recommended the item. */
+  recommenderId: string | null;
 };
 
 export const EMPTY_LIST_FILTERS: ListFilters = {
@@ -542,6 +544,7 @@ export const EMPTY_LIST_FILTERS: ListFilters = {
   tags: [],
   collection: null,
   loanedOnly: false,
+  recommenderId: null,
 };
 
 /** Number shown on the button (« Filtres · 2 »): each active choice, a non-default sort included. */
@@ -553,7 +556,8 @@ export function activeFilterCount(filters: ListFilters): number {
     (filters.mediaKind !== null ? 1 : 0) +
     filters.tags.length +
     (filters.collection !== null ? 1 : 0) +
-    (filters.loanedOnly ? 1 : 0)
+    (filters.loanedOnly ? 1 : 0) +
+    (filters.recommenderId != null ? 1 : 0)
   );
 }
 
@@ -581,7 +585,11 @@ export function applyListFilters(
     );
   }
   if (type === "book" && filters.loanedOnly) {
-    result = result.filter((item) => item.loanedTo !== null);
+    result = result.filter((item) => item.loanedTo !== null || item.loanedToPersonId != null);
+  }
+  const recommender = filters.recommenderId ?? null;
+  if (recommender !== null) {
+    result = result.filter((item) => item.recommendedByPersonId === recommender);
   }
   return result;
 }
@@ -594,6 +602,8 @@ export type FilterOptions = {
   tags: string[];
   collections: string[];
   loans: boolean;
+  /** People who recommended at least one item of the list (017, « Conseillé par »). */
+  recommenders: string[];
 };
 
 /** Sections of the Filtres sheet for a list, with the tags and series/sagas found in it. */
@@ -614,5 +624,17 @@ export function filterOptionsFor(type: ItemType, items: readonly Item[]): Filter
           ? collectLibraryFranchiseNames(items)
           : [],
     loans: type === "book",
+    recommenders:
+      type === "book" || type === "movie"
+        ? [
+            ...new Set(
+              items.flatMap((item) =>
+                item.type === type && item.deletedAt === null && item.recommendedByPersonId
+                  ? [item.recommendedByPersonId]
+                  : [],
+              ),
+            ),
+          ]
+        : [],
   };
 }

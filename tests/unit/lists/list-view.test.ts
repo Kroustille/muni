@@ -563,6 +563,7 @@ describe("filters", () => {
       tags: ["été", "hiver"],
       collections: ["Dune"],
       loans: true,
+      recommenders: [],
     });
     expect(filterOptionsFor("movie", [movie({ franchiseName: "Alien" })])).toMatchObject({
       discovery: true,
@@ -577,6 +578,7 @@ describe("filters", () => {
       tags: [],
       collections: [],
       loans: false,
+      recommenders: [],
     });
   });
 });
