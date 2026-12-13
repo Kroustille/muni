@@ -7,6 +7,7 @@ import type { RecapPeriod, RecapSnapshot } from "@/domain/recap";
 import { getRecapUseCases } from "@/composition/client-recap";
 import { RecapActivityHeatmap } from "@/components/recap/recap-activity-heatmap";
 import { RecapDomainSections, RecapEmptyState } from "@/components/recap/recap-domain-sections";
+import { RecapHighlightsSection } from "@/components/recap/recap-highlights-section";
 import { RecapIdeasSection } from "@/components/recap/recap-ideas-section";
 import { RecapPeriodControls } from "@/components/recap/recap-period-controls";
 import { useRecapHeatmapViewportWindow } from "@/components/recap/use-recap-heatmap-viewport-window";
@@ -79,6 +80,10 @@ export function RecapPage() {
         <RecapEmptyState />
       ) : (
         <>
+          {/* 015 US6: Moments forts first, month and year only (hidden when empty). */}
+          {snapshot.highlights ? (
+            <RecapHighlightsSection highlights={snapshot.highlights} period={snapshot.period} />
+          ) : null}
           {/* 021 US5: a period with only ideas has no empty sections block (no double gap). */}
           {snapshot.sections.length > 0 ? (
             <RecapDomainSections

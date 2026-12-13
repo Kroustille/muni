@@ -12,7 +12,7 @@
 
 ## Phase 1: Setup
 
-- [ ] T1501 [P] (foundation keys added 2026-11-11; story keys land with each phase) Add `memories.*` and `progression.*` i18n keys (nav, tabs, forms, empty states, celebration, Ce jour-là, Moments forts, goal result lines) in `src/i18n/fr.json` per [contracts/ui-routes.md](contracts/ui-routes.md) — _audit 2026-12-13, partial: nav, tabs, forms, empty states, celebration (`celebration.goalReached`, `celebration.achievementEarned`), Ce jour-là and goal result lines are in `fr.json`; missing: the Moments forts keys (US6)_
+- [x] T1501 [P] (foundation keys added 2026-11-11; story keys land with each phase) Add `memories.*` and `progression.*` i18n keys (nav, tabs, forms, empty states, celebration, Ce jour-là, Moments forts, goal result lines) in `src/i18n/fr.json` per [contracts/ui-routes.md](contracts/ui-routes.md) (verified 2026-12-13: Moments forts keys `memories.highlights.*` added with US6; every 015 key is covered by `tests/unit/memories-growth/tone.test.ts`)
 - [x] T1502 [P] Unit test tone deny-list over `memories.*`/`progression.*` keys (`retard`, `échec`, `raté`, `perdu`, `série perdue`, `classement`) in `tests/unit/memories-growth/tone.test.ts` (research R13)
 - [x] T1503 [P] Create `tests/unit/memories-growth/` fixture builders (souvenir, goal, check-in, achievement, récap achievement)
 
@@ -119,10 +119,10 @@
 
 **Goal**: FR-024. **Independent test**: quickstart § US6.
 
-- [ ] T1570 [P] [US6] Unit tests highlights query (month/year only, favourites first, cap 10, empty → undefined) in `tests/unit/memories-growth/highlights.test.ts` — _audit 2026-12-13, missing_
-- [ ] T1571 [US6] Implement `src/application/memories-growth/highlights.ts` and inject `MemoriesHighlightsQuery` into `buildRecapSnapshot` deps (`src/application/recap/build-recap-snapshot.ts`, `src/composition/client-recap.ts`) (depends on T1570) — _audit 2026-12-13, missing_
-- [ ] T1572 [US6] « Moments forts » section in récap UI `src/components/recap/` with link to `/souvenirs?month=YYYY-MM` — _audit 2026-12-13, missing_
-- [ ] T1573 [US6] E2E: favourite souvenir this month → month récap shows it under Moments forts; day view has no section (extend `tests/e2e/recap.spec.ts`) — _audit 2026-12-13, missing_
+- [x] T1570 [P] [US6] Unit tests highlights query (month/year only, favourites first, cap 10, empty → undefined) in `tests/unit/memories-growth/highlights.test.ts` (done 2026-12-13: `tests/unit/memories-growth/highlights.test.ts`; the snapshot side in `tests/unit/recap/build-recap-snapshot.test.ts`)
+- [x] T1571 [US6] Implement `src/application/memories-growth/highlights.ts` and inject `MemoriesHighlightsQuery` into `buildRecapSnapshot` deps (`src/application/recap/build-recap-snapshot.ts`, `src/composition/client-recap.ts`) (depends on T1570) (done 2026-12-13: `MemoriesHighlights` in `src/domain/memories-highlights.ts`, `RecapDeps.highlights`, `RecapSnapshot.highlights`; wired through `getMemoriesHighlightsQuery()` in `src/composition/client.ts` because completed goals need the app's goal use cases. A month holding only Moments forts is no longer « empty »)
+- [x] T1572 [US6] « Moments forts » section in récap UI `src/components/recap/` with link to `/souvenirs?month=YYYY-MM` (done 2026-12-13: `src/components/recap/recap-highlights-section.tsx` + `recap-highlights-rows.ts`, first in the period's content on the aube motif; rows open the souvenir, réalisation or goal; « et n autres souvenirs dans le fil de vie » past 10)
+- [x] T1573 [US6] E2E: favourite souvenir this month → month récap shows it under Moments forts; day view has no section (extend `tests/e2e/recap.spec.ts`) (done 2026-12-13: `tests/e2e/recap.spec.ts` « recap — Moments forts »: favourite first, the réalisation it earned, year view, link to `/souvenirs?month=`, no section for a day or an empty month)
 
 ---
 
