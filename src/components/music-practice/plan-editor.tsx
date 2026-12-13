@@ -83,7 +83,7 @@ export function PlanEditor({
         label={t("musicPractice.plan.name")}
         value={name}
         onChange={(e) => setName(e.target.value)}
-        className="w-full text-sm"
+        className="w-full"
         data-testid="plan-name"
       />
       <Select
@@ -94,25 +94,27 @@ export function PlanEditor({
           { value: "", label: t("musicPractice.plan.pickExercisePlaceholder") },
           ...exercises.map((exercise) => ({ value: exercise.id, label: exercise.title })),
         ]}
-        className="w-full text-sm"
+        className="w-full"
         data-testid="plan-pick-exercise"
       />
-      <button
-        type="button"
-        className={buttonClasses({ variant: "secondary", size: "sm" })}
-        onClick={() => void addAssignment()}
-        data-testid="plan-add-assignment"
-      >
-        {t("action.add")}
-      </button>
-      <button
-        type="button"
-        className={buttonClasses({ size: "sm" })}
-        onClick={() => void savePlan({ ...plan, name: name.trim() || plan.name })}
-        data-testid="plan-save"
-      >
-        {t("musicPractice.plan.save")}
-      </button>
+      <div className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          className={buttonClasses({ variant: "secondary", size: "sm" })}
+          onClick={() => void addAssignment()}
+          data-testid="plan-add-assignment"
+        >
+          {t("action.add")}
+        </button>
+        <button
+          type="button"
+          className={buttonClasses({ size: "sm" })}
+          onClick={() => void savePlan({ ...plan, name: name.trim() || plan.name })}
+          data-testid="plan-save"
+        >
+          {t("musicPractice.plan.save")}
+        </button>
+      </div>
       <ul className="text-sm">
         {plan.assignments.map((assignment) => {
           const exercise = exercises.find((row) => row.id === assignment.exerciseId);
