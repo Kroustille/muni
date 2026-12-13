@@ -11,7 +11,10 @@ export type CelebrationKind =
   | "idea_realized"
   | "goal_reached"
   /** A réalisation (015 US5) newly earned on this device. */
-  | "achievement_earned";
+  | "achievement_earned"
+  /** 022 FR-081: a composition finished, or a track released, by a local single action. */
+  | "composition_finished"
+  | "composition_released";
 
 /** Optional second line: the year count, or the year goal just reached (002/003 year goals). */
 export type CelebrationLine =
@@ -19,7 +22,10 @@ export type CelebrationLine =
   | { kind: "year_goal_reached"; domain: "book" | "movie"; target: number; year: number };
 
 export type CelebrationTarget =
-  { kind: "item"; id: string } | { kind: "goal"; id: string } | { kind: "achievement"; id: string };
+  | { kind: "item"; id: string }
+  | { kind: "goal"; id: string }
+  | { kind: "achievement"; id: string }
+  | { kind: "composition"; id: string };
 
 export type Celebration = {
   /** Session dedupe key: one celebration per item (or goal period) per browser session. */

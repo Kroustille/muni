@@ -33,7 +33,11 @@ import type { AchievementTriggers } from "../application/memories-growth/achieve
 import type { AchievementUseCases } from "../application/memories-growth/achievement-use-cases";
 import { souvenirLinkActionsFrom } from "../application/links/souvenir-link-actions";
 import { wireClientLinks, type ClientLinksBundle } from "./client-links";
-import { runWithoutCelebrations, wireClientCelebrations } from "./client-celebrations";
+import {
+  runWithoutCelebrations,
+  wireClientCelebrations,
+  wireCompositionCelebrations,
+} from "./client-celebrations";
 import type { CookbookUseCases } from "../application/cookbooks/cookbook-use-cases";
 import { createSyncRunner, runSyncEngines, type PausableSyncEngine } from "./sync-run";
 import type { FitnessScheduleUseCases } from "../application/fitness/schedule";
@@ -588,7 +592,12 @@ function buildClientContext(): Promise<ClientContext> {
       getFitnessUserSettings: () => fitnessSync.getUserSettings(),
       upsertFitnessUserSettings: (settings) => fitnessSync.upsertUserSettings(settings),
       updateFitnessUserSettings: (patch) => fitnessSync.updateUserSettings(patch),
-      musicCompositionUseCases,
+      // 022 FR-081: the screens' composition writes celebrate; sync keeps the raw use cases.
+      musicCompositionUseCases: wireCompositionCelebrations({
+        compositions: musicCompositionUseCases,
+        repository,
+        now: nowMs,
+      }),
       compositionSessionUseCases,
       djSetUseCases,
       practiceInstrumentUseCases,

@@ -25,6 +25,8 @@ export type MetaValues = {
   fitnessCatalogVersion: number;
   readingGoals: ReadingGoal[];
   watchGoals: import("@/domain/watch-goal").WatchGoal[];
+  /** 022 FR-007a: compositions released ahead on this device, celebrated on their day. */
+  scheduledReleases: string[];
 };
 
 export type MetaKey = keyof MetaValues;

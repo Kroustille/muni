@@ -8,6 +8,8 @@ const TITLE_KEY: Record<Celebration["kind"], MessageKey> = {
   idea_realized: "celebration.ideaRealized",
   goal_reached: "celebration.goalReached",
   achievement_earned: "celebration.achievementEarned",
+  composition_finished: "celebration.compositionFinished",
+  composition_released: "celebration.compositionReleased",
 };
 
 /** « Série terminée : Qui a tué Laura ? » rather than « … ?. » */
@@ -38,13 +40,15 @@ export function celebrationLine(line: CelebrationLine | null): string | null {
   return t(key).replace("{count}", String(line.count));
 }
 
-/** Where a tap on the toast leads: the item's read view, a 015 réalisation, or the goal. */
+/** Where a tap on the toast leads: the item's read view, a 015 réalisation, the goal or the composition. */
 export function celebrationHref(celebration: Celebration): string {
   switch (celebration.target.kind) {
     case "achievement":
       return `/progression/realisations/${celebration.target.id}`;
     case "goal":
       return `/progression/objectifs/${celebration.target.id}`;
+    case "composition":
+      return `/music-practice/compositions/${celebration.target.id}`;
     default:
       return `/items/${celebration.target.id}`;
   }

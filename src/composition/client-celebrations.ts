@@ -5,6 +5,7 @@ import {
   createCelebrationQueue,
   type CelebrationQueue,
 } from "../application/celebrations/celebration-queue";
+import { createCompositionCelebrations } from "../application/celebrations/composition-celebrations";
 import {
   createItemCelebrations,
   type ItemCelebrations,
@@ -14,6 +15,7 @@ import {
   createCelebrationTriggers,
 } from "../application/celebrations/triggers";
 import type { ItemUseCases } from "../application/items";
+import type { MusicCompositionUseCases } from "../application/music-practice/composition";
 import type { GoalProgressEvents } from "../application/ports/celebrations";
 import type { ItemRepository } from "../application/ports/item-repository";
 
@@ -69,4 +71,25 @@ export function wireClientCelebrations(deps: {
 /** Runs a bulk action (007) without celebrations; once the client context is built. */
 export function runWithoutCelebrations<T>(task: () => Promise<T>): Promise<T> {
   return itemCelebrations === undefined ? task() : itemCelebrations.withoutCelebrations(task);
+}
+
+/**
+ * 022 FR-081: the composition use cases handed to the UI celebrate « Composition terminée » and
+ * « Morceau sorti »; a release set ahead on this device is celebrated at the first start-up on
+ * its day (FR-007a). The sync engine keeps the unwrapped use cases.
+ */
+export function wireCompositionCelebrations(deps: {
+  compositions: MusicCompositionUseCases;
+  repository: ItemRepository;
+  now: () => number;
+}): MusicCompositionUseCases {
+  const celebrations = createCompositionCelebrations({
+    queue: getCelebrationQueue(),
+    meta: deps.repository.meta,
+    now: deps.now,
+  });
+  void celebrations.appStarted(deps.compositions).catch((error) => {
+    console.error("Celebrations: scheduled releases failed", error);
+  });
+  return celebrations.wrap(deps.compositions);
 }
