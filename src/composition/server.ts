@@ -101,6 +101,7 @@ import { createPostgresMusicPracticeExerciseRepository } from "@/adapters/postgr
 import { createPostgresMusicPracticePlanRepository } from "@/adapters/postgres/music-practice-plan-repository";
 import { createPostgresMusicPracticeLogRepository } from "@/adapters/postgres/music-practice-log-repository";
 import { createPostgresMusicPracticeLearningPieceRepository } from "@/adapters/postgres/music-practice-learning-piece-repository";
+import { createPostgresMusicPracticeCompositionSessionRepository } from "@/adapters/postgres/music-practice-composition-session-repository";
 import { createPostgresPlantsGardenPlantRepository } from "@/adapters/postgres/plants-garden-plant-repository";
 import { createPostgresPlantsGardenCareEventRepository } from "@/adapters/postgres/plants-garden-care-event-repository";
 import { createPostgresPlantsGardenCareProfileRepository } from "@/adapters/postgres/plants-garden-care-profile-repository";
@@ -237,6 +238,7 @@ export function createServerContainer(
     plans: createPostgresMusicPracticePlanRepository(db),
     logs: createPostgresMusicPracticeLogRepository(db),
     learningPieces: createPostgresMusicPracticeLearningPieceRepository(db),
+    compositionSessions: createPostgresMusicPracticeCompositionSessionRepository(db),
     now,
   });
   const plantsGardenSync = createPlantsGardenSyncService({

@@ -1,4 +1,4 @@
-import type { MusicComposition } from "@/domain/music-composition";
+import { normalizeMusicComposition, type MusicComposition } from "@/domain/music-composition";
 import type {
   MusicPracticeCompositionRepository,
   Unsubscribe,
@@ -16,10 +16,20 @@ export function createIndexedDbMusicPracticeCompositionRepository(
   };
 
   return {
-    get: (id) => db.get("musicPracticeCompositions", id),
+    // Rows stored before 022 lack its fields: read them with their defaults.
+    async get(id) {
+      const row = await db.get("musicPracticeCompositions", id);
+      return row === undefined ? undefined : normalizeMusicComposition(row);
+    },
 
     async list() {
-      return (await db.getAll("musicPracticeCompositions")).filter((c) => c.deletedAt === null);
+      return (await db.getAll("musicPracticeCompositions"))
+        .filter((c) => c.deletedAt === null)
+        .map(normalizeMusicComposition);
+    },
+
+    async listAll() {
+      return (await db.getAll("musicPracticeCompositions")).map(normalizeMusicComposition);
     },
 
     async upsert(composition, options = {}) {

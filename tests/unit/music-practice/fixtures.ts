@@ -1,6 +1,7 @@
 import type { DjSet } from "@/domain/dj-set";
 import type { LearningPiece } from "@/domain/learning-piece";
 import {
+  compositionTrackingDefaults,
   musicCompositionToWire,
   type MusicComposition,
   type MusicCompositionWire,
@@ -29,6 +30,7 @@ export function buildMusicComposition(overrides: Partial<MusicComposition> = {})
     linkedTrackIds: null,
     deletedAt: null,
     fieldsUpdatedAt: { title: STAMP },
+    ...compositionTrackingDefaults(),
     ...overrides,
   };
 }
@@ -136,9 +138,8 @@ export function buildLearningPiece(overrides: Partial<LearningPiece> = {}): Lear
 
 // ─── 022 Suivi de composition ────────────────────────────────────────────────────────────────
 //
-// Release 1 ships no new field: the fixtures below describe rows as release 2 writes them
-// (data-model.md), so release-1 readers can be tested against them, and later phases reuse them.
-// Until release 2 adds the tracking fields to `MusicComposition`, they ride along as extra keys.
+// The fixtures below describe rows as release 2 writes them (data-model.md). Legacy rows read the
+// tracking fields with their defaults (null stage, empty checklist), as `normalizeMusicComposition`.
 
 /** A valid HLC field stamp (`wallMs-counter-device`) at `iso`. */
 export function hlcAt(iso: string, counter = 0, device = "device-a"): string {

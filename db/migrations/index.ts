@@ -29,6 +29,7 @@ import * as m0026CodeProjects from "./0026_code_projects";
 import * as m0027IdeaItems from "./0027_idea_items";
 import * as m0028FitnessProgressionSettings from "./0028_fitness_progression_settings";
 import * as m0029PeoplePlaces from "./0029_people_places";
+import * as m0029CompositionTracking from "./0029_composition_tracking";
 
 const migrations: Record<string, Migration> = {
   "0001_auth": m0001Auth,
@@ -60,6 +61,7 @@ const migrations: Record<string, Migration> = {
   "0027_idea_items": m0027IdeaItems,
   "0028_fitness_progression_settings": m0028FitnessProgressionSettings,
   "0029_people_places": m0029PeoplePlaces,
+  "0029_composition_tracking": m0029CompositionTracking,
 };
 
 export const migrationProvider: MigrationProvider = {

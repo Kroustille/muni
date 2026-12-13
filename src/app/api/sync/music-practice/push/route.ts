@@ -19,6 +19,8 @@ const bodySchema = z.strictObject({
   plans: z.array(z.unknown()).optional(),
   logs: z.array(z.unknown()).optional(),
   learningPieces: z.array(z.unknown()).optional(),
+  // 022 release 2.
+  compositionSessions: z.array(z.unknown()).optional(),
 });
 
 export async function POST(request: Request): Promise<Response> {
@@ -44,7 +46,8 @@ export async function POST(request: Request): Promise<Response> {
     (parsed.data.exercises?.length ?? 0) +
     (parsed.data.plans?.length ?? 0) +
     (parsed.data.logs?.length ?? 0) +
-    (parsed.data.learningPieces?.length ?? 0);
+    (parsed.data.learningPieces?.length ?? 0) +
+    (parsed.data.compositionSessions?.length ?? 0);
   if (total > PUSH_MAX) {
     return Response.json(
       { errors: [{ message: `batch exceeds ${PUSH_MAX} rows` }] },

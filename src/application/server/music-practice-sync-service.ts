@@ -56,6 +56,15 @@ import {
   type LearningPiece,
   type LearningPieceWire,
 } from "@/domain/learning-piece";
+import {
+  compositionSessionToWire,
+  compositionSessionWireSchema,
+  mergeCompositionSession,
+  validateCompositionSession,
+  wireToCompositionSession,
+  type CompositionSession,
+  type CompositionSessionWire,
+} from "@/domain/music-practice/composition-session";
 import { addDaysToDay, parisDayKey } from "@/domain/music-practice-dates";
 import type { ServerMusicPracticeCompositionRepository } from "@/application/ports/music-practice-composition-repository";
 import type { ServerMusicPracticeDjSetRepository } from "@/application/ports/music-practice-dj-set-repository";
@@ -64,6 +73,7 @@ import type { ServerMusicPracticeExerciseRepository } from "@/application/ports/
 import type { ServerMusicPracticePlanRepository } from "@/application/ports/music-practice-plan-repository";
 import type { ServerMusicPracticeLogRepository } from "@/application/ports/music-practice-log-repository";
 import type { ServerMusicPracticeLearningPieceRepository } from "@/application/ports/music-practice-learning-piece-repository";
+import type { ServerMusicPracticeCompositionSessionRepository } from "@/application/ports/music-practice-composition-session-repository";
 import type {
   MusicPracticePullResult,
   MusicPracticeSyncPayload,
@@ -72,7 +82,7 @@ import type {
 import { pullCursor } from "./pull-cursor";
 import { SyncAuthError, SyncValidationError, type RowError } from "./sync-service";
 
-/** A push body as the route reads it: any of the seven tables, each an array of raw rows. */
+/** A push body as the route reads it: any of the eight tables, each an array of raw rows. */
 export type MusicPracticePushBody = Partial<Record<keyof MusicPracticeSyncPayload, unknown[]>>;
 
 export type MusicPracticeSyncService = {
@@ -94,6 +104,7 @@ type MusicPracticeSyncServiceDeps = {
   plans: ServerMusicPracticePlanRepository;
   logs: ServerMusicPracticeLogRepository;
   learningPieces: ServerMusicPracticeLearningPieceRepository;
+  compositionSessions: ServerMusicPracticeCompositionSessionRepository;
   now?: () => Date;
 };
 
@@ -173,6 +184,11 @@ export function validatePushMusicPractice(
       "learningPiece",
       learningPieceWireSchema,
     ),
+    compositionSessions: validateWireArray(
+      body.compositionSessions ?? [],
+      "compositionSession",
+      compositionSessionWireSchema,
+    ),
   };
   const today = options.today ?? musicPracticeServerToday(new Date());
   const domainErrors: RowError[] = [];
@@ -182,6 +198,10 @@ export function validatePushMusicPractice(
   });
   payload.djSets.forEach((wire, index) => {
     const err = validateDjSet(wireToDjSet(wire), today);
+    if (err !== null) domainErrors.push({ index, id: wire.id, message: err });
+  });
+  payload.compositionSessions.forEach((wire, index) => {
+    const err = validateCompositionSession(wireToCompositionSession(wire), today);
     if (err !== null) domainErrors.push({ index, id: wire.id, message: err });
   });
   if (domainErrors.length > 0) throw new SyncValidationError(domainErrors);
@@ -205,6 +225,8 @@ type ServerTable<T, W extends SyncedServerWire, R extends ServerRepo<T, R>> = {
   merge(incoming: W, stored: W): W;
   /** Runs before a row is merged, in its transaction (`inner`): the single active plan. */
   beforeRow?(inner: R, userId: string, row: W, serverTime: () => string): Promise<void>;
+  /** A rule the merged row must still meet (022 sessions); its message refuses the batch. */
+  validateMerged?(merged: W): string | null;
 };
 
 /**
@@ -233,6 +255,10 @@ async function pushTable<T, W extends SyncedServerWire, R extends ServerRepo<T, 
           JSON.stringify(row) === JSON.stringify(existingWire)
             ? { ...existingWire, server_updated_at: existingWire.server_updated_at ?? serverTime() }
             : { ...table.merge(row, existingWire), server_updated_at: serverTime() };
+      }
+      const invalid = table.validateMerged?.(merged) ?? null;
+      if (invalid !== null) {
+        throw new SyncValidationError([{ index: results.length, id: row.id, message: invalid }]);
       }
       const serverUpdatedAt = merged.server_updated_at ?? serverTime();
       const saved = await rows.upsert(userId, table.fromWire(merged), serverUpdatedAt);
@@ -326,6 +352,19 @@ export function createMusicPracticeSyncService(
       LearningPieceWire,
       ServerMusicPracticeLearningPieceRepository
     >,
+    compositionSessions: {
+      repo: deps.compositionSessions,
+      toWire: compositionSessionToWire,
+      fromWire: wireToCompositionSession,
+      merge: mergeCompositionSession,
+      // The stop pair shares one stamp; a start edited on one device and a stop on another must
+      // still leave a coherent timer (the database checks refuse it otherwise).
+      validateMerged: (merged) => validateCompositionSession(wireToCompositionSession(merged)),
+    } satisfies ServerTable<
+      CompositionSession,
+      CompositionSessionWire,
+      ServerMusicPracticeCompositionSessionRepository
+    >,
   };
 
   return {
@@ -334,32 +373,25 @@ export function createMusicPracticeSyncService(
       const validated = validatePushMusicPractice(body, {
         today: musicPracticeServerToday(clock()),
       });
-      const [compositions, djSets, instruments, exercises, plans, logs, learningPieces] =
-        await Promise.all([
-          pushTable(userId, tables.compositions, validated.compositions, serverTime),
-          pushTable(userId, tables.djSets, validated.djSets, serverTime),
-          pushTable(userId, tables.instruments, validated.instruments, serverTime),
-          pushTable(userId, tables.exercises, validated.exercises, serverTime),
-          pushTable(userId, tables.plans, validated.plans, serverTime),
-          pushTable(userId, tables.logs, validated.logs, serverTime),
-          pushTable(userId, tables.learningPieces, validated.learningPieces, serverTime),
-        ]);
-      return { compositions, djSets, instruments, exercises, plans, logs, learningPieces };
-    },
-
-    async pull(userId, since, limit) {
-      assertUserId(userId);
-      const sinceDate = since === null ? null : new Date(since);
-      const [compositions, djSets, instruments, exercises, plans, logs, learningPieces] =
-        await Promise.all([
-          pullTable(userId, tables.compositions, sinceDate, limit),
-          pullTable(userId, tables.djSets, sinceDate, limit),
-          pullTable(userId, tables.instruments, sinceDate, limit),
-          pullTable(userId, tables.exercises, sinceDate, limit),
-          pullTable(userId, tables.plans, sinceDate, limit),
-          pullTable(userId, tables.logs, sinceDate, limit),
-          pullTable(userId, tables.learningPieces, sinceDate, limit),
-        ]);
+      const [
+        compositions,
+        djSets,
+        instruments,
+        exercises,
+        plans,
+        logs,
+        learningPieces,
+        compositionSessions,
+      ] = await Promise.all([
+        pushTable(userId, tables.compositions, validated.compositions, serverTime),
+        pushTable(userId, tables.djSets, validated.djSets, serverTime),
+        pushTable(userId, tables.instruments, validated.instruments, serverTime),
+        pushTable(userId, tables.exercises, validated.exercises, serverTime),
+        pushTable(userId, tables.plans, validated.plans, serverTime),
+        pushTable(userId, tables.logs, validated.logs, serverTime),
+        pushTable(userId, tables.learningPieces, validated.learningPieces, serverTime),
+        pushTable(userId, tables.compositionSessions, validated.compositionSessions, serverTime),
+      ]);
       return {
         compositions,
         djSets,
@@ -368,9 +400,53 @@ export function createMusicPracticeSyncService(
         plans,
         logs,
         learningPieces,
+        compositionSessions,
+      };
+    },
+
+    async pull(userId, since, limit) {
+      assertUserId(userId);
+      const sinceDate = since === null ? null : new Date(since);
+      const [
+        compositions,
+        djSets,
+        instruments,
+        exercises,
+        plans,
+        logs,
+        learningPieces,
+        compositionSessions,
+      ] = await Promise.all([
+        pullTable(userId, tables.compositions, sinceDate, limit),
+        pullTable(userId, tables.djSets, sinceDate, limit),
+        pullTable(userId, tables.instruments, sinceDate, limit),
+        pullTable(userId, tables.exercises, sinceDate, limit),
+        pullTable(userId, tables.plans, sinceDate, limit),
+        pullTable(userId, tables.logs, sinceDate, limit),
+        pullTable(userId, tables.learningPieces, sinceDate, limit),
+        pullTable(userId, tables.compositionSessions, sinceDate, limit),
+      ]);
+      return {
+        compositions,
+        djSets,
+        instruments,
+        exercises,
+        plans,
+        logs,
+        learningPieces,
+        compositionSessions,
         // A table that filled its page holds the cursor at its last row (pullCursor, as fitness).
         ...pullCursor(
-          [compositions, djSets, instruments, exercises, plans, logs, learningPieces],
+          [
+            compositions,
+            djSets,
+            instruments,
+            exercises,
+            plans,
+            logs,
+            learningPieces,
+            compositionSessions,
+          ],
           limit,
           since,
         ),

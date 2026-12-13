@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import {
   formatCalendarDateFr,
+  formatClockTimeFr,
+  formatDurationFr,
   formatDaysAgoFr,
   formatLongAgoFr,
   formatMonthYearFr,
@@ -173,5 +175,31 @@ describe("formatLongAgoFr (021 FR-039)", () => {
 
   it("leaves anything that is not a calendar date untouched", () => {
     expect(formatLongAgoFr("bientôt", today)).toBe("bientôt");
+  });
+});
+
+describe("formatDurationFr (022 FR-037)", () => {
+  it.each([
+    [1, "1 min"],
+    [45, "45 min"],
+    [60, "1 h"],
+    [65, "1 h 05"],
+    [90, "1 h 30"],
+    [120, "2 h"],
+    [860, "14 h 20"],
+    [720, "12 h"],
+  ])("%i → %s", (minutes, label) => {
+    expect(formatDurationFr(minutes)).toBe(label);
+  });
+});
+
+describe("formatClockTimeFr (022, Europe/Paris)", () => {
+  it.each([
+    ["2026-12-10T20:10:00.000Z", "21 h 10"],
+    ["2026-12-10T08:05:00.000Z", "9 h 05"],
+    ["2026-12-10T23:40:00.000Z", "0 h 40"],
+    ["2026-07-10T19:10:00.000Z", "21 h 10"],
+  ])("%s → %s", (iso, label) => {
+    expect(formatClockTimeFr(iso)).toBe(label);
   });
 });

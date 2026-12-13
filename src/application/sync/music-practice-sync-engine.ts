@@ -46,7 +46,8 @@ export function createMusicPracticeSyncEngine(deps: {
             payload.exercises.length +
             payload.plans.length +
             payload.logs.length +
-            payload.learningPieces.length >
+            payload.learningPieces.length +
+            payload.compositionSessions.length >
           0;
 
         if (hasPush) {

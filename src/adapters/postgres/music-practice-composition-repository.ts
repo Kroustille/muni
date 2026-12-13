@@ -30,6 +30,13 @@ function toDomain(row: Selectable<MusicCompositionRow>): MusicComposition {
     deleted_at: row.deleted_at === null ? null : toIso(row.deleted_at),
     fields_updated_at: row.fields_updated_at as MusicCompositionWire["fields_updated_at"],
     server_updated_at: toIso(row.server_updated_at),
+    stage: row.stage as MusicCompositionWire["stage"],
+    released_on: row.released_on,
+    checklist: row.checklist as MusicCompositionWire["checklist"],
+    next_objective: row.next_objective,
+    focus_pinned_at: row.focus_pinned_at === null ? null : toIso(row.focus_pinned_at),
+    stall_reminded_on: row.stall_reminded_on,
+    stall_snoozed_until: row.stall_snoozed_until,
   });
 }
 
@@ -57,6 +64,13 @@ function toRow(
     deleted_at: entity.deletedAt,
     fields_updated_at: toJsonColumn(wire.fields_updated_at),
     server_updated_at: serverUpdatedAt,
+    stage: entity.stage,
+    released_on: entity.releasedOn,
+    checklist: toJsonColumn(entity.checklist),
+    next_objective: entity.nextObjective,
+    focus_pinned_at: entity.focusPinnedAt,
+    stall_reminded_on: entity.stallRemindedOn,
+    stall_snoozed_until: entity.stallSnoozedUntil,
   };
 }
 
@@ -110,6 +124,13 @@ function createRepo(db: DbOrTrx, inTransaction: boolean): ServerMusicPracticeCom
             deleted_at: values.deleted_at,
             fields_updated_at: values.fields_updated_at,
             server_updated_at: values.server_updated_at,
+            stage: values.stage,
+            released_on: values.released_on,
+            checklist: values.checklist,
+            next_objective: values.next_objective,
+            focus_pinned_at: values.focus_pinned_at,
+            stall_reminded_on: values.stall_reminded_on,
+            stall_snoozed_until: values.stall_snoozed_until,
           }),
         )
         .execute();

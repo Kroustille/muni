@@ -173,3 +173,48 @@ export function formatTimestampDateFr(iso: string, todayKey: string, timeZone: s
   }).format(instant);
   return formatCalendarDateFr(dateKey, todayKey);
 }
+
+const fillTemplate = (template: string, values: Record<string, string | number>): string =>
+  Object.entries(values).reduce(
+    (text, [name, value]) => text.replaceAll(`{${name}}`, String(value)),
+    template,
+  );
+
+/** Minutes as « 45 min », « 1 h », « 1 h 05 », « 14 h 20 » (022 FR-037). */
+export function formatDurationFr(totalMinutes: number): string {
+  const minutes = Math.max(0, Math.round(totalMinutes));
+  if (minutes < 60) return fillTemplate(t("duration.minutes"), { minutes });
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  if (rest === 0) return fillTemplate(t("duration.hours"), { hours });
+  return fillTemplate(t("duration.hoursMinutes"), {
+    hours,
+    minutes: String(rest).padStart(2, "0"),
+  });
+}
+
+const parisClock = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Europe/Paris",
+  hour: "numeric",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+
+/** An instant as « 21 h 10 », « 9 h 05 », « 0 h 40 » on the Europe/Paris clock (022). */
+export function formatClockTimeFr(iso: string, timeZone = "Europe/Paris"): string {
+  const instant = new Date(iso);
+  if (Number.isNaN(instant.getTime())) return iso;
+  const format =
+    timeZone === "Europe/Paris"
+      ? parisClock
+      : new Intl.DateTimeFormat("en-GB", {
+          timeZone,
+          hour: "numeric",
+          minute: "2-digit",
+          hourCycle: "h23",
+        });
+  const parts = format.formatToParts(instant);
+  const hours = Number(parts.find((part) => part.type === "hour")?.value ?? "0");
+  const minutes = parts.find((part) => part.type === "minute")?.value ?? "00";
+  return fillTemplate(t("time.clock"), { hours, minutes });
+}

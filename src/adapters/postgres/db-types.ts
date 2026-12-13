@@ -334,22 +334,47 @@ export interface MovieQuotes {
 }
 
 export interface MusicComposition {
+  checklist: Generated<Json>;
   deleted_at: Timestamp | null;
   external_url: string | null;
   fields_updated_at: Json;
   finished_at: string | null;
+  focus_pinned_at: Timestamp | null;
   genre_style: string | null;
   id: string;
   last_worked_at: string | null;
   linked_track_ids: string[] | null;
   mood: string | null;
+  next_objective: string | null;
   notes: string | null;
+  released_on: string | null;
   server_updated_at: Timestamp;
   session_notes: Json;
+  stage: string | null;
+  stall_reminded_on: string | null;
+  stall_snoozed_until: string | null;
   started_at: string | null;
   status: string;
   tempo_bpm: number | null;
   title: string;
+  user_id: string;
+}
+
+export interface MusicCompositionSession {
+  approach: string | null;
+  composition_id: string;
+  date: string;
+  deleted_at: Timestamp | null;
+  duration_minutes: number | null;
+  ended_at: Timestamp | null;
+  fields_updated_at: Json;
+  id: string;
+  note: string | null;
+  objective: string | null;
+  objective_reached: boolean | null;
+  server_updated_at: Timestamp;
+  stage: string | null;
+  started_at: Timestamp | null;
   user_id: string;
 }
 
@@ -564,6 +589,7 @@ export interface DB {
   magic_link_tokens: MagicLinkTokens;
   movie_quotes: MovieQuotes;
   music_composition: MusicComposition;
+  music_composition_session: MusicCompositionSession;
   person: Person;
   place: Place;
   plant: Plant;

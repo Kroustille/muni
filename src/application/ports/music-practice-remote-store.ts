@@ -5,6 +5,7 @@ import type { PracticeExerciseWire } from "@/domain/practice-exercise";
 import type { PracticePlanWire } from "@/domain/practice-plan";
 import type { PracticeLogWire } from "@/domain/practice-log";
 import type { LearningPieceWire } from "@/domain/learning-piece";
+import type { CompositionSessionWire } from "@/domain/music-practice/composition-session";
 
 export type MusicPracticeSyncPayload = {
   compositions: MusicCompositionWire[];
@@ -14,6 +15,8 @@ export type MusicPracticeSyncPayload = {
   plans: PracticePlanWire[];
   logs: PracticeLogWire[];
   learningPieces: LearningPieceWire[];
+  /** 022 release 2: the eighth table. A pre-022 server answers without it (read as empty). */
+  compositionSessions: CompositionSessionWire[];
 };
 
 /** A row as the server stored it, with the server time the pull cursor is made of. */

@@ -6,6 +6,8 @@ export type Unsubscribe = () => void;
 export interface MusicPracticeCompositionRepository {
   get(id: string): Promise<MusicComposition | undefined>;
   list(): Promise<MusicComposition[]>;
+  /** Live and deleted rows (022: a stall claim on a deleted row still counts, rule S2). */
+  listAll(): Promise<MusicComposition[]>;
   upsert(composition: MusicComposition, options?: { enqueue?: boolean }): Promise<MusicComposition>;
   subscribe(listener: () => void): Unsubscribe;
   outbox(): Promise<string[]>;

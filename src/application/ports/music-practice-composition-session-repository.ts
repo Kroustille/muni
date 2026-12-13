@@ -1,0 +1,36 @@
+import type { CompositionSession } from "@/domain/music-practice/composition-session";
+import type { ServerStamped } from "./music-practice-remote-store";
+
+export type Unsubscribe = () => void;
+
+/** Composition sessions on the device (022, IndexedDB store `musicPracticeCompositionSessions`). */
+export interface MusicPracticeCompositionSessionRepository {
+  get(id: string): Promise<CompositionSession | undefined>;
+  /** Every stored session, deleted ones included (old notes hide behind them, FR-041). */
+  listAll(): Promise<CompositionSession[]>;
+  /** The stored sessions of one composition, deleted ones included (the `compositionId` index). */
+  listByComposition(compositionId: string): Promise<CompositionSession[]>;
+  upsert(session: CompositionSession, options?: { enqueue?: boolean }): Promise<CompositionSession>;
+  subscribe(listener: () => void): Unsubscribe;
+  outbox(): Promise<string[]>;
+  clearOutbox(ids: string[]): Promise<void>;
+}
+
+export interface ServerMusicPracticeCompositionSessionRepository {
+  transaction<T>(
+    fn: (repo: ServerMusicPracticeCompositionSessionRepository) => Promise<T>,
+  ): Promise<T>;
+  findByIds(userId: string, ids: string[]): Promise<CompositionSession[]>;
+  /** `serverTime`: when the server writes the row (the pull cursor); now by default. */
+  upsert(
+    userId: string,
+    session: CompositionSession,
+    serverTime?: string,
+  ): Promise<CompositionSession>;
+  /** Rows changed after `since`, oldest first, each with its server time. */
+  pullSince(
+    userId: string,
+    since: Date | null,
+    limit: number,
+  ): Promise<ServerStamped<CompositionSession>[]>;
+}

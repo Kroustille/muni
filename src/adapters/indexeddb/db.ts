@@ -2,6 +2,7 @@ import { openDB, type DBSchema, type IDBPDatabase } from "idb";
 import type { BookQuote } from "../../domain/book-quote";
 import type { LearningPiece } from "../../domain/learning-piece";
 import type { MusicComposition } from "../../domain/music-composition";
+import type { CompositionSession } from "../../domain/music-practice/composition-session";
 import type { DjSet } from "../../domain/dj-set";
 import type { PracticeExercise } from "../../domain/practice-exercise";
 import type { PracticeInstrument } from "../../domain/practice-instrument";
@@ -122,6 +123,13 @@ export interface MuniDbSchema extends DBSchema {
   musicPracticePlanOutbox: { key: string; value: { id: string } };
   musicPracticeLogOutbox: { key: string; value: { id: string } };
   musicPracticeLearningPieceOutbox: { key: string; value: { id: string } };
+  /** 022 Suivi de composition: sessions of a composition, read per composition by index. */
+  musicPracticeCompositionSessions: {
+    key: string;
+    value: CompositionSession;
+    indexes: { compositionId: string };
+  };
+  musicPracticeCompositionSessionOutbox: { key: string; value: { id: string } };
   plants: { key: string; value: Plant };
   plantCareEvents: { key: string; value: PlantCareEvent; indexes: { plantId: string } };
   plantCareProfiles: { key: string; value: PlantCareProfile };
@@ -162,8 +170,8 @@ export interface MuniDbSchema extends DBSchema {
 
 export type MuniDb = IDBPDatabase<MuniDbSchema>;
 
-// 13 (017, provisional): 022 takes 12; the number follows merge order.
-const DB_VERSION = 12;
+// 12: people and places (017); 13: composition sessions (022).
+const DB_VERSION = 13;
 
 export type OpenMuniDbOptions = {
   /**
@@ -296,6 +304,13 @@ export function openMuniDb(name: string, options: OpenMuniDbOptions = {}): Promi
         db.createObjectStore("places", { keyPath: "id" });
         db.createObjectStore("personOutbox", { keyPath: "id" });
         db.createObjectStore("placeOutbox", { keyPath: "id" });
+      }
+      if (oldVersion < 13) {
+        const sessions = db.createObjectStore("musicPracticeCompositionSessions", {
+          keyPath: "id",
+        });
+        sessions.createIndex("compositionId", "compositionId");
+        db.createObjectStore("musicPracticeCompositionSessionOutbox", { keyPath: "id" });
       }
     },
   });

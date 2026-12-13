@@ -20,6 +20,7 @@ const OUTBOX_OF = {
   musicPracticePlans: "musicPracticePlanOutbox",
   musicPracticeLogs: "musicPracticeLogOutbox",
   musicPracticeLearningPieces: "musicPracticeLearningPieceOutbox",
+  musicPracticeCompositionSessions: "musicPracticeCompositionSessionOutbox",
   plants: "plantsOutbox",
   plantCareEvents: "plantCareEventOutbox",
   plantCareProfiles: "plantCareProfileOutbox",

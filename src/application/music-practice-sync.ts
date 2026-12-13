@@ -35,6 +35,13 @@ import {
   wireToLearningPiece,
   type LearningPiece,
 } from "@/domain/learning-piece";
+import {
+  compositionSessionToWire,
+  mergeCompositionSession,
+  wireToCompositionSession,
+  type CompositionSession,
+} from "@/domain/music-practice/composition-session";
+import type { MusicPracticeCompositionSessionRepository } from "@/application/ports/music-practice-composition-session-repository";
 import type { MusicPracticeCompositionRepository } from "@/application/ports/music-practice-composition-repository";
 import type { MusicPracticeDjSetRepository } from "@/application/ports/music-practice-dj-set-repository";
 import type { MusicPracticeInstrumentRepository } from "@/application/ports/music-practice-instrument-repository";
@@ -62,6 +69,8 @@ export type MusicPracticeSyncApplyDeps = {
   plans: MusicPracticePlanRepository & RemoteRowStore<PracticePlan>;
   logs: MusicPracticeLogRepository & RemoteRowStore<PracticeLog>;
   learningPieces: MusicPracticeLearningPieceRepository & RemoteRowStore<LearningPiece>;
+  compositionSessions: MusicPracticeCompositionSessionRepository &
+    RemoteRowStore<CompositionSession>;
 };
 
 export type MusicPracticeSyncApply = {
@@ -128,6 +137,11 @@ export function createMusicPracticeSyncApply(
       fromWire: wireToLearningPiece,
       merge: mergeLearningPiece,
     }),
+    compositionSessions: table(deps.compositionSessions, {
+      toWire: (row) => compositionSessionToWire(row),
+      fromWire: wireToCompositionSession,
+      merge: mergeCompositionSession,
+    }),
   };
 
   return {
@@ -139,6 +153,8 @@ export function createMusicPracticeSyncApply(
       await applyRemoteRows(tables.plans, payload.plans);
       await applyRemoteRows(tables.logs, payload.logs);
       await applyRemoteRows(tables.learningPieces, payload.learningPieces);
+      // A pre-022 server sends no sessions.
+      await applyRemoteRows(tables.compositionSessions, payload.compositionSessions ?? []);
     },
 
     async applyPushed(sent, answer) {
@@ -149,20 +165,43 @@ export function createMusicPracticeSyncApply(
       await applyPushedRows(tables.plans, sent.plans, answer.plans);
       await applyPushedRows(tables.logs, sent.logs, answer.logs);
       await applyPushedRows(tables.learningPieces, sent.learningPieces, answer.learningPieces);
+      await applyPushedRows(
+        tables.compositionSessions,
+        sent.compositionSessions ?? [],
+        answer.compositionSessions ?? [],
+      );
     },
 
     async collectPushPayload() {
-      const [compositions, djSets, instruments, exercises, plans, logs, learningPieces] =
-        await Promise.all([
-          collectQueuedRows(tables.compositions, () => deps.compositions.outbox()),
-          collectQueuedRows(tables.djSets, () => deps.djSets.outbox()),
-          collectQueuedRows(tables.instruments, () => deps.instruments.outbox()),
-          collectQueuedRows(tables.exercises, () => deps.exercises.outbox()),
-          collectQueuedRows(tables.plans, () => deps.plans.outbox()),
-          collectQueuedRows(tables.logs, () => deps.logs.outbox()),
-          collectQueuedRows(tables.learningPieces, () => deps.learningPieces.outbox()),
-        ]);
-      return { compositions, djSets, instruments, exercises, plans, logs, learningPieces };
+      const [
+        compositions,
+        djSets,
+        instruments,
+        exercises,
+        plans,
+        logs,
+        learningPieces,
+        compositionSessions,
+      ] = await Promise.all([
+        collectQueuedRows(tables.compositions, () => deps.compositions.outbox()),
+        collectQueuedRows(tables.djSets, () => deps.djSets.outbox()),
+        collectQueuedRows(tables.instruments, () => deps.instruments.outbox()),
+        collectQueuedRows(tables.exercises, () => deps.exercises.outbox()),
+        collectQueuedRows(tables.plans, () => deps.plans.outbox()),
+        collectQueuedRows(tables.logs, () => deps.logs.outbox()),
+        collectQueuedRows(tables.learningPieces, () => deps.learningPieces.outbox()),
+        collectQueuedRows(tables.compositionSessions, () => deps.compositionSessions.outbox()),
+      ]);
+      return {
+        compositions,
+        djSets,
+        instruments,
+        exercises,
+        plans,
+        logs,
+        learningPieces,
+        compositionSessions,
+      };
     },
   };
 }

@@ -187,7 +187,7 @@ describe("the seven pull readers (§ 1a)", () => {
   });
 });
 
-describe("a composition written by release 2, read by release 1", () => {
+describe("a composition written by release 2 keeps its seven fields (022 release 2)", () => {
   it.each([
     "stage_arrangement",
     "released",
@@ -196,34 +196,12 @@ describe("a composition written by release 2, read by release 1", () => {
     "reminded",
     "snoozed",
     "legacy_idea",
-  ] as const)("%s: keeps the 012 fields and drops the seven new keys and their stamps", (state) => {
+  ] as const)("%s: read with its 012 and 022 fields, a later key and its stamp dropped", (state) => {
     const fixture = buildComposition(state);
-    const row = wireToMusicComposition(compositionFixtureToWire(fixture) as never);
-    for (const key of [
-      "stage",
-      "releasedOn",
-      "released_on",
-      "checklist",
-      "nextObjective",
-      "next_objective",
-      "focusPinnedAt",
-      "focus_pinned_at",
-      "stallRemindedOn",
-      "stall_reminded_on",
-      "stallSnoozedUntil",
-      "stall_snoozed_until",
-    ]) {
-      expect(row).not.toHaveProperty(key);
-      expect(row.fieldsUpdatedAt).not.toHaveProperty(key);
-    }
-    expect(row).toMatchObject({
-      id: fixture.id,
-      title: fixture.title,
-      status: fixture.status,
-      finishedAt: fixture.finishedAt,
-      lastWorkedAt: fixture.lastWorkedAt,
-    });
-    expect(row.fieldsUpdatedAt.title).toBe(fixture.fieldsUpdatedAt.title);
+    const row = wireToMusicComposition(withFutureField(compositionFixtureToWire(fixture)) as never);
+    expect(row).toEqual(fixture);
+    expect(row).not.toHaveProperty("future_field");
+    expect(row.fieldsUpdatedAt).not.toHaveProperty("future_field");
   });
 });
 
@@ -286,8 +264,11 @@ describe("the per-exercise stamps of a practice log are not field stamps, and ar
 
 describe("the server's push stays strict at the top level", () => {
   it("refuses a composition carrying a key it does not know, with its row error", () => {
-    const wire = compositionFixtureToWire(buildComposition("stage_arrangement"));
+    const wire = withFutureField(compositionFixtureToWire(buildComposition("stage_arrangement")));
     expect(() => validatePushMusicPractice({ compositions: [wire] })).toThrow(SyncValidationError);
+    expect(() =>
+      validatePushMusicPractice({ compositions: [compositionFixtureToWire(buildComposition("stage_arrangement"))] }),
+    ).not.toThrow();
   });
 });
 
@@ -300,6 +281,7 @@ function emptyPayload(): MusicPracticeSyncPayload {
     plans: [],
     logs: [],
     learningPieces: [],
+    compositionSessions: [],
   };
 }
 
@@ -313,23 +295,24 @@ function syncApply() {
     plans: memorySyncedStore() as never,
     logs: memorySyncedStore() as never,
     learningPieces: memorySyncedStore() as never,
+    compositionSessions: memorySyncedStore() as never,
   });
   return { compositions, sync };
 }
 
-describe("applyRemote with a release-2 payload", () => {
-  it("ignores the unknown payload key `compositionSessions`", async () => {
+describe("applyRemote with a payload from a later server", () => {
+  it("ignores an unknown payload key", async () => {
     const { compositions, sync } = syncApply();
     const composition = buildMusicComposition({ fieldsUpdatedAt: { title: KNOWN } });
     await sync.applyRemote({
       ...emptyPayload(),
       compositions: [musicCompositionToWire(composition, SERVER_TIME)],
-      compositionSessions: [sessionFixtureToWire(buildSession("running"))],
+      futureTable: [sessionFixtureToWire(buildSession("running"))],
     } as MusicPracticeSyncPayload);
     expect(compositions.rows.get(composition.id)).toEqual(composition);
   });
 
-  it("stores a release-2 composition without its new keys and stamps", async () => {
+  it("stores a release-2 composition with its new keys and stamps", async () => {
     const { compositions, sync } = syncApply();
     const fixture = buildComposition("stage_arrangement");
     await sync.applyRemote({
@@ -337,34 +320,32 @@ describe("applyRemote with a release-2 payload", () => {
       compositions: [compositionFixtureToWire(fixture) as never],
     });
     const stored = compositions.rows.get(fixture.id)!;
-    expect(stored).not.toHaveProperty("stage");
-    expect(stored).not.toHaveProperty("next_objective");
-    expect(Object.keys(stored.fieldsUpdatedAt).sort()).toEqual(["status", "title"]);
+    expect(stored).toEqual(fixture);
     expect(compositions.queued.has(fixture.id)).toBe(false);
   });
 
-  it("merges it into a local edit, and the next push claims no stamp for the new fields", async () => {
+  it("merges a later key into a local edit, and the next push claims no stamp for it", async () => {
     const { compositions, sync } = syncApply();
     const fixture = buildComposition("stage_arrangement");
-    const legacy = buildComposition("legacy_in_progress");
-    // A local rename not pushed yet, stamped after the server's stage write.
+    // A local rename not pushed yet, stamped after the server's write.
     await compositions.upsert(
       {
-        ...legacy,
+        ...fixture,
         title: "Nuit claire (v2)",
-        fieldsUpdatedAt: { ...legacy.fieldsUpdatedAt, title: LATER },
+        fieldsUpdatedAt: { ...fixture.fieldsUpdatedAt, title: LATER },
       },
       { enqueue: true },
     );
     await sync.applyRemote({
       ...emptyPayload(),
-      compositions: [compositionFixtureToWire(fixture) as never],
+      compositions: [withFutureField(compositionFixtureToWire(fixture)) as never],
     });
 
     const [pushed] = (await sync.collectPushPayload()).compositions;
     expect(pushed?.title).toBe("Nuit claire (v2)");
-    expect(Object.keys(pushed!).sort()).toEqual(Object.keys(musicCompositionToWire(legacy)).sort());
-    expect(Object.keys(pushed!.fields_updated_at).sort()).toEqual(["status", "title"]);
+    expect(pushed).not.toHaveProperty("future_field");
+    expect(pushed!.fields_updated_at).not.toHaveProperty("future_field");
+    expect(pushed!.stage).toBe("arrangement");
     expect(musicCompositionWireSchema.safeParse(pushed).success).toBe(true);
   });
 });

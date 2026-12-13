@@ -49,6 +49,8 @@ describe("IndexedDB schema", () => {
         "movieQuotes",
         "musicPracticeCompositionOutbox",
         "musicPracticeCompositions",
+        "musicPracticeCompositionSessionOutbox",
+        "musicPracticeCompositionSessions",
         "musicPracticeDjSetOutbox",
         "musicPracticeDjSets",
         "musicPracticeExerciseOutbox",

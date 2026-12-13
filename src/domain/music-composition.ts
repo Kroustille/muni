@@ -3,6 +3,17 @@ import { z } from "zod";
 import { mergeLwwWire } from "@/domain/fitness/merge-lww";
 import { knownFieldStamps } from "@/domain/wire-tolerance";
 
+import {
+  compositionChecklistSchema,
+  emptyChecklist,
+  validateChecklist,
+  type CompositionChecklist,
+} from "./music-practice/composition-checklist";
+import {
+  compositionStageSchema,
+  validateReleaseDate,
+  type CompositionStage,
+} from "./music-practice/composition-stage";
 import { validateDateNotFuture } from "./music-practice-dates";
 
 const timestamp = z.iso.datetime({ offset: true });
@@ -50,7 +61,58 @@ export type MusicComposition = {
   linkedTrackIds: string[] | null;
   deletedAt: string | null;
   fieldsUpdatedAt: Record<string, string>;
+  // 022: where the piece is, its checklist, the next objective and the Aujourd'hui fields. Rows
+  // written before 022 lack them: readers default them (null, the empty checklist).
+  /** Null only for rows written before 022 (« Étape à choisir »). Written with `releasedOn`. */
+  stage: CompositionStage | null;
+  /** Non-null iff `stage` is `released`; a day after today is a scheduled release (FR-007a). */
+  releasedOn: string | null;
+  checklist: CompositionChecklist;
+  nextObjective: string | null;
+  /** « Épingler sur Aujourd'hui »: the latest pin wins. */
+  focusPinnedAt: string | null;
+  /** The stall reminder's claim (a Paris day). Never counts as activity. */
+  stallRemindedOn: string | null;
+  /** « Plus tard »: no stall reminder before this day. */
+  stallSnoozedUntil: string | null;
 };
+
+/** The seven fields 022 adds, as a row stored before 022 reads them. */
+export function compositionTrackingDefaults(): Pick<
+  MusicComposition,
+  | "stage"
+  | "releasedOn"
+  | "checklist"
+  | "nextObjective"
+  | "focusPinnedAt"
+  | "stallRemindedOn"
+  | "stallSnoozedUntil"
+> {
+  return {
+    stage: null,
+    releasedOn: null,
+    checklist: emptyChecklist(),
+    nextObjective: null,
+    focusPinnedAt: null,
+    stallRemindedOn: null,
+    stallSnoozedUntil: null,
+  };
+}
+
+/** A stored row (IndexedDB) as 022 reads it: the keys a pre-022 row lacks get their defaults. */
+export function normalizeMusicComposition(row: MusicComposition): MusicComposition {
+  const defaults = compositionTrackingDefaults();
+  return {
+    ...row,
+    stage: row.stage ?? defaults.stage,
+    releasedOn: row.releasedOn ?? defaults.releasedOn,
+    checklist: row.checklist ?? defaults.checklist,
+    nextObjective: row.nextObjective ?? defaults.nextObjective,
+    focusPinnedAt: row.focusPinnedAt ?? defaults.focusPinnedAt,
+    stallRemindedOn: row.stallRemindedOn ?? defaults.stallRemindedOn,
+    stallSnoozedUntil: row.stallSnoozedUntil ?? defaults.stallSnoozedUntil,
+  };
+}
 
 const compositionShape = {
   id: z.uuid(),
@@ -68,6 +130,14 @@ const compositionShape = {
   linkedTrackIds: z.array(z.uuid()).nullable(),
   deletedAt: timestamp.nullable(),
   fieldsUpdatedAt: z.record(z.string(), z.string()),
+  // 022: absent on rows written before it, read with their defaults.
+  stage: compositionStageSchema.nullable().default(null),
+  releasedOn: calendarDate.nullable().default(null),
+  checklist: compositionChecklistSchema.default(emptyChecklist),
+  nextObjective: z.string().trim().min(1).max(200).nullable().default(null),
+  focusPinnedAt: timestamp.nullable().default(null),
+  stallRemindedOn: calendarDate.nullable().default(null),
+  stallSnoozedUntil: calendarDate.nullable().default(null),
 };
 
 export const musicCompositionSchema = z.strictObject(compositionShape);
@@ -87,6 +157,11 @@ const SNAKE: Partial<Record<keyof MusicComposition, string>> = {
   externalUrl: "external_url",
   deletedAt: "deleted_at",
   fieldsUpdatedAt: "fields_updated_at",
+  releasedOn: "released_on",
+  nextObjective: "next_objective",
+  focusPinnedAt: "focus_pinned_at",
+  stallRemindedOn: "stall_reminded_on",
+  stallSnoozedUntil: "stall_snoozed_until",
 };
 
 const snakeOf = (field: string): string => SNAKE[field as keyof MusicComposition] ?? field;
@@ -114,6 +189,15 @@ export const musicCompositionWireSchema = z.strictObject({
   deleted_at: compositionShape.deletedAt,
   fields_updated_at: compositionShape.fieldsUpdatedAt,
   server_updated_at: timestamp.nullable().optional(),
+  // 022: optional on push; an absent key carries no value and no stamp, so the server keeps its
+  // own (a release-1 tab's push leaves them alone). Pulled rows always carry them.
+  stage: compositionStageSchema.nullable().optional(),
+  released_on: calendarDate.nullable().optional(),
+  checklist: compositionChecklistSchema.optional(),
+  next_objective: z.string().trim().min(1).max(200).nullable().optional(),
+  focus_pinned_at: timestamp.nullable().optional(),
+  stall_reminded_on: calendarDate.nullable().optional(),
+  stall_snoozed_until: calendarDate.nullable().optional(),
 });
 
 export type MusicCompositionWire = z.infer<typeof musicCompositionWireSchema>;
@@ -146,7 +230,7 @@ export function wireToMusicComposition(wire: MusicCompositionWire): MusicComposi
   }) as MusicComposition;
 }
 
-const MERGED_COMPOSITION_FIELDS = [
+export const MERGED_COMPOSITION_FIELDS = [
   "title",
   "status",
   "started_at",
@@ -160,6 +244,13 @@ const MERGED_COMPOSITION_FIELDS = [
   "session_notes",
   "linked_track_ids",
   "deleted_at",
+  "stage",
+  "released_on",
+  "checklist",
+  "next_objective",
+  "focus_pinned_at",
+  "stall_reminded_on",
+  "stall_snoozed_until",
 ] as const satisfies readonly (keyof MusicCompositionWire)[];
 
 export function mergeMusicComposition(
@@ -194,6 +285,23 @@ export function validateMusicComposition(
   if (composition.lastWorkedAt !== null && today !== undefined) {
     const future = validateDateNotFuture(composition.lastWorkedAt, today);
     if (future !== null) return future;
+  }
+  // 022: the release pair, its horizon, and the own items of the checklist.
+  const stage = composition.stage ?? null;
+  const releasedOn = composition.releasedOn ?? null;
+  if (stage === "released" && releasedOn === null) {
+    return "releasedOn required when stage is released";
+  }
+  if (stage !== "released" && releasedOn !== null) {
+    return "releasedOn must be null unless stage is released";
+  }
+  if (releasedOn !== null && today !== undefined) {
+    const tooFar = validateReleaseDate(releasedOn, today);
+    if (tooFar !== null) return tooFar;
+  }
+  if (composition.checklist !== undefined) {
+    const checklist = validateChecklist(composition.checklist);
+    if (checklist !== null) return checklist;
   }
   return null;
 }
