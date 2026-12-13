@@ -106,7 +106,7 @@ Top: **Ajouter** button (primary, `data-testid="sidebar-quick-add"`). Then the b
 
 | Element | Contract |
 |---|---|
-| Open from | + slot (preset from route: typed list → its chip; `/souvenirs*` → Souvenir; else Tout), Aujourd'hui capture field (Tout), list header « Ajouter », sidebar « Ajouter », welcome-card chips |
+| Open from | + slot (preset from route: typed list → its chip; `/souvenirs*` and `/progression*` → Souvenir *(owner, 2026-12-13)*; else Tout), Aujourd'hui capture field (Tout), list header « Ajouter », sidebar « Ajouter », welcome-card chips |
 | Sheet | `Sheet` (native `<dialog>`), `data-testid="quick-add-sheet"`, autofocus on the field |
 | Field | placeholder « Qu'est-ce que tu veux retenir ? », `data-testid="quick-add-input"`, barcode IconButton « Scanner un ISBN » (mobile, chips Tout/Livre) |
 | Chips | **Tout · Livre · Film · Musique · Recette · Courses · Souvenir** (`quick-add-chip-{all|book|movie|music|recipe|shopping|souvenir}`), single choice, horizontal scroll |
