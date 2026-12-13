@@ -29,9 +29,16 @@ import {
 import type { CompositionStage } from "@/domain/music-practice/composition-stage";
 import { t, tPlural } from "@/i18n";
 import { formatCalendarDateFr, formatDurationFr } from "@/i18n/format";
-import { approachName, compositionHref, fill, stageLabel } from "./composition-format";
+import {
+  approachName,
+  approachObjective,
+  compositionHref,
+  fill,
+  stageLabel,
+} from "./composition-format";
 import { runningHeading, useElapsedNow } from "./composition-running";
 import { TextSheet } from "./composition-page-sheets";
+import { StuckSheet } from "./stuck-sheet";
 import {
   BusySheet,
   EndSessionSheet,
@@ -244,6 +251,7 @@ type SessionSheet =
   | { kind: "edit"; sessionId: string }
   | { kind: "busy"; runningId: string }
   | { kind: "nextObjective" }
+  | { kind: "stuck" }
   | null;
 
 export type CompositionSessionsInput = {
@@ -255,8 +263,6 @@ export type CompositionSessionsInput = {
   compositions: MusicComposition[];
   today: string;
   stage: CompositionStage | null;
-  /** « Je bloque » (US4), shown next to the start and end actions. */
-  stuck?: ReactNode;
 };
 
 export type CompositionSessionsUi = {
@@ -459,13 +465,49 @@ export function useCompositionSessions(input: CompositionSessionsInput): Composi
   const busySession = sheet?.kind === "busy" ? byId(sheet.runningId) : null;
   const busyTitle = busySession === null ? "" : (compositionOf(busySession)?.title ?? "");
 
+  /** « J'essaie » (FR-055): a pause starts nothing; a running session records the approach. */
+  async function tryApproach(approach: CompositionApproach) {
+    if (approach === "take_break") {
+      setSheet(null);
+      showNotice(t("musicPractice.stuck.breakToast"));
+      return;
+    }
+    const objective = approachObjective(approach) ?? "";
+    if (runningHere !== null) {
+      setSheet(null);
+      const uc = await getCompositionSessionUseCases();
+      await uc.recordApproach(runningHere.id, { approach, objective });
+      return;
+    }
+    requestStart({ objective, approach });
+  }
+
+  /** « Noter un essai » (FR-056): today, the approach, the current stage and the note. */
+  async function noteAttempt(approach: CompositionApproach, note: string) {
+    setSheet(null);
+    const uc = await getCompositionSessionUseCases();
+    await uc.logSession(id, {
+      date: today,
+      approach,
+      stage: stage === "released" ? null : stage,
+      note,
+    });
+    showNotice(t("musicPractice.session.savedShort"));
+  }
+
+  const stuckButton = (
+    <Button variant="quiet" onClick={() => setSheet({ kind: "stuck" })} data-testid="composition-stuck">
+      {t("musicPractice.stuck.button")}
+    </Button>
+  );
+
   const running =
     runningHere === null ? null : (
       <RunningCard
         session={runningHere}
         today={today}
         onEnd={() => openEnd(runningHere)}
-        extra={input.stuck}
+        extra={stuckButton}
       />
     );
 
@@ -490,7 +532,7 @@ export function useCompositionSessions(input: CompositionSessionsInput): Composi
             >
               {t("musicPractice.session.log")}
             </Button>
-            {input.stuck}
+            {stuckButton}
           </div>
         </div>
       ) : null}
@@ -583,6 +625,13 @@ export function useCompositionSessions(input: CompositionSessionsInput): Composi
           }}
         />
       ) : null}
+      <StuckSheet
+        open={sheet?.kind === "stuck"}
+        sessions={sessions}
+        onTry={(approach) => void tryApproach(approach)}
+        onNote={(approach, note) => void noteAttempt(approach, note)}
+        onClose={() => setSheet(null)}
+      />
       {notice !== null ? <Toast message={notice} /> : null}
     </>
   );

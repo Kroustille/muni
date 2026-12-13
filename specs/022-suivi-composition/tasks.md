@@ -109,9 +109,9 @@
 
 **Independent Test**: [spec US4](spec.md#user-story-4---je-bloque-one-approach-at-a-time-priority-p2).
 
-- [ ] T2248 [P] [US4] Unit tests `tests/unit/music-practice/composition-approaches.test.ts`: the 7 cases of the [approach order](contracts/focus-and-stall-rules.md#approach-order); `nextApproachIndex` wraps; every approach has a name, text and (except `take_break`) an objective key in `fr.json`
-- [ ] T2249 [US4] Implement `firstApproachIndex` / `nextApproachIndex` and `src/components/music-practice/stuck-sheet.tsx` (J'essaie with and without a running session, `take_break` toast, Autre approche, Noter un essai), and the « Approche » line in the end sheet and the history (depends on T2240, T2248)
-- [ ] T2250 [P] [US4] E2E `tests/e2e/composition-stuck.spec.ts`: the US4 independent test (depends on T2249)
+- [x] T2248 [P] [US4] Unit tests `tests/unit/music-practice/composition-approaches.test.ts`: the 7 cases of the [approach order](contracts/focus-and-stall-rules.md#approach-order); `nextApproachIndex` wraps; every approach has a name, text and (except `take_break`) an objective key in `fr.json`
+- [x] T2249 [US4] Implement `firstApproachIndex` / `nextApproachIndex` and `src/components/music-practice/stuck-sheet.tsx` (J'essaie with and without a running session, `take_break` toast, Autre approche, Noter un essai), and the « Approche » line in the end sheet and the history (depends on T2240, T2248)
+- [x] T2250 [P] [US4] E2E `tests/e2e/composition-stuck.spec.ts`: the US4 independent test (depends on T2249)
 
 ---
 
