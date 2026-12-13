@@ -52,7 +52,6 @@ export function CompositionStepper({
             <button
               type="button"
               aria-current={current ? "step" : undefined}
-              aria-label={accessibleName(value, current)}
               onClick={() => onPick(value)}
               className="relative z-10 flex min-h-11 w-full min-w-11 flex-col items-center gap-1 rounded-control pt-3 pb-1 transition-colors duration-150 hover:bg-brume"
               data-testid={`composition-stage-${value}`}
@@ -75,6 +74,9 @@ export function CompositionStepper({
               >
                 {shortStageLabel(value)}
               </span>
+              {/* The full name is read; the short label under the dot is only seen (no aria-label
+                  that would not contain « Dév. », WCAG 2.5.3). */}
+              <span className="sr-only">{accessibleName(value, current)}</span>
             </button>
           </li>
         );

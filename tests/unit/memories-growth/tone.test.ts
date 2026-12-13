@@ -83,3 +83,59 @@ describe("projets de code copy tone (020)", () => {
     ).toEqual(['"codeProjects.bad" contains "série"', '"codeProjects.bad" contains "dois"']);
   });
 });
+
+/** 022 FR-025, SC-016: composition copy stays calm, uses « tu », and names no source. */
+const COMPOSITION_PREFIXES = [
+  "musicPractice.stage.",
+  "musicPractice.checklist.",
+  "musicPractice.session.",
+  "musicPractice.stuck.",
+  "musicPractice.approach.",
+  "musicPractice.composition.",
+  "today.composition.",
+  "recap.composition.",
+  "celebration.composition",
+  "progression.achievement.rule.composition",
+];
+const COMPOSITION_DENY_LIST = [
+  ...DENY_LIST,
+  "dois",
+  "manqué",
+  "pas assez",
+  "honte",
+  "abandonn",
+  "toujours pas",
+  "encore rien",
+  "vous ",
+];
+
+const compositionKeys = Object.keys(fr).filter((key) =>
+  COMPOSITION_PREFIXES.some((prefix) => key.startsWith(prefix)),
+);
+
+describe("composition copy tone (022)", () => {
+  it("covers every family of composition keys", () => {
+    for (const prefix of COMPOSITION_PREFIXES) {
+      expect(
+        compositionKeys.some((key) => key.startsWith(prefix)),
+        prefix,
+      ).toBe(true);
+    }
+  });
+
+  it.each(compositionKeys)("%s avoids guilt, pressure and « vous »", (key) => {
+    expect(toneViolations(catalog[key]!, COMPOSITION_DENY_LIST), `"${key}"`).toEqual([]);
+  });
+
+  const approachTexts = Object.entries(catalog).filter(([key]) =>
+    key.startsWith("musicPractice.approach."),
+  );
+
+  it.each(approachTexts)("%s names no source (no URL, book, site or method)", (_, text) => {
+    const lower = text.toLowerCase();
+    expect(lower).not.toMatch(/https?:|www\.|\.com|\.fr\b/);
+    for (const word of ["livre", "site", "selon", "méthode de"]) {
+      expect(lower, word).not.toContain(word);
+    }
+  });
+});
