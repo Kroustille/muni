@@ -151,8 +151,7 @@ export function formatWeekDayLabel(day: WeekDay, todayKey: string): string {
     day.skipped > 0 ? tPlural("fitness.week.skipped", day.skipped) : null,
   ].filter((part) => part !== null);
   return fill(t("fitness.week.dayLabel"), {
-    date:
-      day.calendarDate === todayKey ? fill(t("fitness.week.todayDate"), { date: name }) : name,
+    date: day.calendarDate === todayKey ? fill(t("fitness.week.todayDate"), { date: name }) : name,
     details: details.length > 0 ? details.join(", ") : t("fitness.week.nothing"),
   });
 }

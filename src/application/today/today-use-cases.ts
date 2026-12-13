@@ -112,7 +112,13 @@ export function createTodayUseCases(deps: TodayDeps): TodayUseCases {
       const plannedToday = planned.filter((row) => row.deletedAt === null);
       const live = workouts.some((log) => log.status === "in_progress" && log.deletedAt === null);
       if (live || plannedToday.length === 0) {
-        return selectTodayWorkout({ workouts, plannedToday: [], templates: [], skips: [], dateKey });
+        return selectTodayWorkout({
+          workouts,
+          plannedToday: [],
+          templates: [],
+          skips: [],
+          dateKey,
+        });
       }
       const ids = [...new Set(plannedToday.map((row) => row.sessionTemplateId))];
       const [templates, skips] = await Promise.all([
@@ -191,11 +197,7 @@ export function createTodayUseCases(deps: TodayDeps): TodayUseCases {
       ]);
       const items = rows.filter((item) => item.deletedAt === null);
       const [week, quote, hasContent, resurfacedIdea] = await Promise.all([
-        loadWeekSentence(
-          { ...recap, items: snapshotItemQuery(items) },
-          greeting.dateKey,
-          timeZone,
-        ),
+        loadWeekSentence({ ...recap, items: snapshotItemQuery(items) }, greeting.dateKey, timeZone),
         loadQuote(items, greeting.dateKey),
         items.length > 0 || hasLiveProject(code.projects) ? Promise.resolve(true) : hasSouvenirs(),
         loadResurfacedIdea(rows, greeting.dateKey),

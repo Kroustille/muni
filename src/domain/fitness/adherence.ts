@@ -97,7 +97,9 @@ export function weekDays(
     const open: FitnessScheduledSession[] = [];
     // Linked workouts first, so a same-séance match never takes another plan's workout.
     for (const row of plans) {
-      const linked = completed.find((log) => !used.has(log.id) && log.scheduledSessionId === row.id);
+      const linked = completed.find(
+        (log) => !used.has(log.id) && log.scheduledSessionId === row.id,
+      );
       if (linked !== undefined) used.add(linked.id);
       else open.push(row);
     }

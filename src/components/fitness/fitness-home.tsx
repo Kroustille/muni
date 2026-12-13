@@ -120,13 +120,7 @@ export function FitnessHome() {
     entry.titleSnapshot ??
     t("fitness.workout.defaultTitle");
   const recent = data.logs.filter((log) => log.status !== "in_progress").slice(0, RECENT);
-  const week = weekDays(
-    data.scheduled,
-    data.templates,
-    data.logs,
-    data.skips,
-    todayKey,
-  );
+  const week = weekDays(data.scheduled, data.templates, data.logs, data.skips, todayKey);
 
   const unplan = async (id: string) => {
     const uc = await getFitnessScheduleUseCases();

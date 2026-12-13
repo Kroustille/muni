@@ -67,7 +67,11 @@ describe("weekDays: fait, prévu, passé", () => {
     const upper = template();
     const saturday = scheduledSession({ calendarDate: "2026-12-12", sessionTemplateId: upper.id });
     const view = weekDays([saturday], [upper], [], [skipRecord(saturday)], WEDNESDAY);
-    expect(day(view.days, "2026-12-12")).toMatchObject({ state: "skipped", skipped: 1, planned: 0 });
+    expect(day(view.days, "2026-12-12")).toMatchObject({
+      state: "skipped",
+      skipped: 1,
+      planned: 0,
+    });
   });
 
   it("counts a planned séance done when its workout is linked, or is the same séance that day", () => {
@@ -116,8 +120,18 @@ describe("weekDays: fait, prévu, passé", () => {
       sessionTemplateId: upper.id,
       sortOrder: 1,
     });
-    const both = weekDays([passed, stillPlanned], [upper, legs], [], [skipRecord(passed)], WEDNESDAY);
-    expect(day(both.days, "2026-12-11")).toMatchObject({ state: "planned", planned: 1, skipped: 1 });
+    const both = weekDays(
+      [passed, stillPlanned],
+      [upper, legs],
+      [],
+      [skipRecord(passed)],
+      WEDNESDAY,
+    );
+    expect(day(both.days, "2026-12-11")).toMatchObject({
+      state: "planned",
+      planned: 1,
+      skipped: 1,
+    });
 
     const free = workoutLog({ calendarDate: "2026-12-11" });
     const all = weekDays(
@@ -214,9 +228,7 @@ describe("weekDays: « {n} séances cette semaine »", () => {
     );
     expect(day(view.days, "2026-12-09").done).toBe(2);
     expect(view.completedCount).toBe(3);
-    expect(tPlural("fitness.home.weekCount", view.completedCount)).toBe(
-      "3 séances cette semaine",
-    );
+    expect(tPlural("fitness.home.weekCount", view.completedCount)).toBe("3 séances cette semaine");
     const one = weekDays([], [], [workoutLog({ calendarDate: "2026-12-07" })], [], WEDNESDAY);
     expect(tPlural("fitness.home.weekCount", one.completedCount)).toBe("1 séance cette semaine");
   });
