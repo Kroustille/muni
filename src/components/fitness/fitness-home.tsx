@@ -302,19 +302,18 @@ export function FitnessHome() {
                 className="flex min-h-16 items-center gap-2 border-b border-trait py-2"
                 data-testid="fitness-home-session-row"
               >
-                <div className="min-w-0 flex-1">
-                  <Link
-                    href={`/fitness/sessions/${template.id}`}
-                    className="block truncate font-semibold text-encre"
-                  >
-                    {template.title}
-                  </Link>
-                  <p className="truncate text-[0.8125rem] text-sourdine">
+                {/* Title and summary make one link, tall enough to tap (FR-090). */}
+                <Link
+                  href={`/fitness/sessions/${template.id}`}
+                  className="block min-h-11 min-w-0 flex-1 rounded-control"
+                >
+                  <span className="block truncate font-semibold text-encre">{template.title}</span>
+                  <span className="block truncate text-[0.8125rem] text-sourdine">
                     {tPlural("fitness.sessions.exerciseCount", template.templateExercises.length)}
                     {" · "}
                     {sessionLastDone(template.id, data.logs, todayKey)}
-                  </p>
-                </div>
+                  </span>
+                </Link>
                 <Button
                   variant="quiet"
                   size="sm"

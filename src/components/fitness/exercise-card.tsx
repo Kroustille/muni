@@ -110,7 +110,7 @@ export function ExerciseCard({
           <h2 className="flex flex-wrap items-center gap-x-2 gap-y-1 text-base">
             <Link
               href={`/fitness/exercises/${encodeURIComponent(exercise.exerciseId)}/progression`}
-              className="text-encre hover:underline"
+              className="inline-flex min-h-11 items-center text-encre hover:underline"
             >
               {name}
             </Link>

@@ -72,6 +72,29 @@ test("a range done at the top proposes +2,5 kg; Appliquer updates the next séan
   await expect(firstSet.getByTestId("fitness-set-reps")).toHaveAttribute("placeholder", "8");
 });
 
+test("Appliquer works offline, and the séance holds the new target", async ({ page, context }) => {
+  await signIn(page);
+  const id = await benchSession(page);
+  await benchAtTop(page, id);
+  await context.setOffline(true);
+  try {
+    await nextTime(page).locator("li").getByTestId("fitness-suggestion-apply").click();
+    await expect(page.getByText(t("fitness.suggest.applied"))).toBeVisible();
+    await expect
+      .poll(async () => {
+        const stored = (await readLocalTemplates(page)).find((entry) => entry.id === id);
+        return stored?.templateExercises[0]?.targetLoadKg;
+      })
+      .toBe(62.5);
+  } finally {
+    await context.setOffline(false);
+  }
+  await page.goto(`/fitness/sessions/${id}`);
+  await expect(page.getByTestId("fitness-session-exercise-summary")).toHaveText(
+    /^3 × 8–12 · 62,5 kg/,
+  );
+});
+
 test("Plus tard hides a suggestion until the next success", async ({ page }) => {
   await signIn(page);
   const id = await benchSession(page);

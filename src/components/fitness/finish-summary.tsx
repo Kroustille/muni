@@ -66,6 +66,7 @@ function RecoveryCheckInForm({
                 <FilterChip
                   key={score}
                   selected={recovery?.[field] === score}
+                  className="min-w-11 justify-center"
                   data-testid={`fitness-recovery-${field}-${score}`}
                   onClick={() => pick(field, score)}
                 >

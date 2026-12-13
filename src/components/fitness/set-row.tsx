@@ -108,7 +108,7 @@ function placeholderText(field: SetField, placeholder: SetPlaceholder): string |
 /** The set grid: # · Précédent · fields · ✓ (shared with the column header row). */
 export function setGridColumns(fieldCount: number, numbered: boolean): string {
   return [
-    numbered ? "2.25rem" : "",
+    numbered ? "2.75rem" : "",
     "minmax(3.25rem,1fr)",
     ...Array.from({ length: fieldCount }, () => "minmax(3.5rem,4.75rem)"),
     "2.75rem",

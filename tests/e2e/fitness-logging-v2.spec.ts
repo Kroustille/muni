@@ -2,6 +2,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import { signIn } from "./list-helpers";
 import {
   addSessionExercise,
+  addWorkoutExercise,
   createSession,
   finishWorkout,
   readLocalWorkouts,
@@ -179,6 +180,54 @@ test("a 4 × 3 séance done as planned takes 14 taps", async ({ page }) => {
   expect(workout?.status).toBe("completed");
   expect(workout?.loggedExercises.flatMap((e) => e.sets).every((s) => s.done === true)).toBe(true);
   expect(workout?.loggedExercises[3]?.sets[0]).toEqual({ durationSeconds: 45, done: true });
+});
+
+test("the picker and the workout read the catalog from the device, never the network (A15)", async ({
+  page,
+  context,
+}) => {
+  await signIn(page);
+  // The first visit to Sport seeds the device's catalog from the bundled document.
+  await page.goto("/fitness");
+  await expect(page.getByTestId("fitness-home")).toBeVisible();
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          new Promise<number>((resolve, reject) => {
+            const open = indexedDB.open("muni");
+            open.onerror = () => reject(open.error);
+            open.onsuccess = () => {
+              const count = open.result
+                .transaction("fitnessExerciseCatalog")
+                .objectStore("fitnessExerciseCatalog")
+                .count();
+              count.onsuccess = () => {
+                open.result.close();
+                resolve(count.result);
+              };
+            };
+          }),
+      ),
+    )
+    .toBeGreaterThan(100);
+
+  const catalogRequests: string[] = [];
+  page.on("request", (request) => {
+    if (/\/fitness\/[\w-]+\.catalog\.json/.test(request.url())) catalogRequests.push(request.url());
+  });
+  await squatSession(page);
+  await startSession(page);
+  await expect(squatBlock(page)).toBeVisible();
+  // Offline, the workout's picker still lists and adds exercises.
+  await context.setOffline(true);
+  try {
+    await addWorkoutExercise(page, "pompes", /^Pompes$/i);
+    await expect(page.getByTestId("fitness-exercise-block-pompes")).toBeVisible();
+  } finally {
+    await context.setOffline(false);
+  }
+  expect(catalogRequests).toEqual([]);
 });
 
 test("a whole séance logged offline reaches a second device", async ({

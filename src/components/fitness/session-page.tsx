@@ -99,7 +99,7 @@ function TitleField({ templateId, saved }: { templateId: string; saved: string }
           timer.current = setTimeout(flush, TITLE_DEBOUNCE_MS);
         }}
         onBlur={flush}
-        className="-mx-2 w-[calc(100%+1rem)] rounded-control border border-transparent bg-transparent px-2 py-1 font-display text-[1.625rem] leading-tight font-extrabold tracking-tight text-encre hover:border-trait focus:border-trait focus:bg-carte"
+        className="-mx-2 min-h-11 w-[calc(100%+1rem)] rounded-control border border-transparent bg-transparent px-2 py-1 font-display text-[1.625rem] leading-tight font-extrabold tracking-tight text-encre hover:border-trait focus:border-trait focus:bg-carte"
       />
       {blank ? (
         <p

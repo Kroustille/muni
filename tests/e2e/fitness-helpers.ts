@@ -296,3 +296,40 @@ export async function seedWorkoutHistory(
     templateIds: templateRows.map((row) => row.id),
   };
 }
+
+/**
+ * SC-008, FR-090: every visible control inside `scope` is at least 44 × 44 px, and every field
+ * computes to 16 px or more (a phone never zooms in). Returns nothing; fails with the offenders.
+ */
+export async function expectTouchFriendly(page: Page, scope: string): Promise<void> {
+  const offenders = await page.locator(scope).first().evaluate((root) => {
+    const controls = root.querySelectorAll<HTMLElement>(
+      'a[href], button, input:not([type="hidden"]), select, textarea, [role="button"], [role="tab"], [role="switch"]',
+    );
+    const found: string[] = [];
+    for (const control of controls) {
+      const style = getComputedStyle(control);
+      const own = control.getBoundingClientRect();
+      if (own.width === 0 || own.height === 0 || style.visibility === "hidden") continue;
+      if (control.closest(".sr-only") !== null) continue;
+      // A stretched link (`after:absolute after:inset-0`) is tapped on its whole row.
+      const after = getComputedStyle(control, "::after");
+      const stretched = after.position === "absolute" && after.content !== "none";
+      const holder = stretched && style.position === "static" ? control.offsetParent : null;
+      const box = holder?.getBoundingClientRect() ?? own;
+      const name = (control.getAttribute("aria-label") ?? control.textContent ?? "")
+        .trim()
+        .slice(0, 40);
+      const id = control.dataset.testid ?? "";
+      if (box.width < 43.5 || box.height < 43.5) {
+        found.push(`${control.tagName.toLowerCase()} ${id} « ${name} » ${Math.round(box.width)}×${Math.round(box.height)}`);
+      }
+      const field = ["INPUT", "SELECT", "TEXTAREA"].includes(control.tagName);
+      if (field && parseFloat(style.fontSize) < 16) {
+        found.push(`${control.tagName.toLowerCase()} ${id} font ${style.fontSize}`);
+      }
+    }
+    return found;
+  });
+  expect.soft(offenders, `controls under 44 px or fields under 16 px in ${scope}`).toEqual([]);
+}
