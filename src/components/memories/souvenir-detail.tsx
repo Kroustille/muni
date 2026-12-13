@@ -31,7 +31,8 @@ import {
   souvenirErrorMessage,
 } from "./souvenir-format";
 import { SOUVENIR_LINK_PICKER, type SouvenirLinkPicker } from "./souvenir-link-picker-slot";
-import { SouvenirSheet } from "./souvenir-sheet";
+import { SouvenirEntityField } from "@/components/people-places/souvenir-entity-field";
+import { isEntityLink, SouvenirSheet } from "./souvenir-sheet";
 import { useLiveSouvenirs, useResolvedLinks } from "./use-souvenirs";
 
 const UNDO_MS = 5_000;
@@ -168,10 +169,11 @@ export function SouvenirDetail({
     );
   }
 
-  const links = souvenir.links
+  const otherLinks = souvenir.links.filter((link) => !isEntityLink(link));
+  const links = otherLinks
     .map((link) => resolved.get(linkKey(link)))
     .filter((row): row is ResolvedSouvenirLink => row !== undefined);
-  const showLinked = souvenir.links.length > 0 || linkPicker !== undefined;
+  const showLinked = otherLinks.length > 0 || linkPicker !== undefined;
 
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-col gap-5 p-4 md:pt-8">
@@ -204,6 +206,15 @@ export function SouvenirDetail({
           {souvenir.body}
         </p>
       ) : null}
+
+      <SouvenirEntityField
+        kind="person"
+        links={souvenir.links}
+        onChange={(next) =>
+          void editLinks((useCases) => useCases.updateSouvenir(id, { links: next }))
+        }
+        removable={false}
+      />
 
       {showLinked ? (
         <Card as="section" aria-labelledby="souvenir-linked" data-testid="souvenir-linked">

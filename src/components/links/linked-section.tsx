@@ -9,7 +9,11 @@ import type {
   LinkedEntry,
   LinkedGroup,
   LinkedKind,
+  LinkRole,
 } from "@/application/links/link-view";
+import type { PickedEntity } from "@/application/people-places/link-actions";
+import { isLinkableItemType } from "@/domain/entity-link";
+import type { ItemType } from "@/domain/item";
 import { applySouvenirSelection, toSouvenirLink } from "@/application/links/souvenir-link-actions";
 import { SouvenirSheet } from "@/components/memories/souvenir-sheet";
 import { Button } from "@/components/ui/Button";
@@ -17,7 +21,7 @@ import { cardClasses } from "@/components/ui/Card";
 import { t } from "@/i18n";
 import { LinkPicker } from "./link-picker";
 import { hrefForRef, LINKED_KIND_LABEL } from "./link-visual";
-import { LinkedRowContent } from "./linked-row";
+import { LinkedRowContent, roleLine } from "./linked-row";
 import { useLinked } from "./use-linked";
 
 export type LinkedSectionProps = {
@@ -26,22 +30,41 @@ export type LinkedSectionProps = {
   testId?: string;
   /** Test id of « Relier à… » (default `detail-link-picker`). */
   pickerTestId?: string;
+  /** 017: on an item, its type says whether it links people and which roles they hold. */
+  itemType?: ItemType;
 };
+
+/** Roles a person can hold on an item of `type` (FR-007); none on recipes. */
+function roleChoicesFor(type: ItemType): LinkRole[] | undefined {
+  if (type === "book") return ["linked", "recommended_by", "loaned_to"];
+  if (type === "movie" || type === "music_artist" || type === "music_track") {
+    return ["linked", "recommended_by"];
+  }
+  return undefined;
+}
+
+const refKey = (ref: EntityRef): string => `${ref.kind}:${ref.id}`;
 
 const ROW =
   "grid min-h-14 grid-cols-[2.25rem_minmax(0,1fr)] items-center gap-3 py-2 rounded-control";
 
 function LinkedRow({ entry }: { entry: LinkedEntry }) {
-  if (entry.summary === null) {
+  const detail = roleLine(entry.role, entry.since);
+  if (entry.summary === null || entry.summary.deleted) {
     return (
       <div className={ROW} data-testid="linked-row-missing">
-        <LinkedRowContent kind={entry.ref.kind} summary={null} />
+        <LinkedRowContent kind={entry.ref.kind} summary={entry.summary} detail={detail} />
       </div>
     );
   }
   return (
-    <Link href={hrefForRef(entry.ref)} className={`${ROW} hover:bg-brume`} data-testid="linked-row">
-      <LinkedRowContent kind={entry.ref.kind} summary={entry.summary} />
+    <Link
+      href={hrefForRef(entry.ref)}
+      className={`${ROW} hover:bg-brume`}
+      data-testid="linked-row"
+      data-role={entry.role}
+    >
+      <LinkedRowContent kind={entry.ref.kind} summary={entry.summary} detail={detail} />
     </Link>
   );
 }
@@ -88,8 +111,9 @@ export function LinkedSection({
   target,
   testId = "detail-linked",
   pickerTestId = "detail-link-picker",
+  itemType,
 }: LinkedSectionProps) {
-  const { groups, actions, projectActions = null } = useLinked(target);
+  const { groups, actions, projectActions = null, peopleActions = null } = useLinked(target);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
   const titleId = useId();
@@ -114,7 +138,48 @@ export function LinkedSection({
         target.kind === "code_project",
       )
     : [];
-  const pickerKinds: LinkedKind[] = projectSide ? ["souvenir", projectSide.kind] : ["souvenir"];
+  // 017: an item (never shopping nor ideas) links people and places, stored on the item.
+  const peopleSide =
+    peopleActions !== null &&
+    target.kind === "item" &&
+    itemType !== undefined &&
+    isLinkableItemType(itemType);
+  const linkedPeople: { candidate: LinkCandidate; role: LinkRole }[] = [];
+  if (peopleSide) {
+    for (const kind of ["person", "place"] as const) {
+      for (const group of groups.filter((entry) => entry.kind === kind)) {
+        for (const entry of group.entries) {
+          if (entry.direction !== "outgoing") continue;
+          const role = entry.role ?? "linked";
+          const existing = linkedPeople.find(
+            (picked) => refKey(picked.candidate.ref) === refKey(entry.ref),
+          );
+          // One chip per person, holding its role (a simple link never hides a role).
+          if (existing) {
+            if (existing.role === "linked") existing.role = role;
+            continue;
+          }
+          linkedPeople.push({
+            candidate: {
+              ref: entry.ref,
+              summary: entry.summary ?? {
+                title: t("links.missing"),
+                date: null,
+                excerpt: null,
+                itemType: null,
+              },
+            },
+            role,
+          });
+        }
+      }
+    }
+  }
+  const pickerKinds: LinkedKind[] = [
+    "souvenir",
+    ...(projectSide ? [projectSide.kind] : []),
+    ...(peopleSide ? (["person", "place"] as const) : []),
+  ];
 
   return (
     <section
@@ -133,7 +198,7 @@ export function LinkedSection({
           <ul className="flex flex-col">
             {group.entries.map((entry) => (
               <li
-                key={`${entry.ref.kind}:${entry.ref.id}`}
+                key={`${entry.ref.kind}:${entry.ref.id}:${entry.role ?? "linked"}`}
                 className="border-t border-trait first:border-t-0"
               >
                 <LinkedRow entry={entry} />
@@ -173,8 +238,16 @@ export function LinkedSection({
           open={pickerOpen}
           onClose={() => setPickerOpen(false)}
           kinds={pickerKinds}
-          initialSelection={[...linkedSouvenirs, ...linkedProjectSide]}
-          onDone={async (selection) => {
+          initialSelection={[
+            ...linkedSouvenirs,
+            ...linkedProjectSide,
+            ...linkedPeople.map((picked) => picked.candidate),
+          ]}
+          roleChoices={peopleSide && itemType ? roleChoicesFor(itemType) : undefined}
+          initialRoles={Object.fromEntries(
+            linkedPeople.map((picked) => [refKey(picked.candidate.ref), picked.role]),
+          )}
+          onDone={async (selection, roles) => {
             const idsOf = (kind: LinkedKind) =>
               selection
                 .filter((candidate) => candidate.ref.kind === kind)
@@ -185,6 +258,19 @@ export function LinkedSection({
               linkedSouvenirs.map((candidate) => candidate.ref.id),
               idsOf("souvenir"),
             );
+            if (peopleSide && peopleActions !== null) {
+              const picked: PickedEntity[] = selection.flatMap((candidate) =>
+                candidate.ref.kind === "person" || candidate.ref.kind === "place"
+                  ? [
+                      {
+                        ref: { kind: candidate.ref.kind, id: candidate.ref.id },
+                        role: roles[refKey(candidate.ref)] ?? "linked",
+                      },
+                    ]
+                  : [],
+              );
+              await peopleActions.applyItemPeople(target.id, picked);
+            }
             if (projectSide === null || projectActions === null) return;
             if (target.kind === "item") {
               await projectActions.applyItemProjects(

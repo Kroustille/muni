@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 
 import { SOUVENIRS_TABS } from "@/components/hub-tabs-config";
+import { CarnetSection } from "@/components/hub/CarnetSection";
 import { LookBackSection } from "@/components/hub/LookBackSection";
 import { HubPage } from "@/components/memories/hub-page";
 import { TimelineView } from "@/components/memories/timeline-view";
@@ -15,6 +16,7 @@ export default function SouvenirsTimelinePage() {
       fallback={
         <HubPage titleKey="memories.title" tabs={SOUVENIRS_TABS}>
           <LookBackSection />
+          <CarnetSection />
           <div aria-busy="true" className="min-h-40" />
         </HubPage>
       }

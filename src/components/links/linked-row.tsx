@@ -1,4 +1,4 @@
-import type { LinkedKind, LinkedSummary } from "@/application/links/link-view";
+import type { LinkedKind, LinkedSummary, LinkRole } from "@/application/links/link-view";
 import { localCalendarDate } from "@/domain/music-practice-dates";
 import { formatCalendarDateFr, formatDaysAgoFr, formatTimestampDateFr } from "@/i18n/format";
 import { t, type MessageKey } from "@/i18n";
@@ -22,22 +22,53 @@ function projectLine(summary: LinkedSummary): string | null {
   return parts.length > 0 ? parts.join(" · ") : null;
 }
 
+/** « T'a conseillé », « Prêté depuis le 8 nov. » (017): what a person is to this item. */
+export function roleLine(
+  role: LinkRole | undefined,
+  since: string | null | undefined,
+): string | null {
+  if (role === "recommended_by") return t("links.role.recommended_by");
+  if (role === "loaned_to") {
+    return since
+      ? t("links.role.loanedSince").replace(
+          "{date}",
+          formatCalendarDateFr(since, localCalendarDate()),
+        )
+      : t("links.role.loaned_to");
+  }
+  return null;
+}
+
 /** Leading tile + title + one line of context, shared by Liés rows and LinkPicker results. */
 export function LinkedRowContent({
   kind,
   summary,
+  detail = null,
 }: {
   kind: LinkedKind;
   /** null: the target was deleted (« Élément supprimé »). */
   summary: LinkedSummary | null;
+  /** 017: the role line, in place of the date (« T'a conseillé »). */
+  detail?: string | null;
 }) {
   const visual = linkTileVisual(kind, summary);
   const Icon = visual.icon;
+  // People and places show their note, never a date (017).
+  const named = kind === "person" || kind === "place";
   const date = !summary
     ? null
-    : kind === "code_project"
-      ? projectLine(summary)
-      : dateLabel(summary.date);
+    : detail !== null
+      ? detail
+      : kind === "code_project"
+        ? projectLine(summary)
+        : named
+          ? null
+          : dateLabel(summary.date);
+  const title = !summary
+    ? t("links.missing")
+    : summary.deleted
+      ? t("links.deleted").replace("{name}", summary.title)
+      : summary.title;
   const typeLabel =
     kind === "item" && summary?.itemType ? t(`type.${summary.itemType}` as MessageKey) : null;
 
@@ -53,10 +84,10 @@ export function LinkedRowContent({
       <span className="flex min-w-0 flex-col">
         <span
           className={`truncate text-[0.9375rem] leading-snug font-semibold ${
-            summary ? "text-encre" : "text-sourdine"
+            summary && !summary.deleted ? "text-encre" : "text-sourdine"
           }`}
         >
-          {summary ? summary.title : t("links.missing")}
+          {title}
         </span>
         {summary && (date || summary.excerpt || typeLabel) ? (
           <span className="truncate text-[0.8125rem] text-sourdine">

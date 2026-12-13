@@ -1,11 +1,19 @@
 "use client";
 
-import { Check, Search, X } from "lucide-react";
+import { Check, MapPin, Plus, Search, UserPlus, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { LinkCandidate } from "@/application/links/link-search";
-import { LINKED_KINDS, type EntityRef, type LinkedKind } from "@/application/links/link-view";
+import {
+  LINKED_KINDS,
+  type EntityRef,
+  type LinkedKind,
+  type LinkRole,
+} from "@/application/links/link-view";
+import { entitySummary } from "@/application/people-places/item-edges";
+import { moveRole } from "@/application/people-places/link-actions";
+import { normalizeText } from "@/domain/text";
 import type { ItemType } from "@/domain/item";
-import { getClientLinks } from "@/composition/client";
+import { getClientLinks, getPeoplePlacesUseCases } from "@/composition/client";
 import { Button } from "@/components/ui/Button";
 import { FilterChip } from "@/components/ui/Chip";
 import { Sheet } from "@/components/ui/Sheet";
@@ -53,18 +61,36 @@ export type LinkPickerProps = {
   /** What is linked now; shown as removable chips. */
   initialSelection: readonly LinkCandidate[];
   /** « Terminé »: receives the whole new selection. */
-  onDone: (selection: LinkCandidate[]) => Promise<void> | void;
+  onDone: (selection: LinkCandidate[], roles: LinkPickerRoles) => Promise<void> | void;
   /** Never offered (the entity itself). */
   exclude?: EntityRef;
-  /** Most targets the selection may hold (a souvenir stores at most 10 links). */
+  /** Most targets the selection may hold (a souvenir stores at most 20 links). */
   maxSelected?: number;
+  /**
+   * 017: roles a selected person can hold on this item (« Lien simple » first); none: no role
+   * chips. A role is held by one person at a time (research R6).
+   */
+  roleChoices?: readonly LinkRole[];
+  /** Roles of the starting selection, by `kind:id`. */
+  initialRoles?: Readonly<Record<string, LinkRole>>;
+  /** Test id of the sheet (default `link-picker`). */
+  testId?: string;
 };
+
+/** « Terminé » hands back, with the selection, each selected person's role (017). */
+export type LinkPickerRoles = Readonly<Record<string, LinkRole>>;
 
 /** Shared « Relier à… » sheet (016 FR-035; fulfils 015 T1525): search the whole local library. */
 export function LinkPicker(props: LinkPickerProps) {
   if (!props.open) return null;
   return <LinkPickerSheet {...props} />;
 }
+
+/** The people and places kinds a create row can make (« Nouvelle personne « … » »). */
+const CREATE_KINDS = [
+  { kind: "person", labelKey: "links.picker.createPerson", icon: UserPlus },
+  { kind: "place", labelKey: "links.picker.createPlace", icon: MapPin },
+] as const;
 
 function LinkPickerSheet({
   onClose,
@@ -73,13 +99,18 @@ function LinkPickerSheet({
   onDone,
   exclude,
   maxSelected,
+  roleChoices,
+  initialRoles,
+  testId = "link-picker",
 }: LinkPickerProps) {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<PickerFilter>("all");
   const [results, setResults] = useState<LinkCandidate[]>([]);
   const [selection, setSelection] = useState<LinkCandidate[]>(() => [...initialSelection]);
+  const [roles, setRoles] = useState<Record<string, LinkRole>>(() => ({ ...initialRoles }));
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [searchVersion, setSearchVersion] = useState(0);
   const searchRef = useRef<HTMLInputElement>(null);
   const filters = useMemo(() => filtersFor(kinds), [kinds]);
   const kindsKey = kinds.join(",");
@@ -96,7 +127,7 @@ function LinkPickerSheet({
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [query, kindsKey]);
+  }, [query, kindsKey, searchVersion]);
 
   const selectedKeys = new Set(selection.map((candidate) => keyOf(candidate.ref)));
   const full = maxSelected !== undefined && selection.length >= maxSelected;
@@ -117,11 +148,62 @@ function LinkPickerSheet({
         : [...current, candidate],
     );
 
+  // 017: « Nouvelle personne « q » » when no person bears exactly that name (same for places).
+  const typed = query.trim();
+  const creatable = CREATE_KINDS.filter(
+    ({ kind }) =>
+      kinds.includes(kind) &&
+      typed !== "" &&
+      (filter === "all" || filter === kind) &&
+      ![...results, ...selection].some(
+        (candidate) =>
+          candidate.ref.kind === kind &&
+          normalizeText(candidate.summary.title) === normalizeText(typed),
+      ),
+  );
+  const create = async (kind: "person" | "place") => {
+    setFailed(false);
+    try {
+      const useCases = await getPeoplePlacesUseCases();
+      const entity = await (kind === "person" ? useCases.people : useCases.places).findOrCreate(
+        typed,
+      );
+      const candidate: LinkCandidate = {
+        ref: { kind, id: entity.id },
+        summary: entitySummary(entity),
+      };
+      setSelection((current) =>
+        current.some((entry) => keyOf(entry.ref) === keyOf(candidate.ref))
+          ? current
+          : [...current, candidate],
+      );
+      setSearchVersion((version) => version + 1);
+    } catch {
+      setFailed(true);
+    }
+  };
+
+  /** Each selected person's role; a role moves from its previous holder (research R6). */
+  const roleOf = (ref: EntityRef): LinkRole => roles[keyOf(ref)] ?? "linked";
+  const chooseRole = (ref: EntityRef, role: LinkRole) => {
+    const picked = selection
+      .filter((candidate) => candidate.ref.kind === "person")
+      .map((candidate) => ({
+        ref: { kind: "person" as const, id: candidate.ref.id },
+        role: roleOf(candidate.ref),
+      }));
+    const moved = moveRole(picked, ref.id, role);
+    setRoles(Object.fromEntries(moved.map((entry) => [keyOf(entry.ref), entry.role])));
+  };
+
   const done = async () => {
     setBusy(true);
     setFailed(false);
     try {
-      await onDone(selection);
+      const selectedRoles = Object.fromEntries(
+        selection.map((candidate) => [keyOf(candidate.ref), roleOf(candidate.ref)]),
+      );
+      await onDone(selection, selectedRoles);
       onClose();
     } catch {
       setFailed(true);
@@ -135,7 +217,7 @@ function LinkPickerSheet({
       open
       onClose={onClose}
       title={t("links.link")}
-      testId="link-picker"
+      testId={testId}
       initialFocusRef={searchRef}
       footer={
         <div className="flex flex-col gap-2">
@@ -200,7 +282,14 @@ function LinkPickerSheet({
             ) : null}
             <ul className="flex flex-wrap gap-2">
               {selection.map((candidate) => (
-                <li key={keyOf(candidate.ref)}>
+                <li
+                  key={keyOf(candidate.ref)}
+                  className={
+                    roleChoices && candidate.ref.kind === "person"
+                      ? "flex w-full flex-col gap-1.5"
+                      : undefined
+                  }
+                >
                   <button
                     type="button"
                     onClick={() => toggle(candidate)}
@@ -208,18 +297,65 @@ function LinkPickerSheet({
                       "{title}",
                       candidate.summary.title,
                     )}
-                    className="inline-flex min-h-11 max-w-full items-center gap-1.5 rounded-full border border-plume bg-plume-pale pr-2 pl-3.5 text-sm font-semibold text-plume"
+                    data-testid="link-picker-selected"
+                    className="inline-flex min-h-11 max-w-full items-center gap-1.5 self-start rounded-full border border-plume bg-plume-pale pr-2 pl-3.5 text-sm font-semibold text-plume"
                   >
                     <span className="truncate">{candidate.summary.title}</span>
                     <X className="size-4 shrink-0" strokeWidth={2} aria-hidden />
                   </button>
+                  {roleChoices && candidate.ref.kind === "person" ? (
+                    <div
+                      role="group"
+                      aria-label={t("links.role.group").replace("{name}", candidate.summary.title)}
+                      className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1"
+                    >
+                      {roleChoices.map((role) => (
+                        <FilterChip
+                          key={role}
+                          selected={roleOf(candidate.ref) === role}
+                          onClick={() => chooseRole(candidate.ref, role)}
+                          className="shrink-0"
+                          data-testid={`link-role-${role}`}
+                        >
+                          {t(`links.role.${role}` as MessageKey)}
+                        </FilterChip>
+                      ))}
+                    </div>
+                  ) : null}
                 </li>
               ))}
             </ul>
           </div>
         ) : null}
 
-        {groups.length === 0 ? (
+        {creatable.length > 0 ? (
+          <ul className="flex flex-col">
+            {creatable.map(({ kind, labelKey, icon: Icon }) => (
+              <li key={kind}>
+                <button
+                  type="button"
+                  disabled={full}
+                  onClick={() => void create(kind)}
+                  data-testid={`link-picker-create-${kind}`}
+                  className="grid min-h-14 w-full grid-cols-[2.25rem_minmax(0,1fr)_1.5rem] items-center gap-3 py-2 text-left disabled:opacity-50"
+                >
+                  <span
+                    aria-hidden
+                    className="flex size-9 items-center justify-center rounded-[10px] bg-plume-pale text-plume"
+                  >
+                    <Icon className="size-[1.125rem]" strokeWidth={1.75} />
+                  </span>
+                  <span className="truncate text-[0.9375rem] font-semibold text-plume">
+                    {t(labelKey).replace("{query}", typed)}
+                  </span>
+                  <Plus className="size-5 text-plume" strokeWidth={2} aria-hidden />
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+
+        {groups.length === 0 && creatable.length > 0 ? null : groups.length === 0 ? (
           <p className="py-4 text-sm text-sourdine">
             {query.trim() === ""
               ? t("links.picker.nothing")

@@ -10,6 +10,7 @@ import {
   type DomainId,
 } from "@/components/list-type-visual";
 import {
+  CARNET_ENTRIES,
   LIBRARY_ENTRIES,
   LIBRARY_NAV,
   LIBRARY_SEARCH,
@@ -164,7 +165,11 @@ export function SidebarNav() {
         {/* Réglages is Aujourd'hui's on the bar; here its own link at the foot says where you are. */}
         <TopLink destination={TODAY_NAV} active={TODAY_NAV.match(pathname) && !settingsActive} />
         <Section destination={LIBRARY_NAV} entries={LIBRARY_SECTION} pathname={pathname} />
-        <Section destination={MEMORIES_NAV} entries={LOOK_BACK_ENTRIES} pathname={pathname} />
+        <Section
+          destination={MEMORIES_NAV}
+          entries={[...LOOK_BACK_ENTRIES, ...CARNET_ENTRIES]}
+          pathname={pathname}
+        />
         <Section destination={PRACTICES_NAV} entries={PRACTICE_ENTRIES} pathname={pathname} />
       </nav>
       <div className="border-t border-trait px-3 py-2">

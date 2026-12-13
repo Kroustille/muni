@@ -15,6 +15,7 @@ import { Sheet } from "@/components/ui/Sheet";
 import { BOOK_MOODS, type BookMood } from "@/domain/item-book";
 import type { Souvenir, SouvenirLink } from "@/domain/souvenir";
 import { t } from "@/i18n";
+import { SouvenirEntityField } from "@/components/people-places/souvenir-entity-field";
 import { LinkChip } from "./souvenir-chips";
 import { linkKey, moodLabel, souvenirErrorMessage } from "./souvenir-format";
 import { SOUVENIR_LINK_PICKER, type SouvenirLinkPicker } from "./souvenir-link-picker-slot";
@@ -51,6 +52,10 @@ export function SouvenirSheet(props: SouvenirSheetProps) {
 }
 
 const FIELD_LABEL = "text-[13px] font-semibold text-encre";
+/** People and places have their own rows (« Avec », « Où », 017); Liés shows the rest. */
+export const isEntityLink = (link: SouvenirLink): boolean =>
+  link.kind === "person" || link.kind === "place";
+
 const FIELD_INPUT =
   "min-h-11 rounded-control border bg-carte px-3 text-base text-encre placeholder:text-sourdine focus-visible:border-plume focus-visible:outline-2 focus-visible:outline-plume";
 
@@ -254,23 +259,27 @@ function SouvenirSheetForm({
           </FilterChip>
         </div>
 
+        <SouvenirEntityField kind="person" links={links} onChange={setLinks} removable />
+
         {links.length > 0 || linkPicker ? (
           <div className="flex flex-col gap-1.5">
             <span className={FIELD_LABEL}>{t("memories.field.links")}</span>
             <div className="flex flex-wrap items-center gap-2">
-              {links.map((link) => {
-                const row = resolved.get(linkKey(link));
-                if (row === undefined) return null;
-                return (
-                  <LinkChip
-                    key={linkKey(link)}
-                    resolved={row}
-                    onRemove={() =>
-                      setLinks(links.filter((other) => linkKey(other) !== linkKey(link)))
-                    }
-                  />
-                );
-              })}
+              {links
+                .filter((link) => !isEntityLink(link))
+                .map((link) => {
+                  const row = resolved.get(linkKey(link));
+                  if (row === undefined) return null;
+                  return (
+                    <LinkChip
+                      key={linkKey(link)}
+                      resolved={row}
+                      onRemove={() =>
+                        setLinks(links.filter((other) => linkKey(other) !== linkKey(link)))
+                      }
+                    />
+                  );
+                })}
               {linkPicker?.({ links, onChange: setLinks })}
             </div>
           </div>

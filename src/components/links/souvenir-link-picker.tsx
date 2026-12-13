@@ -5,6 +5,7 @@ import { useState } from "react";
 import type { LinkCandidate } from "@/application/links/link-search";
 import type { LinkedKind } from "@/application/links/link-view";
 import { toSouvenirLink } from "@/application/links/souvenir-link-actions";
+import { MAX_LINKS } from "@/domain/memories-growth-shared";
 import type { SouvenirLink } from "@/domain/souvenir";
 import { getClientLinks } from "@/composition/client";
 import { Button } from "@/components/ui/Button";
@@ -18,8 +19,9 @@ const SOUVENIR_TARGETS: readonly LinkedKind[] = [
   "plant",
   "code_project",
 ];
-/** Souvenirs store at most 10 links (015 use cases). */
-const MAX_SOUVENIR_LINKS = 10;
+/** People and places are picked from « Avec » and « Où » (017); this picker keeps them as they are. */
+const isEntityLink = (link: SouvenirLink): boolean =>
+  link.kind === "person" || link.kind === "place";
 
 async function candidatesFor(links: readonly SouvenirLink[]): Promise<LinkCandidate[]> {
   const { linkView } = await getClientLinks();
@@ -56,7 +58,9 @@ export function SouvenirLinkPickerTrigger({
       <Button
         variant="quiet"
         size="sm"
-        onClick={() => void candidatesFor(links).then(setInitial)}
+        onClick={() =>
+          void candidatesFor(links.filter((link) => !isEntityLink(link))).then(setInitial)
+        }
         data-testid="souvenir-link-picker"
       >
         <Plus className="size-4" strokeWidth={2} aria-hidden />
@@ -67,14 +71,15 @@ export function SouvenirLinkPickerTrigger({
         onClose={() => setInitial(null)}
         kinds={SOUVENIR_TARGETS}
         initialSelection={initial ?? []}
-        maxSelected={MAX_SOUVENIR_LINKS}
+        maxSelected={MAX_LINKS - links.filter(isEntityLink).length}
         onDone={(selection) =>
-          onChange(
-            selection.flatMap((candidate) => {
+          onChange([
+            ...links.filter(isEntityLink),
+            ...selection.flatMap((candidate) => {
               const link = toSouvenirLink(candidate.ref);
               return link === null ? [] : [link];
             }),
-          )
+          ])
         }
       />
     </>

@@ -82,7 +82,9 @@ export function ItemReadView({
       {item.type === "movie" && item.mediaKind === "series" ? (
         <ItemEpisodes item={item} onSave={onSave} />
       ) : null}
-      {item.type !== "shopping" ? <LinkedSection target={{ kind: "item", id: item.id }} /> : null}
+      {item.type !== "shopping" ? (
+        <LinkedSection target={{ kind: "item", id: item.id }} itemType={item.type} />
+      ) : null}
       {item.synopsis ? <Synopsis text={item.synopsis} /> : null}
       <Informations item={item} ctx={ctx} />
       <div>

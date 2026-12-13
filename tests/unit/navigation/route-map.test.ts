@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import { PLANTS_TABS, SOUVENIRS_TABS } from "@/components/hub-tabs-config";
 import {
+  CARNET_ENTRIES,
   LIBRARY_ENTRIES,
   LIBRARY_NAV,
   LIBRARY_SEARCH,
@@ -45,7 +46,7 @@ const LIST_PAGES = [
 /** Every page a link can point to: static pages plus the typed lists. */
 const KNOWN_ROUTES = [...staticRoutes(), ...LIST_PAGES];
 
-/** Top-level destinations of the contract (amended 2026-12-10; 017's Personnes and Lieux later). */
+/** Top-level destinations of the contract (amended 2026-12-10; 017's Personnes and Lieux). */
 const TOP_LEVEL = [
   "/",
   "/settings",
@@ -65,6 +66,8 @@ const TOP_LEVEL = [
   "/recap",
   "/books/insights",
   "/movies/insights",
+  "/people",
+  "/places",
   "/pratiques",
   "/fitness",
   "/music-practice",
@@ -79,6 +82,7 @@ const secondTap = new Set([
   LIBRARY_SEARCH.href,
   ...LIBRARY_ENTRIES.map((entry) => entry.href),
   ...LOOK_BACK_ENTRIES.map((entry) => entry.href),
+  ...CARNET_ENTRIES.map((entry) => entry.href),
   ...PRACTICE_ENTRIES.map((entry) => entry.href),
   ...SOUVENIRS_TABS.map((tab) => tab.href),
 ]);
@@ -120,6 +124,9 @@ describe("bottom bar (016 ui-routes, amended 2026-12-10)", () => {
         "/recap",
         "/books/insights",
         "/movies/insights",
+        "/people",
+        "/people/abc",
+        "/places/abc",
       ],
       "/pratiques": [
         "/pratiques",

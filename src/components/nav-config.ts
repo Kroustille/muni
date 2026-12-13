@@ -4,10 +4,12 @@ import {
   ChartColumn,
   Feather,
   LibraryBig,
+  MapPin,
   Search,
   Settings,
   Sprout,
   Sunrise,
+  Users,
 } from "lucide-react";
 import {
   readFitnessActivity,
@@ -75,7 +77,15 @@ export const LIBRARY_SECTION_ROOTS = [
   "/movies",
 ];
 
-export const SOUVENIRS_SECTION_ROOTS = ["/souvenirs", "/progression", ...LOOK_BACK_ROUTES];
+/** « Ton carnet » (017): the people and places of the souvenirs, in Souvenirs. */
+export const CARNET_ROUTES = ["/people", "/places"];
+
+export const SOUVENIRS_SECTION_ROOTS = [
+  "/souvenirs",
+  "/progression",
+  ...LOOK_BACK_ROUTES,
+  ...CARNET_ROUTES,
+];
 
 /** `/more` was the Plus hub: it now redirects to /pratiques (old links, the installed PWA). */
 export const PRACTICES_SECTION_ROOTS = [
@@ -215,6 +225,12 @@ export const LOOK_BACK_ENTRIES: readonly LookBackEntry[] = [
     icon: ChartColumn,
     domain: "movie",
   }),
+];
+
+/** « Ton carnet » on Souvenirs (017 ui-routes): Personnes and Lieux, next to « Regarder en arrière ». */
+export const CARNET_ENTRIES: readonly HubLink[] = [
+  hubLink<HubLink>({ key: "people", href: "/people", labelKey: "people.title", icon: Users }),
+  hubLink<HubLink>({ key: "places", href: "/places", labelKey: "places.title", icon: MapPin }),
 ];
 
 /**
