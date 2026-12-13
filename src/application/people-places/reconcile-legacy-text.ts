@@ -66,7 +66,8 @@ function displayName(spellings: readonly string[]): string {
 /** True when the legacy text was written after the person field (an older client, FR-020). */
 function textIsNewer(item: Item, text: TextField): boolean {
   const role = TEXT_TO_ROLE[text];
-  if (item[role] === null) return true;
+  // `undefined`: a row stored before 017, which has no person yet.
+  if (item[role] == null) return true;
   const textStamp = item.fieldsUpdatedAt[text];
   const roleStamp = item.fieldsUpdatedAt[role];
   if (textStamp === undefined) return false;

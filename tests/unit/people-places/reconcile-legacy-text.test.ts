@@ -92,6 +92,29 @@ describe("reconcile legacy « Conseillé par » and « Prêté à » text (FR-01
     expect(await d.persons.list()).toHaveLength(2);
   });
 
+  it("converts rows stored before 017, which lack the person keys", async () => {
+    const d = device();
+    const lent = await legacy(d, "book", {
+      recommendedBy: "Camille",
+      loanedTo: "Léa",
+      loanedAt: "2026-11-08",
+    });
+    // An IndexedDB row written by an older version: no person keys, no text stamps.
+    const old: Record<string, unknown> = { ...lent, fieldsUpdatedAt: {} };
+    for (const key of ["recommendedByPersonId", "loanedToPersonId", "links"]) delete old[key];
+    await d.repository.put(old as Item, { enqueue: false });
+
+    await d.run();
+    expect(await d.items.getItem(lent.id)).toMatchObject({
+      recommendedByPersonId: await personIdForName("Camille"),
+      recommendedBy: null,
+      loanedToPersonId: await personIdForName("Léa"),
+      loanedTo: null,
+      loanedAt: "2026-11-08",
+    });
+    expect(await d.persons.list()).toHaveLength(2);
+  });
+
   it("breaks spelling ties in French order", async () => {
     const d = device();
     await legacy(d, "book", { recommendedBy: "élodie" });

@@ -1,5 +1,5 @@
 import type { ItemQuery, ItemRepository, MetaStore } from "../../application/ports/item-repository";
-import type { Item } from "../../domain/item";
+import { withPeopleFieldDefaults, type Item } from "../../domain/item";
 import type { MuniDb } from "./db";
 import { resolveRemoteRow } from "./remote-row";
 
@@ -21,7 +21,10 @@ export function createIndexedDbItemRepository(db: MuniDb): ItemRepository {
 
   return {
     meta,
-    get: (id) => db.get("items", id),
+    get: async (id) => {
+      const item = await db.get("items", id);
+      return item === undefined ? undefined : withPeopleFieldDefaults(item);
+    },
     async put(item: Item, { enqueue }) {
       const tx = db.transaction(["items", "outbox"], "readwrite");
       try {
@@ -50,7 +53,8 @@ export function createIndexedDbItemRepository(db: MuniDb): ItemRepository {
       return all
         .filter((item) => query.includeDeleted === true || item.deletedAt === null)
         .filter((item) => query.status === undefined || item.status === query.status)
-        .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+        .map(withPeopleFieldDefaults);
     },
     async outbox() {
       return (await db.getAllKeys("outbox")) as string[];

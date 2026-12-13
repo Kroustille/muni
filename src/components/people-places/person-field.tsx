@@ -166,7 +166,7 @@ export function PersonCombobox({
       <ul
         id={`${id}-list`}
         role="listbox"
-        aria-label={label}
+        aria-label={t("people.field.matches")}
         hidden={!expanded}
         className="absolute top-full right-0 left-0 z-20 mt-1 max-h-72 overflow-y-auto rounded-card border border-trait bg-carte p-1 shadow-lg"
       >

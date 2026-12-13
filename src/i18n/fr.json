@@ -550,6 +550,7 @@
   "people.error.generic": "Impossible d'enregistrer pour l'instant.",
   "people.field.remove": "Retirer {name}",
   "people.field.create": "Nouvelle personne « {query} »",
+  "people.field.matches": "Personnes proposées",
   "places.title": "Lieux",
   "places.count_one": "{count} lieu",
   "places.count_other": "{count} lieux",

@@ -110,9 +110,11 @@ test("a recommended book is noted « Pas encore chez moi » with who recommended
   await openListTab(page, "not_owned");
   await expect(row(page, "Veiller sur elle")).toContainText(recommenderLabel("Camille"));
   await expect(row(page, "Le Mage du Kremlin")).toBeVisible();
+  // 017: the recommender is a person; the text field stays empty.
   expect(await readLocalItem(page, "Veiller sur elle")).toMatchObject({
     notOwned: true,
-    recommendedBy: "Camille",
+    recommendedBy: null,
+    recommendedByPersonId: expect.any(String),
     status: "to_read",
   });
   expect(await readLocalItem(page, "Le Mage du Kremlin")).toMatchObject({
@@ -220,10 +222,12 @@ test("« Pas chez moi » lists the books to get, and « Je l'ai » takes one out
   await expect(row(page, "Veiller sur elle")).toBeVisible();
   await swipeRow(row(page, "Veiller sur elle"), "right");
   await expect(row(page, "Veiller sur elle")).toHaveCount(0);
+  // The recommender stays (017: the person the seeded text became).
   expect(await readLocalItem(page, "Veiller sur elle")).toMatchObject({
     notOwned: false,
     status: "to_read",
-    recommendedBy: "Camille",
+    recommendedBy: null,
+    recommendedByPersonId: expect.any(String),
   });
 
   // The row action sheet marks another book, from any tab.

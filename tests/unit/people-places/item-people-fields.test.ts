@@ -8,6 +8,8 @@ import {
   newItem,
   updateItem,
   wireToItem,
+  withPeopleFieldDefaults,
+  type Item,
   type ItemType,
 } from "@/domain/item";
 import { merge } from "@/domain/merge";
@@ -163,5 +165,24 @@ describe("wire and merge of the three fields", () => {
       expect(merged.recommended_by_person_id).toBe(PERSON);
       expect(merged.links).toEqual([placeLink()]);
     }
+  });
+});
+
+describe("withPeopleFieldDefaults (rows stored before 017)", () => {
+  it("reads missing people fields as null and leaves complete rows as they are", () => {
+    const item = newItem({
+      id: "17e30000-0000-4000-8000-0000000000f1",
+      type: "book",
+      title: "B",
+      createdAt: "2026-11-01T10:00:00.000Z",
+    });
+    const old: Record<string, unknown> = { ...item };
+    for (const key of ["recommendedByPersonId", "loanedToPersonId", "links"]) delete old[key];
+    expect(withPeopleFieldDefaults(old as Item)).toMatchObject({
+      recommendedByPersonId: null,
+      loanedToPersonId: null,
+      links: null,
+    });
+    expect(withPeopleFieldDefaults(item)).toBe(item);
   });
 });

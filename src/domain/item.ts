@@ -758,6 +758,26 @@ export function updateItem(item: Item, patch: ItemPatch): Item {
  * 017's keys are left out of the wire while null, on both sides (research R11): a tab on the
  * previous bundle, whose item schema is strict, keeps reading every item that has no people.
  */
+/**
+ * A row stored on the device by a version before 017 lacks the people fields: they read as null
+ * (« nobody yet »), like any row the server sends without them.
+ */
+export function withPeopleFieldDefaults(item: Item): Item {
+  if (
+    item.recommendedByPersonId !== undefined &&
+    item.loanedToPersonId !== undefined &&
+    item.links !== undefined
+  ) {
+    return item;
+  }
+  return {
+    ...item,
+    recommendedByPersonId: item.recommendedByPersonId ?? null,
+    loanedToPersonId: item.loanedToPersonId ?? null,
+    links: item.links ?? null,
+  };
+}
+
 const OMITTED_WHILE_NULL = ["recommended_by_person_id", "loaned_to_person_id", "links"] as const;
 
 export function itemToWire(item: Item, serverUpdatedAt: string | null = null): ItemWire {
