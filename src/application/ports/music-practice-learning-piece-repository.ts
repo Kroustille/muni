@@ -1,4 +1,5 @@
 import type { LearningPiece } from "@/domain/learning-piece";
+import type { ServerStamped } from "./music-practice-remote-store";
 
 export type Unsubscribe = () => void;
 
@@ -14,6 +15,12 @@ export interface MusicPracticeLearningPieceRepository {
 export interface ServerMusicPracticeLearningPieceRepository {
   transaction<T>(fn: (repo: ServerMusicPracticeLearningPieceRepository) => Promise<T>): Promise<T>;
   findByIds(userId: string, ids: string[]): Promise<LearningPiece[]>;
-  upsert(userId: string, piece: LearningPiece): Promise<LearningPiece>;
-  pullSince(userId: string, since: Date | null, limit: number): Promise<LearningPiece[]>;
+  /** `serverTime`: when the server writes the row (the pull cursor); now by default. */
+  upsert(userId: string, piece: LearningPiece, serverTime?: string): Promise<LearningPiece>;
+  /** Rows changed after `since`, oldest first, each with its server time. */
+  pullSince(
+    userId: string,
+    since: Date | null,
+    limit: number,
+  ): Promise<ServerStamped<LearningPiece>[]>;
 }

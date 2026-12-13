@@ -70,11 +70,15 @@ function createRepo(db: DbOrTrx, inTransaction: boolean): ServerMusicPracticeDjS
       return ids.filter((id) => byId.has(id)).map((id) => toDomain(byId.get(id)!));
     },
 
-    async upsert(userId, djSet) {
+    async upsert(userId, djSet, serverTime) {
       if (!inTransaction) throw new Error("upsert must run inside transaction");
       const wire = djSetToWire(djSet);
-      const serverUpdatedAt = wire.server_updated_at ?? new Date().toISOString();
-      const values = toRow(userId, { ...wire, server_updated_at: serverUpdatedAt }, serverUpdatedAt);
+      const serverUpdatedAt = serverTime ?? wire.server_updated_at ?? new Date().toISOString();
+      const values = toRow(
+        userId,
+        { ...wire, server_updated_at: serverUpdatedAt },
+        serverUpdatedAt,
+      );
       await db
         .insertInto("dj_set")
         .values(values)
@@ -109,11 +113,17 @@ function createRepo(db: DbOrTrx, inTransaction: boolean): ServerMusicPracticeDjS
         .orderBy("id", "asc")
         .limit(limit);
       if (since !== null) query = query.where("server_updated_at", ">", since);
-      return (await query.execute()).map(toDomain);
+      // Each row carries its server time: the pull cursor is made of them (022 release 1).
+      return (await query.execute()).map((row) => ({
+        ...toDomain(row),
+        serverUpdatedAt: toIso(row.server_updated_at),
+      }));
     },
   };
 }
 
-export function createPostgresMusicPracticeDjSetRepository(db: Kysely<DB>): ServerMusicPracticeDjSetRepository {
+export function createPostgresMusicPracticeDjSetRepository(
+  db: Kysely<DB>,
+): ServerMusicPracticeDjSetRepository {
   return createRepo(db, false);
 }

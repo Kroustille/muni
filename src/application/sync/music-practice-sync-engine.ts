@@ -5,6 +5,8 @@ import type { MusicPracticeRemoteStore } from "../ports/music-practice-remote-st
 
 const PUSH_ATTEMPTS = 2;
 const BACKOFF_MS = 1_000;
+/** Pulls per run while the server has more (022 release 1, as fitness). */
+const MAX_PULL_PAGES = 20;
 
 export type MusicPracticeSyncEngine = {
   run(): Promise<{ quarantined: { id: string; message: string }[] }>;
@@ -65,11 +67,17 @@ export function createMusicPracticeSyncEngine(deps: {
           }
         }
 
+        // Page after page while a table filled its page; the cursor is stored after each one, so
+        // a failed page starts the next run where this one stopped. A pre-022 server sends no
+        // `hasMore`: one page, as before.
         const cursorKey: MetaKey = "musicPracticePullCursor";
-        const since = (await deps.meta.get(cursorKey)) ?? null;
-        const pulled = await deps.remote.pull(since, deps.pullLimit);
-        await deps.sync.applyRemote(pulled);
-        if (pulled.cursor) await deps.meta.set(cursorKey, pulled.cursor);
+        for (let page = 0; page < MAX_PULL_PAGES; page++) {
+          const since = (await deps.meta.get(cursorKey)) ?? null;
+          const pulled = await deps.remote.pull(since, deps.pullLimit);
+          await deps.sync.applyRemote(pulled);
+          if (pulled.cursor) await deps.meta.set(cursorKey, pulled.cursor);
+          if (pulled.hasMore !== true) break;
+        }
       } finally {
         running = false;
       }

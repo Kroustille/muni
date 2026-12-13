@@ -81,11 +81,15 @@ function createRepo(db: DbOrTrx, inTransaction: boolean): ServerMusicPracticeCom
       return ids.filter((id) => byId.has(id)).map((id) => toDomain(byId.get(id)!));
     },
 
-    async upsert(userId, composition) {
+    async upsert(userId, composition, serverTime) {
       if (!inTransaction) throw new Error("upsert must run inside transaction");
       const wire = musicCompositionToWire(composition);
-      const serverUpdatedAt = wire.server_updated_at ?? new Date().toISOString();
-      const values = toRow(userId, { ...wire, server_updated_at: serverUpdatedAt }, serverUpdatedAt);
+      const serverUpdatedAt = serverTime ?? wire.server_updated_at ?? new Date().toISOString();
+      const values = toRow(
+        userId,
+        { ...wire, server_updated_at: serverUpdatedAt },
+        serverUpdatedAt,
+      );
       await db
         .insertInto("music_composition")
         .values(values)
@@ -121,7 +125,11 @@ function createRepo(db: DbOrTrx, inTransaction: boolean): ServerMusicPracticeCom
         .orderBy("id", "asc")
         .limit(limit);
       if (since !== null) query = query.where("server_updated_at", ">", since);
-      return (await query.execute()).map(toDomain);
+      // Each row carries its server time: the pull cursor is made of them (022 release 1).
+      return (await query.execute()).map((row) => ({
+        ...toDomain(row),
+        serverUpdatedAt: toIso(row.server_updated_at),
+      }));
     },
   };
 }

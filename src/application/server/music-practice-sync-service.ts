@@ -4,6 +4,7 @@ import {
   mergeMusicComposition,
   validateMusicComposition,
   wireToMusicComposition,
+  type MusicComposition,
   type MusicCompositionWire,
 } from "@/domain/music-composition";
 import {
@@ -12,6 +13,7 @@ import {
   mergeDjSet,
   validateDjSet,
   wireToDjSet,
+  type DjSet,
   type DjSetWire,
 } from "@/domain/dj-set";
 import {
@@ -19,6 +21,7 @@ import {
   practiceInstrumentWireSchema,
   mergePracticeInstrument,
   wireToPracticeInstrument,
+  type PracticeInstrument,
   type PracticeInstrumentWire,
 } from "@/domain/practice-instrument";
 import {
@@ -26,6 +29,7 @@ import {
   practiceExerciseWireSchema,
   mergePracticeExercise,
   wireToPracticeExercise,
+  type PracticeExercise,
   type PracticeExerciseWire,
 } from "@/domain/practice-exercise";
 import {
@@ -33,6 +37,7 @@ import {
   practicePlanWireSchema,
   mergePracticePlan,
   wireToPracticePlan,
+  type PracticePlan,
   type PracticePlanWire,
 } from "@/domain/practice-plan";
 import {
@@ -40,6 +45,7 @@ import {
   practiceLogWireSchema,
   mergePracticeLog,
   wireToPracticeLog,
+  type PracticeLog,
   type PracticeLogWire,
 } from "@/domain/practice-log";
 import {
@@ -47,9 +53,10 @@ import {
   learningPieceWireSchema,
   mergeLearningPiece,
   wireToLearningPiece,
+  type LearningPiece,
   type LearningPieceWire,
 } from "@/domain/learning-piece";
-import { localCalendarDate } from "@/domain/music-practice-dates";
+import { addDaysToDay, parisDayKey } from "@/domain/music-practice-dates";
 import type { ServerMusicPracticeCompositionRepository } from "@/application/ports/music-practice-composition-repository";
 import type { ServerMusicPracticeDjSetRepository } from "@/application/ports/music-practice-dj-set-repository";
 import type { ServerMusicPracticeInstrumentRepository } from "@/application/ports/music-practice-instrument-repository";
@@ -57,16 +64,26 @@ import type { ServerMusicPracticeExerciseRepository } from "@/application/ports/
 import type { ServerMusicPracticePlanRepository } from "@/application/ports/music-practice-plan-repository";
 import type { ServerMusicPracticeLogRepository } from "@/application/ports/music-practice-log-repository";
 import type { ServerMusicPracticeLearningPieceRepository } from "@/application/ports/music-practice-learning-piece-repository";
-import type { MusicPracticeSyncPayload } from "@/application/music-practice-sync";
+import type {
+  MusicPracticePullResult,
+  MusicPracticeSyncPayload,
+  ServerStamped,
+} from "@/application/ports/music-practice-remote-store";
+import { pullCursor } from "./pull-cursor";
 import { SyncAuthError, SyncValidationError, type RowError } from "./sync-service";
 
+/** A push body as the route reads it: any of the seven tables, each an array of raw rows. */
+export type MusicPracticePushBody = Partial<Record<keyof MusicPracticeSyncPayload, unknown[]>>;
+
 export type MusicPracticeSyncService = {
-  push(userId: string, body: MusicPracticeSyncPayload): Promise<MusicPracticeSyncPayload>;
+  /** Validates the body with the server's day, merges and stores it; answers the merged rows. */
+  push(userId: string, body: MusicPracticePushBody): Promise<MusicPracticeSyncPayload>;
+  /** Each table paged on its own; `hasMore` when one filled its page (022 release 1). */
   pull(
     userId: string,
     since: string | null,
     limit: number,
-  ): Promise<MusicPracticeSyncPayload & { cursor: string }>;
+  ): Promise<MusicPracticePullResult & { hasMore: boolean }>;
 };
 
 type MusicPracticeSyncServiceDeps = {
@@ -123,19 +140,31 @@ function validateWireArray<T>(
   return validated;
 }
 
-export function validatePushMusicPractice(body: {
-  compositions?: unknown[];
-  djSets?: unknown[];
-  instruments?: unknown[];
-  exercises?: unknown[];
-  plans?: unknown[];
-  logs?: unknown[];
-  learningPieces?: unknown[];
-}): MusicPracticeSyncPayload {
+/**
+ * The latest day the server accepts for a « not in the future » date (022 R6, contract § 1c): the
+ * Europe/Paris day of `now` plus one day of tolerance, whatever the host's time zone. Clients keep
+ * the strict check against their own Paris day.
+ */
+export function musicPracticeServerToday(now: Date): string {
+  return addDaysToDay(parisDayKey(now), 1);
+}
+
+export function validatePushMusicPractice(
+  body: MusicPracticePushBody,
+  options: { today?: string } = {},
+): MusicPracticeSyncPayload {
   const payload: MusicPracticeSyncPayload = {
-    compositions: validateWireArray(body.compositions ?? [], "composition", musicCompositionWireSchema),
+    compositions: validateWireArray(
+      body.compositions ?? [],
+      "composition",
+      musicCompositionWireSchema,
+    ),
     djSets: validateWireArray(body.djSets ?? [], "djSet", djSetWireSchema),
-    instruments: validateWireArray(body.instruments ?? [], "instrument", practiceInstrumentWireSchema),
+    instruments: validateWireArray(
+      body.instruments ?? [],
+      "instrument",
+      practiceInstrumentWireSchema,
+    ),
     exercises: validateWireArray(body.exercises ?? [], "exercise", practiceExerciseWireSchema),
     plans: validateWireArray(body.plans ?? [], "plan", practicePlanWireSchema),
     logs: validateWireArray(body.logs ?? [], "log", practiceLogWireSchema),
@@ -145,7 +174,7 @@ export function validatePushMusicPractice(body: {
       learningPieceWireSchema,
     ),
   };
-  const today = localCalendarDate();
+  const today = options.today ?? musicPracticeServerToday(new Date());
   const domainErrors: RowError[] = [];
   payload.compositions.forEach((wire, index) => {
     const err = validateMusicComposition(wireToMusicComposition(wire), today);
@@ -159,259 +188,179 @@ export function validatePushMusicPractice(body: {
   return payload;
 }
 
-function serverUpdatedAtIso(now: () => Date): string {
-  return now().toISOString();
-}
+type SyncedServerWire = { id: string; server_updated_at?: string | null };
 
-async function pushCompositions(
+type ServerRepo<T, R> = {
+  transaction<X>(fn: (inner: R) => Promise<X>): Promise<X>;
+  findByIds(userId: string, ids: string[]): Promise<T[]>;
+  upsert(userId: string, row: T, serverTime?: string): Promise<T>;
+  pullSince(userId: string, since: Date | null, limit: number): Promise<ServerStamped<T>[]>;
+};
+
+/** One server table as the push and the pull use it. */
+type ServerTable<T, W extends SyncedServerWire, R extends ServerRepo<T, R>> = {
+  repo: R;
+  toWire(row: T, serverUpdatedAt?: string | null): W;
+  fromWire(wire: W): T;
+  merge(incoming: W, stored: W): W;
+  /** Runs before a row is merged, in its transaction (`inner`): the single active plan. */
+  beforeRow?(inner: R, userId: string, row: W, serverTime: () => string): Promise<void>;
+};
+
+/**
+ * Merges each pushed row with the stored one, field by field, in one transaction per table. The
+ * server time stored is the one answered, and each row takes its own (`serverTime`): a pull page
+ * that ends on a time never leaves a row sharing it behind.
+ */
+async function pushTable<T, W extends SyncedServerWire, R extends ServerRepo<T, R>>(
   userId: string,
-  repo: ServerMusicPracticeCompositionRepository,
-  incoming: MusicCompositionWire[],
-  now: () => Date,
-): Promise<MusicCompositionWire[]> {
-  return repo.transaction(async (compositions) => {
-    const results: MusicCompositionWire[] = [];
+  table: ServerTable<T, W, R>,
+  incoming: W[],
+  serverTime: () => string,
+): Promise<W[]> {
+  return table.repo.transaction(async (rows) => {
+    const results: W[] = [];
     for (const row of incoming) {
-      const locked = await compositions.findByIds(userId, [row.id]);
-      const existing = locked[0];
-      let merged: MusicCompositionWire;
-      if (!existing) {
-        merged = { ...row, server_updated_at: serverUpdatedAtIso(now) };
+      await table.beforeRow?.(rows, userId, row, serverTime);
+      const existing = (await rows.findByIds(userId, [row.id]))[0];
+      let merged: W;
+      if (existing === undefined) {
+        merged = { ...row, server_updated_at: serverTime() };
       } else {
-        const existingWire = musicCompositionToWire(existing);
+        const existingWire = table.toWire(existing);
+        // The domain row carries no server time, so even an unchanged row is written again.
         merged =
           JSON.stringify(row) === JSON.stringify(existingWire)
-            ? { ...existingWire, server_updated_at: existingWire.server_updated_at ?? null }
-            : { ...mergeMusicComposition(row, existingWire), server_updated_at: serverUpdatedAtIso(now) };
+            ? { ...existingWire, server_updated_at: existingWire.server_updated_at ?? serverTime() }
+            : { ...table.merge(row, existingWire), server_updated_at: serverTime() };
       }
-      const saved = await compositions.upsert(userId, wireToMusicComposition(merged));
-      results.push(musicCompositionToWire(saved, merged.server_updated_at ?? null));
+      const serverUpdatedAt = merged.server_updated_at ?? serverTime();
+      const saved = await rows.upsert(userId, table.fromWire(merged), serverUpdatedAt);
+      results.push(table.toWire(saved, serverUpdatedAt));
     }
     return results;
   });
 }
 
-async function pushDjSets(
+async function pullTable<T, W extends SyncedServerWire, R extends ServerRepo<T, R>>(
   userId: string,
-  repo: ServerMusicPracticeDjSetRepository,
-  incoming: DjSetWire[],
-  now: () => Date,
-): Promise<DjSetWire[]> {
-  return repo.transaction(async (djSets) => {
-    const results: DjSetWire[] = [];
-    for (const row of incoming) {
-      const locked = await djSets.findByIds(userId, [row.id]);
-      const existing = locked[0];
-      let merged: DjSetWire;
-      if (!existing) {
-        merged = { ...row, server_updated_at: serverUpdatedAtIso(now) };
-      } else {
-        const existingWire = djSetToWire(existing);
-        merged =
-          JSON.stringify(row) === JSON.stringify(existingWire)
-            ? { ...existingWire, server_updated_at: existingWire.server_updated_at ?? null }
-            : { ...mergeDjSet(row, existingWire), server_updated_at: serverUpdatedAtIso(now) };
-      }
-      const saved = await djSets.upsert(userId, wireToDjSet(merged));
-      results.push(djSetToWire(saved, merged.server_updated_at ?? null));
-    }
-    return results;
-  });
-}
-
-async function pushInstruments(
-  userId: string,
-  repo: ServerMusicPracticeInstrumentRepository,
-  incoming: PracticeInstrumentWire[],
-  now: () => Date,
-): Promise<PracticeInstrumentWire[]> {
-  return repo.transaction(async (instruments) => {
-    const results: PracticeInstrumentWire[] = [];
-    for (const row of incoming) {
-      const locked = await instruments.findByIds(userId, [row.id]);
-      const existing = locked[0];
-      let merged: PracticeInstrumentWire;
-      if (!existing) {
-        merged = { ...row, server_updated_at: serverUpdatedAtIso(now) };
-      } else {
-        const existingWire = practiceInstrumentToWire(existing);
-        merged =
-          JSON.stringify(row) === JSON.stringify(existingWire)
-            ? { ...existingWire, server_updated_at: existingWire.server_updated_at ?? null }
-            : {
-                ...mergePracticeInstrument(row, existingWire),
-                server_updated_at: serverUpdatedAtIso(now),
-              };
-      }
-      const saved = await instruments.upsert(userId, wireToPracticeInstrument(merged));
-      results.push(practiceInstrumentToWire(saved, merged.server_updated_at ?? null));
-    }
-    return results;
-  });
-}
-
-async function pushExercises(
-  userId: string,
-  repo: ServerMusicPracticeExerciseRepository,
-  incoming: PracticeExerciseWire[],
-  now: () => Date,
-): Promise<PracticeExerciseWire[]> {
-  return repo.transaction(async (exercises) => {
-    const results: PracticeExerciseWire[] = [];
-    for (const row of incoming) {
-      const locked = await exercises.findByIds(userId, [row.id]);
-      const existing = locked[0];
-      let merged: PracticeExerciseWire;
-      if (!existing) {
-        merged = { ...row, server_updated_at: serverUpdatedAtIso(now) };
-      } else {
-        const existingWire = practiceExerciseToWire(existing);
-        merged =
-          JSON.stringify(row) === JSON.stringify(existingWire)
-            ? { ...existingWire, server_updated_at: existingWire.server_updated_at ?? null }
-            : {
-                ...mergePracticeExercise(row, existingWire),
-                server_updated_at: serverUpdatedAtIso(now),
-              };
-      }
-      const saved = await exercises.upsert(userId, wireToPracticeExercise(merged));
-      results.push(practiceExerciseToWire(saved, merged.server_updated_at ?? null));
-    }
-    return results;
-  });
-}
-
-async function pushPlans(
-  userId: string,
-  repo: ServerMusicPracticePlanRepository,
-  incoming: PracticePlanWire[],
-  now: () => Date,
-): Promise<PracticePlanWire[]> {
-  return repo.transaction(async (plans) => {
-    const results: PracticePlanWire[] = [];
-    for (const row of incoming) {
-      if (row.is_active) {
-        await plans.demoteOtherActivePlans(userId, row.id);
-      }
-      const locked = await plans.findByIds(userId, [row.id]);
-      const existing = locked[0];
-      let merged: PracticePlanWire;
-      if (!existing) {
-        merged = { ...row, server_updated_at: serverUpdatedAtIso(now) };
-      } else {
-        const existingWire = practicePlanToWire(existing);
-        merged =
-          JSON.stringify(row) === JSON.stringify(existingWire)
-            ? { ...existingWire, server_updated_at: existingWire.server_updated_at ?? null }
-            : { ...mergePracticePlan(row, existingWire), server_updated_at: serverUpdatedAtIso(now) };
-      }
-      const saved = await plans.upsert(userId, wireToPracticePlan(merged));
-      results.push(practicePlanToWire(saved, merged.server_updated_at ?? null));
-    }
-    return results;
-  });
-}
-
-async function pushLogs(
-  userId: string,
-  repo: ServerMusicPracticeLogRepository,
-  incoming: PracticeLogWire[],
-  now: () => Date,
-): Promise<PracticeLogWire[]> {
-  return repo.transaction(async (logs) => {
-    const results: PracticeLogWire[] = [];
-    for (const row of incoming) {
-      const locked = await logs.findByIds(userId, [row.id]);
-      const existing = locked[0];
-      let merged: PracticeLogWire;
-      if (!existing) {
-        merged = { ...row, server_updated_at: serverUpdatedAtIso(now) };
-      } else {
-        const existingWire = practiceLogToWire(existing);
-        merged =
-          JSON.stringify(row) === JSON.stringify(existingWire)
-            ? { ...existingWire, server_updated_at: existingWire.server_updated_at ?? null }
-            : { ...mergePracticeLog(row, existingWire), server_updated_at: serverUpdatedAtIso(now) };
-      }
-      const saved = await logs.upsert(userId, wireToPracticeLog(merged));
-      results.push(practiceLogToWire(saved, merged.server_updated_at ?? null));
-    }
-    return results;
-  });
-}
-
-async function pushLearningPieces(
-  userId: string,
-  repo: ServerMusicPracticeLearningPieceRepository,
-  incoming: LearningPieceWire[],
-  now: () => Date,
-): Promise<LearningPieceWire[]> {
-  return repo.transaction(async (pieces) => {
-    const results: LearningPieceWire[] = [];
-    for (const row of incoming) {
-      const locked = await pieces.findByIds(userId, [row.id]);
-      const existing = locked[0];
-      let merged: LearningPieceWire;
-      if (!existing) {
-        merged = { ...row, server_updated_at: serverUpdatedAtIso(now) };
-      } else {
-        const existingWire = learningPieceToWire(existing);
-        merged =
-          JSON.stringify(row) === JSON.stringify(existingWire)
-            ? { ...existingWire, server_updated_at: existingWire.server_updated_at ?? null }
-            : {
-                ...mergeLearningPiece(row, existingWire),
-                server_updated_at: serverUpdatedAtIso(now),
-              };
-      }
-      const saved = await pieces.upsert(userId, wireToLearningPiece(merged));
-      results.push(learningPieceToWire(saved, merged.server_updated_at ?? null));
-    }
-    return results;
-  });
+  table: ServerTable<T, W, R>,
+  since: Date | null,
+  limit: number,
+): Promise<W[]> {
+  const rows = await table.repo.pullSince(userId, since, limit);
+  return rows.map(({ serverUpdatedAt, ...row }) => table.toWire(row as T, serverUpdatedAt));
 }
 
 export function createMusicPracticeSyncService(
   deps: MusicPracticeSyncServiceDeps,
 ): MusicPracticeSyncService {
-  const now = deps.now ?? (() => new Date());
+  const clock = deps.now ?? (() => new Date());
+  let lastServerMs = 0;
+  // One server time per row written, never repeated (a few rows of one push share a millisecond).
+  const serverTime = (): string => {
+    lastServerMs = Math.max(clock().getTime(), lastServerMs + 1);
+    return new Date(lastServerMs).toISOString();
+  };
+
+  const tables = {
+    compositions: {
+      repo: deps.compositions,
+      toWire: musicCompositionToWire,
+      fromWire: wireToMusicComposition,
+      merge: mergeMusicComposition,
+    } satisfies ServerTable<
+      MusicComposition,
+      MusicCompositionWire,
+      ServerMusicPracticeCompositionRepository
+    >,
+    djSets: {
+      repo: deps.djSets,
+      toWire: djSetToWire,
+      fromWire: wireToDjSet,
+      merge: mergeDjSet,
+    } satisfies ServerTable<DjSet, DjSetWire, ServerMusicPracticeDjSetRepository>,
+    instruments: {
+      repo: deps.instruments,
+      toWire: practiceInstrumentToWire,
+      fromWire: wireToPracticeInstrument,
+      merge: mergePracticeInstrument,
+    } satisfies ServerTable<
+      PracticeInstrument,
+      PracticeInstrumentWire,
+      ServerMusicPracticeInstrumentRepository
+    >,
+    exercises: {
+      repo: deps.exercises,
+      toWire: practiceExerciseToWire,
+      fromWire: wireToPracticeExercise,
+      merge: mergePracticeExercise,
+    } satisfies ServerTable<
+      PracticeExercise,
+      PracticeExerciseWire,
+      ServerMusicPracticeExerciseRepository
+    >,
+    plans: {
+      repo: deps.plans,
+      toWire: practicePlanToWire,
+      fromWire: wireToPracticePlan,
+      merge: mergePracticePlan,
+      // One active plan: activating this one deactivates the others.
+      beforeRow: async (inner, userId, row, time) => {
+        if (row.is_active) await inner.demoteOtherActivePlans(userId, row.id, time());
+      },
+    } satisfies ServerTable<PracticePlan, PracticePlanWire, ServerMusicPracticePlanRepository>,
+    logs: {
+      repo: deps.logs,
+      toWire: practiceLogToWire,
+      fromWire: wireToPracticeLog,
+      merge: mergePracticeLog,
+    } satisfies ServerTable<PracticeLog, PracticeLogWire, ServerMusicPracticeLogRepository>,
+    learningPieces: {
+      repo: deps.learningPieces,
+      toWire: learningPieceToWire,
+      fromWire: wireToLearningPiece,
+      merge: mergeLearningPiece,
+    } satisfies ServerTable<
+      LearningPiece,
+      LearningPieceWire,
+      ServerMusicPracticeLearningPieceRepository
+    >,
+  };
 
   return {
     async push(userId, body) {
       assertUserId(userId);
-      const validated = validatePushMusicPractice(body);
-      const [
-        compositions,
-        djSets,
-        instruments,
-        exercises,
-        plans,
-        logs,
-        learningPieces,
-      ] = await Promise.all([
-        pushCompositions(userId, deps.compositions, validated.compositions, now),
-        pushDjSets(userId, deps.djSets, validated.djSets, now),
-        pushInstruments(userId, deps.instruments, validated.instruments, now),
-        pushExercises(userId, deps.exercises, validated.exercises, now),
-        pushPlans(userId, deps.plans, validated.plans, now),
-        pushLogs(userId, deps.logs, validated.logs, now),
-        pushLearningPieces(userId, deps.learningPieces, validated.learningPieces, now),
-      ]);
-      return {
-        compositions,
-        djSets,
-        instruments,
-        exercises,
-        plans,
-        logs,
-        learningPieces,
-      };
+      const validated = validatePushMusicPractice(body, {
+        today: musicPracticeServerToday(clock()),
+      });
+      const [compositions, djSets, instruments, exercises, plans, logs, learningPieces] =
+        await Promise.all([
+          pushTable(userId, tables.compositions, validated.compositions, serverTime),
+          pushTable(userId, tables.djSets, validated.djSets, serverTime),
+          pushTable(userId, tables.instruments, validated.instruments, serverTime),
+          pushTable(userId, tables.exercises, validated.exercises, serverTime),
+          pushTable(userId, tables.plans, validated.plans, serverTime),
+          pushTable(userId, tables.logs, validated.logs, serverTime),
+          pushTable(userId, tables.learningPieces, validated.learningPieces, serverTime),
+        ]);
+      return { compositions, djSets, instruments, exercises, plans, logs, learningPieces };
     },
 
     async pull(userId, since, limit) {
       assertUserId(userId);
       const sinceDate = since === null ? null : new Date(since);
-      const [
+      const [compositions, djSets, instruments, exercises, plans, logs, learningPieces] =
+        await Promise.all([
+          pullTable(userId, tables.compositions, sinceDate, limit),
+          pullTable(userId, tables.djSets, sinceDate, limit),
+          pullTable(userId, tables.instruments, sinceDate, limit),
+          pullTable(userId, tables.exercises, sinceDate, limit),
+          pullTable(userId, tables.plans, sinceDate, limit),
+          pullTable(userId, tables.logs, sinceDate, limit),
+          pullTable(userId, tables.learningPieces, sinceDate, limit),
+        ]);
+      return {
         compositions,
         djSets,
         instruments,
@@ -419,41 +368,12 @@ export function createMusicPracticeSyncService(
         plans,
         logs,
         learningPieces,
-      ] = await Promise.all([
-        deps.compositions.pullSince(userId, sinceDate, limit),
-        deps.djSets.pullSince(userId, sinceDate, limit),
-        deps.instruments.pullSince(userId, sinceDate, limit),
-        deps.exercises.pullSince(userId, sinceDate, limit),
-        deps.plans.pullSince(userId, sinceDate, limit),
-        deps.logs.pullSince(userId, sinceDate, limit),
-        deps.learningPieces.pullSince(userId, sinceDate, limit),
-      ]);
-      const compositionWires = compositions.map((c) => musicCompositionToWire(c));
-      const djSetWires = djSets.map((s) => djSetToWire(s));
-      const instrumentWires = instruments.map((i) => practiceInstrumentToWire(i));
-      const exerciseWires = exercises.map((e) => practiceExerciseToWire(e));
-      const planWires = plans.map((p) => practicePlanToWire(p));
-      const logWires = logs.map((l) => practiceLogToWire(l));
-      const learningPieceWires = learningPieces.map((p) => learningPieceToWire(p));
-      const cursors = [
-        ...compositionWires.map((w) => w.server_updated_at),
-        ...djSetWires.map((w) => w.server_updated_at),
-        ...instrumentWires.map((w) => w.server_updated_at),
-        ...exerciseWires.map((w) => w.server_updated_at),
-        ...planWires.map((w) => w.server_updated_at),
-        ...logWires.map((w) => w.server_updated_at),
-        ...learningPieceWires.map((w) => w.server_updated_at),
-      ].filter((c): c is string => typeof c === "string");
-      const cursor = cursors.sort().at(-1) ?? since ?? "";
-      return {
-        compositions: compositionWires,
-        djSets: djSetWires,
-        instruments: instrumentWires,
-        exercises: exerciseWires,
-        plans: planWires,
-        logs: logWires,
-        learningPieces: learningPieceWires,
-        cursor,
+        // A table that filled its page holds the cursor at its last row (pullCursor, as fitness).
+        ...pullCursor(
+          [compositions, djSets, instruments, exercises, plans, logs, learningPieces],
+          limit,
+          since,
+        ),
       };
     },
   };

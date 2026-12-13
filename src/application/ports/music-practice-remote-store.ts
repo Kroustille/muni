@@ -16,7 +16,17 @@ export type MusicPracticeSyncPayload = {
   learningPieces: LearningPieceWire[];
 };
 
-export type MusicPracticePullResult = MusicPracticeSyncPayload & { cursor: string };
+/** A row as the server stored it, with the server time the pull cursor is made of. */
+export type ServerStamped<T> = T & { serverUpdatedAt: string };
+
+export type MusicPracticePullResult = MusicPracticeSyncPayload & {
+  cursor: string;
+  /**
+   * 022 release 1 (per-table paging): a table filled its page, so another pull from `cursor`
+   * brings more. Absent from a pre-022 server, which reads as false.
+   */
+  hasMore?: boolean;
+};
 
 export type MusicPracticeRemoteStore = {
   push(body: MusicPracticeSyncPayload): Promise<MusicPracticePullResult>;

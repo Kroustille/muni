@@ -63,11 +63,15 @@ function createRepo(db: DbOrTrx, inTransaction: boolean): ServerMusicPracticePla
       return ids.filter((id) => byId.has(id)).map((id) => toDomain(byId.get(id)!));
     },
 
-    async upsert(userId, plan) {
+    async upsert(userId, plan, serverTime) {
       if (!inTransaction) throw new Error("upsert must run inside transaction");
       const wire = practicePlanToWire(plan);
-      const serverUpdatedAt = wire.server_updated_at ?? new Date().toISOString();
-      const values = toRow(userId, { ...wire, server_updated_at: serverUpdatedAt }, serverUpdatedAt);
+      const serverUpdatedAt = serverTime ?? wire.server_updated_at ?? new Date().toISOString();
+      const values = toRow(
+        userId,
+        { ...wire, server_updated_at: serverUpdatedAt },
+        serverUpdatedAt,
+      );
       await db
         .insertInto("practice_plan")
         .values(values)
@@ -94,7 +98,11 @@ function createRepo(db: DbOrTrx, inTransaction: boolean): ServerMusicPracticePla
         .orderBy("id", "asc")
         .limit(limit);
       if (since !== null) query = query.where("server_updated_at", ">", since);
-      return (await query.execute()).map(toDomain);
+      // Each row carries its server time: the pull cursor is made of them (022 release 1).
+      return (await query.execute()).map((row) => ({
+        ...toDomain(row),
+        serverUpdatedAt: toIso(row.server_updated_at),
+      }));
     },
 
     async listActive(userId) {
@@ -108,9 +116,9 @@ function createRepo(db: DbOrTrx, inTransaction: boolean): ServerMusicPracticePla
       return rows.map(toDomain);
     },
 
-    async demoteOtherActivePlans(userId, exceptId) {
+    async demoteOtherActivePlans(userId, exceptId, serverTime) {
       if (!inTransaction) throw new Error("demoteOtherActivePlans must run inside transaction");
-      const serverUpdatedAt = new Date().toISOString();
+      const serverUpdatedAt = serverTime ?? new Date().toISOString();
       await db
         .updateTable("practice_plan")
         .set({ is_active: false, server_updated_at: serverUpdatedAt })
@@ -123,6 +131,8 @@ function createRepo(db: DbOrTrx, inTransaction: boolean): ServerMusicPracticePla
   };
 }
 
-export function createPostgresMusicPracticePlanRepository(db: Kysely<DB>): ServerMusicPracticePlanRepository {
+export function createPostgresMusicPracticePlanRepository(
+  db: Kysely<DB>,
+): ServerMusicPracticePlanRepository {
   return createRepo(db, false);
 }

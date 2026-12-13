@@ -2,12 +2,16 @@ import { z } from "zod";
 
 import { isSameOriginRequest, resolveSessionUserId } from "@/app/api/_lib/auth-cookies";
 import { getServerContainer } from "@/app/api/_lib/server-container";
-import { validatePushMusicPractice } from "@/application/server/music-practice-sync-service";
 import { SyncValidationError } from "@/application/server/sync-service";
 
 const PUSH_MAX = 500;
 
-const bodySchema = z.object({
+/**
+ * Strict (022 release 1, contract § 1d): an unknown top-level key answers 400. A server rolled
+ * back under a later client then never acknowledges rows it cannot store, and the client keeps
+ * its outbox.
+ */
+const bodySchema = z.strictObject({
   compositions: z.array(z.unknown()).optional(),
   djSets: z.array(z.unknown()).optional(),
   instruments: z.array(z.unknown()).optional(),
@@ -42,12 +46,15 @@ export async function POST(request: Request): Promise<Response> {
     (parsed.data.logs?.length ?? 0) +
     (parsed.data.learningPieces?.length ?? 0);
   if (total > PUSH_MAX) {
-    return Response.json({ errors: [{ message: `batch exceeds ${PUSH_MAX} rows` }] }, { status: 422 });
+    return Response.json(
+      { errors: [{ message: `batch exceeds ${PUSH_MAX} rows` }] },
+      { status: 422 },
+    );
   }
 
   try {
-    const validated = validatePushMusicPractice(parsed.data);
-    const merged = await musicPracticeSync.push(userId, validated);
+    // The service validates the rows with the server's day (Europe/Paris + 1).
+    const merged = await musicPracticeSync.push(userId, parsed.data);
     return Response.json(merged);
   } catch (error) {
     if (error instanceof SyncValidationError) {
