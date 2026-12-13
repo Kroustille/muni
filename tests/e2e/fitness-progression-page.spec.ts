@@ -80,7 +80,11 @@ test("a workout's exercise opens its curve, target steps and records (SC-009)", 
   const target = page.getByTestId("fitness-progression-target");
   await expect(target).toHaveCount(1);
   expect((await target.getAttribute("d"))?.match(/M|L/g)?.length).toBe(6);
-  await expect(page.getByTestId("fitness-progression-current")).toContainText("91 kg");
+  // The line sits at what 65 kg × 8–12 is worth in estimated max (91 kg); the label says the
+  // target as the séance states it, never that converted figure.
+  await expect(page.getByTestId("fitness-progression-current")).toHaveText(
+    "Objectif 3 × 8–12 · 65 kg",
+  );
   expect(plain(await page.getByTestId("fitness-progression-summary").textContent())).toMatch(
     /^De 73 kg à 93 kg depuis le /,
   );
@@ -90,6 +94,9 @@ test("a workout's exercise opens its curve, target steps and records (SC-009)", 
   await page.getByTestId("fitness-progression-metric-heaviest").click();
   await expect(points(page)).toHaveCount(12);
   await expect(page.getByTestId("fitness-progression-summary")).toContainText(/De 55 kg à 70 kg/);
+  await expect(page.getByTestId("fitness-progression-current")).toHaveText(
+    "Objectif 3 × 8–12 · 65 kg",
+  );
 
   // Records with their date, the séance's current target, the séances newest first.
   await expect(page.getByTestId("fitness-progression-record-heaviest")).toContainText("70 kg");

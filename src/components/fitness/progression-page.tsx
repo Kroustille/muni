@@ -27,7 +27,7 @@ import type { FitnessSessionTemplate } from "@/domain/fitness/session-template";
 import type { FitnessWorkoutLog } from "@/domain/fitness/workout-log";
 import { formatCalendarDateFr } from "@/i18n/format";
 import { t } from "@/i18n";
-import { fillMessage } from "./fitness-format";
+import { fillMessage, formatTargetSummary } from "./fitness-format";
 import { ProgressionChart } from "./progression-chart";
 import {
   formatMetricValue,
@@ -193,6 +193,7 @@ export function ProgressionPage({ exerciseId }: { exerciseId: string }) {
             targetSteps={series.targetSteps}
             metricLabel={metricLabel(metric)}
             format={(value) => formatMetricValue(metric, value)}
+            formatTarget={(target) => formatTargetSummary(target, view.kind)}
             lowerIsBetter={lowerIsBetter(metric)}
             todayKey={todayKey}
           />

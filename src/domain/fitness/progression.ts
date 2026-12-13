@@ -235,7 +235,11 @@ function occurrences(logs: FitnessWorkoutLog[], exerciseId: string): Occurrence[
 }
 
 export type SeriesPoint = { calendarDate: string; workoutId: string; value: number };
-export type TargetStep = { fromDate: string; value: number };
+/**
+ * One step of the target line: where it sits for the metric (`value`, e.g. the estimated max a
+ * 65 kg × 8–12 target is worth) and the newest target it stands for, as the séance states it.
+ */
+export type TargetStep = { fromDate: string; value: number; target: ExerciseTarget };
 
 /** One point per séance (its best work set for the metric) and the target line in steps. */
 export function progressionSeries(
@@ -251,9 +255,10 @@ export function progressionSeries(
       points.push({ calendarDate: log.calendarDate, workoutId: log.id, value });
     }
     const goal = target === undefined ? null : targetMetricValue(target, metric);
-    if (goal !== null && targetSteps.at(-1)?.value !== goal) {
-      targetSteps.push({ fromDate: log.calendarDate, value: goal });
-    }
+    if (target === undefined || goal === null) continue;
+    const current = targetSteps.at(-1);
+    if (current?.value === goal) current.target = target;
+    else targetSteps.push({ fromDate: log.calendarDate, value: goal, target });
   }
   return { points, targetSteps };
 }

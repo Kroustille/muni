@@ -1,6 +1,7 @@
 "use client";
 
 import { useId } from "react";
+import type { ExerciseTarget } from "@/domain/fitness/exercise-target";
 import type { SeriesPoint, TargetStep } from "@/domain/fitness/progression";
 import { formatCalendarDateFr, formatMonthShortFr } from "@/i18n/format";
 import { t } from "@/i18n";
@@ -14,13 +15,13 @@ const DAY_MS = 86_400_000;
 const dayOf = (dateKey: string) => Date.parse(`${dateKey}T12:00:00.000Z`) / DAY_MS;
 
 /** The target in effect on `date`: the last step that started on or before it. */
-function targetOn(steps: TargetStep[], date: string): number | null {
-  let value: number | null = null;
+function targetOn(steps: TargetStep[], date: string): TargetStep | null {
+  let current: TargetStep | null = null;
   for (const step of steps) {
     if (step.fromDate > date) break;
-    value = step.value;
+    current = step;
   }
-  return value;
+  return current;
 }
 
 /** First days of the months the chart spans (« oct. », « nov. »), as date keys. */
@@ -50,6 +51,7 @@ export function ProgressionChart({
   targetSteps,
   metricLabel,
   format,
+  formatTarget,
   lowerIsBetter,
   todayKey,
 }: {
@@ -57,6 +59,11 @@ export function ProgressionChart({
   targetSteps: TargetStep[];
   metricLabel: string;
   format: (value: number) => string;
+  /**
+   * The target as the séance states it (« 3 × 8–12 · 65 kg »). The line sits at what that target
+   * is worth for the metric (91 kg of estimated max), but its label never shows that figure.
+   */
+  formatTarget: (target: ExerciseTarget) => string;
   lowerIsBetter: boolean;
   todayKey: string;
 }) {
@@ -185,7 +192,9 @@ export function ProgressionChart({
           className="mt-1 text-right text-sm text-sourdine"
           data-testid="fitness-progression-current"
         >
-          {fillMessage(t("fitness.progression.target"), { value: format(currentTarget.value) })}
+          {fillMessage(t("fitness.progression.target"), {
+            value: formatTarget(currentTarget.target) || format(currentTarget.value),
+          })}
         </p>
       ) : null}
       <figcaption
@@ -213,7 +222,7 @@ export function ProgressionChart({
               <tr key={point.workoutId}>
                 <td>{formatCalendarDateFr(point.calendarDate, todayKey)}</td>
                 <td>{format(point.value)}</td>
-                <td>{goal === null ? "" : format(goal)}</td>
+                <td>{goal === null ? "" : formatTarget(goal.target) || format(goal.value)}</td>
               </tr>
             );
           })}

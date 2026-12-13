@@ -354,12 +354,33 @@ describe("progressionSeries (FR-050)", () => {
       session("2026-11-24", [{ chargeKg: 62.5, reps: 10 }]),
     ];
     expect(progressionSeries(logs, BENCH, "heaviest").targetSteps).toEqual([
-      { fromDate: "2026-11-03", value: 60 },
-      { fromDate: "2026-11-17", value: 62.5 },
+      { fromDate: "2026-11-03", value: 60, target: at(60).target },
+      { fromDate: "2026-11-17", value: 62.5, target: at(62.5).target },
     ]);
     const reps = progressionSeries(logs, BENCH, "e1rm").targetSteps;
     expect(reps.map((step) => step.fromDate)).toEqual(["2026-11-03", "2026-11-17"]);
     expect(reps[0]?.value).toBeCloseTo(60 * (1 + 12 / 30), 5);
+  });
+
+  it("labels each step with the séance's own target, not the metric it is drawn at", () => {
+    // The owner read « Objectif 91 kg » on « Max estimé » for a 65 kg × 8–12 séance: each step
+    // carries the target as the séance states it, so the label can say « 3 × 8–12 · 65 kg ».
+    const logs = [
+      session("2026-11-03", [{ chargeKg: 65, reps: 10 }], {
+        target: { sets: 3, reps: 8, repsMax: 12, loadKg: 65 },
+      }),
+      // Same weight, a new range: the weight line stays flat, its label follows the newest target.
+      session("2026-11-10", [{ chargeKg: 65, reps: 11 }], {
+        target: { sets: 3, reps: 10, repsMax: 12, loadKg: 65 },
+      }),
+    ];
+    const e1rm = progressionSeries(logs, BENCH, "e1rm").targetSteps;
+    expect(e1rm).toHaveLength(1);
+    expect(e1rm[0]?.value).toBeCloseTo(91, 5);
+    expect(e1rm[0]?.target).toEqual({ sets: 3, reps: 10, repsMax: 12, loadKg: 65 });
+    expect(progressionSeries(logs, BENCH, "heaviest").targetSteps).toEqual([
+      { fromDate: "2026-11-03", value: 65, target: { sets: 3, reps: 10, repsMax: 12, loadKg: 65 } },
+    ]);
   });
 
   it("has no target line without snapshots", () => {
