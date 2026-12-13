@@ -134,6 +134,9 @@ test("a month of composition reads its sessions, time per stage, finished and re
 test("one toast for a finished composition, « Morceau sorti » once, and the réalisation", async ({
   page,
 }) => {
+  // Its deliberate waits (two celebrations, then 7.5 s proving no second toast) add up to ~30 s,
+  // which the default budget cut short on CI just before the last assertions.
+  test.setTimeout(90_000);
   await signInToCompositions(page);
   await quickAddComposition(page, "Lumière basse");
   await openComposition(page, "Lumière basse");
