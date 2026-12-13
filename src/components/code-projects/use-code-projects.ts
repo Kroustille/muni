@@ -108,7 +108,7 @@ export function useProjectTidy() {
       const useCases = await getCodeProjectUseCases();
       await useCases.archiveProject(project.id);
       showUndo({
-        message: t("codeProjects.toast.archived").replace("{name}", project.name),
+        message: t("codeProjects.toast.archived", { name: project.name }),
         actionLabel: t("action.cancel"),
         onUndo: async () => {
           await useCases.unarchiveProject(project.id);
@@ -126,7 +126,7 @@ export function useProjectTidy() {
       const useCases = await getCodeProjectUseCases();
       await useCases.deleteProject(project.id);
       showUndo({
-        message: t("codeProjects.toast.deleted").replace("{name}", project.name),
+        message: t("codeProjects.toast.deleted", { name: project.name }),
         actionLabel: t("action.cancel"),
         onUndo: async () => {
           await useCases.restoreProject(project.id);

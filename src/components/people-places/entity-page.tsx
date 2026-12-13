@@ -39,10 +39,7 @@ const QUIET_LINK =
 /** « depuis le 8 nov. » under a book lent to this person. */
 function sinceLine(entry: LinkedEntry): string | null {
   if (entry.role !== "loaned_to" || !entry.since) return null;
-  return t("people.since").replace(
-    "{date}",
-    formatCalendarDateFr(entry.since, localCalendarDate()),
-  );
+  return t("people.since", { date: formatCalendarDateFr(entry.since, localCalendarDate()) });
 }
 
 function EntryRow({ entry }: { entry: LinkedEntry }) {
@@ -149,7 +146,7 @@ export function EntityPage({ config, id }: { config: EntityConfig; id: string })
     await useCases.remove(target.id);
     setOverlay(null);
     showUndo({
-      message: t(config.deletedKey).replace("{name}", target.name),
+      message: t(config.deletedKey, { name: target.name }),
       actionLabel: t("action.cancel"),
       onUndo: async () => {
         await useCases.restore(target.id);
@@ -218,7 +215,7 @@ export function EntityPage({ config, id }: { config: EntityConfig; id: string })
         <div aria-busy="true" className="min-h-24" />
       ) : sections.length === 0 ? (
         <p className="text-sourdine" data-testid={`${config.testId}-empty`}>
-          {t(config.pageEmptyKey).replace("{name}", entity.name)}
+          {t(config.pageEmptyKey, { name: entity.name })}
         </p>
       ) : (
         sections.map((section) => {

@@ -7,7 +7,6 @@ import { buttonClasses } from "@/components/ui/button-styles";
 import { readRecoveryInput, type RecoveryScoreField } from "@/domain/fitness/field-input";
 import type { FitnessWorkoutLog, RecoveryCheckIn } from "@/domain/fitness/workout-log";
 import { t, tPlural, type MessageKey } from "@/i18n";
-import { fillMessage } from "./fitness-format";
 
 const SCORES = [1, 2, 3, 4, 5] as const;
 const FIELDS: { field: RecoveryScoreField; label: MessageKey }[] = [
@@ -124,8 +123,8 @@ export function FinishSummary({
         <p className="mt-1 text-sourdine" data-testid="fitness-finish-stats">
           {durationMinutes === null
             ? sets
-            : fillMessage(t("fitness.summary.stats"), {
-                duration: fillMessage(t("fitness.unit.minutes"), { value: durationMinutes }),
+            : t("fitness.summary.stats", {
+                duration: t("fitness.unit.minutes", { value: durationMinutes }),
                 sets,
               })}
         </p>

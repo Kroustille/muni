@@ -54,9 +54,7 @@ export function ListTools({
         })}
       >
         <SlidersHorizontal aria-hidden className="size-4" strokeWidth={1.75} />
-        {active
-          ? t("list.filters.count").replace("{count}", String(activeFilters))
-          : t("list.filters")}
+        {active ? t("list.filters.count", { count: activeFilters }) : t("list.filters")}
       </button>
     </div>
   );

@@ -16,7 +16,7 @@ import type { SetField, SetRowLayout } from "@/domain/fitness/set-input-layout";
 import type { SetPlaceholder } from "@/domain/fitness/set-placeholders";
 import type { SetRow as StoredSet } from "@/domain/fitness/workout-log";
 import { t, type MessageKey } from "@/i18n";
-import { fillMessage, formatKg, formatNumberFr } from "./fitness-format";
+import { formatKg, formatNumberFr } from "./fitness-format";
 
 const INPUT_MODE: Record<SetField, "numeric" | "decimal" | "text"> = {
   reps: "numeric",
@@ -61,7 +61,7 @@ function fieldLabel(field: SetField, layout: SetRowLayout, n: string): string {
           : field === "distanceNote"
             ? "fitness.workout.distanceLabel"
             : "fitness.workout.durationLabel";
-  return fillMessage(t(key), { n });
+  return t(key, { n });
 }
 
 /** A folded field's short title (« RPE », « Lest »). */
@@ -357,7 +357,7 @@ export function SetRowView({
             editable ? (
               <button
                 type="button"
-                aria-label={fillMessage(t("fitness.workout.setMenu"), { n })}
+                aria-label={t("fitness.workout.setMenu", { n })}
                 className="-mx-1 flex min-h-11 items-center justify-center rounded-control text-sm font-bold text-sourdine hover:bg-brume"
                 data-testid="fitness-set-menu"
                 onClick={onMenu}
@@ -378,7 +378,7 @@ export function SetRowView({
           <button
             type="button"
             aria-pressed={done}
-            aria-label={fillMessage(t("fitness.workout.doneLabel"), { n })}
+            aria-label={t("fitness.workout.doneLabel", { n })}
             disabled={!editable}
             data-testid="fitness-set-done"
             onClick={() => {
@@ -395,7 +395,7 @@ export function SetRowView({
         {stepping && shownFields.includes("charge") ? (
           <div className="mt-1 flex items-center justify-end gap-1">
             <IconButton
-              label={fillMessage(t("fitness.workout.chargeDown"), { step: formatKg(stepKg) })}
+              label={t("fitness.workout.chargeDown", { step: formatKg(stepKg) })}
               icon={<Minus className="size-5" strokeWidth={2} />}
               variant="secondary"
               data-testid="fitness-set-charge-down"
@@ -404,7 +404,7 @@ export function SetRowView({
             />
             <span className="px-1 text-sm text-sourdine">{formatKg(stepKg)}</span>
             <IconButton
-              label={fillMessage(t("fitness.workout.chargeUp"), { step: formatKg(stepKg) })}
+              label={t("fitness.workout.chargeUp", { step: formatKg(stepKg) })}
               icon={<Plus className="size-5" strokeWidth={2} />}
               variant="secondary"
               data-testid="fitness-set-charge-up"

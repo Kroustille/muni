@@ -22,7 +22,7 @@ export function practiceRowView(
     case "last":
       if (todayKey && activity.date >= today) return { hint: t(todayKey), href: entry.href };
       return {
-        hint: t(lastKey).replace("{when}", formatDaysAgoFr(activity.date, today)),
+        hint: t(lastKey, { when: formatDaysAgoFr(activity.date, today) }),
         href: entry.href,
       };
     case "ongoing":

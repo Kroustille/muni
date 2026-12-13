@@ -68,7 +68,7 @@ export function EntityList({ config }: { config: EntityConfig }) {
     const useCases = config.useCases(await getPeoplePlacesUseCases());
     await useCases.remove(entity.id);
     showUndo({
-      message: t(config.deletedKey).replace("{name}", entity.name),
+      message: t(config.deletedKey, { name: entity.name }),
       actionLabel: t("action.cancel"),
       onUndo: async () => {
         await useCases.restore(entity.id);
@@ -124,7 +124,7 @@ export function EntityList({ config }: { config: EntityConfig }) {
           </label>
           {shown && shown.length === 0 ? (
             <p className="py-4 text-sourdine" role="status">
-              {t(config.noMatchKey).replace("{query}", query.trim())}
+              {t(config.noMatchKey, { query: query.trim() })}
             </p>
           ) : (
             <ul className="flex flex-col">
@@ -171,7 +171,7 @@ export function EntityList({ config }: { config: EntityConfig }) {
                   data-testid={`${config.testId}-merge-twin`}
                 >
                   <Merge className="size-5 text-sourdine" strokeWidth={1.75} aria-hidden />
-                  {t("people.merge.with").replace("{name}", twin.name)}
+                  {t("people.merge.with", { name: twin.name })}
                 </button>
               </li>
             ))}

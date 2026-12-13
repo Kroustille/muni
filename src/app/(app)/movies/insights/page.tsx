@@ -63,9 +63,7 @@ export default function MovieInsightsPage() {
         {tPlural("movies.insights.finishedInYear", finished, { year })}
       </p>
 
-      {streak > 0 ? (
-        <p className="text-sm">{tPlural("movies.insights.streak", streak)}</p>
-      ) : null}
+      {streak > 0 ? <p className="text-sm">{tPlural("movies.insights.streak", streak)}</p> : null}
 
       <section className="flex flex-col gap-3">
         <h2 className="text-lg font-medium">{t("movies.insights.activity")}</h2>
@@ -87,10 +85,12 @@ export default function MovieInsightsPage() {
       <section className="flex flex-col gap-4" data-testid="movie-stats">
         <h2 className="text-lg font-medium">{t("movies.insights.stats")}</h2>
         <p className="text-sm">{tPlural("movies.insights.review.summary", review.moviesWatched)}</p>
-        <p className="text-sm">{tPlural("movies.insights.review.maxStreak", review.longestStreak)}</p>
+        <p className="text-sm">
+          {tPlural("movies.insights.review.maxStreak", review.longestStreak)}
+        </p>
         {stats.tags[0] ? (
           <p className="text-sm">
-            {t("movies.insights.popularTag").replace("{label}", stats.tags[0].label)}
+            {t("movies.insights.popularTag", { label: stats.tags[0].label })}
           </p>
         ) : null}
       </section>

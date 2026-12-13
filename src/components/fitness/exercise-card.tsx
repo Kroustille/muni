@@ -17,7 +17,7 @@ import { setRowLayout, type SetField, type SetRowLayout } from "@/domain/fitness
 import { placeholdersForSets, type SetPlaceholder } from "@/domain/fitness/set-placeholders";
 import type { LoggedExercise, SetRow } from "@/domain/fitness/workout-log";
 import { t } from "@/i18n";
-import { fillMessage, formatDuration, formatNumberFr, formatTargetSummary } from "./fitness-format";
+import { formatDuration, formatNumberFr, formatTargetSummary } from "./fitness-format";
 import { columnTitle, setGridColumns, SetRowView } from "./set-row";
 
 /** « 60 × 12 », « 12 », « 45 s » or « — » for last time's set at this place. */
@@ -30,7 +30,7 @@ function previousText(set: SetRow | undefined, layout: SetRowLayout): string {
   }
   if (set.reps === undefined) return t("fitness.workout.previousNone");
   if (set.chargeKg !== undefined && set.chargeKg > 0 && layout.chargeRole !== null) {
-    return fillMessage(t("fitness.workout.previousValue"), {
+    return t("fitness.workout.previousValue", {
       load: formatNumberFr(set.chargeKg),
       reps: set.reps,
     });
@@ -125,12 +125,12 @@ export function ExerciseCard({
           </h2>
           {targetText !== "" ? (
             <p className="mt-0.5 text-sm text-sourdine" data-testid="fitness-exercise-target">
-              {fillMessage(t("fitness.workout.targetChip"), { summary: targetText })}
+              {t("fitness.workout.targetChip", { summary: targetText })}
             </p>
           ) : null}
           {target.restSeconds !== undefined && target.restSeconds > 0 ? (
             <p className="text-sm text-sourdine" data-testid="fitness-exercise-rest">
-              {fillMessage(t("fitness.rest.info"), {
+              {t("fitness.rest.info", {
                 duration: formatDuration(target.restSeconds),
               })}
             </p>

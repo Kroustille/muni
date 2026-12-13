@@ -5,7 +5,7 @@ import { targetFromWorkSets } from "@/domain/fitness/target-from-sets";
 import { workSets, type FitnessWorkoutLog } from "@/domain/fitness/workout-log";
 import { formatDaysAgoFr } from "@/i18n/format";
 import { t, tPlural } from "@/i18n";
-import { fillMessage, formatTargetSummary } from "./fitness-format";
+import { formatTargetSummary } from "./fitness-format";
 
 /** The name to show for an exercise: the catalog's, or the id of one no longer in it. */
 export function exerciseName(
@@ -48,7 +48,7 @@ export function sessionTargetsLine(
     .filter((row) => hasTarget(targetOfRow(row)))
     .slice(0, 2)
     .map((row) =>
-      fillMessage(t("fitness.target.summary.withExercise"), {
+      t("fitness.target.summary.withExercise", {
         summary: rowTargetSummary(row, catalog, { withLoad: false }),
         exercise: lowerFirst(exerciseName(catalog, row.exerciseId)),
       }),
@@ -93,7 +93,7 @@ export function freeTargetsLine(
       const kind = { loadType: loadTypeOf(entry), measure: measureOf(entry) };
       const target = targetFromWorkSets(workSets(exercise), kind.loadType, kind.measure);
       if (!hasTarget(target)) return "";
-      return fillMessage(t("fitness.target.summary.withExercise"), {
+      return t("fitness.target.summary.withExercise", {
         summary: formatTargetSummary(target, kind),
         exercise: lowerFirst(exerciseName(catalog, exercise.exerciseId, exercise.nameFrSnapshot)),
       });

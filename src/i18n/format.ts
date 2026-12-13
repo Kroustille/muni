@@ -124,7 +124,7 @@ export function formatDaysAgoFr(dateKey: string, todayKey: string): string {
   if (days <= 0) return t("date.today");
   if (days === 1) return t("date.yesterday");
   if (days < 7) return tPlural("date.daysAgo", days);
-  return t("date.onDay").replace("{date}", formatCalendarDateFr(dateKey, todayKey));
+  return t("date.onDay", { date: formatCalendarDateFr(dateKey, todayKey) });
 }
 
 /** Whole years between a past calendar date and today, for « il y a 2 ans » (Ce jour-là). */

@@ -51,7 +51,7 @@ export function EntityChip({
         <button
           type="button"
           onClick={onRemove}
-          aria-label={t("people.field.remove").replace("{name}", title)}
+          aria-label={t("people.field.remove", { name: title })}
           className="-my-3 inline-flex size-11 shrink-0 items-center justify-center rounded-full text-sourdine hover:text-encre"
         >
           <X className="size-4" strokeWidth={2} aria-hidden />

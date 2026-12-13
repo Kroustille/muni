@@ -149,10 +149,7 @@ export function ProjectPage({ projectId }: { projectId: string }) {
             href={link}
             target="_blank"
             rel="noopener noreferrer"
-            aria-label={t("codeProjects.page.linkNewTab").replace(
-              "{link}",
-              displayProjectLink(link),
-            )}
+            aria-label={t("codeProjects.page.linkNewTab", { link: displayProjectLink(link) })}
             className="-ml-2 inline-flex min-h-11 w-fit max-w-full items-center gap-1 rounded-control px-2 text-sm font-semibold text-plume hover:bg-plume-pale"
             data-testid="project-link"
           >
@@ -178,7 +175,7 @@ export function ProjectPage({ projectId }: { projectId: string }) {
             <button
               type="button"
               className={`${QUIET_LINK} -ml-2 w-fit`}
-              aria-label={t("codeProjects.page.addNoteFor").replace("{date}", dayDate(today))}
+              aria-label={t("codeProjects.page.addNoteFor", { date: dayDate(today) })}
               onClick={() => setSheet({ kind: "note", target: target(todayRow) })}
               data-testid="project-today-note"
             >
@@ -188,7 +185,7 @@ export function ProjectPage({ projectId }: { projectId: string }) {
             <button
               type="button"
               className={`-ml-2 min-h-11 rounded-control px-2 text-left hover:bg-brume ${NOTE_TEXT}`}
-              title={t("codeProjects.page.editNoteFor").replace("{date}", dayDate(today))}
+              title={t("codeProjects.page.editNoteFor", { date: dayDate(today) })}
               onClick={() => setSheet({ kind: "note", target: target(todayRow) })}
               data-testid="project-today-note"
             >

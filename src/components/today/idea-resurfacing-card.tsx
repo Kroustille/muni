@@ -54,12 +54,10 @@ export function IdeaResurfacingCard({ idea }: { idea: ResurfacedIdea | null }) {
         message:
           choice === "later"
             ? t("ideas.resurface.laterToast")
-            : t("list.statusChanged")
-                .replace("{title}", title)
-                .replace(
-                  "{status}",
-                  t(choice === "realize" ? "status.realized" : "status.archived"),
-                ),
+            : t("list.statusChanged", {
+                title,
+                status: t(choice === "realize" ? "status.realized" : "status.archived"),
+              }),
         actionLabel: t("action.cancel"),
         onUndo: async () => {
           await undo();

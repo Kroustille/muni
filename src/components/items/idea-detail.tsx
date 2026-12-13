@@ -59,9 +59,7 @@ export function IdeaReadView({
       const ideas = await getIdeaUseCases();
       await ideas.setIdeaStatus(item.id, to);
       showUndo({
-        message: t("list.statusChanged")
-          .replace("{title}", title)
-          .replace("{status}", t(statusLabelKey(to))),
+        message: t("list.statusChanged", { title, status: t(statusLabelKey(to)) }),
         actionLabel: t("action.cancel"),
         onUndo: async () => {
           await ideas.setIdeaStatus(item.id, state);
@@ -183,7 +181,7 @@ export function IdeaEditMode({
     <div className="flex min-h-safe-dvh flex-col">
       <main className="mx-auto w-full max-w-2xl flex-1 px-4 pt-4 pb-6">
         <h1 className="mb-4 text-xl break-words">
-          {t("detail.editTitle").replace("{title}", ideaDisplayTitle(item))}
+          {t("detail.editTitle", { title: ideaDisplayTitle(item) })}
         </h1>
         <form
           id={`${fieldId}-form`}

@@ -48,7 +48,8 @@ describe("keys referenced in src", () => {
     const missing: string[] = [];
     for (const file of sourceFiles(join(process.cwd(), "src"))) {
       const content = readFileSync(file, "utf8");
-      for (const match of content.matchAll(/\bt\(\s*["'`]([^"'`]+)["'`]\s*\)/g)) {
+      // t("key") and t("key", vars); template keys (`…${x}…`) are checked by the type system.
+      for (const match of content.matchAll(/\bt\(\s*["']([^"'`$]+)["']\s*[,)]/g)) {
         if (!(match[1] in catalog)) missing.push(`${file}: ${match[1]}`);
       }
     }

@@ -139,7 +139,7 @@ export function ProjectList() {
             className="-ml-2 inline-flex min-h-11 w-fit items-center gap-1.5 rounded-control px-2 font-semibold text-sourdine transition-colors duration-150 hover:bg-brume hover:text-encre"
             data-testid="projects-archived-toggle"
           >
-            {t("codeProjects.list.archived").replace("{count}", String(archived.length))}
+            {t("codeProjects.list.archived", { count: archived.length })}
             <ChevronDown
               className={`size-4 transition-transform duration-150 ${showArchived ? "rotate-180" : ""}`}
               strokeWidth={2}

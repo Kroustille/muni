@@ -73,7 +73,7 @@ export function LinkChip({
         <button
           type="button"
           onClick={onRemove}
-          aria-label={t("memories.links.remove").replace("{title}", title)}
+          aria-label={t("memories.links.remove", { title })}
           className="-my-3 inline-flex size-11 items-center justify-center rounded-full text-sourdine hover:text-encre"
         >
           <X className="size-4" strokeWidth={2} aria-hidden />
@@ -97,7 +97,7 @@ export function CardLinkChips({ links }: { links: readonly ResolvedSouvenirLink[
           style={{ backgroundColor: "var(--brume)" }}
           data-testid="souvenir-link-more"
         >
-          <span aria-hidden>{t("memories.links.moreShort").replace("{count}", String(more))}</span>
+          <span aria-hidden>{t("memories.links.moreShort", { count: more })}</span>
           <span className="sr-only">{tPlural("memories.links.more", more)}</span>
         </span>
       ) : null}

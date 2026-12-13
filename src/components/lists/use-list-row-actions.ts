@@ -39,9 +39,10 @@ export function useListRowActions({
       const { patch, undo } = statusChangePatch(item, status, localTodayKey());
       if (!(await patchItem(item.id, patch))) return;
       showUndo({
-        message: t("list.statusChanged")
-          .replace("{title}", ideaDisplayTitle(item))
-          .replace("{status}", t(statusLabelKey(status))),
+        message: t("list.statusChanged", {
+          title: ideaDisplayTitle(item),
+          status: t(statusLabelKey(status)),
+        }),
         actionLabel: t("action.cancel"),
         onUndo: async () => {
           await patchItem(item.id, undo);
@@ -55,7 +56,7 @@ export function useListRowActions({
     async (item: Item, checked: boolean, withUndo: boolean) => {
       if (!(await patchItem(item.id, { checked })) || !withUndo) return;
       showUndo({
-        message: t(checked ? "list.checked" : "list.unchecked").replace("{title}", item.title),
+        message: t(checked ? "list.checked" : "list.unchecked", { title: item.title }),
         actionLabel: t("action.cancel"),
         onUndo: async () => {
           await patchItem(item.id, { checked: !checked });
@@ -70,10 +71,9 @@ export function useListRowActions({
       const { patch, undo } = notOwnedPatch(item, notOwned);
       if (!(await patchItem(item.id, patch))) return;
       showUndo({
-        message: t(notOwned ? "books.wishlist.notOwnedToast" : "books.wishlist.gotItToast").replace(
-          "{title}",
-          () => item.title,
-        ),
+        message: t(notOwned ? "books.wishlist.notOwnedToast" : "books.wishlist.gotItToast", {
+          title: item.title,
+        }),
         actionLabel: t("action.cancel"),
         onUndo: async () => {
           await patchItem(item.id, undo);

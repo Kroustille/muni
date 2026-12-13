@@ -98,9 +98,10 @@ function HeatmapCell({ day }: { day: RecapActivityDay }) {
   }
 
   const domainLabels = day.domainsPresent.map((id) => t(DOMAIN_LABEL[id])).join(", ");
-  const ariaLabel = t("recap.heatmap.a11yDay")
-    .replace("{date}", formatDayFr(day.calendarDate))
-    .replace("{domains}", domainLabels);
+  const ariaLabel = t("recap.heatmap.a11yDay", {
+    date: formatDayFr(day.calendarDate),
+    domains: domainLabels,
+  });
   const segments = heatmapSegmentStyles(day.domainsPresent);
 
   if (segments.length === 1) {

@@ -13,7 +13,6 @@ import {
 import type { FitnessWorkoutLog } from "@/domain/fitness/workout-log";
 import { normalizeText } from "@/domain/text";
 import { DetailBackLink } from "@/components/DetailBackLink";
-import { fillMessage } from "@/components/fitness/fitness-format";
 import { bestSetLine } from "@/components/fitness/record-format";
 import { loadExerciseCatalog } from "@/components/fitness/use-exercise-catalog";
 import { formatCalendarDateFr } from "@/i18n/format";
@@ -46,7 +45,7 @@ export default function FitnessExercisesPage() {
         return {
           ...use,
           name: entry?.nameFr ?? use.nameFrSnapshot,
-          meta: best === "" ? date : fillMessage(t("fitness.exercises.lastBest"), { best, date }),
+          meta: best === "" ? date : t("fitness.exercises.lastBest", { best, date }),
         };
       });
       if (live) setRows(next);

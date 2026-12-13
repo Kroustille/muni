@@ -9,27 +9,20 @@ import { domainColor, type DomainId } from "@/components/list-type-visual";
 import { Cover } from "@/components/ui/Cover";
 import { t } from "@/i18n";
 
-function fill(template: string, values: Record<string, number>): string {
-  return Object.entries(values).reduce(
-    (text, [name, value]) => text.replaceAll(`{${name}}`, String(value)),
-    template,
-  );
-}
-
 /** « p. 212 sur 580 », « p. 212 », « S2 · épisode 3 », or the author when nothing is noted. */
 function progressLine(card: InProgressCard): string | null {
   if (card.kind === "series") {
     return card.next
-      ? fill(t("today.inProgress.episode"), {
+      ? t("today.inProgress.episode", {
           season: card.next.season,
           episode: card.next.episode,
         })
       : null;
   }
   if (card.pagesRead !== null && card.pageCount !== null) {
-    return fill(t("today.inProgress.pages"), { page: card.pagesRead, total: card.pageCount });
+    return t("today.inProgress.pages", { page: card.pagesRead, total: card.pageCount });
   }
-  if (card.pagesRead !== null) return fill(t("today.inProgress.page"), { page: card.pagesRead });
+  if (card.pagesRead !== null) return t("today.inProgress.page", { page: card.pagesRead });
   return card.item.author;
 }
 

@@ -170,7 +170,7 @@ function AddableRow({
           </span>
         ) : (
           <IconButton
-            label={addLabel ?? t("quickAdd.add").replace("{title}", title)}
+            label={addLabel ?? t("quickAdd.add", { title })}
             disabled={state === "adding"}
             aria-busy={state === "adding" || undefined}
             onClick={onAdd}

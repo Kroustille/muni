@@ -308,7 +308,7 @@ export function ListRow({
         {trailing ? <div className="shrink-0">{trailing}</div> : null}
         {onActions ? (
           <IconButton
-            label={t("list.row.actionsFor").replace("{title}", title)}
+            label={t("list.row.actionsFor", { title })}
             icon={<Ellipsis className="size-5" strokeWidth={1.75} />}
             data-testid="list-row-actions"
             className="pointer-events-none absolute top-1/2 right-0 z-20 -translate-y-1/2 bg-brume opacity-0 group-hover:pointer-events-auto group-hover:opacity-100 focus-visible:pointer-events-auto focus-visible:opacity-100 group-has-[a:focus-visible]:pointer-events-auto group-has-[a:focus-visible]:opacity-100"

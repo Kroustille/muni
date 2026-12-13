@@ -27,7 +27,7 @@ import type { FitnessSessionTemplate } from "@/domain/fitness/session-template";
 import type { FitnessWorkoutLog } from "@/domain/fitness/workout-log";
 import { formatCalendarDateFr } from "@/i18n/format";
 import { t } from "@/i18n";
-import { fillMessage, formatTargetSummary } from "./fitness-format";
+import { formatTargetSummary } from "./fitness-format";
 import { ProgressionChart } from "./progression-chart";
 import {
   formatMetricValue,
@@ -214,7 +214,7 @@ export function ProgressionPage({ exerciseId }: { exerciseId: string }) {
                 <span className="text-right">
                   <span className="font-semibold text-encre">{recordValue(record)}</span>{" "}
                   <span className="text-sm text-sourdine">
-                    {fillMessage(t("fitness.records.on"), {
+                    {t("fitness.records.on", {
                       date: formatCalendarDateFr(record.calendarDate, todayKey),
                     })}
                   </span>
@@ -269,7 +269,7 @@ export function ProgressionPage({ exerciseId }: { exerciseId: string }) {
                   href={`/fitness/workout/${occurrence.workoutId}`}
                   className="block min-h-11 py-2.5"
                 >
-                  {fillMessage(t("fitness.progression.sessionSets"), {
+                  {t("fitness.progression.sessionSets", {
                     date: formatCalendarDateFr(occurrence.calendarDate, todayKey),
                     sets: setsLine(occurrence.sets, view.kind),
                   })}

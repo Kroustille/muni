@@ -106,12 +106,12 @@ export default function BookInsightsPage() {
           inputMode="numeric"
         />
         <p className="text-sm text-muted">{progressLabel}</p>
-        <Button type="button" onClick={() => void saveGoal()}>{t("action.save")}</Button>
+        <Button type="button" onClick={() => void saveGoal()}>
+          {t("action.save")}
+        </Button>
       </section>
 
-      {streak > 0 ? (
-        <p className="text-sm">{tPlural("books.insights.streak", streak)}</p>
-      ) : null}
+      {streak > 0 ? <p className="text-sm">{tPlural("books.insights.streak", streak)}</p> : null}
 
       <section className="flex flex-col gap-3">
         <h2 className="text-lg font-medium">{t("books.insights.activity")}</h2>
@@ -149,7 +149,7 @@ export default function BookInsightsPage() {
         <StatsTable title={t("books.insights.table.tags")} rows={stats.tags} />
         <StatsTable title={t("books.insights.table.authors")} rows={stats.authors} />
         <p className="text-sm">
-          {t("books.insights.pagesReadTotal").replace("{count}", String(stats.pagesReadTotal))}
+          {t("books.insights.pagesReadTotal", { count: stats.pagesReadTotal })}
         </p>
       </section>
 
@@ -158,32 +158,26 @@ export default function BookInsightsPage() {
           className="flex flex-col gap-3 rounded-lg border border-border p-4"
           data-testid="year-in-review"
         >
-          <h2 className="text-lg font-medium">
-            {t("books.insights.yearReview").replace("{year}", String(year))}
-          </h2>
+          <h2 className="text-lg font-medium">{t("books.insights.yearReview", { year })}</h2>
           <p className="text-sm">
-            {t("books.insights.review.booksRead").replace("{count}", String(review.booksRead))}
+            {t("books.insights.review.booksRead", { count: review.booksRead })}
           </p>
-          <p className="text-sm">
-            {t("books.insights.review.pages").replace("{count}", String(review.pagesRead))}
-          </p>
+          <p className="text-sm">{t("books.insights.review.pages", { count: review.pagesRead })}</p>
           <p className="text-sm">
             {tPlural("books.insights.review.longestStreak", review.longestStreak)}
           </p>
           {review.topGenres.length > 0 ? (
             <p className="text-sm">
-              {t("books.insights.review.topGenres").replace(
-                "{labels}",
-                review.topGenres.map((g) => g.label).join(", "),
-              )}
+              {t("books.insights.review.topGenres", {
+                labels: review.topGenres.map((g) => g.label).join(", "),
+              })}
             </p>
           ) : null}
           {review.topTags.length > 0 ? (
             <p className="text-sm">
-              {t("books.insights.review.topTags").replace(
-                "{labels}",
-                review.topTags.map((g) => g.label).join(", "),
-              )}
+              {t("books.insights.review.topTags", {
+                labels: review.topTags.map((g) => g.label).join(", "),
+              })}
             </p>
           ) : null}
         </section>

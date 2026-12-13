@@ -284,7 +284,7 @@ function LinkPickerSheet({
             <h3 className="surtitre">{t("links.picker.selected")}</h3>
             {full ? (
               <p className="text-sm text-sourdine" data-testid="link-picker-full">
-                {t("links.picker.max").replace("{count}", String(maxSelected))}
+                {t("links.picker.max", { count: maxSelected })}
               </p>
             ) : null}
             <ul className="flex flex-wrap gap-2">
@@ -300,10 +300,7 @@ function LinkPickerSheet({
                   <button
                     type="button"
                     onClick={() => toggle(candidate)}
-                    aria-label={t("links.picker.remove").replace(
-                      "{title}",
-                      candidate.summary.title,
-                    )}
+                    aria-label={t("links.picker.remove", { title: candidate.summary.title })}
                     data-testid="link-picker-selected"
                     className="inline-flex min-h-11 max-w-full items-center gap-1.5 self-start rounded-full border border-plume bg-plume-pale pr-2 pl-3.5 text-sm font-semibold text-plume"
                   >
@@ -313,7 +310,7 @@ function LinkPickerSheet({
                   {roleChoices && candidate.ref.kind === "person" ? (
                     <div
                       role="group"
-                      aria-label={t("links.role.group").replace("{name}", candidate.summary.title)}
+                      aria-label={t("links.role.group", { name: candidate.summary.title })}
                       className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1"
                     >
                       {roleChoices.map((role) => (
@@ -353,7 +350,7 @@ function LinkPickerSheet({
                     <Icon className="size-[1.125rem]" strokeWidth={1.75} />
                   </span>
                   <span className="truncate text-[0.9375rem] font-semibold text-plume">
-                    {t(labelKey).replace("{query}", typed)}
+                    {t(labelKey, { query: typed })}
                   </span>
                   <Plus className="size-5 text-plume" strokeWidth={2} aria-hidden />
                 </button>
@@ -366,7 +363,7 @@ function LinkPickerSheet({
           <p className="py-4 text-sm text-sourdine">
             {query.trim() === ""
               ? t("links.picker.nothing")
-              : t("links.picker.empty").replace("{query}", query.trim())}
+              : t("links.picker.empty", { query: query.trim() })}
           </p>
         ) : (
           groups.map((group) => (

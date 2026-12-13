@@ -151,7 +151,7 @@ function LoadEarlier({
         disabled={loading}
         data-testid="timeline-load-earlier"
       >
-        {t("memories.timeline.loadEarlier").replace("{month}", formatMonthYearFr(key))}
+        {t("memories.timeline.loadEarlier", { month: formatMonthYearFr(key) })}
       </Button>
     </div>
   );

@@ -55,7 +55,7 @@ function LinkedRow({ entry, onRemove }: { entry: LinkedEntry; onRemove?: () => v
     const name =
       entry.summary === null
         ? t("links.missing")
-        : t("links.deleted").replace("{name}", entry.summary.title);
+        : t("links.deleted", { name: entry.summary.title });
     return (
       <div
         className={`${ROW} ${onRemove ? "grid-cols-[2.25rem_minmax(0,1fr)_2.75rem]" : ""}`}
@@ -66,7 +66,7 @@ function LinkedRow({ entry, onRemove }: { entry: LinkedEntry; onRemove?: () => v
           <button
             type="button"
             onClick={onRemove}
-            aria-label={t("people.field.remove").replace("{name}", name)}
+            aria-label={t("people.field.remove", { name })}
             className="inline-flex size-11 items-center justify-center rounded-full text-sourdine hover:text-encre"
             data-testid="linked-row-remove"
           >

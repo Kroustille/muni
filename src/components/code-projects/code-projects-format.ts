@@ -19,12 +19,11 @@ export function projectHref(id: string): string {
 /** Row meta: « Dernière avancée : il y a 3 jours », or « Ajouté hier » before any progress. */
 export function projectRowMeta(summary: ProjectSummary, today: string): string {
   if (summary.lastProgressOn !== null) {
-    return t("codeProjects.row.lastProgress").replace(
-      "{when}",
-      formatDaysAgoFr(summary.lastProgressOn, today),
-    );
+    return t("codeProjects.row.lastProgress", {
+      when: formatDaysAgoFr(summary.lastProgressOn, today),
+    });
   }
-  return t("codeProjects.row.added").replace("{when}", formatDaysAgoFr(summary.createdOn, today));
+  return t("codeProjects.row.added", { when: formatDaysAgoFr(summary.createdOn, today) });
 }
 
 const LINK_MAX = 42;
@@ -46,10 +45,10 @@ export function displayProjectLink(url: string): string {
 
 /** The toast after a tap: today names the project; another day names the day. */
 export function recordedToast(projectName: string, day: string, today: string): string {
-  if (day === today) return t("codeProjects.toast.recordedToday").replace("{name}", projectName);
+  if (day === today) return t("codeProjects.toast.recordedToday", { name: projectName });
   const yesterday = shiftDay(today, -1);
   if (day === yesterday) return t("codeProjects.toast.recordedYesterday");
-  return t("codeProjects.toast.recordedDay").replace("{date}", formatCalendarDateFr(day, today));
+  return t("codeProjects.toast.recordedDay", { date: formatCalendarDateFr(day, today) });
 }
 
 /** `YYYY-MM-DD` plus `delta` calendar days. */
@@ -81,7 +80,7 @@ export function historyMonthLabel(month: string): string {
 export function progressSummaryText(summary: ProgressSummary): string {
   const days = tPlural("codeProjects.page.summary", summary.total);
   if (summary.thisMonth === 0) return days;
-  return tPlural("codeProjects.page.summaryMonth", summary.thisMonth).replace("{days}", days);
+  return tPlural("codeProjects.page.summaryMonth", summary.thisMonth, { days });
 }
 
 export function projectFieldError(

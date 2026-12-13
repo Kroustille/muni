@@ -9,7 +9,7 @@ import { getFitnessWorkoutUseCases } from "@/composition/client";
 import type { FitnessWorkoutUseCases } from "@/application/fitness/workout";
 import type { FitnessWorkoutLog } from "@/domain/fitness/workout-log";
 import { t } from "@/i18n";
-import { fillMessage, formatClockTime } from "./fitness-format";
+import { formatClockTime } from "./fitness-format";
 
 type Begin = (uc: FitnessWorkoutUseCases) => Promise<FitnessWorkoutLog>;
 
@@ -91,7 +91,7 @@ export function useStartWorkout() {
       <p className="pb-2 text-encre">
         {pending === null
           ? null
-          : fillMessage(t("fitness.busy.body"), {
+          : t("fitness.busy.body", {
               title: pending.current.title,
               time: formatClockTime(pending.current.startedAt),
             })}

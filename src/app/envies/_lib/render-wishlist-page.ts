@@ -69,7 +69,7 @@ function card(token: string, entry: WishlistEntry): string {
     .map((part) => escapeHtml(String(part)));
   if (edition.length > 0) lines.push(`<p class="ed">${edition.join(" · ")}</p>`);
   if (entry.isbn !== null) {
-    const isbn = t("wishlist.public.isbn").replace("{isbn}", entry.isbn);
+    const isbn = t("wishlist.public.isbn", { isbn: entry.isbn });
     lines.push(`<p class="isbn">${escapeHtml(isbn)}</p>`);
   }
   return `<li>${coverMarkup(token, entry)}<div>${lines.join("")}</div></li>`;

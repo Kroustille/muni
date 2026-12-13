@@ -29,9 +29,7 @@ function GroupHeading({
 }) {
   const key = groupLabelKey(itemType, group.id);
   if (key === null) return null;
-  const label = t("list.group.count")
-    .replace("{label}", t(key))
-    .replace("{count}", String(group.items.length));
+  const label = t("list.group.count", { label: t(key), count: group.items.length });
   return (
     <div className="flex min-h-9 items-center justify-between gap-2 pt-3 pb-1">
       <h2 id={id} className="surtitre font-sans">
@@ -65,9 +63,7 @@ function BookRows({
       renderRow(work.items[0]!)
     ) : (
       <li key={work.groupKey} className="border-b border-trait pt-2">
-        <p className="surtitre pb-1">
-          {t("books.editions.count").replace("{count}", String(work.items.length))}
-        </p>
+        <p className="surtitre pb-1">{t("books.editions.count", { count: work.items.length })}</p>
         <div className="border-l-2 border-livre pl-2 [&>*:last-child]:border-b-0">
           {work.items.map((book) => renderRow(book, "div"))}
         </div>

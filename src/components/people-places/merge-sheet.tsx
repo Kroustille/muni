@@ -85,7 +85,7 @@ function MergeSheetBody({
     setBusy(true);
     setFailed(false);
     // Set first: once merged, the source's page may already move to the target.
-    setMergeFlash(into.id, t("people.merge.done").replace("{name}", into.name));
+    setMergeFlash(into.id, t("people.merge.done", { name: into.name }));
     try {
       const survivor = await (await getPeopleMergeActions()).merge(config.kind, source.id, into.id);
       onMerged(survivor);
@@ -98,21 +98,19 @@ function MergeSheetBody({
 
   if (target !== null) {
     const names = { source: source.name, target: target.name };
-    const fill = (text: string) =>
-      text.replaceAll("{source}", names.source).replaceAll("{target}", names.target);
     const body =
       linkCount === null
         ? null
         : linkCount === 0
-          ? fill(t("people.merge.bodyEmpty"))
-          : fill(tPlural("people.merge.body", linkCount));
+          ? t("people.merge.bodyEmpty", names)
+          : tPlural("people.merge.body", linkCount, names);
     // Its own key: a new dialog, so focus moves into it (the picked row is gone).
     return (
       <Sheet
         key="confirm"
         open
         onClose={onClose}
-        title={fill(t("people.merge.confirm"))}
+        title={t("people.merge.confirm", names)}
         testId="merge-confirm"
         footer={
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
@@ -142,7 +140,7 @@ function MergeSheetBody({
       key="pick"
       open
       onClose={onClose}
-      title={t("people.merge.title").replace("{name}", source.name)}
+      title={t("people.merge.title", { name: source.name })}
       testId="merge-sheet"
     >
       <div className="flex flex-col gap-3 pb-2">
@@ -167,7 +165,7 @@ function MergeSheetBody({
           <p className="py-2 text-sourdine" role="status">
             {query.trim() === ""
               ? t("people.merge.empty")
-              : t(config.noMatchKey).replace("{query}", query.trim())}
+              : t(config.noMatchKey, { query: query.trim() })}
           </p>
         ) : (
           <ul className="flex flex-col">

@@ -101,10 +101,9 @@ function CheckinRow({
         ) : null}
       </span>
       <IconButton
-        label={t("progression.goals.checkin.remove").replace(
-          "{date}",
-          formatCalendarDateFr(checkin.occurredOn, today),
-        )}
+        label={t("progression.goals.checkin.remove", {
+          date: formatCalendarDateFr(checkin.occurredOn, today),
+        })}
         icon={<X className="size-5" strokeWidth={2} />}
         onClick={onRemove}
         data-testid="goal-checkin-remove"

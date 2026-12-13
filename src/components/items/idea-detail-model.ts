@@ -15,12 +15,12 @@ export function ideaState(item: Pick<Item, "status">): IdeaStatus {
 /** « Notée hier », then « Réalisée … » or « Archivée … » from the state's stamp. */
 export function ideaPageDates(item: Item, timeZone: string, todayKey: string): string[] {
   const noted = toLocalDateKey(item.createdAt, timeZone) ?? item.createdAt.slice(0, 10);
-  const lines = [t("ideas.page.noted").replace("{when}", formatDaysAgoFr(noted, todayKey))];
+  const lines = [t("ideas.page.noted", { when: formatDaysAgoFr(noted, todayKey) })];
   const [part] = rowMetaParts(item, null, timeZone);
   if (part?.kind === "idea" && part.state !== "noted") {
     const key: MessageKey =
       part.state === "realized" ? "ideas.page.realized" : "ideas.page.archived";
-    lines.push(t(key).replace("{when}", formatDaysAgoFr(part.date, todayKey)));
+    lines.push(t(key, { when: formatDaysAgoFr(part.date, todayKey) }));
   }
   return lines;
 }

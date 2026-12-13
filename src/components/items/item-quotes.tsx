@@ -140,7 +140,7 @@ export function ItemQuotes({ item }: { item: Item }) {
     row.secondary === ""
       ? null
       : isBook
-        ? t("detail.quotes.pageShort").replace("{page}", row.secondary)
+        ? t("detail.quotes.pageShort", { page: row.secondary })
         : row.secondary;
   const titleId = useId();
 

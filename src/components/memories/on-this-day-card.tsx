@@ -121,7 +121,7 @@ export function OnThisDayCardView({
         className="font-sans text-xs leading-none font-bold tracking-[0.07em] text-aube-texte uppercase"
         data-testid="on-this-day-surtitle"
       >
-        {t("memories.onThisDay.surtitle").replace("{ago}", formatYearsAgoFr(main.yearsAgo))}
+        {t("memories.onThisDay.surtitle", { ago: formatYearsAgoFr(main.yearsAgo) })}
       </h2>
       <MainEntry entry={main} titleId={titleId} resolvedLinks={resolvedLinks} />
       {others.length > 0 ? (

@@ -5,7 +5,6 @@ import type { ExerciseTarget } from "@/domain/fitness/exercise-target";
 import type { SeriesPoint, TargetStep } from "@/domain/fitness/progression";
 import { formatCalendarDateFr, formatMonthShortFr } from "@/i18n/format";
 import { t } from "@/i18n";
-import { fillMessage } from "./fitness-format";
 
 const WIDTH = 340;
 const HEIGHT = 200;
@@ -117,11 +116,11 @@ export function ProgressionChart({
 
   const summary =
     first.value === last.value
-      ? fillMessage(t("fitness.progression.summarySame"), {
+      ? t("fitness.progression.summarySame", {
           value: format(last.value),
           date: formatCalendarDateFr(first.calendarDate, todayKey),
         })
-      : fillMessage(t("fitness.progression.summary"), {
+      : t("fitness.progression.summary", {
           from: format(first.value),
           to: format(last.value),
           date: formatCalendarDateFr(first.calendarDate, todayKey),
@@ -133,7 +132,7 @@ export function ProgressionChart({
         viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
         className="h-auto w-full"
         role="img"
-        aria-label={fillMessage(t("fitness.progression.chartLabel"), { metric: metricLabel })}
+        aria-label={t("fitness.progression.chartLabel", { metric: metricLabel })}
         aria-describedby={summaryId}
       >
         <line
@@ -192,7 +191,7 @@ export function ProgressionChart({
           className="mt-1 text-right text-sm text-sourdine"
           data-testid="fitness-progression-current"
         >
-          {fillMessage(t("fitness.progression.target"), {
+          {t("fitness.progression.target", {
             value: formatTarget(currentTarget.target) || format(currentTarget.value),
           })}
         </p>
@@ -205,9 +204,7 @@ export function ProgressionChart({
         {summary}
       </figcaption>
       <table className="sr-only" data-testid="fitness-progression-table">
-        <caption>
-          {fillMessage(t("fitness.progression.chartLabel"), { metric: metricLabel })}
-        </caption>
+        <caption>{t("fitness.progression.chartLabel", { metric: metricLabel })}</caption>
         <thead>
           <tr>
             <th scope="col">{t("fitness.progression.tableDate")}</th>

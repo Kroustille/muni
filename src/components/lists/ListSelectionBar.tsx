@@ -24,7 +24,7 @@ export function ListSelectionBar({
   const countLabel =
     selectedCount === 1
       ? t("list.selection.countOne")
-      : t("list.selection.countMany").replace("{count}", String(selectedCount));
+      : t("list.selection.countMany", { count: selectedCount });
 
   return (
     <div

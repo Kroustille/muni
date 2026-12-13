@@ -207,7 +207,7 @@ export function PersonCombobox({
                   <UserPlus className="size-[1.125rem]" strokeWidth={1.75} />
                 </span>
                 <span className="truncate font-semibold text-plume">
-                  {t("people.field.create").replace("{query}", matches.create ?? "")}
+                  {t("people.field.create", { query: matches.create ?? "" })}
                 </span>
               </>
             )}
@@ -284,7 +284,7 @@ export function PersonField({
           <button
             type="button"
             onClick={() => onChange({ personId: null, name: "" })}
-            aria-label={t("people.field.remove").replace("{name}", name)}
+            aria-label={t("people.field.remove", { name })}
             className="-mr-1 inline-flex size-11 shrink-0 items-center justify-center rounded-full text-sourdine hover:text-encre"
             data-testid={`${testId}-clear`}
           >

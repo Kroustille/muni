@@ -38,7 +38,7 @@ export function NextEpisodeAction({ item, onSave }: EpisodesProps) {
       onClick={() => void onSave(episodePatch(item, next))}
     >
       <Check className="size-4" strokeWidth={2} aria-hidden />
-      {t("detail.episode.mark").replace("{episode}", next)}
+      {t("detail.episode.mark", { episode: next })}
     </Button>
   );
 }

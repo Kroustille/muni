@@ -13,8 +13,8 @@ const TITLE_KEY: Record<Celebration["kind"], MessageKey> = {
 };
 
 /** « Série terminée : Qui a tué Laura ? » rather than « … ?. » */
-function withTitle(template: string, title: string): string {
-  const filled = template.replace("{title}", title);
+function withTitle(key: MessageKey, title: string): string {
+  const filled = t(key, { title });
   return /[.!?…]$/u.test(title.trim()) && filled.endsWith(`${title}.`)
     ? filled.slice(0, -1)
     : filled;
@@ -22,7 +22,7 @@ function withTitle(template: string, title: string): string {
 
 /** First line, warm and short (design spec § 10 « Celebrate small »). */
 export function celebrationTitle(celebration: Celebration): string {
-  return withTitle(t(TITLE_KEY[celebration.kind]), celebration.title);
+  return withTitle(TITLE_KEY[celebration.kind], celebration.title);
 }
 
 /** « Ton 18e livre de l'année. » / « Objectif atteint : 20 livres en 2026. », or null. */
@@ -37,7 +37,7 @@ export function celebrationLine(line: CelebrationLine | null): string | null {
   }
   if (line.count < 1) return null;
   const key = `celebration.line.${line.domain}.${line.count === 1 ? "first" : "nth"}` as MessageKey;
-  return t(key).replace("{count}", String(line.count));
+  return t(key, { count: line.count });
 }
 
 /** Where a tap on the toast leads: the item's read view, a 015 réalisation, the goal or the composition. */

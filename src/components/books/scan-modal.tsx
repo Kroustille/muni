@@ -151,7 +151,7 @@ function ScanPanel({ onIsbn }: { onIsbn: (isbn: string) => void }) {
     );
   }
 
-  const status = found === null ? "" : t("books.scan.found").replace("{isbn}", found);
+  const status = found === null ? "" : t("books.scan.found", { isbn: found });
   const showControls = found === null && problem === null && camera !== null;
 
   return (
@@ -216,7 +216,7 @@ function ScanPanel({ onIsbn }: { onIsbn: (isbn: string) => void }) {
                 onClick={() => void cameraRef.current?.setZoom(level)}
                 className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full px-2 text-sm font-semibold text-white transition-colors duration-150 aria-pressed:bg-white aria-pressed:text-black"
               >
-                {t("books.scan.zoomLevel").replace("{level}", String(level))}
+                {t("books.scan.zoomLevel", { level })}
               </button>
             ))}
           </div>

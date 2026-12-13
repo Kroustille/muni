@@ -64,7 +64,7 @@ import { ActionsSheet, type SheetAction } from "./actions-sheet";
 import { ExerciseCard } from "./exercise-card";
 import { ExercisePicker } from "./exercise-picker";
 import { FinishSummary } from "./finish-summary";
-import { fillMessage, formatKg } from "./fitness-format";
+import { formatKg } from "./fitness-format";
 import { recordSummaryLine } from "./record-format";
 import { exerciseName, freeTargetsLine } from "./session-meta";
 import {
@@ -506,7 +506,7 @@ function WorkoutBody({
                 <ul>
                   <SuggestionCard
                     title={finished.title}
-                    sentence={fillMessage(t("fitness.suggest.setTarget"), {
+                    sentence={t("fitness.suggest.setTarget", {
                       summary: freeTargetsLine(finished, catalog),
                     })}
                     applyText={t("fitness.suggest.apply")}
@@ -529,12 +529,12 @@ function WorkoutBody({
 
   const meta =
     mode === "live"
-      ? fillMessage(t("fitness.workout.elapsed"), { minutes })
+      ? t("fitness.workout.elapsed", { minutes })
       : summary.durationMinutes === null
         ? formatCalendarDateFr(stored.calendarDate, localCalendarDate())
-        : fillMessage(t("fitness.workout.finishedMeta"), {
+        : t("fitness.workout.finishedMeta", {
             date: formatCalendarDateFr(stored.calendarDate, localCalendarDate()),
-            duration: fillMessage(t("fitness.unit.minutes"), { value: summary.durationMinutes }),
+            duration: t("fitness.unit.minutes", { value: summary.durationMinutes }),
           });
 
   const menuActions: SheetAction[] = [
@@ -707,7 +707,7 @@ function WorkoutBody({
               if (found === undefined) return undefined;
               return (
                 <SuggestionChip
-                  label={fillMessage(t("fitness.suggest.inline"), {
+                  label={t("fitness.suggest.inline", {
                     next: suggestionNext(found, catalog),
                   })}
                   testId="fitness-inline-suggestion"
@@ -806,11 +806,7 @@ function WorkoutBody({
       />
       <ActionsSheet
         open={setMenu !== null}
-        title={
-          setMenu === null
-            ? ""
-            : fillMessage(t("fitness.workout.setMenu"), { n: String(setMenu.set + 1) })
-        }
+        title={setMenu === null ? "" : t("fitness.workout.setMenu", { n: String(setMenu.set + 1) })}
         onClose={() => setSetMenu(null)}
         testId="fitness-set-actions"
         actions={setActions}

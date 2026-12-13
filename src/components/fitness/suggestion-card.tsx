@@ -10,13 +10,7 @@ import type { AppliedSuggestion } from "@/application/fitness/progression";
 import { loadTypeOf, measureOf, type ExerciseCatalogEntry } from "@/domain/fitness/catalog";
 import type { ProgressionSuggestion, SuggestedTarget } from "@/domain/fitness/progression-rules";
 import { t } from "@/i18n";
-import {
-  fillMessage,
-  formatDuration,
-  formatKg,
-  formatNumberFr,
-  formatTargetSummary,
-} from "./fitness-format";
+import { formatDuration, formatKg, formatNumberFr, formatTargetSummary } from "./fitness-format";
 import { exerciseName } from "./session-meta";
 
 type Catalog = Map<string, ExerciseCatalogEntry>;
@@ -40,25 +34,25 @@ export function suggestionSentence(suggestion: ProgressionSuggestion, catalog: C
   const sets = to.sets ?? 1;
   switch (suggestion.kind) {
     case "set_target":
-      return fillMessage(t("fitness.suggest.setTarget"), {
+      return t("fitness.suggest.setTarget", {
         summary: formatTargetSummary(to, kindOf(catalog, to)),
       });
     case "load_up":
       return kindOf(catalog, to).loadType === "bodyweight"
-        ? fillMessage(t("fitness.suggest.addedUp"), {
+        ? t("fitness.suggest.addedUp", {
             load: formatKg(to.loadKg ?? 0),
             sets,
             reps: reps(to),
           })
-        : fillMessage(t("fitness.suggest.loadUp"), {
+        : t("fitness.suggest.loadUp", {
             load: formatKg(to.loadKg ?? 0),
             sets,
             reps: to.reps ?? "",
           });
     case "reps_up":
-      return fillMessage(t("fitness.suggest.repsUp"), { sets, reps: reps(to) });
+      return t("fitness.suggest.repsUp", { sets, reps: reps(to) });
     case "variant":
-      return fillMessage(t("fitness.suggest.variant"), {
+      return t("fitness.suggest.variant", {
         from: exerciseName(catalog, from.exerciseId),
         previous: volume(catalog, from),
         to: exerciseName(catalog, to.exerciseId),
@@ -66,15 +60,15 @@ export function suggestionSentence(suggestion: ProgressionSuggestion, catalog: C
       });
     case "assist_down":
       return (to.loadKg ?? 0) > 0
-        ? fillMessage(t("fitness.suggest.assistDown"), { load: formatKg(to.loadKg ?? 0) })
+        ? t("fitness.suggest.assistDown", { load: formatKg(to.loadKg ?? 0) })
         : t("fitness.suggest.assistNone");
     case "time_up":
-      return fillMessage(t("fitness.suggest.timeUp"), {
+      return t("fitness.suggest.timeUp", {
         sets,
         duration: formatDuration(to.durationSeconds ?? 0),
       });
     default:
-      return fillMessage(t("fitness.suggest.deload"), {
+      return t("fitness.suggest.deload", {
         exercise: exerciseName(catalog, from.exerciseId),
         count: suggestion.stalledFor ?? 4,
       });

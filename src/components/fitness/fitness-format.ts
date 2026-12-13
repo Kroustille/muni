@@ -5,12 +5,6 @@ import { targetSummaryParts } from "@/domain/fitness/target-summary";
 import type { WorkoutSummary } from "@/domain/fitness/workout-summary";
 import { t, tPlural } from "@/i18n";
 
-const fill = (template: string, params: Record<string, string | number>) =>
-  Object.entries(params).reduce(
-    (text, [name, value]) => text.replaceAll(`{${name}}`, String(value)),
-    template,
-  );
-
 /** 62.5 → « 62,5 »; at most two decimals. */
 export function formatNumberFr(value: number): string {
   return String(Math.round(value * 100) / 100).replace(".", ",");
@@ -18,16 +12,16 @@ export function formatNumberFr(value: number): string {
 
 /** 62.5 → « 62,5 kg ». */
 export function formatKg(value: number): string {
-  return fill(t("fitness.unit.kg"), { value: formatNumberFr(value) });
+  return t("fitness.unit.kg", { value: formatNumberFr(value) });
 }
 
 /** 45 → « 45 s », 90 → « 1 min 30 », 120 → « 2 min ». */
 export function formatDuration(seconds: number): string {
-  if (seconds < 60) return fill(t("fitness.unit.seconds"), { value: seconds });
+  if (seconds < 60) return t("fitness.unit.seconds", { value: seconds });
   const minutes = Math.floor(seconds / 60);
   const rest = seconds % 60;
-  if (rest === 0) return fill(t("fitness.unit.minutes"), { value: minutes });
-  return fill(t("fitness.unit.minutesSeconds"), {
+  if (rest === 0) return t("fitness.unit.minutes", { value: minutes });
+  return t("fitness.unit.minutesSeconds", {
     minutes,
     seconds: String(rest).padStart(2, "0"),
   });
@@ -45,24 +39,24 @@ export function formatTargetSummary(
   if (volume !== null) {
     switch (volume.kind) {
       case "fixed":
-        out.push(fill(t("fitness.target.summary.fixed"), volume));
+        out.push(t("fitness.target.summary.fixed", volume));
         break;
       case "range":
-        out.push(fill(t("fitness.target.summary.range"), volume));
+        out.push(t("fitness.target.summary.range", volume));
         break;
       case "time":
         out.push(
-          fill(t("fitness.target.summary.time"), {
+          t("fitness.target.summary.time", {
             sets: volume.sets,
             duration: formatDuration(volume.durationSeconds),
           }),
         );
         break;
       case "repsOnly":
-        out.push(fill(t("fitness.target.summary.repsOnly"), volume));
+        out.push(t("fitness.target.summary.repsOnly", volume));
         break;
       case "rangeOnly":
-        out.push(fill(t("fitness.target.summary.rangeOnly"), volume));
+        out.push(t("fitness.target.summary.rangeOnly", volume));
         break;
       case "timeOnly":
         out.push(formatDuration(volume.durationSeconds));
@@ -75,13 +69,11 @@ export function formatTargetSummary(
     const load = formatKg(parts.load.kg);
     if (parts.load.role === "weight") out.push(load);
     else if (parts.load.role === "added") {
-      out.push(fill(t("fitness.target.summary.added"), { load }));
-    } else out.push(fill(t("fitness.target.summary.assistance"), { load }));
+      out.push(t("fitness.target.summary.added", { load }));
+    } else out.push(t("fitness.target.summary.assistance", { load }));
   }
   if (options.withRest === true && parts.restSeconds !== null && out.length > 0) {
-    out.push(
-      fill(t("fitness.target.summary.rest"), { duration: formatDuration(parts.restSeconds) }),
-    );
+    out.push(t("fitness.target.summary.rest", { duration: formatDuration(parts.restSeconds) }));
   }
   return out.join(" · ");
 }
@@ -93,7 +85,7 @@ export function formatWorkoutSummary(summary: WorkoutSummary): string {
     tPlural("fitness.history.summary.sets", summary.workSetCount),
   ];
   if (summary.durationMinutes !== null) {
-    parts.push(fill(t("fitness.history.summary.minutes"), { count: summary.durationMinutes }));
+    parts.push(t("fitness.history.summary.minutes", { count: summary.durationMinutes }));
   }
   return parts.join(" · ");
 }
@@ -150,10 +142,8 @@ export function formatWeekDayLabel(day: WeekDay, todayKey: string): string {
     day.planned > 0 ? tPlural("fitness.week.planned", day.planned) : null,
     day.skipped > 0 ? tPlural("fitness.week.skipped", day.skipped) : null,
   ].filter((part) => part !== null);
-  return fill(t("fitness.week.dayLabel"), {
-    date: day.calendarDate === todayKey ? fill(t("fitness.week.todayDate"), { date: name }) : name,
+  return t("fitness.week.dayLabel", {
+    date: day.calendarDate === todayKey ? t("fitness.week.todayDate", { date: name }) : name,
     details: details.length > 0 ? details.join(", ") : t("fitness.week.nothing"),
   });
 }
-
-export { fill as fillMessage };

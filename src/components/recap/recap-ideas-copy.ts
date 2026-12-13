@@ -5,7 +5,8 @@ import { t, tPlural } from "@/i18n";
 export function ideasRecapSentence(recap: IdeasRecap): string {
   if (recap.realized === 0) return tPlural("recap.ideas.noted", recap.noted);
   if (recap.noted === 0) return tPlural("recap.ideas.realizedOnly", recap.realized);
-  return t("recap.ideas.both")
-    .replace("{noted}", tPlural("recap.ideas.noted", recap.noted))
-    .replace("{realized}", tPlural("recap.ideas.realizedShort", recap.realized));
+  return t("recap.ideas.both", {
+    noted: tPlural("recap.ideas.noted", recap.noted),
+    realized: tPlural("recap.ideas.realizedShort", recap.realized),
+  });
 }

@@ -17,9 +17,7 @@ export function GoalProgressBar({
 }) {
   const target = progress.target ?? 0;
   const percent = Math.round(goalRatio(progress) * 100);
-  const label = t("progression.goals.progressLabel")
-    .replace("{count}", String(progress.count))
-    .replace("{target}", String(target));
+  const label = t("progression.goals.progressLabel", { count: progress.count, target });
   return (
     <div
       role="progressbar"

@@ -20,7 +20,7 @@ import {
 } from "@/domain/fitness/exercise-target";
 import { parseDecimal, parseWhole } from "@/domain/fitness/field-input";
 import { t, type MessageKey } from "@/i18n";
-import { fillMessage, formatDuration, formatKg, formatNumberFr } from "./fitness-format";
+import { formatDuration, formatKg, formatNumberFr } from "./fitness-format";
 import { StepperInput } from "./stepper-input";
 import { SwitchRow } from "./switch-row";
 
@@ -380,8 +380,8 @@ function TargetSheetBody({
                   inputMode="decimal"
                   testId="fitness-target-load"
                   onStep={stepLoad}
-                  downLabel={fillMessage(t("fitness.target.decrease"), { step: stepText })}
-                  upLabel={fillMessage(t("fitness.target.increase"), { step: stepText })}
+                  downLabel={t("fitness.target.decrease", { step: stepText })}
+                  upLabel={t("fitness.target.increase", { step: stepText })}
                   stepTestIds={{ down: "fitness-target-load-down", up: "fitness-target-load-up" }}
                   invalid={issues.has("load")}
                   describedBy={described("load")}
@@ -469,7 +469,7 @@ function TargetSheetBody({
               <div className="mt-2">
                 <span className="mb-1 block text-sm text-sourdine">
                   {t("fitness.target.step")} ·{" "}
-                  {fillMessage(t("fitness.target.stepDefault"), { step: formatKg(defaultStep) })}
+                  {t("fitness.target.stepDefault", { step: formatKg(defaultStep) })}
                 </span>
                 <div className="w-28">
                   <StepperInput

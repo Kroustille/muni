@@ -60,26 +60,24 @@ export function goalPeriodLabel(
   const year = goal.startDate.slice(0, 4);
   switch (goal.periodKind) {
     case "week":
-      return t("progression.goals.period.week").replace(
-        "{date}",
-        formatCalendarDateFr(goal.startDate, today),
-      );
+      return t("progression.goals.period.week", {
+        date: formatCalendarDateFr(goal.startDate, today),
+      });
     case "month":
       return capitalize(formatMonthYearFr(goal.startDate));
     case "quarter": {
       const quarter = Math.floor((Number(goal.startDate.slice(5, 7)) - 1) / 3) + 1;
       return quarter === 1
-        ? t("progression.goals.period.quarter.first").replace("{year}", year)
-        : t("progression.goals.period.quarter.nth")
-            .replace("{n}", String(quarter))
-            .replace("{year}", year);
+        ? t("progression.goals.period.quarter.first", { year })
+        : t("progression.goals.period.quarter.nth", { n: quarter, year });
     }
     case "year":
-      return t("progression.goals.period.year").replace("{year}", year);
+      return t("progression.goals.period.year", { year });
     case "custom":
-      return t("progression.goals.period.custom")
-        .replace("{start}", formatCalendarDateFr(goal.startDate, today))
-        .replace("{end}", formatCalendarDateFr(goal.endDate, today));
+      return t("progression.goals.period.custom", {
+        start: formatCalendarDateFr(goal.startDate, today),
+        end: formatCalendarDateFr(goal.endDate, today),
+      });
   }
 }
 
@@ -93,22 +91,16 @@ export function goalPhaseLine(
   // Always a date: « Atteint le hier » would not read.
   const date = (day: string) => formatCalendarDateFr(day, today);
   if (progress.completedOn !== null) {
-    return t("progression.goals.period.reachedOn").replace("{date}", date(progress.completedOn));
+    return t("progression.goals.period.reachedOn", { date: date(progress.completedOn) });
   }
   if (phase === "upcoming") {
-    return t("progression.goals.period.upcoming").replace("{date}", date(goal.startDate));
+    return t("progression.goals.period.upcoming", { date: date(goal.startDate) });
   }
   if (phase === "ended") {
-    return t("progression.goals.period.endedOn").replace("{date}", date(goal.endDate));
+    return t("progression.goals.period.endedOn", { date: date(goal.endDate) });
   }
-  return t("progression.goals.period.until").replace("{date}", date(goal.endDate));
+  return t("progression.goals.period.until", { date: date(goal.endDate) });
 }
-
-const fill = (template: string, values: Record<string, string | number>): string =>
-  Object.entries(values).reduce(
-    (text, [name, value]) => text.replaceAll(`{${name}}`, String(value)),
-    template,
-  );
 
 /**
  * The progress line, never framed as a failure (FR-018): « 1 sur 3 », « 3 sur 3 — objectif
@@ -124,10 +116,10 @@ export function goalResultLine(
     return t(phase === "ended" ? "progression.goals.done.ended" : "progression.goals.done.open");
   }
   const values = { count: progress.count, target: progress.target ?? 0 };
-  if (progress.isComplete) return fill(t("progression.goals.result.reached"), values);
-  if (phase !== "ended") return fill(t("progression.goals.progress"), values);
-  if (goal.metric === null) return fill(t("progression.goals.result.manual"), values);
-  return fill(t("progression.goals.result.ended"), {
+  if (progress.isComplete) return t("progression.goals.result.reached", values);
+  if (phase !== "ended") return t("progression.goals.progress", values);
+  if (goal.metric === null) return t("progression.goals.result.manual", values);
+  return t("progression.goals.result.ended", {
     ...values,
     period: t(`progression.goals.result.period.${goal.periodKind}` as MessageKey),
     domain: t(`progression.goals.result.domain.${goal.metric}` as MessageKey),

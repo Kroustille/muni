@@ -43,7 +43,7 @@ export function NoteField({ id, value, onChange, invalid = false, fieldRef }: No
       />
       {showCounter ? (
         <p id={counterId} className="text-right text-sm text-sourdine" aria-live="polite">
-          {t("codeProjects.note.counter").replace("{count}", String(value.length))}
+          {t("codeProjects.note.counter", { count: value.length })}
         </p>
       ) : null}
     </Field>
@@ -121,7 +121,7 @@ function NoteSheetForm({
         title ??
         (target.note === null
           ? t("codeProjects.note.title")
-          : t("codeProjects.note.editTitle").replace("{date}", dateLabel))
+          : t("codeProjects.note.editTitle", { date: dateLabel }))
       }
       testId={testId}
       initialFocusRef={fieldRef}

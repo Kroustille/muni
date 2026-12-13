@@ -20,7 +20,7 @@ function metaPartText(part: RowMetaPart, todayKey: string): string {
     case "text":
       return part.value;
     case "page":
-      return t("list.meta.page").replace("{page}", String(part.page));
+      return t("list.meta.page", { page: part.page });
     case "finished":
       return formatMonthShortFr(part.date, todayKey);
     case "year":
@@ -32,10 +32,9 @@ function metaPartText(part: RowMetaPart, todayKey: string): string {
     case "ingredients":
       return tPlural("list.meta.ingredients", part.count);
     case "idea":
-      return t(`ideas.meta.${part.state}` as MessageKey).replace(
-        "{when}",
-        formatDaysAgoFr(part.date, todayKey),
-      );
+      return t(`ideas.meta.${part.state}` as MessageKey, {
+        when: formatDaysAgoFr(part.date, todayKey),
+      });
   }
 }
 
@@ -55,10 +54,8 @@ export function RowIndicatorView({ indicator }: { indicator: RowIndicator }) {
       const percent = String(indicator.percent);
       return (
         <span className={`${PILL} bg-plume-pale text-plume`}>
-          <span aria-hidden>{t("list.indicator.progress").replace("{percent}", percent)}</span>
-          <span className="sr-only">
-            {t("list.indicator.progressLabel").replace("{percent}", percent)}
-          </span>
+          <span aria-hidden>{t("list.indicator.progress", { percent })}</span>
+          <span className="sr-only">{t("list.indicator.progressLabel", { percent })}</span>
         </span>
       );
     }
@@ -67,7 +64,7 @@ export function RowIndicatorView({ indicator }: { indicator: RowIndicator }) {
         <span className={`${PILL} bg-plume-pale text-plume`}>
           <span aria-hidden>{indicator.episode}</span>
           <span className="sr-only">
-            {t("list.indicator.nextEpisodeLabel").replace("{episode}", indicator.episode)}
+            {t("list.indicator.nextEpisodeLabel", { episode: indicator.episode })}
           </span>
         </span>
       );

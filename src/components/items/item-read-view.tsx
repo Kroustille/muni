@@ -277,7 +277,7 @@ function GotItButton({ item, onSave }: { item: Item; onSave: ItemReadViewProps["
       onClick={() => {
         void onSave({ notOwned: false }).then(() =>
           showUndo({
-            message: t("books.wishlist.gotItToast").replace("{title}", () => item.title),
+            message: t("books.wishlist.gotItToast", { title: item.title }),
             actionLabel: t("action.cancel"),
             onUndo: async () => {
               await onSave({ notOwned: true });
@@ -348,9 +348,7 @@ function PagesStepper({ item, onSave }: { item: Item; onSave: ItemReadViewProps[
           />
           {total ? (
             <span className="font-medium text-sourdine">
-              {t("detail.pages.progress")
-                .replace("p. {page} ", "")
-                .replace("{total}", String(total))}
+              {t("detail.pages.ofTotal", { total })}
             </span>
           ) : null}
         </span>
@@ -368,9 +366,7 @@ function PagesStepper({ item, onSave }: { item: Item; onSave: ItemReadViewProps[
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={percent}
-          aria-label={t("detail.pages.progress")
-            .replace("{page}", String(stored))
-            .replace("{total}", String(total))}
+          aria-label={t("detail.pages.progress", { page: stored, total: String(total) })}
           className="h-1.5 overflow-hidden rounded-full bg-trait"
         >
           <span

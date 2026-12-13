@@ -52,7 +52,7 @@ function LinkedRow({
         <span aria-hidden className="size-9 shrink-0 rounded-[10px] bg-brume" />
         <span className="min-w-0 flex-1 text-sourdine">{title}</span>
         <IconButton
-          label={t("memories.links.remove").replace("{title}", title)}
+          label={t("memories.links.remove", { title })}
           icon={<X className="size-5" strokeWidth={2} />}
           onClick={onRemove}
         />

@@ -22,7 +22,7 @@ export type BookEditionsSectionProps = {
 };
 
 function editionCountLabel(count: number): string {
-  return t("books.editions.count").replace("{count}", String(count));
+  return t("books.editions.count", { count });
 }
 
 export function BookEditionsSection({ item, onChanged }: BookEditionsSectionProps) {

@@ -11,10 +11,10 @@ export function recommendedByLabel(): string {
 
 /** « Conseillé par Camille »: the recommender as shown in a meta line or the book hero. */
 export function recommenderLabel(name: string): string {
-  return t("list.meta.recommendedBy").replace("{name}", () => name);
+  return t("list.meta.recommendedBy", { name });
 }
 
 /** Label of the step field at `index` (0-based): "Étape 1", "Étape 2"… */
 export function recipeStepLabel(index: number): string {
-  return t("field.stepNumber").replace("{number}", String(index + 1));
+  return t("field.stepNumber", { number: index + 1 });
 }

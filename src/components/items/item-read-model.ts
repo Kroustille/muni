@@ -14,12 +14,6 @@ import { t, type MessageKey } from "@/i18n";
 
 export type ReadContext = { todayKey: string; timeZone: string };
 
-const fill = (template: string, params: Record<string, string | number>): string =>
-  Object.entries(params).reduce(
-    (text, [name, value]) => text.replaceAll(`{${name}}`, String(value)),
-    template,
-  );
-
 export function itemDomain(item: Pick<Item, "type">): DomainId {
   return LIST_TYPE_VISUAL[item.type].domain;
 }
@@ -72,7 +66,7 @@ export function statusChipLabel(item: Item, ctx: ReadContext): string | null {
   if (item.type === "recipe") {
     const last = [...(item.cookedDates ?? [])].sort().at(-1);
     return last
-      ? fill(t("detail.status.cookedOn"), { date: formatCalendarDateFr(last, ctx.todayKey) })
+      ? t("detail.status.cookedOn", { date: formatCalendarDateFr(last, ctx.todayKey) })
       : null;
   }
   if (item.status === null) return null;
@@ -87,22 +81,22 @@ export function statusChipLabel(item: Item, ctx: ReadContext): string | null {
     }
     if (recorded?.kind === "date") {
       const template = book ? "detail.status.readOn" : "detail.status.watchedOn";
-      return fill(t(template), { date: formatCalendarDateFr(recorded.date, ctx.todayKey) });
+      return t(template, { date: formatCalendarDateFr(recorded.date, ctx.todayKey) });
     }
     // Finished before « Terminé quand ? »: the month of the status change.
     const finish = finishDayOf(item, ctx.timeZone);
     if (finish?.kind !== "dated") return statusLabel(item.status);
     const template = book ? "detail.status.readIn" : "detail.status.watchedIn";
-    return fill(t(template), { date: shortMonthYear(finish.day) });
+    return t(template, { date: shortMonthYear(finish.day) });
   }
   if (item.type === "book" && item.pagesRead != null && item.status !== "to_read") {
-    return fill(t("detail.status.withPage"), {
+    return t("detail.status.withPage", {
       status: statusLabel(item.status),
       page: item.pagesRead,
     });
   }
   if (item.type === "movie" && item.status === "in_progress" && item.nextEpisodeKey) {
-    return fill(t("detail.status.withEpisode"), {
+    return t("detail.status.withEpisode", {
       status: statusLabel(item.status),
       episode: item.nextEpisodeKey,
     });
@@ -195,7 +189,7 @@ export function informationRows(
         "books.series.name",
         item.seriesName
           ? item.seriesPosition != null
-            ? fill(t("detail.series"), { name: item.seriesName, position: item.seriesPosition })
+            ? t("detail.series", { name: item.seriesName, position: item.seriesPosition })
             : item.seriesName
           : null,
       ),
@@ -204,7 +198,7 @@ export function informationRows(
         "books.loan.to",
         item.loanedTo
           ? item.loanedAt
-            ? fill(t("detail.loan"), {
+            ? t("detail.loan", {
                 name: item.loanedTo,
                 date: formatCalendarDateFr(item.loanedAt, ctx.todayKey),
               })
@@ -226,7 +220,7 @@ export function informationRows(
         "movies.franchise.name",
         item.franchiseName
           ? item.franchiseOrder != null
-            ? fill(t("detail.saga"), { name: item.franchiseName, order: item.franchiseOrder })
+            ? t("detail.saga", { name: item.franchiseName, order: item.franchiseOrder })
             : item.franchiseName
           : null,
       ),
@@ -241,7 +235,7 @@ export function informationRows(
         "recipe.source.section",
         extra.cookbookTitle
           ? item.sourcePage
-            ? fill(t("detail.recipeSource"), { title: extra.cookbookTitle, page: item.sourcePage })
+            ? t("detail.recipeSource", { title: extra.cookbookTitle, page: item.sourcePage })
             : extra.cookbookTitle
           : null,
       ),

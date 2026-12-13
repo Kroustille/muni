@@ -6,8 +6,7 @@ import { Card } from "@/components/ui/Card";
 import { t } from "@/i18n";
 
 function sourceDetail(quote: DailyQuote): string | null {
-  if (quote.page !== null)
-    return t("detail.quotes.pageShort").replace("{page}", String(quote.page));
+  if (quote.page !== null) return t("detail.quotes.pageShort", { page: quote.page });
   return quote.context;
 }
 
@@ -33,7 +32,7 @@ export function QuoteCard({ quote }: { quote: DailyQuote | null }) {
         style={{ borderColor: domainColor(quote.itemType) }}
       >
         <blockquote className="line-clamp-6 font-voice text-[1.0625rem] leading-[1.45] whitespace-pre-line">
-          {t("today.quote.text").replace("{text}", quote.text.trim())}
+          {t("today.quote.text", { text: quote.text.trim() })}
         </blockquote>
         <figcaption className="mt-1.5 text-[0.8125rem] font-medium text-sourdine">
           <Link

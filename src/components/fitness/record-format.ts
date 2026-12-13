@@ -6,7 +6,7 @@ import type {
 } from "@/domain/fitness/progression";
 import type { SetRow } from "@/domain/fitness/workout-log";
 import { t, type MessageKey } from "@/i18n";
-import { fillMessage, formatDuration, formatKg } from "./fitness-format";
+import { formatDuration, formatKg } from "./fitness-format";
 
 const RECORD_LABEL: Record<RecordKind, MessageKey> = {
   heaviest: "fitness.records.heaviest",
@@ -46,12 +46,12 @@ export function recordValue(record: ExerciseRecord): string {
     case "e1rm":
       return formatKg(tenth(record.value));
     case "repsAtLoad":
-      return fillMessage(t("fitness.records.repsAtLoadValue"), {
+      return t("fitness.records.repsAtLoadValue", {
         reps: record.value,
         load: formatKg(record.chargeKg ?? 0),
       });
     case "mostReps":
-      return fillMessage(t("fitness.records.repsValue"), { reps: record.value });
+      return t("fitness.records.repsValue", { reps: record.value });
     case "longestHold":
       return formatDuration(record.value);
   }
@@ -67,7 +67,7 @@ export function recordSummaryLine(record: ExerciseRecord, exercise: string): str
         : record.kind === "longestHold"
           ? formatDuration(record.value)
           : String(record.value);
-  return fillMessage(t(SUMMARY_LINE[record.kind]), {
+  return t(SUMMARY_LINE[record.kind], {
     exercise,
     value,
     reps: record.value,
@@ -90,7 +90,7 @@ export function metricLabel(metric: ProgressionMetric): string {
   return t(METRIC_LABEL[metric]);
 }
 
-const repsText = (reps: number | string) => fillMessage(t("fitness.records.repsValue"), { reps });
+const repsText = (reps: number | string) => t("fitness.records.repsValue", { reps });
 
 /** A value in the metric's unit (« 84 kg », « 2 450 kg », « 27 rép. », « 45 s »). */
 export function formatMetricValue(metric: ProgressionMetric, value: number): string {
@@ -98,7 +98,7 @@ export function formatMetricValue(metric: ProgressionMetric, value: number): str
     case "e1rm":
       return formatKg(Math.round(value));
     case "volume":
-      return fillMessage(t("fitness.unit.kg"), { value: WHOLE.format(value) });
+      return t("fitness.unit.kg", { value: WHOLE.format(value) });
     case "heaviest":
     case "assistance":
       return formatKg(value);
@@ -134,7 +134,7 @@ export function setsLine(sets: SetRow[], kind: ExerciseKind): string {
     .map(({ weight, reps }) =>
       weight === null
         ? repsText(reps.join(", "))
-        : fillMessage(t("fitness.workout.previousValue"), {
+        : t("fitness.workout.previousValue", {
             load: formatKg(weight),
             reps: reps.join(", "),
           }),
@@ -150,7 +150,7 @@ export function bestSetLine(sets: SetRow[], kind: ExerciseKind): string {
     if (durations.length === 0) return "";
     const longest = Math.max(...durations);
     return durations.every((duration) => duration === longest) && durations.length > 1
-      ? fillMessage(t("fitness.target.summary.time"), {
+      ? t("fitness.target.summary.time", {
           sets: durations.length,
           duration: formatDuration(longest),
         })
@@ -161,7 +161,7 @@ export function bestSetLine(sets: SetRow[], kind: ExerciseKind): string {
     const best = loaded.reduce((a, b) =>
       weightOf(b)! > weightOf(a)! || (weightOf(b) === weightOf(a) && b.reps! > a.reps!) ? b : a,
     );
-    return fillMessage(t("fitness.workout.previousValue"), {
+    return t("fitness.workout.previousValue", {
       load: formatKg(weightOf(best)!),
       reps: best.reps!,
     });
@@ -170,6 +170,6 @@ export function bestSetLine(sets: SetRow[], kind: ExerciseKind): string {
   if (reps.length === 0) return "";
   const most = Math.max(...reps);
   return reps.length > 1 && reps.every((count) => count === most)
-    ? fillMessage(t("fitness.target.summary.fixed"), { sets: reps.length, reps: most })
+    ? t("fitness.target.summary.fixed", { sets: reps.length, reps: most })
     : repsText(most);
 }

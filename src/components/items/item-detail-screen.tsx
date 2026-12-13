@@ -220,9 +220,7 @@ function ItemEditMode({
   return (
     <>
       <main className="mx-auto w-full max-w-2xl px-4 pt-4 pb-6">
-        <h1 className="mb-4 text-xl break-words">
-          {t("detail.editTitle").replace("{title}", item.title)}
-        </h1>
+        <h1 className="mb-4 text-xl break-words">{t("detail.editTitle", { title: item.title })}</h1>
         <ItemDetailForm
           key={item.id}
           formId={formId}

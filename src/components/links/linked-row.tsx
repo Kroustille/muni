@@ -16,7 +16,7 @@ function projectLine(summary: LinkedSummary): string | null {
   const parts: string[] = [];
   if (summary.date !== null) {
     const when = formatDaysAgoFr(summary.date, localCalendarDate());
-    parts.push(t("codeProjects.row.lastProgress").replace("{when}", when));
+    parts.push(t("codeProjects.row.lastProgress", { when }));
   }
   if (summary.archived === true) parts.push(t("codeProjects.page.archived"));
   return parts.length > 0 ? parts.join(" · ") : null;
@@ -30,10 +30,7 @@ export function roleLine(
   if (role === "recommended_by") return t("links.role.recommended_by");
   if (role === "loaned_to") {
     return since
-      ? t("links.role.loanedSince").replace(
-          "{date}",
-          formatCalendarDateFr(since, localCalendarDate()),
-        )
+      ? t("links.role.loanedSince", { date: formatCalendarDateFr(since, localCalendarDate()) })
       : t("links.role.loaned_to");
   }
   return null;
@@ -67,7 +64,7 @@ export function LinkedRowContent({
   const title = !summary
     ? t("links.missing")
     : summary.deleted
-      ? t("links.deleted").replace("{name}", summary.title)
+      ? t("links.deleted", { name: summary.title })
       : summary.title;
   const typeLabel =
     kind === "item" && summary?.itemType ? t(`type.${summary.itemType}` as MessageKey) : null;

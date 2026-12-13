@@ -107,7 +107,7 @@ export function CookbookCombobox({
                 setExpanded(false);
               }}
             >
-              {t("recipe.source.create").replace("{query}", trimmed)}
+              {t("recipe.source.create", { query: trimmed })}
             </li>
           ) : null}
         </ul>

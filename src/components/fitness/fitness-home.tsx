@@ -28,12 +28,7 @@ import { formatCalendarDateFr } from "@/i18n/format";
 import { t, tPlural } from "@/i18n";
 import { ActionsSheet } from "./actions-sheet";
 import { useStartWorkout } from "./busy-sheet";
-import {
-  fillMessage,
-  formatClockTime,
-  formatUpcomingDayFr,
-  formatWorkoutSummary,
-} from "./fitness-format";
+import { formatClockTime, formatUpcomingDayFr, formatWorkoutSummary } from "./fitness-format";
 import { NewSessionSheet } from "./new-session-sheet";
 import { sessionLastDone, sortedTemplates } from "./session-meta";
 import { WeekStrip } from "./week-strip";
@@ -170,7 +165,7 @@ export function FitnessHome() {
           <p className="surtitre">{t("fitness.home.resume.title")}</p>
           <p className="mt-1 font-display text-lg font-bold text-encre">{inProgress.title}</p>
           <p className="text-sm text-sourdine">
-            {fillMessage(t("fitness.home.resume.since"), {
+            {t("fitness.home.resume.since", {
               time: formatClockTime(inProgress.startedAt),
             })}
           </p>
@@ -231,7 +226,7 @@ export function FitnessHome() {
                   data-testid="fitness-planned-row"
                 >
                   <span className="min-w-0 flex-1 truncate text-encre">
-                    {fillMessage(t("fitness.planned.row"), {
+                    {t("fitness.planned.row", {
                       day: formatUpcomingDayFr(entry.calendarDate, todayKey),
                       title: titleOf(entry),
                     })}

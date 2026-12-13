@@ -69,7 +69,7 @@ export function TodayProjectsBlock({
               pressed={summary.recordedToday}
               label={t("codeProjects.today.toggle")}
               doneLabel={t("codeProjects.today.toggleDone")}
-              ariaLabel={t("codeProjects.today.toggleA11y").replace("{name}", summary.project.name)}
+              ariaLabel={t("codeProjects.today.toggleA11y", { name: summary.project.name })}
               onPress={() => {
                 if (summary.recordedToday) void openTodayNote(summary);
                 else void record(summary.project);

@@ -11,7 +11,6 @@ import type { FitnessSessionTemplate } from "@/domain/fitness/session-template";
 import type { FitnessWorkoutLog } from "@/domain/fitness/workout-log";
 import { t } from "@/i18n";
 import { ActionsSheet } from "./actions-sheet";
-import { fillMessage } from "./fitness-format";
 import { FitnessRow } from "./fitness-row";
 import { NewSessionSheet } from "./new-session-sheet";
 import { sessionLastDone, sessionTargetsLine, sortedTemplates } from "./session-meta";
@@ -45,7 +44,7 @@ export function useDuplicateSession(onChange: () => void) {
     async (id: string) => {
       const uc = await getFitnessSessionTemplateUseCases();
       const copy = await uc.duplicateTemplate(id, (title) =>
-        fillMessage(t("fitness.sessions.copyTitle"), { title }),
+        t("fitness.sessions.copyTitle", { title }),
       );
       onChange();
       showUndo({

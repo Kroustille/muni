@@ -118,7 +118,7 @@ export function linkHref(link: SouvenirLink, targetId: string = link.id): string
  */
 export function linkTitle(resolved: ResolvedSouvenirLink): string {
   if (resolved.state !== "present") return t("memories.links.missing");
-  return resolved.deleted ? t("links.deleted").replace("{name}", resolved.title) : resolved.title;
+  return resolved.deleted ? t("links.deleted", { name: resolved.title }) : resolved.title;
 }
 
 export const linkKey = (link: SouvenirLink): string => `${link.kind}:${link.id}`;

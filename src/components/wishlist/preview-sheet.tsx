@@ -100,7 +100,7 @@ function PreviewEntry({ entry }: { entry: WishlistEntry }) {
         {edition !== "" ? <p className="text-[0.8125rem] text-sourdine">{edition}</p> : null}
         {entry.isbn !== null ? (
           <p className="text-[0.8125rem] text-sourdine tabular-nums select-all">
-            {t("wishlist.public.isbn").replace("{isbn}", entry.isbn)}
+            {t("wishlist.public.isbn", { isbn: entry.isbn })}
           </p>
         ) : null}
       </div>

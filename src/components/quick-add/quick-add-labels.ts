@@ -40,13 +40,6 @@ const TYPE_LABEL: Record<ItemType, MessageKey> = {
   idea: "type.idea",
 };
 
-function fill(template: string, params: Record<string, string>): string {
-  return Object.entries(params).reduce(
-    (text, [name, value]) => text.replaceAll(`{${name}}`, value),
-    template,
-  );
-}
-
 function joinMeta(parts: (string | number | null | undefined)[]): string {
   return parts
     .filter((part) => part !== null && part !== undefined && String(part).trim() !== "")
@@ -119,7 +112,7 @@ export function existingItemMeta(item: Pick<Item, "notOwned">): string {
 
 /** Live-region line after « Je l'ai »: « « Veiller sur elle » est chez toi. ». */
 export function gotItAnnouncement(title: string): string {
-  return t("books.wishlist.gotItToast").replace("{title}", () => title);
+  return t("books.wishlist.gotItToast", { title });
 }
 
 export function souvenirMatchText(
@@ -128,7 +121,7 @@ export function souvenirMatchText(
 ): { title: string; meta: string } {
   return {
     title: souvenir.title,
-    meta: fill(t("quickAdd.souvenirMeta"), {
+    meta: t("quickAdd.souvenirMeta", {
       date: formatCalendarDateFr(souvenir.occurredOn, todayKey),
     }),
   };
@@ -153,31 +146,31 @@ export function manualRowText(kind: ManualKind, query: string): { title: string;
     case "idea":
       // An idea keeps its line breaks: the row names its first line, the title it will get.
       return {
-        title: fill(t("quickAdd.manual.idea"), { query: ideaTitleFromText(query) }),
+        title: t("quickAdd.manual.idea", { query: ideaTitleFromText(query) }),
         meta: t("quickAdd.idea.hint"),
       };
     case "souvenir":
       return {
-        title: fill(t("quickAdd.manual.souvenir"), { query: q }),
+        title: t("quickAdd.manual.souvenir", { query: q }),
         meta: t("quickAdd.manual.souvenir.meta"),
       };
     case "shopping":
       return {
         title: t("quickAdd.manual.shopping"),
-        meta: fill(t("quickAdd.manual.shopping.meta"), { query: q }),
+        meta: t("quickAdd.manual.shopping.meta", { query: q }),
       };
     case "music_track": {
       const split = splitTrackQuery(q);
       return {
-        title: fill(t("quickAdd.manual.music_track"), { query: split.title }),
+        title: t("quickAdd.manual.music_track", { query: split.title }),
         meta: split.artist
-          ? fill(t("quickAdd.manual.trackBy"), { artist: split.artist })
+          ? t("quickAdd.manual.trackBy", { artist: split.artist })
           : t("quickAdd.manual.trackNeedsArtist"),
       };
     }
     default:
       return {
-        title: fill(t(`quickAdd.manual.${kind}` as MessageKey), { query: q }),
+        title: t(`quickAdd.manual.${kind}` as MessageKey, { query: q }),
         meta: t("quickAdd.manual.titleOnly"),
       };
   }
@@ -189,7 +182,7 @@ export function ideaSaveRowText(text: string): { title: string; meta: string } {
 }
 
 export function addLabel(title: string): string {
-  return fill(t("quickAdd.add"), { title });
+  return t("quickAdd.add", { title });
 }
 
 /** Screen-reader confirmation (« Ajouté à tes livres »). */
@@ -199,7 +192,7 @@ export function addedAnnouncement(entry: AddedEntry): string {
 }
 
 export function statusAnnouncement(statusLabel: string): string {
-  return fill(t("quickAdd.announce.status"), { status: statusLabel });
+  return t("quickAdd.announce.status", { status: statusLabel });
 }
 
 /** Where « Compléter » leads: the souvenir, or the item in edit mode (016 US6 `?edit=1`). */

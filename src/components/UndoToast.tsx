@@ -140,10 +140,10 @@ export function UndoDeleteProvider({ children }: { children: ReactNode }) {
       : pending.kind === "custom"
         ? pending.message
         : pending.kind === "fitness-template"
-        ? t("fitness.sessions.deleted")
-        : pending.ids.length > 1
-          ? t("item.deletedMany").replace("{count}", String(pending.ids.length))
-          : t("item.deleted");
+          ? t("fitness.sessions.deleted")
+          : pending.ids.length > 1
+            ? t("item.deletedMany", { count: pending.ids.length })
+            : t("item.deleted");
 
   return (
     <UndoDeleteContext.Provider value={value}>
