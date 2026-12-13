@@ -1,12 +1,15 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { quickAdd, signIn } from "./list-helpers";
+import { openListTab, row, swipeRow } from "./list-row-helpers";
+import { seedLocal, todayFixtures, waitForTodayReady } from "./today-helpers";
 
 /**
  * 016 UI foundations (T1615, T1688): the Sheet is a native modal dialog — Tab stays inside, Esc
  * closes it and focus goes back to the control that opened it, a drag on the grab handle
  * dismisses it on a phone, and it only fades under reduced motion. The three faces are served by
- * the app itself. Réglages › Apparence (Clair/Sombre) is covered by home-pwa.spec.ts.
+ * the app itself. At 200 % text, rows grow instead of clipping; under reduced motion a swipe
+ * acts without a slide. Réglages › Apparence (Clair/Sombre) is covered by home-pwa.spec.ts.
  */
 
 test.use({ viewport: { width: 390, height: 844 } });
@@ -109,4 +112,68 @@ test("fonts are served by the app, never by a third party", async ({ page, baseU
   );
   expect(families.some((family) => /Figtree/i.test(family))).toBe(true);
   expect(families.some((family) => /Gabarito/i.test(family))).toBe(true);
+});
+
+/** Text cut vertically inside `scope` (an element shorter than its own lines). */
+function clippedText(scope: ReturnType<Page["locator"]>) {
+  return scope.evaluate((root) =>
+    [root, ...root.querySelectorAll("*")]
+      .filter((element) => {
+        if (element.children.length > 0 || (element.textContent ?? "").trim() === "") return false;
+        if (element.getBoundingClientRect().width <= 1) return false; // sr-only, by design
+        return element.scrollHeight > element.clientHeight + 1 && element.clientHeight > 0;
+      })
+      .map((element) => element.textContent),
+  );
+}
+
+const pageWidth = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth);
+const LARGE_TEXT = "html { font-size: 200% !important; }";
+
+test("at 200 % text, rows grow instead of clipping and the book page still fits", async ({
+  page,
+}) => {
+  await signIn(page);
+  await waitForTodayReady(page);
+  const fixtures = todayFixtures();
+  await seedLocal(page, { items: fixtures.items });
+  await page.goto("/lists/books");
+  await openListTab(page, "reading");
+  const reading = row(page, "Veiller sur elle");
+  const normal = (await reading.boundingBox())!.height;
+
+  await page.addStyleTag({ content: LARGE_TEXT });
+  await expect
+    .poll(async () => (await reading.boundingBox())!.height)
+    .toBeGreaterThan(normal * 1.4);
+  expect(await clippedText(reading)).toEqual([]);
+  expect(await pageWidth(page)).toBeLessThanOrEqual(390);
+
+  await page.goto(`/items/${fixtures.reading.id}`);
+  await page.addStyleTag({ content: LARGE_TEXT });
+  await expect(page.getByTestId("detail-title")).toHaveText("Veiller sur elle");
+  expect(await clippedText(page.locator("main"))).toEqual([]);
+  expect(await pageWidth(page)).toBeLessThanOrEqual(390);
+});
+
+test("under reduced motion a swipe acts at once, without a slide", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await signIn(page);
+  await waitForTodayReady(page);
+  const fixtures = todayFixtures();
+  await seedLocal(page, { items: fixtures.items });
+  await page.goto("/lists/books");
+  await openListTab(page, "reading");
+
+  const reading = row(page, "Veiller sur elle");
+  const slide = await reading
+    .locator("[class*=transition-transform]")
+    .first()
+    .evaluate((content) => parseFloat(getComputedStyle(content).transitionDuration));
+  expect(slide).toBeLessThan(0.001);
+  await swipeRow(reading, "right");
+  await expect(
+    page.getByRole("status").filter({ hasText: "« Veiller sur elle » : Lu" }),
+  ).toBeVisible();
+  await expect(reading).toHaveCount(0);
 });

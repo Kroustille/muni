@@ -316,7 +316,8 @@ function PagesStepper({ item, onSave }: { item: Item; onSave: ItemReadViewProps[
 
   return (
     <div className="flex flex-col gap-2" data-testid="detail-pages">
-      <div className="flex items-center gap-1">
+      {/* Wraps under large system text (200 %) rather than pushing « + » off screen. */}
+      <div className="flex flex-wrap items-center gap-1">
         <IconButton
           label={t("detail.pages.less")}
           icon={<Minus className="size-5" strokeWidth={2} />}
@@ -328,7 +329,7 @@ function PagesStepper({ item, onSave }: { item: Item; onSave: ItemReadViewProps[
           {t("books.pagesRead")}
         </label>
         <span className="flex items-center gap-1.5 px-2 text-[0.9375rem] font-semibold tabular-nums">
-          <span aria-hidden>{t("detail.pages.only").replace(" {page}", "")}</span>
+          <span aria-hidden>{t("detail.pages.prefix")}</span>
           <input
             id={inputId}
             inputMode="numeric"

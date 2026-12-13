@@ -291,6 +291,7 @@
   "detail.pages.progress": "p. {page} sur {total}",
   "detail.pages.only": "p. {page}",
   "detail.pages.ofTotal": "sur {total}",
+  "detail.pages.prefix": "p.",
   "detail.pages.less": "Une page de moins",
   "detail.pages.more": "Une page de plus",
   "detail.episode.mark": "Marquer {episode} vu",
