@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { mergeLwwWire } from "@/domain/fitness/merge-lww";
+import { knownFieldStamps } from "@/domain/wire-tolerance";
 
 import { calendarDate } from "./music-composition";
 import { validateDateNotFuture } from "./music-practice-dates";
@@ -10,13 +11,19 @@ const timestamp = z.iso.datetime({ offset: true });
 export const djSetStatusSchema = z.enum(["planned", "performed", "cancelled"]);
 export type DjSetStatus = z.infer<typeof djSetStatusSchema>;
 
-export const setlistLineSchema = z.strictObject({
+const setlistLineShape = {
   sortOrder: z.number(),
   text: z.string().trim().min(1).max(500),
   trackId: z.uuid().optional(),
-});
+};
 
-export type SetlistLine = z.infer<typeof setlistLineSchema>;
+/** Loose (022 R17, as 019 R13): a key written by a later version is kept on rewrite. */
+export const setlistLineSchema = z.looseObject(setlistLineShape);
+
+const setlistLineKnownSchema = z.object(setlistLineShape);
+
+/** The keys this version reads; others ride along untouched. */
+export type SetlistLine = z.infer<typeof setlistLineKnownSchema>;
 
 export type DjSet = {
   id: string;
@@ -54,6 +61,10 @@ const djSetShape = {
 };
 
 export const djSetSchema = z.strictObject(djSetShape);
+
+/** The pull-path reader: a top-level key from a later server is dropped (022 R17). */
+const pulledDjSetSchema = z.object(djSetShape);
+const DJ_SET_FIELDS: ReadonlySet<string> = new Set(Object.keys(djSetShape));
 
 const SNAKE: Partial<Record<keyof DjSet, string>> = {
   performedAt: "performed_at",
@@ -102,12 +113,13 @@ export function djSetToWire(djSet: DjSet, serverUpdatedAt: string | null = null)
   };
 }
 
+/** Reads a wire row; unknown keys and their stamps are dropped (022 R17). */
 export function wireToDjSet(wire: DjSetWire): DjSet {
   const { fields_updated_at, server_updated_at, ...rest } = wire;
   void server_updated_at;
-  return djSetSchema.parse({
+  return pulledDjSetSchema.parse({
     ...mapKeys(rest, camelOf),
-    fieldsUpdatedAt: mapKeys(fields_updated_at, camelOf),
+    fieldsUpdatedAt: knownFieldStamps(mapKeys(fields_updated_at, camelOf), DJ_SET_FIELDS),
   }) as DjSet;
 }
 

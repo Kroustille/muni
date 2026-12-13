@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { mergeLwwWire } from "@/domain/fitness/merge-lww";
+import { knownFieldStamps } from "@/domain/wire-tolerance";
 
 const timestamp = z.iso.datetime({ offset: true });
 
@@ -21,6 +22,10 @@ const instrumentShape = {
 };
 
 export const practiceInstrumentSchema = z.strictObject(instrumentShape);
+
+/** The pull-path reader: a top-level key from a later server is dropped (022 R17). */
+const pulledInstrumentSchema = z.object(instrumentShape);
+const INSTRUMENT_FIELDS: ReadonlySet<string> = new Set(Object.keys(instrumentShape));
 
 const SNAKE: Partial<Record<keyof PracticeInstrument, string>> = {
   deletedAt: "deleted_at",
@@ -52,22 +57,30 @@ export function practiceInstrumentToWire(
 ): PracticeInstrumentWire {
   const { fieldsUpdatedAt, ...rest } = instrument;
   return {
-    ...(mapKeys(rest, snakeOf) as Omit<PracticeInstrumentWire, "fields_updated_at" | "server_updated_at">),
+    ...(mapKeys(rest, snakeOf) as Omit<
+      PracticeInstrumentWire,
+      "fields_updated_at" | "server_updated_at"
+    >),
     fields_updated_at: mapKeys(fieldsUpdatedAt, snakeOf),
     server_updated_at: serverUpdatedAt,
   };
 }
 
+/** Reads a wire row; unknown keys and their stamps are dropped (022 R17). */
 export function wireToPracticeInstrument(wire: PracticeInstrumentWire): PracticeInstrument {
   const { fields_updated_at, server_updated_at, ...rest } = wire;
   void server_updated_at;
-  return practiceInstrumentSchema.parse({
+  return pulledInstrumentSchema.parse({
     ...mapKeys(rest, camelOf),
-    fieldsUpdatedAt: mapKeys(fields_updated_at, camelOf),
+    fieldsUpdatedAt: knownFieldStamps(mapKeys(fields_updated_at, camelOf), INSTRUMENT_FIELDS),
   }) as PracticeInstrument;
 }
 
-const MERGED_FIELDS = ["name", "notes", "deleted_at"] as const satisfies readonly (keyof PracticeInstrumentWire)[];
+const MERGED_FIELDS = [
+  "name",
+  "notes",
+  "deleted_at",
+] as const satisfies readonly (keyof PracticeInstrumentWire)[];
 
 export function mergePracticeInstrument(
   local: PracticeInstrumentWire,

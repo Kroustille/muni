@@ -1,20 +1,27 @@
 import { z } from "zod";
 
 import { mergeLwwWire } from "@/domain/fitness/merge-lww";
+import { knownFieldStamps } from "@/domain/wire-tolerance";
 
 import { calendarDate } from "./music-composition";
 
 const timestamp = z.iso.datetime({ offset: true });
 
-export const planAssignmentSchema = z.strictObject({
+const planAssignmentShape = {
   id: z.uuid(),
   exerciseId: z.uuid(),
   weekdays: z.array(z.number().int().min(1).max(7)).nullable(),
   specificDates: z.array(calendarDate).nullable(),
   sortOrder: z.number(),
-});
+};
 
-export type PlanAssignment = z.infer<typeof planAssignmentSchema>;
+/** Loose (022 R17, as 019 R13): a key written by a later version is kept on rewrite. */
+export const planAssignmentSchema = z.looseObject(planAssignmentShape);
+
+const planAssignmentKnownSchema = z.object(planAssignmentShape);
+
+/** The keys this version reads; others ride along untouched. */
+export type PlanAssignment = z.infer<typeof planAssignmentKnownSchema>;
 
 export type PracticePlan = {
   id: string;
@@ -35,6 +42,10 @@ const planShape = {
 };
 
 export const practicePlanSchema = z.strictObject(planShape);
+
+/** The pull-path reader: a top-level key from a later server is dropped (022 R17). */
+const pulledPlanSchema = z.object(planShape);
+const PLAN_FIELDS: ReadonlySet<string> = new Set(Object.keys(planShape));
 
 const SNAKE: Partial<Record<keyof PracticePlan, string>> = {
   isActive: "is_active",
@@ -68,24 +79,36 @@ export function practicePlanToWire(
 ): PracticePlanWire {
   const { fieldsUpdatedAt, ...rest } = plan;
   return {
-    ...(mapKeys(rest, snakeOf) as Omit<PracticePlanWire, "fields_updated_at" | "server_updated_at">),
+    ...(mapKeys(rest, snakeOf) as Omit<
+      PracticePlanWire,
+      "fields_updated_at" | "server_updated_at"
+    >),
     fields_updated_at: mapKeys(fieldsUpdatedAt, snakeOf),
     server_updated_at: serverUpdatedAt,
   };
 }
 
+/** Reads a wire row; unknown keys and their stamps are dropped (022 R17). */
 export function wireToPracticePlan(wire: PracticePlanWire): PracticePlan {
   const { fields_updated_at, server_updated_at, ...rest } = wire;
   void server_updated_at;
-  return practicePlanSchema.parse({
+  return pulledPlanSchema.parse({
     ...mapKeys(rest, camelOf),
-    fieldsUpdatedAt: mapKeys(fields_updated_at, camelOf),
+    fieldsUpdatedAt: knownFieldStamps(mapKeys(fields_updated_at, camelOf), PLAN_FIELDS),
   }) as PracticePlan;
 }
 
-const MERGED_FIELDS = ["name", "is_active", "assignments", "deleted_at"] as const satisfies readonly (keyof PracticePlanWire)[];
+const MERGED_FIELDS = [
+  "name",
+  "is_active",
+  "assignments",
+  "deleted_at",
+] as const satisfies readonly (keyof PracticePlanWire)[];
 
-export function mergePracticePlan(local: PracticePlanWire, remote: PracticePlanWire): PracticePlanWire {
+export function mergePracticePlan(
+  local: PracticePlanWire,
+  remote: PracticePlanWire,
+): PracticePlanWire {
   return mergeLwwWire(local, remote, MERGED_FIELDS);
 }
 

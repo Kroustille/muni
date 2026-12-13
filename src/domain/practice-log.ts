@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { compareHlc } from "@/domain/clock";
 import { mergeLwwWire } from "@/domain/fitness/merge-lww";
+import { knownFieldStamps } from "@/domain/wire-tolerance";
 
 import { calendarDate } from "./music-composition";
 import { validateDateNotFuture } from "./music-practice-dates";
@@ -39,6 +40,12 @@ const logShape = {
 };
 
 export const practiceLogSchema = z.strictObject(logShape);
+
+/** The pull-path reader: a top-level key from a later server is dropped (022 R17). */
+const pulledLogSchema = z.object(logShape);
+const LOG_FIELDS: ReadonlySet<string> = new Set(Object.keys(logShape));
+/** Per-exercise stamps (`exerciseStampKey`) sit beside the field stamps. */
+const EXERCISE_STAMP_PREFIX = "exercise:";
 
 const SNAKE: Partial<Record<keyof PracticeLog, string>> = {
   practicedAt: "practiced_at",
@@ -87,12 +94,24 @@ export function practiceLogToWire(
   };
 }
 
+/**
+ * The stamps a log keeps on read: its known fields, and the per-exercise stamps beside them
+ * (`exerciseStampKey`), which are not fields. A field a later version adds is dropped (022 R17).
+ */
+function knownLogStamps(stamps: Record<string, string>): Record<string, string> {
+  const perExercise = Object.entries(stamps).filter(([key]) =>
+    key.startsWith(EXERCISE_STAMP_PREFIX),
+  );
+  return { ...knownFieldStamps(stamps, LOG_FIELDS), ...Object.fromEntries(perExercise) };
+}
+
+/** Reads a wire row; unknown keys and their stamps are dropped (022 R17). */
 export function wireToPracticeLog(wire: PracticeLogWire): PracticeLog {
   const { fields_updated_at, server_updated_at, ...rest } = wire;
   void server_updated_at;
-  return practiceLogSchema.parse({
+  return pulledLogSchema.parse({
     ...mapKeys(rest, camelOf),
-    fieldsUpdatedAt: mapKeys(fields_updated_at, camelOf),
+    fieldsUpdatedAt: knownLogStamps(mapKeys(fields_updated_at, camelOf)),
   }) as PracticeLog;
 }
 
@@ -114,7 +133,7 @@ const MERGED_FIELDS = [
  * own instead of the whole array.
  */
 export function exerciseStampKey(exerciseId: string): string {
-  return `exercise:${exerciseId}`;
+  return `${EXERCISE_STAMP_PREFIX}${exerciseId}`;
 }
 
 /**

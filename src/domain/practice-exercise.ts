@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { mergeLwwWire } from "@/domain/fitness/merge-lww";
+import { knownFieldStamps } from "@/domain/wire-tolerance";
 
 const timestamp = z.iso.datetime({ offset: true });
 
@@ -25,6 +26,10 @@ const exerciseShape = {
 };
 
 export const practiceExerciseSchema = z.strictObject(exerciseShape);
+
+/** The pull-path reader: a top-level key from a later server is dropped (022 R17). */
+const pulledExerciseSchema = z.object(exerciseShape);
+const EXERCISE_FIELDS: ReadonlySet<string> = new Set(Object.keys(exerciseShape));
 
 const SNAKE: Partial<Record<keyof PracticeExercise, string>> = {
   instrumentId: "instrument_id",
@@ -59,18 +64,22 @@ export function practiceExerciseToWire(
 ): PracticeExerciseWire {
   const { fieldsUpdatedAt, ...rest } = exercise;
   return {
-    ...(mapKeys(rest, snakeOf) as Omit<PracticeExerciseWire, "fields_updated_at" | "server_updated_at">),
+    ...(mapKeys(rest, snakeOf) as Omit<
+      PracticeExerciseWire,
+      "fields_updated_at" | "server_updated_at"
+    >),
     fields_updated_at: mapKeys(fieldsUpdatedAt, snakeOf),
     server_updated_at: serverUpdatedAt,
   };
 }
 
+/** Reads a wire row; unknown keys and their stamps are dropped (022 R17). */
 export function wireToPracticeExercise(wire: PracticeExerciseWire): PracticeExercise {
   const { fields_updated_at, server_updated_at, ...rest } = wire;
   void server_updated_at;
-  return practiceExerciseSchema.parse({
+  return pulledExerciseSchema.parse({
     ...mapKeys(rest, camelOf),
-    fieldsUpdatedAt: mapKeys(fields_updated_at, camelOf),
+    fieldsUpdatedAt: knownFieldStamps(mapKeys(fields_updated_at, camelOf), EXERCISE_FIELDS),
   }) as PracticeExercise;
 }
 

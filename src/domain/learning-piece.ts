@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { mergeLwwWire } from "@/domain/fitness/merge-lww";
+import { knownFieldStamps } from "@/domain/wire-tolerance";
 
 import { calendarDate } from "./music-composition";
 import { validateDateNotFuture } from "./music-practice-dates";
@@ -37,6 +38,10 @@ const pieceShape = {
 };
 
 export const learningPieceSchema = z.strictObject(pieceShape);
+
+/** The pull-path reader: a top-level key from a later server is dropped (022 R17). */
+const pulledPieceSchema = z.object(pieceShape);
+const PIECE_FIELDS: ReadonlySet<string> = new Set(Object.keys(pieceShape));
 
 const SNAKE: Partial<Record<keyof LearningPiece, string>> = {
   instrumentId: "instrument_id",
@@ -77,18 +82,22 @@ export function learningPieceToWire(
 ): LearningPieceWire {
   const { fieldsUpdatedAt, ...rest } = piece;
   return {
-    ...(mapKeys(rest, snakeOf) as Omit<LearningPieceWire, "fields_updated_at" | "server_updated_at">),
+    ...(mapKeys(rest, snakeOf) as Omit<
+      LearningPieceWire,
+      "fields_updated_at" | "server_updated_at"
+    >),
     fields_updated_at: mapKeys(fieldsUpdatedAt, snakeOf),
     server_updated_at: serverUpdatedAt,
   };
 }
 
+/** Reads a wire row; unknown keys and their stamps are dropped (022 R17). */
 export function wireToLearningPiece(wire: LearningPieceWire): LearningPiece {
   const { fields_updated_at, server_updated_at, ...rest } = wire;
   void server_updated_at;
-  return learningPieceSchema.parse({
+  return pulledPieceSchema.parse({
     ...mapKeys(rest, camelOf),
-    fieldsUpdatedAt: mapKeys(fields_updated_at, camelOf),
+    fieldsUpdatedAt: knownFieldStamps(mapKeys(fields_updated_at, camelOf), PIECE_FIELDS),
   }) as LearningPiece;
 }
 
@@ -103,7 +112,10 @@ const MERGED_FIELDS = [
   "deleted_at",
 ] as const satisfies readonly (keyof LearningPieceWire)[];
 
-export function mergeLearningPiece(local: LearningPieceWire, remote: LearningPieceWire): LearningPieceWire {
+export function mergeLearningPiece(
+  local: LearningPieceWire,
+  remote: LearningPieceWire,
+): LearningPieceWire {
   return mergeLwwWire(local, remote, MERGED_FIELDS);
 }
 

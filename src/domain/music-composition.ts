@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { mergeLwwWire } from "@/domain/fitness/merge-lww";
+import { knownFieldStamps } from "@/domain/wire-tolerance";
 
 import { validateDateNotFuture } from "./music-practice-dates";
 
@@ -16,12 +17,21 @@ export const musicCompositionStatusSchema = z.enum([
 ]);
 export type MusicCompositionStatus = z.infer<typeof musicCompositionStatusSchema>;
 
-export const sessionNoteSchema = z.strictObject({
+const sessionNoteShape = {
   date: calendarDate,
   text: z.string().max(2000),
-});
+};
 
-export type SessionNote = z.infer<typeof sessionNoteSchema>;
+/**
+ * Loose (022 R17, as 019 R13): the known keys are checked and a key written by a later version is
+ * kept, so a rewrite of the notes by this version never drops it.
+ */
+export const sessionNoteSchema = z.looseObject(sessionNoteShape);
+
+const sessionNoteKnownSchema = z.object(sessionNoteShape);
+
+/** The keys this version reads; others ride along untouched. */
+export type SessionNote = z.infer<typeof sessionNoteKnownSchema>;
 
 export type MusicComposition = {
   id: string;
@@ -61,6 +71,10 @@ const compositionShape = {
 };
 
 export const musicCompositionSchema = z.strictObject(compositionShape);
+
+/** The pull-path reader: a top-level key from a later server is dropped (022 R17). */
+const pulledCompositionSchema = z.object(compositionShape);
+const COMPOSITION_FIELDS: ReadonlySet<string> = new Set(Object.keys(compositionShape));
 
 const SNAKE: Partial<Record<keyof MusicComposition, string>> = {
   startedAt: "started_at",
@@ -110,18 +124,25 @@ export function musicCompositionToWire(
 ): MusicCompositionWire {
   const { fieldsUpdatedAt, ...rest } = composition;
   return {
-    ...(mapKeys(rest, snakeOf) as Omit<MusicCompositionWire, "fields_updated_at" | "server_updated_at">),
+    ...(mapKeys(rest, snakeOf) as Omit<
+      MusicCompositionWire,
+      "fields_updated_at" | "server_updated_at"
+    >),
     fields_updated_at: mapKeys(fieldsUpdatedAt, snakeOf),
     server_updated_at: serverUpdatedAt,
   };
 }
 
+/**
+ * Reads a wire row, from a pull or the database. Keys and stamps of fields this version does not
+ * know are dropped (022 R17): a later server may send them, and the next push must not claim them.
+ */
 export function wireToMusicComposition(wire: MusicCompositionWire): MusicComposition {
   const { fields_updated_at, server_updated_at, ...rest } = wire;
   void server_updated_at;
-  return musicCompositionSchema.parse({
+  return pulledCompositionSchema.parse({
     ...mapKeys(rest, camelOf),
-    fieldsUpdatedAt: mapKeys(fields_updated_at, camelOf),
+    fieldsUpdatedAt: knownFieldStamps(mapKeys(fields_updated_at, camelOf), COMPOSITION_FIELDS),
   }) as MusicComposition;
 }
 
