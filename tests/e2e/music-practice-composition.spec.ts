@@ -54,7 +54,9 @@ test.describe("music practice compositions", () => {
     await expect(undoToast(page)).toContainText(
       fill("musicPractice.composition.toast.deleted", { title: "À effacer" }),
     );
-    await undoToast(page).getByRole("button", { name: t("action.cancel") }).click();
+    await undoToast(page)
+      .getByRole("button", { name: t("action.cancel") })
+      .click();
     await expect(page.getByTestId("composition-group-idea")).toContainText("À effacer");
   });
 

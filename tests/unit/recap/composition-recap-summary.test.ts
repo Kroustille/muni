@@ -159,7 +159,15 @@ describe("compositionRecapSummary", () => {
   it("reads the count alone when no duration is known, and leaves zero parts out", () => {
     const summary = compositionRecapSummary({
       sessions: [
-        { id: "s1", compositionId: OLD, compositionTitle: "Vieux carnet", date: "2026-11-03", startedAt: null, durationMinutes: null, stage: null },
+        {
+          id: "s1",
+          compositionId: OLD,
+          compositionTitle: "Vieux carnet",
+          date: "2026-11-03",
+          startedAt: null,
+          durationMinutes: null,
+          stage: null,
+        },
       ],
       compositions: [],
       range: NOVEMBER,
@@ -173,8 +181,24 @@ describe("compositionRecapSummary", () => {
   it("puts timed sessions without a stage last, under « Sans étape »", () => {
     const summary = compositionRecapSummary({
       sessions: [
-        { id: "s1", compositionId: NUIT, compositionTitle: "Nuit", date: "2026-11-02", startedAt: null, durationMinutes: 30, stage: null },
-        { id: "s2", compositionId: NUIT, compositionTitle: "Nuit", date: "2026-11-03", startedAt: null, durationMinutes: 45, stage: "idea" },
+        {
+          id: "s1",
+          compositionId: NUIT,
+          compositionTitle: "Nuit",
+          date: "2026-11-02",
+          startedAt: null,
+          durationMinutes: 30,
+          stage: null,
+        },
+        {
+          id: "s2",
+          compositionId: NUIT,
+          compositionTitle: "Nuit",
+          date: "2026-11-03",
+          startedAt: null,
+          durationMinutes: 45,
+          stage: "idea",
+        },
       ],
       compositions: [],
       range: NOVEMBER,

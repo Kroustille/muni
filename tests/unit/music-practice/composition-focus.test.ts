@@ -276,7 +276,10 @@ describe("lastActivityDay", () => {
     const notes = await oldNotesAsSessions(withNotes, new Set());
     expect(lastActivityDay(withNotes, notes)).toBe(ago(3));
     expect(
-      lastActivityDay(base, [session("A", { daysAgo: 5 }), session("A", { daysAgo: 2, deleted: true })]),
+      lastActivityDay(base, [
+        session("A", { daysAgo: 5 }),
+        session("A", { daysAgo: 2, deleted: true }),
+      ]),
     ).toBe(ago(5));
     expect(lastActivityDay(base, [session("B", { daysAgo: 1 })])).toBe(ago(60));
   });
@@ -288,7 +291,10 @@ describe("lastActivityDay", () => {
   it.each(["title", "status", "stage", "checklist", "nextObjective"])(
     "counts the day of the %s stamp",
     (field) => {
-      const row = { ...base, fieldsUpdatedAt: { ...base.fieldsUpdatedAt, [field]: stampOn(ago(2)) } };
+      const row = {
+        ...base,
+        fieldsUpdatedAt: { ...base.fieldsUpdatedAt, [field]: stampOn(ago(2)) },
+      };
       expect(lastActivityDay(row, [])).toBe(ago(2));
     },
   );

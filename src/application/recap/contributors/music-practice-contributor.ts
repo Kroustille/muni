@@ -89,8 +89,7 @@ export const musicPracticeRecapContributor: DomainRecapContributor = {
         sortInstant: `${row.practicedAt}T12:00:00.000Z`,
         title: row.learningPieceTitle ?? row.exerciseTitles?.[0] ?? "Pratique",
         subtitle: practiceSubtitle(row),
-        musicLineKind:
-          row.practiceKind === "improvisation" ? "improvisation" : "practice_session",
+        musicLineKind: row.practiceKind === "improvisation" ? "improvisation" : "practice_session",
         sourcePracticeLogId: row.id,
       });
     }

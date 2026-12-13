@@ -24,7 +24,8 @@ const APPROACHES = [
 const sheet = (page: Page) => page.getByTestId("stuck-sheet");
 const shows = (page: Page, id: (typeof APPROACHES)[number]) =>
   expect(sheet(page).getByTestId(`stuck-approach-${id}`)).toBeVisible();
-const approachLine = (name: string) => fill("musicPractice.session.approachLine", { approach: name });
+const approachLine = (name: string) =>
+  fill("musicPractice.session.approachLine", { approach: name });
 
 test("walk the approaches, try one, note one, and rest", async ({ page }) => {
   await signInToCompositions(page);

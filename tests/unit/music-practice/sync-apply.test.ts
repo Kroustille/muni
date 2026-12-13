@@ -122,7 +122,10 @@ describe("music practice sync apply", () => {
     // The server answers the row it stored: acknowledged, the outbox empties.
     await sync.applyPushed(
       { ...payload },
-      { ...payload, compositionSessions: [compositionSessionToWire(local, "2026-12-10T19:00:02.000Z")] },
+      {
+        ...payload,
+        compositionSessions: [compositionSessionToWire(local, "2026-12-10T19:00:02.000Z")],
+      },
     );
     expect(await sessions.outbox()).toEqual([]);
 

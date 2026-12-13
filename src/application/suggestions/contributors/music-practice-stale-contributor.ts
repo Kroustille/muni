@@ -44,9 +44,7 @@ export const musicPracticeStaleContributor: DomainStaleContributor = {
 
     for (const plan of plans) {
       if (plan.deletedAt !== null || !plan.active) continue;
-      const planLogs = logs.filter(
-        (log) => log.deletedAt === null && log.planId === plan.id,
-      );
+      const planLogs = logs.filter((log) => log.deletedAt === null && log.planId === plan.id);
       const lastPractice = planLogs
         .map((log) => log.practicedAt.slice(0, 10))
         .sort()

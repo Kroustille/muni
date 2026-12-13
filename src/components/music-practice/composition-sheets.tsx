@@ -317,7 +317,12 @@ function StartSessionForm({
       title={t("musicPractice.session.startTitle")}
       testId="session-start-sheet"
       footer={
-        <Button fullWidth type="submit" form="session-start-form" data-testid="session-start-submit">
+        <Button
+          fullWidth
+          type="submit"
+          form="session-start-form"
+          data-testid="session-start-submit"
+        >
           {t("musicPractice.session.launch")}
         </Button>
       }

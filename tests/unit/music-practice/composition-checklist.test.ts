@@ -85,9 +85,9 @@ describe("own items (FR-016)", () => {
     }
     expect(checklist.own).toHaveLength(5);
     expect(checklist.own[0]!.label).toBe("Point 0");
-    expect(() =>
-      addOwnItem(checklist, { id: OWN_A, stage: "mixing", label: "Sixième" }),
-    ).toThrow(/checklist/);
+    expect(() => addOwnItem(checklist, { id: OWN_A, stage: "mixing", label: "Sixième" })).toThrow(
+      /checklist/,
+    );
     // Another stage still has room.
     expect(addOwnItem(checklist, { id: OWN_A, stage: "mastering", label: "Ok" }).own).toHaveLength(
       6,
@@ -97,12 +97,10 @@ describe("own items (FR-016)", () => {
   it("refuses an empty or too long label, « Sorti », an unknown stage and a duplicate id", () => {
     const base = emptyChecklist();
     expect(() => addOwnItem(base, { id: OWN_A, stage: "mixing", label: "   " })).toThrow();
-    expect(() =>
-      addOwnItem(base, { id: OWN_A, stage: "mixing", label: "x".repeat(81) }),
-    ).toThrow();
-    expect(addOwnItem(base, { id: OWN_A, stage: "mixing", label: "x".repeat(80) }).own).toHaveLength(
-      1,
-    );
+    expect(() => addOwnItem(base, { id: OWN_A, stage: "mixing", label: "x".repeat(81) })).toThrow();
+    expect(
+      addOwnItem(base, { id: OWN_A, stage: "mixing", label: "x".repeat(80) }).own,
+    ).toHaveLength(1);
     expect(() => addOwnItem(base, { id: OWN_A, stage: "released", label: "Non" })).toThrow();
     expect(() => addOwnItem(base, { id: OWN_A, stage: "nope" as never, label: "Non" })).toThrow();
     const once = addOwnItem(base, { id: OWN_A, stage: "mixing", label: "Un" });

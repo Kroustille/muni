@@ -76,10 +76,7 @@ export async function up(db: Kysely<unknown>): Promise<void> {
       sql`(ended_at IS NULL OR (started_at IS NOT NULL AND ended_at >= started_at))
         AND NOT (started_at IS NOT NULL AND ended_at IS NULL AND duration_minutes IS NOT NULL)`,
     )
-    .addCheckConstraint(
-      "music_composition_session_stage",
-      sql`stage IS NULL OR stage IN ${STAGES}`,
-    )
+    .addCheckConstraint("music_composition_session_stage", sql`stage IS NULL OR stage IN ${STAGES}`)
     .addCheckConstraint(
       "music_composition_session_approach",
       sql`approach IS NULL OR approach IN ${APPROACHES}`,

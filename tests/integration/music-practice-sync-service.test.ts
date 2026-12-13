@@ -13,9 +13,7 @@ import {
   createMusicPracticeSyncService,
   validatePushMusicPractice,
 } from "@/application/server/music-practice-sync-service";
-import {
-  practiceExerciseToWire,
-} from "@/domain/practice-exercise";
+import { practiceExerciseToWire } from "@/domain/practice-exercise";
 import { practiceInstrumentToWire } from "@/domain/practice-instrument";
 import { practicePlanToWire } from "@/domain/practice-plan";
 import { practiceLogToWire } from "@/domain/practice-log";

@@ -48,12 +48,7 @@ const sessionShape = {
   date: calendarDate,
   startedAt: timestamp.nullable(),
   endedAt: timestamp.nullable(),
-  durationMinutes: z
-    .number()
-    .int()
-    .min(SESSION_DURATION_MIN)
-    .max(SESSION_DURATION_MAX)
-    .nullable(),
+  durationMinutes: z.number().int().min(SESSION_DURATION_MIN).max(SESSION_DURATION_MAX).nullable(),
   objective: z.string().trim().min(1).max(SESSION_OBJECTIVE_MAX).nullable(),
   objectiveReached: z.boolean().nullable(),
   stage: compositionStageSchema.nullable(),
@@ -154,10 +149,7 @@ export function mergeCompositionSession(
 
 /** Cross-field rules (data-model § Cross-field rules); `today` is the latest day accepted. */
 export function validateCompositionSession(
-  session: Pick<
-    CompositionSession,
-    "date" | "startedAt" | "endedAt" | "durationMinutes"
-  >,
+  session: Pick<CompositionSession, "date" | "startedAt" | "endedAt" | "durationMinutes">,
   today?: string,
 ): string | null {
   if (session.endedAt !== null && session.startedAt === null) return "endedAt requires startedAt";

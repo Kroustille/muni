@@ -12,13 +12,13 @@ import type {
 } from "@/domain/activity-suggestion";
 import { localCalendarDay } from "@/application/suggestions/calendar";
 import { DEFAULT_SUGGESTIONS_TIMEZONE } from "@/application/suggestions/calendar";
-import { allStaleContributors, type ContributorContext } from "@/application/suggestions/contributors";
+import {
+  allStaleContributors,
+  type ContributorContext,
+} from "@/application/suggestions/contributors";
 import { pickCandidatesForSlots } from "@/application/suggestions/select-pair";
 
-export type BuildSuggestionsTrigger =
-  | "accueil_first_visit"
-  | "manual_refresh"
-  | "read_only";
+export type BuildSuggestionsTrigger = "accueil_first_visit" | "manual_refresh" | "read_only";
 
 export type SuggestionsDeps = {
   items: ItemRepository;
@@ -174,10 +174,7 @@ export async function buildDailySuggestions(
   const existing = await deps.suggestionStore.getSnapshot(calendarDay);
 
   if (input.trigger === "read_only") {
-    return (
-      existing ??
-      createSnapshot(calendarDay, timeZone, [], deps, false)
-    );
+    return existing ?? createSnapshot(calendarDay, timeZone, [], deps, false);
   }
 
   if (existing !== null && input.trigger === "accueil_first_visit") {

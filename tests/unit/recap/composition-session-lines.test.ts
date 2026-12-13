@@ -46,7 +46,10 @@ const rows: CompositionSessionRecapRow[] = [
 
 async function lines(): Promise<RecapAchievement[]> {
   const deps = createRecapTestDeps({
-    musicPractice: { ...emptyMusicPracticeRecapRepository, listCompositionSessions: async () => rows },
+    musicPractice: {
+      ...emptyMusicPracticeRecapRepository,
+      listCompositionSessions: async () => rows,
+    },
   });
   return musicPracticeRecapContributor.collectAchievements(deps, RANGE);
 }

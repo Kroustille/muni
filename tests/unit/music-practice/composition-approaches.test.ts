@@ -50,9 +50,7 @@ describe("firstApproachIndex (approach order table)", () => {
   });
 
   it("4: take_break wraps → loop_eight_bars", () => {
-    expect(first({ approach: "take_break", date: "2026-12-01", id: "s1" })).toBe(
-      "loop_eight_bars",
-    );
+    expect(first({ approach: "take_break", date: "2026-12-01", id: "s1" })).toBe("loop_eight_bars");
   });
 
   it("5: a deleted session's approach is ignored → loop_eight_bars", () => {

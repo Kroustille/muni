@@ -149,7 +149,9 @@ test("a past session, then edit and delete with « Annuler »", async ({ page })
   await page.getByTestId("session-edit-delete").click();
   await expect(sessionRows(page)).toHaveCount(0);
   await expect(undoToast(page)).toContainText(t("musicPractice.session.deleted"));
-  await undoToast(page).getByRole("button", { name: t("action.cancel") }).click();
+  await undoToast(page)
+    .getByRole("button", { name: t("action.cancel") })
+    .click();
   await expect(sessionRows(page)).toHaveCount(1);
 });
 
@@ -205,7 +207,9 @@ test("notes written before 022 show once each and become sessions on edit", asyn
       }),
     ],
   });
-  const row = page.locator('[data-testid^="composition-row-"]').filter({ hasText: "Vieilles notes" });
+  const row = page
+    .locator('[data-testid^="composition-row-"]')
+    .filter({ hasText: "Vieilles notes" });
   await reloadUntilVisible(page, row);
   await openComposition(page, "Vieilles notes");
   await expect(sessionRows(page)).toHaveCount(3);

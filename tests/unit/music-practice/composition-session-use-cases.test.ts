@@ -150,11 +150,19 @@ describe("endSession (FR-025, FR-029, FR-030)", () => {
 
   it("keeps a later lastWorkedAt", async () => {
     const { compositions, sessions, uc } = setup();
-    await compositions.upsert(buildComposition("stage_arrangement", { lastWorkedAt: "2026-12-10" }));
-    await sessions.upsert(
-      buildSession("running", { date: "2026-12-09", startedAt: "2026-12-09T19:00:00.000Z" }) as CompositionSession,
+    await compositions.upsert(
+      buildComposition("stage_arrangement", { lastWorkedAt: "2026-12-10" }),
     );
-    await uc.endSession(buildSession("running").id, { stoppedAt: COMPOSITION_NOW, durationMinutes: 60 });
+    await sessions.upsert(
+      buildSession("running", {
+        date: "2026-12-09",
+        startedAt: "2026-12-09T19:00:00.000Z",
+      }) as CompositionSession,
+    );
+    await uc.endSession(buildSession("running").id, {
+      stoppedAt: COMPOSITION_NOW,
+      durationMinutes: 60,
+    });
     expect((await compositions.get(buildComposition("stage_arrangement").id))?.lastWorkedAt).toBe(
       "2026-12-10",
     );
@@ -212,7 +220,10 @@ describe("logSession, updateSession, recordApproach (FR-028, FR-031, FR-055, FR-
       approach: "loop_eight_bars",
       objective: "Finir 8 mesures en boucle",
     });
-    expect(tried).toMatchObject({ approach: "loop_eight_bars", objective: "Finir 8 mesures en boucle" });
+    expect(tried).toMatchObject({
+      approach: "loop_eight_bars",
+      objective: "Finir 8 mesures en boucle",
+    });
     const again = await uc.recordApproach(running.id, {
       approach: "reference_track",
       objective: "Autre",

@@ -57,7 +57,10 @@ type Device = {
   claims: string[];
 };
 
-type Server = { compositions: Map<string, MusicComposition>; sessions: Map<string, CompositionSession> };
+type Server = {
+  compositions: Map<string, MusicComposition>;
+  sessions: Map<string, CompositionSession>;
+};
 
 function stamp(device: Device, day: string, hour: number): string {
   device.counter += 1;
@@ -80,7 +83,9 @@ function write(
 }
 
 function merge(a: MusicComposition, b: MusicComposition): MusicComposition {
-  return wireToMusicComposition(mergeMusicComposition(musicCompositionToWire(a), musicCompositionToWire(b)));
+  return wireToMusicComposition(
+    mergeMusicComposition(musicCompositionToWire(a), musicCompositionToWire(b)),
+  );
 }
 
 /** Push then pull, per-field LWW for compositions, sessions merged by id. */
@@ -132,7 +137,7 @@ function eligible(
 
 function simulate(seed: number) {
   const random = generator(seed);
-  const pickOne = <T,>(values: readonly T[]): T => values[Math.floor(random() * values.length)]!;
+  const pickOne = <T>(values: readonly T[]): T => values[Math.floor(random() * values.length)]!;
   const stages: (CompositionStage | null)[] = [...COMPOSITION_STAGES, null];
   const statuses: MusicComposition["status"][] = [
     "in_progress",
@@ -225,7 +230,9 @@ function simulate(seed: number) {
           .sort()
           .at(-1);
         if (known !== undefined && daysBetween(known, today) < STALL_REST_DAYS) {
-          violations.push(`${today} ${current.name}: claim ${daysBetween(known, today)} days after ${known}`);
+          violations.push(
+            `${today} ${current.name}: claim ${daysBetween(known, today)} days after ${known}`,
+          );
         }
         const last = compositions
           .filter((row) => row.stallRemindedOn !== null)
@@ -248,7 +255,13 @@ function simulate(seed: number) {
 
       const answer = random();
       if (answer < 0.4) {
-        write(current, shownId, { stallSnoozedUntil: addDays(today, STALL_SNOOZE_DAYS) }, today, hour);
+        write(
+          current,
+          shownId,
+          { stallSnoozedUntil: addDays(today, STALL_SNOOZE_DAYS) },
+          today,
+          hour,
+        );
       } else if (answer < 0.5) {
         write(current, shownId, { status: "paused", focusPinnedAt: null }, today, hour);
       } else if (answer < 0.7) {
@@ -269,7 +282,8 @@ function simulate(seed: number) {
         write(actor, target.id, { focusPinnedAt: null }, today, 21);
       } else if (compositionState(target).status === "in_progress") {
         for (const other of live) {
-          if (other.focusPinnedAt !== null) write(actor, other.id, { focusPinnedAt: null }, today, 21);
+          if (other.focusPinnedAt !== null)
+            write(actor, other.id, { focusPinnedAt: null }, today, 21);
         }
         write(actor, target.id, { focusPinnedAt: `${today}T20:00:00.000Z` }, today, 21);
       }
@@ -291,20 +305,23 @@ function simulate(seed: number) {
 }
 
 describe("stall reminder over a simulated year (SC-005)", () => {
-  it.each([1, 22, 2026])("seed %i: never two cards a day, never too close, never the wrong one", (seed) => {
-    const { devices, violations, finals } = simulate(seed);
-    expect(violations).toEqual([]);
-    // Each device claims at most once a day and never twice within the rest window.
-    for (const current of devices) {
-      expect(new Set(current.claims).size).toBe(current.claims.length);
-      for (let index = 1; index < current.claims.length; index += 1) {
-        expect(daysBetween(current.claims[index - 1]!, current.claims[index]!)).toBeGreaterThanOrEqual(
-          STALL_REST_DAYS,
-        );
+  it.each([1, 22, 2026])(
+    "seed %i: never two cards a day, never too close, never the wrong one",
+    (seed) => {
+      const { devices, violations, finals } = simulate(seed);
+      expect(violations).toEqual([]);
+      // Each device claims at most once a day and never twice within the rest window.
+      for (const current of devices) {
+        expect(new Set(current.claims).size).toBe(current.claims.length);
+        for (let index = 1; index < current.claims.length; index += 1) {
+          expect(
+            daysBetween(current.claims[index - 1]!, current.claims[index]!),
+          ).toBeGreaterThanOrEqual(STALL_REST_DAYS);
+        }
       }
-    }
-    // The year actually showed cards on both devices.
-    expect(devices.every((current) => current.shown.size > 5)).toBe(true);
-    expect(finals[0]).toEqual(finals[1]);
-  });
+      // The year actually showed cards on both devices.
+      expect(devices.every((current) => current.shown.size > 5)).toBe(true);
+      expect(finals[0]).toEqual(finals[1]);
+    },
+  );
 });

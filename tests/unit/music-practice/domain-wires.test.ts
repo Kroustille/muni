@@ -61,7 +61,9 @@ describe("music practice wire roundtrips", () => {
       "Gamme",
     );
     expect(wireToPracticePlan(practicePlanToWire(buildPracticePlan())).assignments).toHaveLength(1);
-    expect(wireToPracticeLog(practiceLogToWire(buildPracticeLog())).practiceKind).toBe("structured");
+    expect(wireToPracticeLog(practiceLogToWire(buildPracticeLog())).practiceKind).toBe(
+      "structured",
+    );
     expect(wireToLearningPiece(learningPieceToWire(buildLearningPiece())).title).toBe("Für Elise");
   });
 });
@@ -105,28 +107,44 @@ describe("music practice LWW merge", () => {
     const i = practiceInstrumentToWire(buildPracticeInstrument());
     expect(
       mergePracticeInstrument(
-        { ...i, name: "B", fields_updated_at: { ...i.fields_updated_at, name: "2026-02-02T00:00:00.000Z-1-b" } },
+        {
+          ...i,
+          name: "B",
+          fields_updated_at: { ...i.fields_updated_at, name: "2026-02-02T00:00:00.000Z-1-b" },
+        },
         i,
       ).name,
     ).toBe("B");
     const e = practiceExerciseToWire(buildPracticeExercise());
     expect(
       mergePracticeExercise(
-        { ...e, title: "X", fields_updated_at: { ...e.fields_updated_at, title: "2026-02-02T00:00:00.000Z-1-b" } },
+        {
+          ...e,
+          title: "X",
+          fields_updated_at: { ...e.fields_updated_at, title: "2026-02-02T00:00:00.000Z-1-b" },
+        },
         e,
       ).title,
     ).toBe("X");
     const p = practicePlanToWire(buildPracticePlan());
     expect(
       mergePracticePlan(
-        { ...p, name: "Plan B", fields_updated_at: { ...p.fields_updated_at, name: "2026-02-02T00:00:00.000Z-1-b" } },
+        {
+          ...p,
+          name: "Plan B",
+          fields_updated_at: { ...p.fields_updated_at, name: "2026-02-02T00:00:00.000Z-1-b" },
+        },
         p,
       ).name,
     ).toBe("Plan B");
     const l = practiceLogToWire(buildPracticeLog());
     expect(
       mergePracticeLog(
-        { ...l, notes: "ok", fields_updated_at: { ...l.fields_updated_at, notes: "2026-02-02T00:00:00.000Z-1-b" } },
+        {
+          ...l,
+          notes: "ok",
+          fields_updated_at: { ...l.fields_updated_at, notes: "2026-02-02T00:00:00.000Z-1-b" },
+        },
         l,
       ).notes,
     ).toBe("ok");
@@ -190,7 +208,10 @@ describe("022: the seven composition fields (FR-090, data-model § New fields)",
       Object.entries(stored).filter(([key]) => !Object.values(TRACKING).includes(key as never)),
     ) as typeof stored;
     pushed.fields_updated_at = { title: hlcAt("2026-12-11T10:00:00.000Z") };
-    for (const merged of [mergeMusicComposition(stored, pushed), mergeMusicComposition(pushed, stored)]) {
+    for (const merged of [
+      mergeMusicComposition(stored, pushed),
+      mergeMusicComposition(pushed, stored),
+    ]) {
       expect(merged).toMatchObject({
         stage: "mixing",
         next_objective: "Basse",
@@ -271,9 +292,9 @@ describe("022: the seven composition fields (FR-090, data-model § New fields)",
     expect(validateMusicComposition({ ...released, releasedOn: "2027-12-11" }, "2026-12-10")).toBe(
       "release date too far",
     );
-    expect(musicCompositionSchema.safeParse({ ...base, nextObjective: "x".repeat(201) }).success).toBe(
-      false,
-    );
+    expect(
+      musicCompositionSchema.safeParse({ ...base, nextObjective: "x".repeat(201) }).success,
+    ).toBe(false);
     const crowded = {
       done: [],
       own: Array.from({ length: 6 }, (_, index) => ({

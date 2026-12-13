@@ -59,7 +59,9 @@ type TodayInput = {
 };
 
 /** The focus composition (contracts/focus-and-stall-rules.md § Focus rule) as a tile, or null. */
-export async function compositionFocusCard(input: TodayInput): Promise<CompositionFocusCard | null> {
+export async function compositionFocusCard(
+  input: TodayInput,
+): Promise<CompositionFocusCard | null> {
   return (await compositionTodayCards(input)).focus;
 }
 

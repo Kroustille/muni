@@ -129,9 +129,9 @@ describe("compositionFocusCard", () => {
 
   it("says when the focus is pinned, and is null with nothing in focus", async () => {
     const pinned = composition({ focusPinnedAt: "2026-12-10T08:00:00.000Z", lastWorkedAt: null });
-    expect(await compositionFocusCard({ today: D, compositions: [pinned], sessions: [] })).toMatchObject(
-      { compositionId: A, pinned: true, lastSessionDay: null },
-    );
+    expect(
+      await compositionFocusCard({ today: D, compositions: [pinned], sessions: [] }),
+    ).toMatchObject({ compositionId: A, pinned: true, lastSessionDay: null });
     expect(
       await compositionFocusCard({
         today: D,

@@ -68,8 +68,12 @@ test("stages, checklist, own item and release offline; a second device after syn
 
     // Undo a stage change.
     await stageButton(page, "mixing").click();
-    await expect(undoToast(page)).toContainText(fill("musicPractice.stage.changed", { stage: "Mixage" }));
-    await undoToast(page).getByRole("button", { name: t("action.cancel") }).click();
+    await expect(undoToast(page)).toContainText(
+      fill("musicPractice.stage.changed", { stage: "Mixage" }),
+    );
+    await undoToast(page)
+      .getByRole("button", { name: t("action.cancel") })
+      .click();
     await expect(stageHeading(page)).toHaveText("Développement · 0 sur 5");
 
     // Two ticks, one tap each.
@@ -104,7 +108,9 @@ test("stages, checklist, own item and release offline; a second device after syn
     // Back to Master: the release date goes, the composition stays « Terminée ».
     await stageButton(page, "mastering").click();
     await expect(page.getByTestId("composition-status")).toContainText("Terminée le");
-    await undoToast(page).getByRole("button", { name: t("action.cancel") }).click();
+    await undoToast(page)
+      .getByRole("button", { name: t("action.cancel") })
+      .click();
     await expect(page.getByTestId("composition-status")).toContainText("Sorti le");
 
     // Everything is on the device.
@@ -151,7 +157,9 @@ test("the « ⋯ » menu: pause, resume, finish without moving the stage, undo",
   await expect(undoToast(page)).toContainText(
     fill("musicPractice.composition.toast.paused", { title: "Lumière basse" }),
   );
-  await expect(page.getByTestId("composition-status")).toHaveText(t("musicPractice.status.composition.paused"));
+  await expect(page.getByTestId("composition-status")).toHaveText(
+    t("musicPractice.status.composition.paused"),
+  );
   await menuAction(page, "resume");
   await expect(page.getByTestId("composition-status")).toHaveText(
     t("musicPractice.status.composition.in_progress"),
@@ -159,7 +167,9 @@ test("the « ⋯ » menu: pause, resume, finish without moving the stage, undo",
   await menuAction(page, "finish");
   await expect(page.getByTestId("composition-status")).toContainText("Terminée le");
   await expect(stageButton(page, "arrangement")).toHaveAttribute("aria-current", "step");
-  await undoToast(page).getByRole("button", { name: t("action.cancel") }).click();
+  await undoToast(page)
+    .getByRole("button", { name: t("action.cancel") })
+    .click();
   await expect(page.getByTestId("composition-status")).toHaveText(
     t("musicPractice.status.composition.in_progress"),
   );
@@ -185,11 +195,17 @@ test("rows written before 022 read « Idée » and « Étape à choisir », both
   await reloadUntilVisible(page, page.getByTestId("composition-group-none"));
   await expect(page.getByTestId("composition-group-idea")).toContainText("Ancienne idée");
   await expect(page.getByTestId("composition-group-none")).toContainText("Vieux morceau");
-  await expect(page.getByTestId("composition-group-none")).toContainText(t("musicPractice.stage.none"));
+  await expect(page.getByTestId("composition-group-none")).toContainText(
+    t("musicPractice.stage.none"),
+  );
 
   await openComposition(page, "Vieux morceau");
-  await expect(page.getByTestId("composition-stage-hint")).toHaveText(t("musicPractice.stage.pickHint"));
-  await expect(page.getByTestId("composition-next-stage")).toHaveText(t("musicPractice.stage.startAtIdea"));
+  await expect(page.getByTestId("composition-stage-hint")).toHaveText(
+    t("musicPractice.stage.pickHint"),
+  );
+  await expect(page.getByTestId("composition-next-stage")).toHaveText(
+    t("musicPractice.stage.startAtIdea"),
+  );
   await expect(page.getByTestId("composition-status")).toHaveText(
     t("musicPractice.status.composition.in_progress"),
   );

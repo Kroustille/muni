@@ -232,7 +232,9 @@ function minutesByStage(
   return minutes;
 }
 
-const back = <DetailBackLink href={COMPOSITIONS_HREF} label={t("musicPractice.tabs.compositions")} />;
+const back = (
+  <DetailBackLink href={COMPOSITIONS_HREF} label={t("musicPractice.tabs.compositions")} />
+);
 
 /**
  * A composition (022 US1–US2, ui-routes § Composition page): the stage stepper, the checklist of

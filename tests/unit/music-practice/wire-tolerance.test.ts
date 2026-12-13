@@ -196,13 +196,18 @@ describe("a composition written by release 2 keeps its seven fields (022 release
     "reminded",
     "snoozed",
     "legacy_idea",
-  ] as const)("%s: read with its 012 and 022 fields, a later key and its stamp dropped", (state) => {
-    const fixture = buildComposition(state);
-    const row = wireToMusicComposition(withFutureField(compositionFixtureToWire(fixture)) as never);
-    expect(row).toEqual(fixture);
-    expect(row).not.toHaveProperty("future_field");
-    expect(row.fieldsUpdatedAt).not.toHaveProperty("future_field");
-  });
+  ] as const)(
+    "%s: read with its 012 and 022 fields, a later key and its stamp dropped",
+    (state) => {
+      const fixture = buildComposition(state);
+      const row = wireToMusicComposition(
+        withFutureField(compositionFixtureToWire(fixture)) as never,
+      );
+      expect(row).toEqual(fixture);
+      expect(row).not.toHaveProperty("future_field");
+      expect(row.fieldsUpdatedAt).not.toHaveProperty("future_field");
+    },
+  );
 });
 
 describe("nested entries are loose (as 019): kept, with what a later version added", () => {
@@ -267,7 +272,9 @@ describe("the server's push stays strict at the top level", () => {
     const wire = withFutureField(compositionFixtureToWire(buildComposition("stage_arrangement")));
     expect(() => validatePushMusicPractice({ compositions: [wire] })).toThrow(SyncValidationError);
     expect(() =>
-      validatePushMusicPractice({ compositions: [compositionFixtureToWire(buildComposition("stage_arrangement"))] }),
+      validatePushMusicPractice({
+        compositions: [compositionFixtureToWire(buildComposition("stage_arrangement"))],
+      }),
     ).not.toThrow();
   });
 });

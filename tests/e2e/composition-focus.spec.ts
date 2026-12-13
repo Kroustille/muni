@@ -75,7 +75,9 @@ test("the tile follows recent work, a pin, a running session, and leaves after 3
   await expect(undoToast(page)).toContainText(t("musicPractice.composition.toast.pinned"));
   await openToday(page);
   await expect(tileTitle(page)).toHaveText("Bruine");
-  await expect(tile(page).getByRole("img", { name: t("musicPractice.composition.pinned") })).toBeVisible();
+  await expect(
+    tile(page).getByRole("img", { name: t("musicPractice.composition.pinned") }),
+  ).toBeVisible();
   await expect(tile(page)).toContainText(
     fill("musicPractice.composition.lastSession", { when: "il y a 5 jours" }),
   );

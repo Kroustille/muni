@@ -71,9 +71,10 @@ describe("two devices stop the same session (SC-004, research R7)", () => {
       for (const merged of interleavings(a, b)) {
         const pair = `${merged.ended_at}|${merged.duration_minutes}`;
         pairs.add(pair);
-        expect([`${a.ended_at}|${a.duration_minutes}`, `${b.ended_at}|${b.duration_minutes}`]).toContain(
-          pair,
-        );
+        expect([
+          `${a.ended_at}|${a.duration_minutes}`,
+          `${b.ended_at}|${b.duration_minutes}`,
+        ]).toContain(pair);
         expect(merged.fields_updated_at.ended_at).toBe(merged.fields_updated_at.duration_minutes);
       }
       // Every interleaving converges on the same stop.
@@ -140,8 +141,12 @@ describe("the composition's pairs converge (research R2, R3)", () => {
   it("stage and release date come from one device, in every order", () => {
     const random = seeded(7);
     for (let run = 0; run < 200; run++) {
-      const atA = new Date(Date.parse("2026-12-10T19:00:00.000Z") + Math.floor(random() * 5) * 1000);
-      const atB = new Date(Date.parse("2026-12-10T19:00:00.000Z") + Math.floor(random() * 5) * 1000);
+      const atA = new Date(
+        Date.parse("2026-12-10T19:00:00.000Z") + Math.floor(random() * 5) * 1000,
+      );
+      const atB = new Date(
+        Date.parse("2026-12-10T19:00:00.000Z") + Math.floor(random() * 5) * 1000,
+      );
       const a = release("device-a", atA.toISOString());
       const b = backTo("mixing", "device-b", atB.toISOString());
       for (const merged of [mergeMusicComposition(a, b), mergeMusicComposition(b, a)]) {

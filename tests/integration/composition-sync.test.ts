@@ -79,10 +79,8 @@ async function pullRaw(since: string | null = null): Promise<Record<string, unkn
   return (await response.json()) as Record<string, unknown>;
 }
 
-const compositionsOf = (device: MusicPracticeDevice) =>
-  device.musicPractice.compositionUseCases;
-const sessionsOf = (device: MusicPracticeDevice) =>
-  device.musicPractice.compositionSessionUseCases;
+const compositionsOf = (device: MusicPracticeDevice) => device.musicPractice.compositionUseCases;
+const sessionsOf = (device: MusicPracticeDevice) => device.musicPractice.compositionSessionUseCases;
 
 async function storedSessions(): Promise<Record<string, unknown>[]> {
   return server.testDb.db.selectFrom("music_composition_session").selectAll().execute();
@@ -300,7 +298,10 @@ describe("13. validation", () => {
   const refusedCompositions: [string, Record<string, unknown>][] = [
     ["released without a date", composition({ stage: "released", releasedOn: null })],
     ["a date without released", composition({ releasedOn: "2026-12-01" })],
-    ["a release more than a year ahead", composition({ stage: "released", releasedOn: "2029-01-01" })],
+    [
+      "a release more than a year ahead",
+      composition({ stage: "released", releasedOn: "2029-01-01" }),
+    ],
     ["an objective too long", composition({ nextObjective: "x".repeat(201) })],
     [
       "an own item at released",
@@ -417,9 +418,7 @@ describe("14. paging over eight tables (SC-008)", () => {
     const onB = await sessionsOf(b).listSessions(composition.id);
     expect(onB).toHaveLength(250);
     const compositionsOnB = await compositionsOf(b).listCompositions();
-    expect(compositionsOnB.map((row) => row.id).sort()).toEqual(
-      [composition.id, ...others].sort(),
-    );
+    expect(compositionsOnB.map((row) => row.id).sort()).toEqual([composition.id, ...others].sort());
   });
 });
 

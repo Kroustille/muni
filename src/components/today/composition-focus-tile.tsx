@@ -82,7 +82,10 @@ export function CompositionFocusTile({
           <>
             <span className="truncate text-xs text-sourdine">{stageLabel(card.stage)}</span>
             {line !== null ? (
-              <span className="truncate text-xs text-sourdine" data-testid="today-composition-focus-line">
+              <span
+                className="truncate text-xs text-sourdine"
+                data-testid="today-composition-focus-line"
+              >
                 {line}
               </span>
             ) : null}

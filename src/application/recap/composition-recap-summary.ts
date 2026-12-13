@@ -33,8 +33,10 @@ export function compositionRecapSummary(input: {
     .filter((part) => part.minutes > 0);
 
   const live = input.compositions.filter((row) => row.deletedAt === null);
-  const byDayThenTitle = <T extends { title: string }>(day: (row: T) => string) => (a: T, b: T) =>
-    day(a) !== day(b) ? (day(a) < day(b) ? -1 : 1) : a.title.localeCompare(b.title, "fr");
+  const byDayThenTitle =
+    <T extends { title: string }>(day: (row: T) => string) =>
+    (a: T, b: T) =>
+      day(a) !== day(b) ? (day(a) < day(b) ? -1 : 1) : a.title.localeCompare(b.title, "fr");
   const finished = live
     .filter(
       (row) =>

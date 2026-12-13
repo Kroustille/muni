@@ -1,6 +1,10 @@
 import { z } from "zod";
 
-import { COMPOSITION_STAGES, compositionStageSchema, type CompositionStage } from "./composition-stage";
+import {
+  COMPOSITION_STAGES,
+  compositionStageSchema,
+  type CompositionStage,
+} from "./composition-stage";
 
 /**
  * Default checklist items per stage (research R3, data-model § Checklist catalog). Keys are stable
@@ -76,7 +80,10 @@ export function validateChecklist(checklist: CompositionChecklist): string | nul
   const ids = new Set<string>();
   const perStage = new Map<string, number>();
   for (const item of checklist.own) {
-    if (!(COMPOSITION_STAGES as readonly string[]).includes(item.stage) || item.stage === "released") {
+    if (
+      !(COMPOSITION_STAGES as readonly string[]).includes(item.stage) ||
+      item.stage === "released"
+    ) {
       return "checklist own item on a stage without a checklist";
     }
     const label = item.label.trim();
@@ -124,10 +131,18 @@ export type ChecklistEntry = {
 };
 
 /** The items of `stage`: defaults first, then own items in the order they were added. */
-export function stageItems(checklist: CompositionChecklist, stage: CompositionStage): ChecklistEntry[] {
+export function stageItems(
+  checklist: CompositionChecklist,
+  stage: CompositionStage,
+): ChecklistEntry[] {
   const done = new Set(checklist.done);
   return [
-    ...CHECKLIST_CATALOG[stage].map((key) => ({ key, label: null, own: false, done: done.has(key) })),
+    ...CHECKLIST_CATALOG[stage].map((key) => ({
+      key,
+      label: null,
+      own: false,
+      done: done.has(key),
+    })),
     ...checklist.own
       .filter((item) => item.stage === stage)
       .map((item) => ({ key: item.id, label: item.label, own: true, done: done.has(item.id) })),

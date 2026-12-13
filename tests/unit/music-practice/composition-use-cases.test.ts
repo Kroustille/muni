@@ -153,7 +153,11 @@ describe("setStatus (FR-009, FR-010)", () => {
     const finished = await uc.setStatus(row.id, "finished");
     expect(finished.finishedAt).toBe(COMPOSITION_TODAY);
     const reopened = await uc.setStatus(row.id, "in_progress");
-    expect(reopened).toMatchObject({ status: "in_progress", finishedAt: null, stage: "arrangement" });
+    expect(reopened).toMatchObject({
+      status: "in_progress",
+      finishedAt: null,
+      stage: "arrangement",
+    });
   });
 
   it("a legacy `idea` row keeps reading « Idée » once its status changes", async () => {

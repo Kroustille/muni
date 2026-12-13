@@ -5,10 +5,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
 
 import type { SessionPatch } from "@/application/music-practice/composition-session";
-import {
-  getCompositionSessionUseCases,
-  getMusicCompositionUseCases,
-} from "@/composition/client";
+import { getCompositionSessionUseCases, getMusicCompositionUseCases } from "@/composition/client";
 import { useUndoDelete } from "@/components/UndoToast";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -77,7 +74,11 @@ function RunningCard({
       data-testid="composition-running"
     >
       <span aria-hidden className="absolute inset-y-0 left-0 w-[3px] bg-musique" />
-      <h2 id={headingId} className="text-[17px] font-semibold" data-testid="composition-running-heading">
+      <h2
+        id={headingId}
+        className="text-[17px] font-semibold"
+        data-testid="composition-running-heading"
+      >
         {runningHeading(session, now, today)}
       </h2>
       {session.objective !== null ? (
@@ -496,7 +497,11 @@ export function useCompositionSessions(input: CompositionSessionsInput): Composi
   }
 
   const stuckButton = (
-    <Button variant="quiet" onClick={() => setSheet({ kind: "stuck" })} data-testid="composition-stuck">
+    <Button
+      variant="quiet"
+      onClick={() => setSheet({ kind: "stuck" })}
+      data-testid="composition-stuck"
+    >
       {t("musicPractice.stuck.button")}
     </Button>
   );
@@ -549,9 +554,7 @@ export function useCompositionSessions(input: CompositionSessionsInput): Composi
       <StartSessionSheet
         open={sheet?.kind === "start"}
         initialObjective={
-          sheet?.kind === "start"
-            ? (sheet.objective ?? composition.nextObjective ?? "")
-            : ""
+          sheet?.kind === "start" ? (sheet.objective ?? composition.nextObjective ?? "") : ""
         }
         initialStage={stage}
         approach={sheet?.kind === "start" ? (sheet.approach ?? null) : null}

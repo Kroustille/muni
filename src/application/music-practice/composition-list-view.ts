@@ -60,11 +60,7 @@ export type CompositionListView = {
 
 /** Lower case without accents, for the title search. */
 function fold(text: string): string {
-  return text
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .toLowerCase()
-    .trim();
+  return text.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
 }
 
 export function compositionListView(input: {

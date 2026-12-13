@@ -33,7 +33,10 @@ export function recapLineSubtitle(
   const parts: string[] = [];
   if (showMonth) parts.push(monthLabelForAchievement(achievement.occurredOn));
   if (achievement.domainId === "music_track" && achievement.musicLineKind) {
-    parts.push(t(MUSIC_LINE_KEY[achievement.musicLineKind]), ...compositionSessionParts(achievement));
+    parts.push(
+      t(MUSIC_LINE_KEY[achievement.musicLineKind]),
+      ...compositionSessionParts(achievement),
+    );
   } else if (achievement.subtitleKey) {
     parts.push(t(achievement.subtitleKey as MessageKey));
   } else if (achievement.subtitle) {

@@ -2,10 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { MusicComposition } from "@/domain/music-composition";
 import { addDays } from "@/domain/music-practice/composition-day";
-import {
-  pickStallReminder,
-  type StallDecision,
-} from "@/domain/music-practice/composition-rules";
+import { pickStallReminder, type StallDecision } from "@/domain/music-practice/composition-rules";
 import {
   oldNotesAsSessions,
   type CompositionSessionView,
@@ -152,7 +149,9 @@ describe("pickStallReminder (stall decision table)", () => {
     const q = like({
       id: "Q",
       restDays: null,
-      extraSessions: [session("Q", 0, { startedAt: "2026-12-11T18:00:00.000Z", durationMinutes: null })],
+      extraSessions: [
+        session("Q", 0, { startedAt: "2026-12-11T18:00:00.000Z", durationMinutes: null }),
+      ],
     });
     expect(pick([like({ pinned: true }), q], "Q").kind).toBe("none");
   });
@@ -160,12 +159,16 @@ describe("pickStallReminder (stall decision table)", () => {
   it("15: a session left running 40 days ago keeps P out (E5)", () => {
     const p = like({
       restDays: null,
-      extraSessions: [session("P", 40, { startedAt: "2026-11-01T18:00:00.000Z", durationMinutes: null })],
+      extraSessions: [
+        session("P", 40, { startedAt: "2026-11-01T18:00:00.000Z", durationMinutes: null }),
+      ],
     });
     const q = like({
       id: "Q",
       restDays: null,
-      extraSessions: [session("Q", 0, { startedAt: "2026-12-11T18:00:00.000Z", durationMinutes: null })],
+      extraSessions: [
+        session("Q", 0, { startedAt: "2026-12-11T18:00:00.000Z", durationMinutes: null }),
+      ],
     });
     expect(pick([p, q], "Q").kind).toBe("none");
   });
@@ -199,9 +202,9 @@ describe("pickStallReminder (stall decision table)", () => {
   });
 
   it("22: same title too → the smaller id", () => {
-    expect(
-      pick([like({ id: "2-x", title: "Même" }), like({ id: "1-x", title: "Même" })]),
-    ).toEqual(show("1-x"));
+    expect(pick([like({ id: "2-x", title: "Même" }), like({ id: "1-x", title: "Même" })])).toEqual(
+      show("1-x"),
+    );
   });
 
   it("23: no stage comes last → P before Q (no stage, 90)", () => {
@@ -233,9 +236,9 @@ describe("pickStallReminder (stall decision table)", () => {
   });
 
   it("29: the last reminded yields while another waits → P", () => {
-    expect(
-      pick([like({ id: "Q", stage: "mastering", remindedOn: ago(7) }), like()]),
-    ).toEqual(show("P"));
+    expect(pick([like({ id: "Q", stage: "mastering", remindedOn: ago(7) }), like()])).toEqual(
+      show("P"),
+    );
   });
 
   it("30: the last reminded alone → Q again", () => {

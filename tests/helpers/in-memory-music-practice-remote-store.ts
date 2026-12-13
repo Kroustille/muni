@@ -36,11 +36,7 @@ function mergePayload(
     exercises: mergeList(existing.exercises, incoming.exercises, mergePracticeExercise),
     plans: mergeList(existing.plans, incoming.plans, mergePracticePlan),
     logs: mergeList(existing.logs, incoming.logs, mergePracticeLog),
-    learningPieces: mergeList(
-      existing.learningPieces,
-      incoming.learningPieces,
-      mergeLearningPiece,
-    ),
+    learningPieces: mergeList(existing.learningPieces, incoming.learningPieces, mergeLearningPiece),
     compositionSessions: mergeList(
       existing.compositionSessions ?? [],
       incoming.compositionSessions ?? [],

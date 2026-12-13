@@ -74,15 +74,15 @@ async function loadInputs(
     codeProjects,
     releasedCompositions,
   ] = await Promise.all([
-      deps.domainEvents.list({ ...range, timeZone }, ACHIEVEMENT_EVENT_DOMAINS),
-      deps.items.query({ type: "movie" }),
-      deps.items.query({ type: "idea", status: "realized" }),
-      deps.souvenirs.list(),
-      // Goal progress belongs to another story: if it fails, the other rules still count.
-      deps.completedGoals ? deps.completedGoals(range).catch(() => []) : Promise.resolve([]),
-      deps.codeProjects ? deps.codeProjects.listProjects() : Promise.resolve([]),
-      deps.compositions ? deps.compositions.listCompositions() : Promise.resolve([]),
-    ]);
+    deps.domainEvents.list({ ...range, timeZone }, ACHIEVEMENT_EVENT_DOMAINS),
+    deps.items.query({ type: "movie" }),
+    deps.items.query({ type: "idea", status: "realized" }),
+    deps.souvenirs.list(),
+    // Goal progress belongs to another story: if it fails, the other rules still count.
+    deps.completedGoals ? deps.completedGoals(range).catch(() => []) : Promise.resolve([]),
+    deps.codeProjects ? deps.codeProjects.listProjects() : Promise.resolve([]),
+    deps.compositions ? deps.compositions.listCompositions() : Promise.resolve([]),
+  ]);
   return {
     domainEvents,
     seriesIds: new Set(movies.filter((m) => m.mediaKind === "series").map((m) => m.id)),

@@ -29,7 +29,11 @@ function composition(
 
 function view(
   compositions: MusicComposition[],
-  options: { tab?: Parameters<typeof compositionListView>[0]["tab"]; query?: string; sessions?: CompositionSession[] } = {},
+  options: {
+    tab?: Parameters<typeof compositionListView>[0]["tab"];
+    query?: string;
+    sessions?: CompositionSession[];
+  } = {},
 ) {
   return compositionListView({
     compositions,

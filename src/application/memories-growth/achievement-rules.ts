@@ -61,7 +61,11 @@ export type AchievementRuleInputs = {
   /** Projets de code (020 FR-028): deleted ones included or not, they are filtered here. */
   codeProjects?: readonly { id: string; createdAt: string; deletedAt: string | null }[];
   /** 022: compositions with their release day; deleted ones and those without are filtered here. */
-  releasedCompositions?: readonly { id: string; releasedOn?: string | null; deletedAt: string | null }[];
+  releasedCompositions?: readonly {
+    id: string;
+    releasedOn?: string | null;
+    deletedAt: string | null;
+  }[];
   timeZone: string;
 };
 

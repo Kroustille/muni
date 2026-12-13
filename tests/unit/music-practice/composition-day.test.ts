@@ -1,10 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  addDays,
-  compositionDayKey,
-  daysBetween,
-} from "@/domain/music-practice/composition-day";
+import { addDays, compositionDayKey, daysBetween } from "@/domain/music-practice/composition-day";
 import { MIDNIGHT_SESSION, PARIS_DAY_CASES } from "./fixtures";
 
 describe("compositionDayKey (Europe/Paris, research R6)", () => {

@@ -112,8 +112,7 @@ export async function buildRecapSnapshot(input: BuildRecapSnapshotInput): Promis
     ideas,
     ...(highlights ? { highlights } : {}),
     ...(composition ? { composition } : {}),
-    empty:
-      totalCount === 0 && ideas === null && highlights === undefined && composition === null,
+    empty: totalCount === 0 && ideas === null && highlights === undefined && composition === null,
   };
 }
 

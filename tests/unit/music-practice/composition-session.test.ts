@@ -77,11 +77,11 @@ describe("cross-field rules (data-model § Cross-field rules)", () => {
   const base = { date: "2026-12-10", startedAt: null, endedAt: null, durationMinutes: null };
   it.each([
     [{ ...base, endedAt: COMPOSITION_NOW }, "endedAt requires startedAt"],
+    [{ ...base, startedAt: COMPOSITION_NOW, endedAt: minutesAgo(10) }, "endedAt before startedAt"],
     [
-      { ...base, startedAt: COMPOSITION_NOW, endedAt: minutesAgo(10) },
-      "endedAt before startedAt",
+      { ...base, startedAt: COMPOSITION_NOW, durationMinutes: 10 },
+      "a running session has no duration",
     ],
-    [{ ...base, startedAt: COMPOSITION_NOW, durationMinutes: 10 }, "a running session has no duration"],
     [{ ...base, date: "2026-12-11" }, "date cannot be in the future"],
   ])("%o → %s", (session, message) => {
     expect(validateCompositionSession(session, "2026-12-10")).toBe(message);
@@ -99,7 +99,9 @@ describe("timer math (R5)", () => {
     expect(isRunningSession(buildSession("running"))).toBe(true);
     expect(isRunningSession(buildSession("ended"))).toBe(false);
     expect(isRunningSession(buildSession("manual"))).toBe(false);
-    expect(isRunningSession({ ...buildSession("running"), deletedAt: COMPOSITION_NOW })).toBe(false);
+    expect(isRunningSession({ ...buildSession("running"), deletedAt: COMPOSITION_NOW })).toBe(
+      false,
+    );
   });
 
   it("elapsed time is whole minutes from the stored start, never below 0", () => {
@@ -109,7 +111,10 @@ describe("timer math (R5)", () => {
   });
 
   it("left running after 240 minutes, not at 240", () => {
-    const at = (minutes: number) => ({ ...buildSession("running"), startedAt: minutesAgo(minutes) });
+    const at = (minutes: number) => ({
+      ...buildSession("running"),
+      startedAt: minutesAgo(minutes),
+    });
     expect(isLeftRunning(at(240), NOW)).toBe(false);
     expect(isLeftRunning(at(241), NOW)).toBe(true);
     expect(isLeftRunning(buildSession("left_running"), NOW)).toBe(true);
@@ -117,7 +122,9 @@ describe("timer math (R5)", () => {
 
   it("proposes the elapsed time rounded, 1 to 720, none when left running", () => {
     expect(proposedDurationMinutes(minutesAgo(47), NOW)).toBe(47);
-    expect(proposedDurationMinutes(new Date(NOW - 47 * 60_000 - 31_000).toISOString(), NOW)).toBe(48);
+    expect(proposedDurationMinutes(new Date(NOW - 47 * 60_000 - 31_000).toISOString(), NOW)).toBe(
+      48,
+    );
     expect(proposedDurationMinutes(new Date(NOW - 10_000).toISOString(), NOW)).toBe(1);
     expect(proposedDurationMinutes(minutesAgo(240), NOW)).toBe(240);
     expect(proposedDurationMinutes(minutesAgo(241), NOW)).toBeNull();
