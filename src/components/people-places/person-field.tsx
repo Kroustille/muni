@@ -133,10 +133,7 @@ export function PersonCombobox({
 
   return (
     <div className="relative flex flex-col gap-1.5">
-      <label
-        htmlFor={`${id}-input`}
-        className={showLabel ? "text-sm text-muted" : "sr-only"}
-      >
+      <label htmlFor={`${id}-input`} className={showLabel ? "text-sm text-muted" : "sr-only"}>
         {label}
       </label>
       <div className={FIELD_SHELL}>
