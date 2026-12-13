@@ -16,6 +16,7 @@ import {
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { DetailBackLink } from "@/components/DetailBackLink";
+import { LinkedSection } from "@/components/links/linked-section";
 import { useUndoDelete } from "@/components/UndoToast";
 import { Button } from "@/components/ui/Button";
 import { IconButton } from "@/components/ui/IconButton";
@@ -788,6 +789,13 @@ function WorkoutBody({
           </>
         )}
       </div>
+
+      {/* 015 T1526: souvenirs linked to this workout, « Relier à… » and « Créer un souvenir ». */}
+      {mode === "read" ? (
+        <div className="mt-6">
+          <LinkedSection target={{ kind: "fitness_workout", id: stored.id }} />
+        </div>
+      ) : null}
 
       <ActionsSheet
         open={menuOpen}
