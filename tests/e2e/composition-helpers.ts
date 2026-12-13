@@ -1,0 +1,131 @@
+import { expect, type Browser, type Locator, type Page } from "@playwright/test";
+import { randomUUID } from "node:crypto";
+
+import fr from "../../src/i18n/fr.json";
+import { signIn } from "./list-helpers";
+
+export const t = (key: keyof typeof fr): string => fr[key];
+
+/** `{name}` placeholders of a French string filled. */
+export function fill(key: keyof typeof fr, params: Record<string, string | number>): string {
+  return Object.entries(params).reduce(
+    (text, [name, value]) => text.replaceAll(`{${name}}`, String(value)),
+    t(key),
+  );
+}
+
+export const COMPOSITIONS = "/music-practice/compositions";
+
+/** Today's Europe/Paris day (the app's day for compositions). */
+export function parisDay(offsetDays = 0, now = new Date()): string {
+  const shifted = new Date(now.getTime() + offsetDays * 86_400_000);
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(shifted);
+}
+
+/** The undo toast (role status with « Annuler »). */
+export const undoToast = (page: Page): Locator =>
+  page.getByRole("status").filter({ hasText: t("action.cancel") });
+
+export async function signInToCompositions(page: Page): Promise<string> {
+  const email = await signIn(page);
+  await page.goto(COMPOSITIONS);
+  await expect(page.getByTestId("composition-list")).toBeVisible();
+  await expect(page.getByTestId("composition-quick-add-title")).toBeEditable();
+  return email;
+}
+
+/** Quick add from the list; returns the new row. */
+export async function quickAddComposition(page: Page, title: string): Promise<Locator> {
+  await page.getByTestId("composition-quick-add-title").fill(title);
+  await page.getByTestId("composition-quick-add-submit").click();
+  const row = page.locator('[data-testid^="composition-row-"]').filter({ hasText: title });
+  await expect(row).toBeVisible();
+  return row;
+}
+
+export async function openComposition(page: Page, title: string): Promise<void> {
+  await page
+    .locator('[data-testid^="composition-row-"]')
+    .filter({ hasText: title })
+    .getByRole("link")
+    .first()
+    .click();
+  await expect(page.getByTestId("composition-title")).toHaveText(title);
+}
+
+export const stageButton = (page: Page, stage: string): Locator =>
+  page.getByTestId(`composition-stage-${stage}`);
+
+export const stageHeading = (page: Page): Locator => page.getByTestId("composition-stage-heading");
+
+export async function menuAction(page: Page, action: string): Promise<void> {
+  await page.getByTestId("composition-menu").click();
+  await page.getByTestId(`composition-menu-${action}`).click();
+}
+
+/** A composition as a pre-022 tab pushes it: the 012 keys only. */
+export function legacyCompositionWire(input: {
+  title: string;
+  status: "idea" | "in_progress" | "paused" | "finished" | "archived";
+  id?: string;
+  sessionNotes?: { date: string; text: string }[];
+}): Record<string, unknown> {
+  const stamp = `${Date.now() - 3 * 86_400_000}-0-legacy-device`;
+  return {
+    id: input.id ?? randomUUID(),
+    title: input.title,
+    status: input.status,
+    started_at: null,
+    finished_at: input.status === "finished" ? parisDay(-3) : null,
+    last_worked_at: null,
+    genre_style: null,
+    tempo_bpm: null,
+    mood: null,
+    notes: null,
+    external_url: null,
+    session_notes: input.sessionNotes ?? [],
+    linked_track_ids: null,
+    deleted_at: null,
+    fields_updated_at: {
+      title: stamp,
+      status: stamp,
+      ...(input.sessionNotes ? { session_notes: stamp } : {}),
+      ...(input.status === "finished" ? { finished_at: stamp } : {}),
+    },
+    server_updated_at: null,
+  };
+}
+
+/** Pushes rows straight to the server, as another device would. */
+export async function pushMusicPractice(
+  page: Page,
+  body: Record<string, unknown[]>,
+): Promise<void> {
+  const response = await page.request.post("/api/sync/music-practice/push", {
+    headers: { origin: new URL(page.url()).origin },
+    data: body,
+  });
+  expect(response.ok(), await response.text()).toBe(true);
+}
+
+/** Reloads until `locator` shows (a sync pulls what another device wrote). */
+export async function reloadUntilVisible(page: Page, locator: Locator, timeoutMs = 20_000) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    if (await locator.isVisible().catch(() => false)) return;
+    await page.reload();
+    await page.waitForTimeout(800);
+  }
+  await expect(locator).toBeVisible();
+}
+
+/** A second device of the same person (same session cookie). */
+export async function openSecondDevice(browser: Browser, signedIn: Page) {
+  const storageState = await signedIn.context().storageState();
+  const context = await browser.newContext({
+    storageState,
+    viewport: { width: 390, height: 844 },
+  });
+  const page = await context.newPage();
+  return { context, page };
+}

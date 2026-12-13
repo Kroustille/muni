@@ -71,6 +71,8 @@ export type SessionPatch = Partial<
 >;
 
 export type CompositionSessionUseCases = {
+  /** Called after any local or synced change of a session. */
+  subscribe(listener: () => void): () => void;
   getSession(id: string): Promise<CompositionSession | undefined>;
   /** A composition's history (FR-032): live sessions and old notes, newest first. */
   listSessions(compositionId: string): Promise<CompositionSessionView[]>;
@@ -177,6 +179,7 @@ export function createCompositionSessionUseCases(
   }
 
   return {
+    subscribe: (listener) => deps.sessions.subscribe(listener),
     getSession: (id) => deps.sessions.get(id),
     listAllSessions: () => deps.sessions.listAll(),
     runningSessions,

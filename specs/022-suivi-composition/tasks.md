@@ -66,12 +66,12 @@
 
 **Independent Test**: [spec US1](spec.md#user-story-1---see-where-each-track-is-stages-and-checklists-priority-p1).
 
-- [ ] T2232 [P] [US1] Unit tests `tests/unit/music-practice/composition-list-view.test.ts`: tab filters (legacy `idea` under « En cours »), stage groups in order with « Étape à choisir » last and empty groups left out, row meta per tab, order inside a group, title search
-- [ ] T2233 [US1] Implement `src/application/music-practice/composition-list-view.ts` (depends on T2232)
-- [ ] T2234 [P] [US1] E2E `tests/e2e/composition-stages.spec.ts` (failing first): the US1 independent test offline with a second context; 1 tap per stage change and per tick, 2 taps for « Sorti » (SC-001); undo on a stage change; « Sorti » finishes an unfinished composition and refuses a future date; legacy rows read « Idée · En cours » and « Étape à choisir »
-- [ ] T2235 [US1] Rebuild `src/components/music-practice/composition-list.tsx` per [ui-routes § Compositions list](contracts/ui-routes.md#compositions-list-music-practicecompositions): title-only quick add, `SegmentedTabs`, stage groups, rows, empty states; feminine labels in `status-labels.ts`; remove the status select and « Afficher supprimés » (depends on T2229, T2233)
-- [ ] T2236 [US1] Rebuild the top of `src/components/music-practice/composition-detail.tsx` per [ui-routes § Composition page](contracts/ui-routes.md#composition-page-music-practicecompositionsid): header, new `composition-stepper.tsx` and `composition-checklist.tsx`, « Étape suivante », « Toutes les étapes », « Détails » (existing fields), « ⋯ » menu with pin, status, rename and delete, the release and own-item sheets, undo toasts (depends on T2229)
-- [ ] T2237 [US1] Update `tests/e2e/music-practice-composition.spec.ts` to the title-only quick add and the « ⋯ » menu (depends on T2235, T2236)
+- [x] T2232 [P] [US1] Unit tests `tests/unit/music-practice/composition-list-view.test.ts`: tab filters (legacy `idea` under « En cours »), stage groups in order with « Étape à choisir » last and empty groups left out, row meta per tab, order inside a group, title search
+- [x] T2233 [US1] Implement `src/application/music-practice/composition-list-view.ts` (depends on T2232)
+- [x] T2234 [P] [US1] E2E `tests/e2e/composition-stages.spec.ts` (failing first): the US1 independent test offline with a second context; 1 tap per stage change and per tick, 2 taps for « Sorti » (SC-001); undo on a stage change; « Sorti » finishes an unfinished composition and refuses a future date; legacy rows read « Idée · En cours » and « Étape à choisir »
+- [x] T2235 [US1] Rebuild `src/components/music-practice/composition-list.tsx` per [ui-routes § Compositions list](contracts/ui-routes.md#compositions-list-music-practicecompositions): title-only quick add, `SegmentedTabs`, stage groups, rows, empty states; feminine labels in `status-labels.ts`; remove the status select and « Afficher supprimés » (depends on T2229, T2233)
+- [x] T2236 [US1] Rebuild the top of `src/components/music-practice/composition-detail.tsx` per [ui-routes § Composition page](contracts/ui-routes.md#composition-page-music-practicecompositionsid): header, new `composition-stepper.tsx` and `composition-checklist.tsx`, « Étape suivante », « Toutes les étapes », « Détails » (existing fields), « ⋯ » menu with pin, status, rename and delete, the release and own-item sheets, undo toasts (depends on T2229)
+- [x] T2237 [US1] Update `tests/e2e/music-practice-composition.spec.ts` to the title-only quick add and the « ⋯ » menu (depends on T2235, T2236)
 
 ---
 

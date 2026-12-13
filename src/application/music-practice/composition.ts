@@ -69,6 +69,8 @@ export type RestorableCompositionFields = Partial<
 export type PinSnapshot = { id: string; focusPinnedAt: string | null }[];
 
 export type MusicCompositionUseCases = {
+  /** Called after any local or synced change of a composition. */
+  subscribe(listener: () => void): () => void;
   listCompositions(): Promise<MusicComposition[]>;
   /** Live and deleted rows (a deleted row's stall claim still counts, contract rule S2). */
   listAllCompositions(): Promise<MusicComposition[]>;
@@ -183,6 +185,7 @@ export function createMusicCompositionUseCases(
   }
 
   return {
+    subscribe: (listener) => deps.compositions.subscribe(listener),
     listCompositions: () => deps.compositions.list(),
     listAllCompositions: () => deps.compositions.listAll(),
     getComposition: (id) => deps.compositions.get(id),
