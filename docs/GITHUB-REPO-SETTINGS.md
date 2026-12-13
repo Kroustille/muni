@@ -1,6 +1,6 @@
 # Suggested GitHub repository settings
 
-Cloud agents cannot apply these (`gh repo edit` returns **403** without repo admin). Valentin can run the helper script or apply settings manually.
+Cloud agents cannot apply these (`gh repo edit` returns **403** without repo admin). The owner can run the helper script or apply settings manually.
 
 ## Script (recommended)
 

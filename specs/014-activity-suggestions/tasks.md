@@ -130,4 +130,4 @@
 
 ## MVP scope
 
-Minimum shippable: **T1401–T1436** + books/recipes contributors (**T1415–T1422**) for Valentin value before full domain matrix.
+Minimum shippable: **T1401–T1436** + books/recipes contributors (**T1415–T1422**) for value to the owner before the full domain matrix.

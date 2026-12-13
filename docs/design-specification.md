@@ -1,6 +1,6 @@
 # Muni — design specification « Aube »
 
-**Status:** locked for implementation (Valentin 2026-12-09)
+**Status:** locked for implementation (owner 2026-12-09)
 **Last updated:** 2026-12-10 (navigation: Pratiques replaces Plus, decision 10)
 **Scope:** visual identity, tone of voice and UI system. Behaviour and acceptance live in [`specs/016-refonte-aube`](../specs/016-refonte-aube/spec.md); this document is the reference for tokens, type, motifs and component rules.
 **Supersedes:** the « ink + teal / Fraunces » specification of 2026-10-16 (see [§ 14 History](#14-history)).

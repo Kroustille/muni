@@ -8,7 +8,7 @@
 
 **Status**: Draft
 
-**Input**: Valentin wants a **fitness-focused slice** of the Muni life companion: maintain a **library of reusable séances** (session templates), **start any séance anytime** (“do now”), optionally **planifier** a séance on a **specific calendar date**, log workouts with **precise detail** (exercises from a **curated catalog**, sets, reps, weight, duration, RPE — exact MVP fields TBD), see **progression over time**, and sensible **holistic companion** touches (recovery, habits, motivation) without over-scoping the first release.
+**Input**: The owner wants a **fitness-focused slice** of the Muni life companion: maintain a **library of reusable séances** (session templates), **start any séance anytime** (“do now”), optionally **planifier** a séance on a **specific calendar date**, log workouts with **precise detail** (exercises from a **curated catalog**, sets, reps, weight, duration, RPE — exact MVP fields TBD), see **progression over time**, and sensible **holistic companion** touches (recovery, habits, motivation) without over-scoping the first release.
 
 **Depends on**: Muni foundation (`001-typed-lists-companion`) — auth, offline-first sync, French UI, home overview patterns, search, and per-user privacy.
 
@@ -16,7 +16,7 @@
 
 ## Constraints & decisions (2026-10-19)
 
-Decisions from Valentin (locked). MVP product defaults below were **validated in production** — Valentin **2026-10-28**.
+Decisions from the owner (locked). MVP product defaults below were **validated in production** — owner **2026-10-28**.
 
 ### Locked
 
@@ -39,7 +39,7 @@ Decisions from Valentin (locked). MVP product defaults below were **validated in
 
 ## Clarifications 2026-10-28 (session-first)
 
-Valentin **changed product direction** (2026-10-28). The spec below reflects the **session-first** model; it **replaces** the earlier default UX of “one active weekly program with weekday slot assignments” as the primary anchor (former User Story 1).
+The owner **changed product direction** (2026-10-28). The spec below reflects the **session-first** model; it **replaces** the earlier default UX of “one active weekly program with weekday slot assignments” as the primary anchor (former User Story 1).
 
 | Topic | Decision |
 |-------|----------|
@@ -310,7 +310,7 @@ If the user enables **Suivi d’assiduité** in fitness settings, the app shows 
 
 ## Exercise catalog (MVP)
 
-Valentin requested a **finished exercise list** (not free-text-only). MVP ships a **curated, versioned catalog** the user picks from when building **séance templates** or logging sets.
+The owner requested a **finished exercise list** (not free-text-only). MVP ships a **curated, versioned catalog** the user picks from when building **séance templates** or logging sets.
 
 ### Artifact
 
@@ -335,7 +335,7 @@ The list was composed for gym + bodyweight + common machines + cardio/mobility s
 | HHS — *Physical Activity Guidelines for Americans*, 2nd ed. (via CDC PDF) | https://www.cdc.gov/physical-activity/media/pdfs/Physical_Activity_Guidelines_2nd_edition.pdf | Aerobic + muscle-strengthening activity examples | U.S. government work |
 | wger Workout Manager (reference only) | https://wger.de/ | Cross-check of common strength exercise naming; **not** imported as a bulk dataset | Per-exercise CC BY-SA 3.0/4.0 or CC0 on wger — **this repo file is an original curated subset**, not a wger dump |
 
-**Licensing caveat for Valentin**: Muni’s catalog is a **small original seed** inspired by public lists and common gym terminology. It is **not** a scrape of wger, ExerciseDB, or commercial apps. If we later import third-party exercise *descriptions*, images, or large datasets, each source’s attribution and share-alike terms must be reviewed separately. French display strings were authored for Muni; English strings aid search only.
+**Licensing caveat for the owner**: Muni’s catalog is a **small original seed** inspired by public lists and common gym terminology. It is **not** a scrape of wger, ExerciseDB, or commercial apps. If we later import third-party exercise *descriptions*, images, or large datasets, each source’s attribution and share-alike terms must be reviewed separately. French display strings were authored for Muni; English strings aid search only.
 
 ## Success Criteria *(mandatory)*
 
@@ -350,7 +350,7 @@ The list was composed for gym + bodyweight + common machines + cardio/mobility s
 
 ## Assumptions
 
-- Primary user is Valentin (or same persona as Muni): self-coached, reusable séances, mobile-first logging between sets.
+- Primary user is the owner (or same persona as Muni): self-coached, reusable séances, mobile-first logging between sets.
 - **Session-first**: library of séance templates is the planning primitive; **planifier** is optional and date-specific.
 - **Charge** is stored as a number with a user-level preference **kg** (default) or **lb**, set in fitness or global settings; display uses one unit throughout.
 - **Duration** is stored in seconds internally; UI may show minutes for entries over 60s.

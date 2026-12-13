@@ -6,13 +6,13 @@
 
 **Created**: 2026-10-28
 
-**Status**: Specified — product decisions locked **2026-10-28** (Valentin); planning and implementation pending
+**Status**: Specified — product decisions locked **2026-10-28** (owner); planning and implementation pending
 
 **Amended by**: [021 — Idées](../021-idees/spec.md) (2026-12-11): an « Idées » section after the domain sections (`recap-ideas`): « 8 idées notées, 2 réalisées » and one line per idea realised in the period (`RecapSnapshot.ideas`). Ideas are not domain events: no heatmap day, no Fil de vie line, nothing in « Ta semaine ». A period with only ideas is not empty.
 
 **Amended by**: [020 — Projets de code](../020-projets-code/spec.md) (2026-12-11): a « Code » domain, last in the domain order, with one line per day of code and a summary in days (« 12 jours de code ce mois-ci »); the fil de vie gets a « Code » chip.
 
-**Input**: Valentin wants a **read-only periodic recap** of what was done in Muni — finished books, watched films/séries, cooked recipes, completed fitness workouts, **Musique** (tracks **écoutés** plus **012** practice completions), and extensible hooks for future domains — aggregated from **existing local data** and **explicit completion events**. French UI, offline-first, celebratory companion tone aligned with [009](../009-experiences-achievements/spec.md) (**no guilt**, no social comparison). Not a separate journal unless completion is already recorded in domain data.
+**Input**: The owner wants a **read-only periodic recap** of what was done in Muni — finished books, watched films/séries, cooked recipes, completed fitness workouts, **Musique** (tracks **écoutés** plus **012** practice completions), and extensible hooks for future domains — aggregated from **existing local data** and **explicit completion events**. French UI, offline-first, celebratory companion tone aligned with [009](../009-experiences-achievements/spec.md) (**no guilt**, no social comparison). Not a separate journal unless completion is already recorded in domain data.
 
 **Depends on**: Foundation (**001**), books (**002**), films & TV (**003**), music tracks (**004**), fitness (**008**), music practice (**012**) for composition / DJ / apprentissage recap lines, plants & garden (**013**) for **Plantes** care and potager milestones. **Recipe cooked signal** is a **prerequisite slice** (see [research.md](research.md)) — may ship in 001/010 amendment or as first task of 011 implementation. **Recommended after** fitness (**008**), **012** music-practice stores locally available, **013** plant stores (or stubbed contributor tests), and any in-flight **010** cookbook-source work are stable enough to avoid merge thrash; recap itself does not require 010 for cookbook metadata.
 
@@ -32,7 +32,7 @@
 | Notifications | **Out of scope** MVP (future optional prompt) |
 | Timezone | Local calendar boundaries; default **`Europe/Paris`** until user timezone exists |
 
-### Session 2026-10-28 (Valentin — locked)
+### Session 2026-10-28 (owner — locked)
 
 | Topic | Decision |
 |--------|----------|
@@ -44,7 +44,7 @@
 | **Activity tracker (heatmap)** | **GitHub-style** week-column calendar grid on **`/recap`** on **all viewports** (see User Story 7). Each day cell shows **one accent per recap domain** with activity that day (**multi-segment** cells — not a single global accent). Narrow screens use **horizontal scroll** for the grid. |
 | **MVP v1 periods** | **Day, week, month, and year** — all four granularities ship in **v1** (not deferred to Phase B). Optional fitness PR highlights remain post-v1. |
 
-### Session 2026-10-28 (Valentin — heatmap correction)
+### Session 2026-10-28 (owner — heatmap correction)
 
 | Topic | Decision |
 |--------|----------|
@@ -53,7 +53,7 @@
 | **Heatmap mobile window (2026-10-28)** | On **narrow** viewports (`< 768px`), heatmap shows **recent weeks only** — default **12 weeks** (**84 local calendar days**) ending today, **not** the full 365-day strip. **Desktop / wide** (≥ 768px) keeps **trailing 365 days** (OD-011-1). Same week-column layout; shorter horizontal scroll on mobile. |
 | **Period controls (2026-10-28)** | Replace row of period **toggle buttons** with a single **`<select>`** (French: **Jour**, **Semaine**, **Mois**, **Année**); optional **Aujourd’hui** / **Hier** shortcuts when **Jour** is selected. **◀ / ▶** prev/next unchanged within granularity. See [contracts/recap-period-controls.md](contracts/recap-period-controls.md). |
 
-### Session 2026-10-28 (Valentin — Musique in recap, 011)
+### Session 2026-10-28 (owner — Musique in recap, 011)
 
 | Topic | Decision |
 |--------|----------|
@@ -312,4 +312,4 @@ Optional Accueil teaser card → same `/recap` route (weekly default).
 
 ## Resolved product questions (2026-10-28)
 
-All former open questions are locked in **Clarifications → Session 2026-10-28 (Valentin)** and User Stories 3, 5, 7.
+All former open questions are locked in **Clarifications → Session 2026-10-28 (owner)** and User Stories 3, 5, 7.

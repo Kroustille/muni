@@ -106,7 +106,7 @@ tests/e2e/activity-suggestions.spec.ts
 | **6 — Récap teaser** | Cross-surface | US4 | Single line when ≥1 suggestion today |
 | **7 — Polish** | Quality | — | Guilt lexicon audit, offline e2e, contributor coverage |
 
-## Locked decisions (Valentin 2026-10-28)
+## Locked decisions (owner 2026-10-28)
 
 | ID | Topic | Decision |
 |----|--------|----------|

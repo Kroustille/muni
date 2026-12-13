@@ -35,6 +35,6 @@
 
 ## Notes
 
-- Validation pass 2 (2026-10-28): All items pass after Valentin clarification — 009 is north star only.
+- Validation pass 2 (2026-10-28): All items pass after the owner’s clarification — 009 is north star only.
 - **Planning N/A** for 009: no `tasks.md` or `plan.md` — vision document only.
 - Recommended next step for **features**: work from domain specs (008, 010, …); use 009 only when framing or reviewing product fit.

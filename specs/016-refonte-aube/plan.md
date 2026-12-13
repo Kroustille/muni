@@ -2,7 +2,7 @@
 
 **Branch**: `016-refonte-aube` | **Date**: 2026-12-09 | **Spec**: [spec.md](spec.md)
 
-**Input**: Feature specification from `/specs/016-refonte-aube/spec.md` and the approved redesign proposal (Valentin, 2026-12-09).
+**Input**: Feature specification from `/specs/016-refonte-aube/spec.md` and the approved redesign proposal (owner, 2026-12-09).
 
 **Depends on**: 001 (shell, quick-add, i18n, theme preference); 002–004 catalog server routes; 011 récap contributors; 014 daily suggestions; 015 souvenir/goal/achievement use cases (screens hosted here). **Followed by**: 017 Personnes & Lieux.
 
@@ -136,7 +136,7 @@ See [spec.md § How 016 and 015 interleave](spec.md#how-016-and-015-interleave).
 
 ## Decisions
 
-### Locked (Valentin, 2026-12-09)
+### Locked (owner, 2026-12-09)
 
 | ID | Topic | Decision |
 |---|---|---|

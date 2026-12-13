@@ -28,7 +28,7 @@
 ### Session 2026-10-15
 
 - **B1:** Open Library as catalog provider (no API key).
-- **B2:** Barcode Detection API on Android when available; **WASM scanner always on iPhone** (do not rely on BarcodeDetector on iOS). Must work in the installed PWA on Valentin’s primary device (iPhone).
+- **B2:** Barcode Detection API on Android when available; **WASM scanner always on iPhone** (do not rely on BarcodeDetector on iOS). Must work in the installed PWA on the owner’s primary device (iPhone).
 - **B3:** Continuous scan until a valid ISBN is read.
 - **B4:** When scan/lookup matches an existing manual book (same ISBN or merge rules), **merge/update** the row with ISBN and catalog metadata (no duplicate).
 - **B5:** Same ISBN on a **soft-deleted** book → **restore** and refresh metadata from catalog (silent, no warning).
@@ -251,7 +251,7 @@ User opens stats (per month, tags/genres, authors, pages) and an optional year-i
 
 ## Assumptions
 
-- Open Library coverage is sufficient for Valentin’s library; French metadata may be uneven (B1).
+- Open Library coverage is sufficient for the owner’s library; French metadata may be uneven (B1).
 - WASM barcode library bundle size is acceptable for mobile PWA.
 - Merge without ISBN uses normalized title + optional author match (plan defines threshold).
 

@@ -6,11 +6,11 @@
 
 **Created**: 2026-10-28
 
-**Status**: Vision (stable framing — not a delivery spec). **Delivery now scoped in [015 — Souvenirs & progression](../015-memories-growth/spec.md)** (Valentin, 2026-11-10): souvenirs, fil de vie, ce jour-là, objectifs, réalisations. The "out of scope" and "future directions" lists below are superseded by 015 where they overlap; principles and anti-patterns here remain binding.
+**Status**: Vision (stable framing — not a delivery spec). **Delivery now scoped in [015 — Souvenirs & progression](../015-memories-growth/spec.md)** (owner, 2026-11-10): souvenirs, fil de vie, ce jour-là, objectifs, réalisations. The "out of scope" and "future directions" lists below are superseded by 015 where they overlap; principles and anti-patterns here remain binding.
 
 **Document role**: This folder holds Muni’s **product north star**. It explains *why* the life companion exists and how ongoing work in typed domains serves that goal. It does **not** authorize or schedule new app modules, screens, entities, or sync tables.
 
-**Input**: Valentin’s product vision — Muni helps humans **register new experiences and achievements** because happiness and a sense of a full life come from **discovering new things**. Existing typed lists (books, films, fitness, recipes, shopping) **continue**; this document **frames** them rather than replacing them.
+**Input**: The owner’s product vision — Muni helps humans **register new experiences and achievements** because happiness and a sense of a full life come from **discovering new things**. Existing typed lists (books, films, fitness, recipes, shopping) **continue**; this document **frames** them rather than replacing them.
 
 **References** (implementation lives elsewhere): [`001-typed-lists-companion`](../001-typed-lists-companion/spec.md) (foundation), [`002`–`004`](../002-books-library/spec.md) (libraries), [`008-fitness-training`](../008-fitness-training/spec.md) (embodied achievement, opt-in streaks).
 
@@ -61,7 +61,7 @@ Qualitative bar: default copy and empty states across Muni should pass a **no gu
 | **Shopping (001)** | Errands and lists | Supports **intent** (ingredients, gear, books to buy) that enables future experiences; not a journal. |
 | **Future typed domains** (travel, restaurants, learning, …) | Not specified here | Same pattern: each domain owns its fields; the north star explains why new domains may appear over time. |
 
-**Optional future registration** (not scheduled, not in scope for this document): cross-domain “life moment” capture, unified timelines, home summaries, or gentle prompts after marking media complete. Those would be **separate** specs/plans if Valentin ever prioritizes them.
+**Optional future registration** (not scheduled, not in scope for this document): cross-domain “life moment” capture, unified timelines, home summaries, or gentle prompts after marking media complete. Those would be **separate** specs/plans if the owner ever prioritizes them.
 
 ---
 
@@ -109,7 +109,7 @@ Illustrative directions only — **no commitment, no task list**:
 
 ## Assumptions (vision)
 
-- Valentin clarified (2026-10-28): **009 is north star only** — no 009 implementation planned; existing domains continue.
+- The owner clarified (2026-10-28): **009 is north star only** — no 009 implementation planned; existing domains continue.
 - Links between “life story” and domain data remain **conceptual** until a future feature spec defines references.
 - Fitness achievements stay in **008** unless a future cross-link product is explicitly scoped.
 

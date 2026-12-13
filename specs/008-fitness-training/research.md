@@ -73,7 +73,7 @@
 
 | Area | Intent |
 |------|--------|
-| **Data** | Split or migrate each legacy **planned session** into a **séance template** (drop `weekdays` on the template). For each weekday assignment, either (**A**) create **scheduled séances** on upcoming explicit dates only (lossy for “every Monday” unless user re-planifies), or (**B**) one-time conversion script that expands next N weeks into dated rows, or (**C**) keep legacy rows read-only and prompt user to rebuild library — **choose in tasks** with Valentin. |
+| **Data** | Split or migrate each legacy **planned session** into a **séance template** (drop `weekdays` on the template). For each weekday assignment, either (**A**) create **scheduled séances** on upcoming explicit dates only (lossy for “every Monday” unless user re-planifies), or (**B**) one-time conversion script that expands next N weeks into dated rows, or (**C**) keep legacy rows read-only and prompt user to rebuild library — **choose in tasks** with the owner. |
 | **`FitnessProgram` / `isActive`** | Deprecate program container; library has many templates, zero or one “active program” flag is **not** required. |
 | **Workout logs** | Rename link field `plannedSessionId` → `seanceTemplateId`; set `scheduledSeanceId` when applicable. Historical logs remain valid with snapshot data. |
 | **Skip records** | Point at `scheduledSeanceId` (and template id for display). |

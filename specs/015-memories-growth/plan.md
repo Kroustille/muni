@@ -122,7 +122,7 @@ tests/e2e/memories-*.spec.ts, progression-*.spec.ts
 
 ## Decisions
 
-### Locked (Valentin, 2026-11-10)
+### Locked (owner, 2026-11-10)
 
 | ID | Topic | Decision |
 |---|---|---|

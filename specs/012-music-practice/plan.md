@@ -112,7 +112,7 @@ tests/e2e/music-practice.spec.ts
 | **5 — Polish** | A–C | A3, B3–B4, C4 | Filters, search, cancel/archive flows |
 | **6 — P2 links** | A–C | B4, A3 links | 004 track picker shared component |
 
-## Locked decisions (Valentin 2026-10-28)
+## Locked decisions (owner 2026-10-28)
 
 | ID | Topic | Decision |
 |----|--------|----------|

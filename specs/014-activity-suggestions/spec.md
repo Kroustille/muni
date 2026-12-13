@@ -6,11 +6,11 @@
 
 **Created**: 2026-10-28
 
-**Status**: Specified — product decisions locked **2026-10-28** (Valentin)
+**Status**: Specified — product decisions locked **2026-10-28** (owner)
 
 **Amended by**: [021 — Idées](../021-idees/spec.md) (2026-12-11): the Aujourd'hui block « Une idée » is now **« Une suggestion »** (`today-suggestion`, keys `today.suggestion.*`), so « idée » only ever means the owner's own ideas. It sits after the new « Il y a un mois, tu as noté… » block.
 
-**Input**: Valentin wants the app to **propose two activities** the user **has not done in quite some time**, to gently nudge **new or resumed experiences** aligned with [009](../009-experiences-achievements/spec.md) north star. Tone: **companion, not guilt** — optional, dismissible, no streak shame. French UI, **offline-first** (derive from local domain data only). **Not** the same as [011](../011-periodic-recap/spec.md) periodic recap (recap = **what happened**; this feature = **what you might enjoy doing next**).
+**Input**: The owner wants the app to **propose two activities** the user **has not done in quite some time**, to gently nudge **new or resumed experiences** aligned with [009](../009-experiences-achievements/spec.md) north star. Tone: **companion, not guilt** — optional, dismissible, no streak shame. French UI, **offline-first** (derive from local domain data only). **Not** the same as [011](../011-periodic-recap/spec.md) periodic recap (recap = **what happened**; this feature = **what you might enjoy doing next**).
 
 **Depends on**: Foundation (**001**), libraries (**002–004**), fitness (**008**), recipes (001 + **010** metadata optional), music practice (**012**), plants (**013**). Suggestions **degrade gracefully**: domains without local data or not yet implemented simply do not contribute candidates.
 
@@ -18,7 +18,7 @@
 
 ## Clarifications
 
-### Session 2026-10-28 (locked — Valentin)
+### Session 2026-10-28 (locked — owner)
 
 | Topic | Decision |
 |--------|----------|
@@ -92,7 +92,7 @@ When the pool has candidates in **multiple domains**, the two daily suggestions 
 
 On **`/recap`**, the user sees a **single optional line** pointing to the same daily suggestions (Accueil card or equivalent). Recap lists remain **past-only**.
 
-**Why this priority**: Valentin asked to **propose** placement near Récap without duplicating logic.
+**Why this priority**: The owner asked to **propose** placement near Récap without duplicating logic.
 
 **Independent Test**: Open `/recap` with suggestions available — teaser visible; open recap with zero candidates — teaser hidden.
 

@@ -114,7 +114,7 @@ tests/e2e/plants-garden.spec.ts
 | **7 — P2 list polish** | Browse | US6 | Last-watered column, location filters |
 | **8 — 011 integration** | Recap | — | Wire `PlantsRecapRepository`; verify [T1115](../011-periodic-recap/tasks.md) + heatmap **`plants`** segment |
 
-## Locked decisions (Valentin 2026-10-28)
+## Locked decisions (owner 2026-10-28)
 
 | ID | Topic | Decision |
 |----|--------|----------|

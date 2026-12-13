@@ -32,6 +32,6 @@
 ## Notes
 
 - Staleness thresholds and selection algorithm are normative in [research.md](../research.md); planning should add contributor contracts parallel to 011 registry.
-- Product decisions locked **2026-10-28** (Valentin) in spec **Clarifications** and plan **Locked decisions**.
+- Product decisions locked **2026-10-28** (owner) in spec **Clarifications** and plan **Locked decisions**.
 - Contrast with **011** documented in spec and research — do not merge recap aggregation with suggestion pool.
 - Checklist validated **2026-10-28** — ready for implement (`/speckit-implement`).

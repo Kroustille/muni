@@ -126,7 +126,7 @@ Honest boundaries for implementers and follow-on work. **Do not** treat complete
 |----------|-------------------|------|-------|----------------|---------------|----------|----------------|
 | **Open Library** | [Open Library](https://openlibrary.org/developers/api) — “Books, book covers…” | No | Yes | No (server OK) | Uneven FR; EN fallback per L4 | **Primary** — no key, aligns B1/X2 | **Keep baseline** |
 | **Google Books** | [Google Books](https://developers.google.com/books/) | OAuth / API key | Yes | Unknown | Good volume; FR via `langRestrict` | Server proxy; quota ~1k/day typical | **P2 fallback** when OL empty |
-| **Crossref** | [Crossref Metadata Search](https://github.com/CrossRef/rest-api-doc) | No | Yes | Unknown | Scholarly; weak consumer FR fiction | DOI/ISBN academic | **Defer** — wrong corpus for Valentin library |
+| **Crossref** | [Crossref Metadata Search](https://github.com/CrossRef/rest-api-doc) | No | Yes | Unknown | Scholarly; weak consumer FR fiction | DOI/ISBN academic | **Defer** — wrong corpus for the owner’s library |
 | **Gutendex** | [Gutendex](https://gutendex.com/) | No | Yes | Unknown | Public domain only | No modern ISBN library | **Reject** for catalog add |
 | **British National Bibliography** | Listed; **HTTP only** | No | **No** | Unknown | UK biblio | HTTPS violation for Muni | **Reject** |
 | **ISBNdb** | *Not listed* in public-apis Books table (2026-10) | apiKey | Yes | — | ISBN-centric; commercial ToS | Paid tiers; good ISBN hit rate | **P3 optional** if OL+Google still miss scans — evaluate ToS/cost separately |

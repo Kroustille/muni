@@ -6,9 +6,9 @@
 
 **Created**: 2026-12-09
 
-**Status**: Planned — product decisions from Valentin **2026-12-09**; [plan](plan.md), [research](research.md), [data model](data-model.md), [contracts](contracts/) and [tasks](tasks.md) **2026-12-09** (T1701–T1799); implementation pending.
+**Status**: Planned — product decisions from the owner **2026-12-09**; [plan](plan.md), [research](research.md), [data model](data-model.md), [contracts](contracts/) and [tasks](tasks.md) **2026-12-09** (T1701–T1799); implementation pending.
 
-**Input**: A souvenir makes sense when it is linked to what it holds — *who* was there and *where* it happened. The redesign proposal identified **Personnes** and **Lieux** as the biggest lever for goal (3) "relive memories": « tout ce que j'ai vécu avec Camille ». Today people only exist as free text in « Recommandé par » (books, films/séries, artistes, morceaux) and « Prêté à » (books), and a souvenir's place is free text (015). Valentin decided to make them **typed entities** that souvenirs and items link to, with automatic backlinks.
+**Input**: A souvenir makes sense when it is linked to what it holds — *who* was there and *where* it happened. The redesign proposal identified **Personnes** and **Lieux** as the biggest lever for goal (3) "relive memories": « tout ce que j'ai vécu avec Camille ». Today people only exist as free text in « Recommandé par » (books, films/séries, artistes, morceaux) and « Prêté à » (books), and a souvenir's place is free text (015). The owner decided to make them **typed entities** that souvenirs and items link to, with automatic backlinks.
 
 **Depends on**: 001 foundation (offline store, sync, LWW, soft delete); 015 souvenirs and their typed `links` (US1); **016** « Liés » section, shared « Relier à… » LinkPicker (US6), the Souvenirs hub and design system (Fondations).
 
@@ -16,7 +16,7 @@
 
 ## Clarifications
 
-### Session 2026-12-09 (Valentin — locked)
+### Session 2026-12-09 (owner — locked)
 
 | Topic | Decision |
 |---|---|

@@ -125,7 +125,7 @@ Implementation MAY collapse to **`PlantCareEventType`** + **`VegetableMilestoneT
 | Merge into fitness or shopping | Wrong typed list semantics |
 | Recap-only shadow log | 011 reads domain events only (FR-012) |
 
-## Locked decisions (Valentin 2026-10-28)
+## Locked decisions (owner 2026-10-28)
 
 | Topic | Decision |
 |--------|----------|

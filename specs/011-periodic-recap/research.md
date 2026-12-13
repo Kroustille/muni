@@ -57,9 +57,9 @@ Books and movies already define **activity days**, streaks, and **year goals** o
 
 ## Activity tracker (heatmap) — recap `/recap`
 
-**Product ask (Valentin 2026-10-28)**: GitHub-style **week-column** grid at top of **`/recap`** on **all viewports**; on narrow widths the grid **scrolls horizontally** (cells stay ~12px) so the full trailing year remains visible without hiding the heatmap.
+**Product ask (owner 2026-10-28)**: GitHub-style **week-column** grid at top of **`/recap`** on **all viewports**; on narrow widths the grid **scrolls horizontally** (cells stay ~12px) so the full trailing year remains visible without hiding the heatmap.
 
-**Correction (Valentin 2026-10-28)**: Day cells MUST support **multiple domain accents** when several recap domains had eligible activity on the **same calendar day** — not a single global accent for “any activity.”
+**Correction (owner 2026-10-28)**: Day cells MUST support **multiple domain accents** when several recap domains had eligible activity on the **same calendar day** — not a single global accent for “any activity.”
 
 | Concept | Rule |
 |---------|------|
@@ -83,7 +83,7 @@ Recap aggregation MUST be driven by a **registry of domain contributors** (conce
 
 | Topic | Decision |
 |--------|----------|
-| MVP v1 periods | **Day, week, month, year** — all four in v1 (Valentin **2026-10-28**); fitness PR highlights optional post-v1 |
+| MVP v1 periods | **Day, week, month, year** — all four in v1 (owner **2026-10-28**); fitness PR highlights optional post-v1 |
 | Heatmap window | **Wide**: trailing **365** local days ending today (OD-011-1). **Narrow**: **84** days / **12 weeks** (OD-011-11). Independent of recap period switcher |
 | Period UX | **`<select>`** granularity (Jour / Semaine / Mois / Année) + prev/next; see [recap-period-controls.md](contracts/recap-period-controls.md) |
 | Heatmap narrow layout | **Week-column grid** + **`overflow-x: auto`** on recap page — no viewport unmount (supersedes former `md` breakpoint gate, 2026-10-28) |

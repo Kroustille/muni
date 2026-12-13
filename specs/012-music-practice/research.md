@@ -35,7 +35,7 @@
 
 | 009 principle | 012 application |
 |---------------|-----------------|
-| Subjective novelty | “Terminé” / “Joué” / “Fait” mean **meaningful for Valentin**, not chart placement |
+| Subjective novelty | “Terminé” / “Joué” / “Fait” mean **meaningful for the owner**, not chart placement |
 | Companion, not coach | No “days since last session” guilt; **En pause** is neutral |
 | Domains stay authoritative | Compositions, DJ sets, and apprentissage own their models; 004 unchanged |
 | Capture speed | Title-only quick-add on all create flows |
@@ -77,7 +77,7 @@
 | Rekordbox/Ableton sync | Integration scope; YAGNI |
 | Reuse `music_track` for compositions or learning rows | Wrong semantics; would collide with **listened** recap |
 | Merge apprentissage into composition workflow | Different UX (plan/mark done vs project status) |
-| Shipped exercise catalog | Valentin wants **user-named** études/scales; unlike 008 curated catalog |
+| Shipped exercise catalog | The owner wants **user-named** études/scales; unlike 008 curated catalog |
 | Mandatory link 004 ↔ learning piece | Discovery library stays independent |
 
 ## Planning decisions (locked for `/speckit-plan`)
@@ -96,6 +96,6 @@
 | PD-012-10 | **Improvisation** | **`practiceKind: improvisation`** on **`practice_log`**; instrument + optional notes; no exercise/piece required; **011** **`practice_improvisation`** line kind |
 | PD-012-11 | Composition quick-add | Default **`idea`**; **`in_progress`** in create picker (**2026-10-28**) |
 
-## Resolved (2026-10-28 — Valentin)
+## Resolved (2026-10-28 — owner)
 
 Former open product questions — **locked** in [spec.md](spec.md) Decision summary and contracts.

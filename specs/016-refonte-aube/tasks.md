@@ -6,7 +6,7 @@
 
 **Task IDs**: **T1601–T1699** (feature 016 band). `[P]` = parallelizable (different files, no dependency). `[USn]` = user story. Tests come first in every phase and must fail before the implementation task they cover.
 
-**E2E rules**: wait for the write signal before navigating (quick-add row `data-state="added"`, « Modifications enregistrées », sheet closed); never change routes while offline; `test.use({ serviceWorkers: "block" })` only in specs that mock `/api`; label-dependent assertions may be rewritten (Valentin, 2026-12-09) — rewrite the shared helpers first (research R17).
+**E2E rules**: wait for the write signal before navigating (quick-add row `data-state="added"`, « Modifications enregistrées », sheet closed); never change routes while offline; `test.use({ serviceWorkers: "block" })` only in specs that mock `/api`; label-dependent assertions may be rewritten (owner, 2026-12-09) — rewrite the shared helpers first (research R17).
 
 **Roadmap mapping**: **Fondations** = Phases 2–4 · **Noter** = Phases 5–8 · **Accompagner** = Phases 9–10.
 

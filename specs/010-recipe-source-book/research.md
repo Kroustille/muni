@@ -53,7 +53,7 @@ User either fills bibliographic fields **or** picks a library book and optional 
 | Reuse one cookbook across many recipes; edit metadata once | Second entity type to sync (cookbooks + recipe ref) |
 | Clear separation from `002` (no shared item type / no reading status) | User may still duplicate title in library and cookbook |
 | Manual-only keeps capture fast and offline-simple | Orphan cookbooks possible if user creates but clears recipes |
-| Matches Valentin’s **manual input/select only** decision | |
+| Matches the owner’s **manual input/select only** decision | |
 
 ## Decision (MVP)
 

@@ -2,7 +2,7 @@
 
 **Date**: 2026-12-09 | **Spec**: [spec.md](spec.md) | **Plan**: [plan.md](plan.md)
 
-Each section records a decision taken with Valentin on 2026-12-09 or derived while planning. Format: **Decision** / **Rationale** / **Alternatives rejected**.
+Each section records a decision taken with the owner on 2026-12-09 or derived while planning. Format: **Decision** / **Rationale** / **Alternatives rejected**.
 
 ---
 
@@ -41,7 +41,7 @@ Each section records a decision taken with Valentin on 2026-12-09 or derived whi
 - Theme switching keeps the existing mechanism: `.light` / `.dark` class on `<html>` set by `ThemeProvider` + `prefers-color-scheme` fallback (`@custom-variant dark` unchanged). The proposal page's `data-theme` attribute is a page artefact, not adopted.
 - Legacy names (`background`, `foreground`, `surface`, `border`, `muted`, `accent`, `accent-foreground`, `danger`) are aliased to Aube tokens at the start of Fondations, then removed; a unit test forbids them (and raw palette classes) once US2 is done.
 
-**Rationale**: The French names are the vocabulary Valentin approved and the one used in the design spec; aliasing gives an incremental migration with CI green at every step.
+**Rationale**: The French names are the vocabulary the owner approved and the one used in the design spec; aliasing gives an incremental migration with CI green at every step.
 
 **Alternatives rejected**: Keeping English semantic names (`accent` would have to mean both aube and plume — the split is the point of the identity); a separate design-tokens package (YAGNI).
 
@@ -80,7 +80,7 @@ Each section records a decision taken with Valentin on 2026-12-09 or derived whi
 **Decision**:
 - **Five-slot bottom bar** (Aujourd'hui · Bibliothèque · + · Souvenirs · Plus), one source of truth `src/components/nav-config.ts` (`NAV_SLOTS`, `LIBRARY_ENTRIES`, `MORE_ENTRIES`, `SOUVENIRS_TABS`) used by the bottom bar, the sidebar, both hubs and the reachability test.
 - **Bibliothèque** (`/library`) and **Plus** (`/more`) are **pages**, not sheets: linkable, testable, and identical on desktop. Route segments stay English like most routes (`/lists/*`, `/plants`, `/recap`); labels are French. 015's French segments (`/souvenirs`, `/progression`) are kept as they are.
-- **Récap** moves from the bottom bar to Plus (supersedes 011's locked placement, by Valentin's 2026-12-09 decision). **Recherche** moves to the Bibliothèque search entry and to Plus.
+- **Récap** moves from the bottom bar to Plus (supersedes 011's locked placement, by the owner's 2026-12-09 decision). **Recherche** moves to the Bibliothèque search entry and to Plus.
 - The **Souvenirs** slot is active for `/souvenirs*` and `/progression*`; one SegmentedTabs bar (Fil de vie · Souvenirs · Objectifs · Réalisations) links the four existing 015 routes — no URL churn, and Réalisations stays at 2 taps.
 - Musique appears as **two rows** (Artistes, Morceaux) in Bibliothèque so each list is at 2 taps; the two lists also share a SegmentedTabs switcher.
 - Desktop: the sidebar mirrors the same tree; split list/detail (005 Phase F) is kept.
@@ -215,7 +215,7 @@ The counters grid, the « Ajouts récents » list, the fitness home card and the
 
 **Finding**: 57 of 62 e2e specs select by role/label; most flows go through helpers in `tests/e2e/list-helpers.ts` (`openQuickAddType`, `addItem`, `submitQuickAdd`, `openList`, `openItem`, `saveItem`).
 
-**Decision**: Rewrite the helpers first for each phase (new quick-add, new nav, read/edit detail), then fix remaining specs in the same PR as the UI change, so CI stays green per phase. New components carry stable `data-testid`s (listed in [ui-routes.md](contracts/ui-routes.md)); accessible names stay French. Label-dependent assertions (« Statut » select, rating buttons « 1 »…« 5 ») are replaced, as authorised by Valentin.
+**Decision**: Rewrite the helpers first for each phase (new quick-add, new nav, read/edit detail), then fix remaining specs in the same PR as the UI change, so CI stays green per phase. New components carry stable `data-testid`s (listed in [ui-routes.md](contracts/ui-routes.md)); accessible names stay French. Label-dependent assertions (« Statut » select, rating buttons « 1 »…« 5 ») are replaced, as authorised by the owner.
 
 ---
 

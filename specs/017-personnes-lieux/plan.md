@@ -120,7 +120,7 @@ tests/e2e/people-*.spec.ts  places-*.spec.ts
 
 ## Decisions
 
-### Locked (Valentin, 2026-12-09)
+### Locked (owner, 2026-12-09)
 
 | ID | Topic | Decision |
 |---|---|---|

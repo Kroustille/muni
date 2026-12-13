@@ -6,9 +6,9 @@
 
 **Created**: 2026-12-09
 
-**Status**: Planned — product decisions from Valentin **2026-12-09** (approved redesign proposal); [plan](plan.md), [research](research.md), [contracts](contracts/) and [tasks](tasks.md) **2026-12-09** (T1601–T1699); implementation pending.
+**Status**: Planned — product decisions from the owner **2026-12-09** (approved redesign proposal); [plan](plan.md), [research](research.md), [contracts](contracts/) and [tasks](tasks.md) **2026-12-09** (T1601–T1699); implementation pending.
 
-**Input**: Muni works, but on a phone it reads like a back office: half the app has no entry point, the home screen counts instead of telling, lists look like dashboards (status selects, red delete on every row, red-to-green rating squares), capturing a book takes 5 gestures plus a scroll, and there is no visual system (~40 button styles, ISO dates, « activité(s) », « vous » and « tu » mixed). Valentin approved a redesign built around the three goals of the app: **(1) note things so as not to forget them**, **(2) a life partner that helps you feel happy**, **(3) relive memories and be glad you recorded them**. Evidence: a first-time-user walkthrough (105 screenshots, mobile 390×844 and desktop) and a UI code audit, summarised in the approved proposal.
+**Input**: Muni works, but on a phone it reads like a back office: half the app has no entry point, the home screen counts instead of telling, lists look like dashboards (status selects, red delete on every row, red-to-green rating squares), capturing a book takes 5 gestures plus a scroll, and there is no visual system (~40 button styles, ISO dates, « activité(s) », « vous » and « tu » mixed). The owner approved a redesign built around the three goals of the app: **(1) note things so as not to forget them**, **(2) a life partner that helps you feel happy**, **(3) relive memories and be glad you recorded them**. Evidence: a first-time-user walkthrough (105 screenshots, mobile 390×844 and desktop) and a UI code audit, summarised in the approved proposal.
 
 **Depends on**: 001 foundation (offline store, sync, quick-add, i18n, theme preference); 002–004 catalogs (Open Library, Wikidata, MusicBrainz server proxies, rule X2); 005 design system (superseded by this spec); 011 récap contributors (Ta semaine); 014 suggestions (Une idée); 015 souvenirs, Ce jour-là, goals, réalisations (screens restyled and hosted here, see [How 016 and 015 interleave](#how-016-and-015-interleave)).
 
@@ -18,7 +18,7 @@
 
 ## Clarifications
 
-### Session 2026-12-09 (Valentin — locked)
+### Session 2026-12-09 (owner — locked)
 
 | Topic | Decision |
 |---|---|

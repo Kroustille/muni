@@ -10,7 +10,7 @@ Format: **Decision** / **Rationale** / **Alternatives rejected**. Decisions shar
 
 **Decision**: Two new synced entities, **Personne** (`person`) and **Lieu** (`place`), each with a name and an optional note, referenced by id.
 
-**Rationale**: Valentin's decision (2026-12-09). Ids survive renames, enable backlinks, merging and search, and keep « Camille » and « camille » as one person. Matches constitution III: each type has its own fields and interactions (person page groups, place page groups, role fields).
+**Rationale**: The owner's decision (2026-12-09). Ids survive renames, enable backlinks, merging and search, and keep « Camille » and « camille » as one person. Matches constitution III: each type has its own fields and interactions (person page groups, place page groups, role fields).
 
 **Alternatives rejected**: Free-text tags (no identity, duplicates, no page); importing device contacts (privacy, third-party permission, irrelevant fields); a generic "entity" type with custom fields (constitution IV: no custom list builder).
 
@@ -104,7 +104,7 @@ Format: **Decision** / **Rationale** / **Alternatives rejected**. Decisions shar
 
 **Decision**: Soft delete with the 001 undo toast; no cascade. Links to a deleted person or place stay and render « {name} · supprimé » (the tombstone keeps the name locally) or « Élément supprimé » when the target was never seen; each has a remove action.
 
-**Rationale**: Valentin's rule ("links show « supprimé »"); deleting a person must never delete souvenirs or books.
+**Rationale**: The owner's rule ("links show « supprimé »"); deleting a person must never delete souvenirs or books.
 
 ---
 

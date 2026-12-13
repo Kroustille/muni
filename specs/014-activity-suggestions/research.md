@@ -148,7 +148,7 @@ Optional **`snoozedUntil`** per `(domainId, itemId)` — excluded while `today <
 
 4. PICK S2:
      - Let D = set of domains represented in eligible pool
-     - If |D| ≥ 2: pick highest-score candidate in pool \ {S1} with domain ∉ {domain(S1)} (MUST differ — Valentin **2026-10-28**)
+     - If |D| ≥ 2: pick highest-score candidate in pool \ {S1} with domain ∉ {domain(S1)} (MUST differ — owner **2026-10-28**)
      - If |D| = 1: pick next highest in pool \ {S1} if another distinct item exists; else S2 empty (one suggestion + neutral empty slot)
 
 5. PERSIST daily snapshot { date, S1, S2?, snapshotId } on first Accueil visit;

@@ -103,8 +103,8 @@ Delivered on `main`: scan, title search, lookup routes, catalog fields, dedupe/m
 | OD-002-6 | Quotes as synced child entities | **Settled** |
 | OD-002-7 | Single active loan fields; no loan history v1 | **Settled** |
 | OD-002-8 | Activity days from status / pagesRead / read (no timer) | **Settled** |
-| OD-002-9 | Activity calendar **timezone** (user local vs UTC) | **Open** — recommend **Europe/Paris** default with `Intl` local midnight; confirm with Valentin |
-| OD-002-10 | Mood/pace **controlled vocabulary** (exact French labels) | **Open** — propose lists in research.md §8; Valentin to trim |
+| OD-002-9 | Activity calendar **timezone** (user local vs UTC) | **Open** — recommend **Europe/Paris** default with `Intl` local midnight; confirm with the owner |
+| OD-002-10 | Mood/pace **controlled vocabulary** (exact French labels) | **Open** — propose lists in research.md §8; the owner to trim |
 | OD-002-11 | Manual **work link** UX (pick sibling edition vs type work id) | **Open** — recommend “pick another edition in library” |
 | OD-002-12 | Quote sync: **separate `/api/sync/quotes`** vs bundled push | **Settled** — separate channel (smaller payloads, same LWW rules) |
 | OD-002-13 | Recommendations v1 **scoring weights** | **Open** — defaults in research.md §9; tune in hillclimb later |

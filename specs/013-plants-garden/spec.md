@@ -8,7 +8,7 @@
 
 **Status**: Draft (specification only — no `src/` implementation authorized by this document)
 
-**Input**: Valentin wants to **track indoor and outdoor plants**, **seasonal care** (what to do which time of year), a **watering log**, and **outdoor annual vegetables** with sow / transplant / harvest milestones. Every explicit care action (water, fertilize, sow, etc.) MUST appear in **[011 periodic recap](../011-periodic-recap/spec.md)**. French UI, offline-first, companion tone (**no guilt**). **No plant identification API** in MVP.
+**Input**: The owner wants to **track indoor and outdoor plants**, **seasonal care** (what to do which time of year), a **watering log**, and **outdoor annual vegetables** with sow / transplant / harvest milestones. Every explicit care action (water, fertilize, sow, etc.) MUST appear in **[011 periodic recap](../011-periodic-recap/spec.md)**. French UI, offline-first, companion tone (**no guilt**). **No plant identification API** in MVP.
 
 **Depends on**: Muni foundation (**001**) — auth, offline-first sync, French UI, quick-add capture speed, per-user privacy.
 
@@ -50,7 +50,7 @@ A user opens **Plantes**, quick-adds **name only**, saves offline. The row appea
 
 On plant detail, the user taps **Arrosé** (default **today**). Optionally picks **another calendar day** (backdate). A watering entry is stored; **Dernier arrosage** updates.
 
-**Why this priority**: Core daily/weekly habit Valentin asked for; primary recap signal.
+**Why this priority**: Core daily/weekly habit the owner asked for; primary recap signal.
 
 **Independent Test**: Water twice on two dates; recap week shows two lines if both in period (011).
 
@@ -83,7 +83,7 @@ The user records **fertilized**, **repotted**, **pruned**, or **other** care fro
 
 The user attaches **seasonal hints** to a plant: e.g. “Mars–avril : rempotage possible”, “Été : arrosage 2×/semaine”. Hints are **informational** (user-authored or copied from a **care profile** template). Optional **Marquer fait** on a hint creates a linked care event without guilt if ignored.
 
-**Why this priority**: Valentin asked seasonal care; MVP can ship watering + recap first, then templates.
+**Why this priority**: The owner asked for seasonal care; MVP can ship watering + recap first, then templates.
 
 **Independent Test**: Add two seasonal rows for **Hiver** and **Printemps**; mark one done → one recap line.
 
@@ -181,7 +181,7 @@ List view shows plant name, location tag, and **Dernier arrosage** (relative or 
 
 ## Clarifications
 
-### Session 2026-10-28 (locked — Valentin)
+### Session 2026-10-28 (locked — owner)
 
 | Topic | Decision |
 |--------|----------|

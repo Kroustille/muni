@@ -232,7 +232,7 @@ User opens stats (per month, tags, directors, film vs série) and an optional pr
 
 ## Assumptions
 
-- Wikidata coverage is sufficient for Valentin’s library; French metadata may be uneven (M1).
+- Wikidata coverage is sufficient for the owner’s library; French metadata may be uneven (M1).
 - Streaming availability depends on a catalog or third-party source behind the server; regional gaps are acceptable with empty states.
 - Episode and air-date data may be partial; manual episode marking still works.
 
