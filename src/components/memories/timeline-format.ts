@@ -12,6 +12,7 @@ import {
 
 import type { TimelineEntry, TimelineMonthKey } from "@/application/memories-growth/timeline";
 import { FEATURE_VISUAL, type DomainId } from "@/components/list-type-visual";
+import { compositionSessionParts } from "@/components/recap/recap-line-subtitle";
 import type { RecapAchievement, RecapDomainId } from "@/domain/recap";
 import { t, type MessageKey } from "@/i18n";
 import { formatMonthYearFr, formatWeekdayDateFr } from "@/i18n/format";
@@ -34,6 +35,7 @@ const MUSIC_KIND: Record<NonNullable<RecapAchievement["musicLineKind"]>, Message
   dj_performed: "recap.music.line.djPerformed",
   practice_session: "recap.music.line.practiceSession",
   improvisation: "recap.music.line.improvisation",
+  composition_session: "recap.music.line.compositionSession",
 };
 
 export type TimelineEntryVisual = {
@@ -122,6 +124,8 @@ export function timelineEntryMeta(
   ) {
     parts.push(achievement.subtitle);
   }
+  // 022: a composition session's stage and duration.
+  parts.push(...compositionSessionParts(achievement));
   const creator = item?.author ?? item?.director ?? item?.artist ?? null;
   if (creator) parts.push(creator);
   return parts.length > 0 ? parts.join(" · ") : null;

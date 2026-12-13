@@ -1,5 +1,7 @@
 import type { IdeasRecap } from "./ideas/ideas-recap";
 import type { MemoriesHighlights } from "./memories-highlights";
+import type { CompositionStage } from "./music-practice/composition-stage";
+
 export const RECAP_DOMAIN_IDS = [
   "book",
   "movie",
@@ -27,7 +29,12 @@ export type RecapPeriodResolved = RecapPeriod & {
 };
 
 export type RecapMusicLineKind =
-  "listened" | "composition_finished" | "dj_performed" | "practice_session" | "improvisation";
+  | "listened"
+  | "composition_finished"
+  | "dj_performed"
+  | "practice_session"
+  | "improvisation"
+  | "composition_session";
 
 export type RecapAchievement = {
   domainId: RecapDomainId;
@@ -43,6 +50,10 @@ export type RecapAchievement = {
   sourceCompositionId?: string;
   sourceDjSetId?: string;
   sourcePracticeLogId?: string;
+  /** 022: a composition session (or an old note shown as one). */
+  sourceCompositionSessionId?: string;
+  /** 022: what the line's subtitle adds after « Séance de composition ». */
+  compositionSession?: { stage: CompositionStage | null; durationMinutes: number | null };
   sourcePlantCareEventId?: string;
   sourceVegetableMilestoneId?: string;
   /** Projets de code (020): the progress row and its project. */
@@ -78,8 +89,22 @@ export type RecapSnapshot = {
   ideas: IdeasRecap | null;
   /** 015 US6 « Moments forts » of a month or a year; undefined otherwise or when empty. */
   highlights?: MemoriesHighlights;
-  /** True when the period has no domain events, ideas or Moments forts. */
+  /** 022 US6: the « Composition » summary; undefined when the period has nothing of it. */
+  composition?: CompositionRecapSummary;
+  /** True when the period has no domain events, ideas, Moments forts or composition summary. */
   empty: boolean;
+};
+
+/** 022 FR-076: sessions and time, time per stage, finished and released compositions. */
+export type CompositionRecapSummary = {
+  /** The period's session lines. */
+  sessions: number;
+  /** The sum of known durations. */
+  totalMinutes: number;
+  /** Stage order, « Sans étape » (null) last, zeros left out. */
+  minutesByStage: { stage: CompositionStage | null; minutes: number }[];
+  finished: { id: string; title: string; finishedOn: string }[];
+  released: { id: string; title: string; releasedOn: string }[];
 };
 
 export const DEFAULT_RECAP_TIMEZONE = "Europe/Paris";
@@ -109,6 +134,7 @@ export function recapAchievementKey(achievement: RecapAchievement): string {
     achievement.sourceCompositionId,
     achievement.sourceDjSetId,
     achievement.sourcePracticeLogId,
+    achievement.sourceCompositionSessionId,
     achievement.sourcePlantCareEventId,
     achievement.sourceVegetableMilestoneId,
     achievement.sourceCodeProgressId,

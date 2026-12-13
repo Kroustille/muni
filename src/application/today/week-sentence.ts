@@ -16,6 +16,7 @@ export const WEEK_ACTIVITY_KINDS = [
   "track",
   "practice",
   "composition",
+  "compositionSession",
   "djSet",
   "plantCare",
   "codeProject",
@@ -49,6 +50,8 @@ export function weekActivityKind(achievement: RecapAchievement): WeekActivityKin
       switch (achievement.musicLineKind) {
         case "composition_finished":
           return "composition";
+        case "composition_session":
+          return "compositionSession";
         case "dj_performed":
           return "djSet";
         case "practice_session":

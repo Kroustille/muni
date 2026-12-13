@@ -22,6 +22,7 @@ import {
   type CompositionTodaySource,
 } from "@/application/music-practice/composition-focus";
 import type { MusicPracticeRecapRepository } from "@/application/ports/music-practice-recap-repository";
+import { compositionSessionRecapRows } from "@/application/music-practice/practice-recap-query";
 import type { MusicComposition } from "@/domain/music-composition";
 import type { CompositionSession } from "@/domain/music-practice/composition-session";
 import type { FitnessScheduledSession } from "@/domain/fitness/scheduled-session";
@@ -128,6 +129,13 @@ function withSharedCompositions(
       read === null
         ? repository.listCompositions()
         : read.compositions.filter((row) => row.deletedAt === null),
+    );
+  // 022 FR-077: « séances de composition » from the same read.
+  shared.listCompositionSessions = () =>
+    rows.then((read) =>
+      read === null
+        ? (repository.listCompositionSessions?.() ?? Promise.resolve([]))
+        : compositionSessionRecapRows(read.compositions, read.sessions),
     );
   return shared;
 }

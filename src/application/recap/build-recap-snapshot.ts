@@ -14,6 +14,7 @@ import {
 import type { MemoriesHighlights } from "@/domain/memories-highlights";
 import type { RecapDeps } from "@/application/recap/contributor-types";
 import { collectIdeasRecap } from "@/application/ideas/ideas-recap-query";
+import { collectCompositionRecap } from "@/application/recap/composition-recap-summary";
 import { RECAP_CONTRIBUTORS } from "@/application/recap/contributors";
 import { localTodayDateKey, resolvePeriodBounds } from "@/application/recap/period";
 import {
@@ -80,19 +81,21 @@ export async function buildRecapSnapshot(input: BuildRecapSnapshotInput): Promis
     timeZone: resolved.timeZone,
   };
 
-  const [chunks, ideas, highlights] = await Promise.all([
+  const today = input.todayDateKey ?? localTodayDateKey(resolved.timeZone);
+  const [chunks, ideas, highlights, composition] = await Promise.all([
     Promise.all(
       RECAP_CONTRIBUTORS.map((contributor) => contributor.collectAchievements(input.deps, range)),
     ),
     // 021 US5: ideas are summarised on their own, never as domain events (FR-051).
     collectIdeasRecap(input.deps, range),
     collectHighlights(input.deps, resolved),
+    // 022 US6: the « Composition » summary, beside the Musique lines.
+    collectCompositionRecap(input.deps, range, today),
   ]);
   const periodAchievements = chunks.flat();
   const sections = groupSections(periodAchievements);
   const totalCount = periodAchievements.length;
 
-  const today = input.todayDateKey ?? localTodayDateKey(resolved.timeZone);
   const activityViewportWindow = input.activityViewportWindow ?? "365";
   const allForHeatmap = await collectAllAchievementsForHeatmap(
     input.deps,
@@ -108,7 +111,9 @@ export async function buildRecapSnapshot(input: BuildRecapSnapshotInput): Promis
     activityDays: buildActivityDays(allForHeatmap, today, activityViewportWindow),
     ideas,
     ...(highlights ? { highlights } : {}),
-    empty: totalCount === 0 && ideas === null && highlights === undefined,
+    ...(composition ? { composition } : {}),
+    empty:
+      totalCount === 0 && ideas === null && highlights === undefined && composition === null,
   };
 }
 

@@ -57,11 +57,16 @@ function setup(compositions: MusicComposition[], sessions: CompositionSession[])
   const listCompositions = vi.fn(async () => compositions);
   const listSessions = vi.fn(async () => sessions);
   const recapCompositions = vi.fn(async () => []);
+  const recapSessions = vi.fn(async () => []);
   const deps: TodayDeps = {
     items: new InMemoryItemRepository(),
     recap: {
       fitnessWorkouts: new InMemoryFitnessWorkoutRepository(),
-      musicPractice: { ...emptyMusicPracticeRecapRepository, listCompositions: recapCompositions },
+      musicPractice: {
+        ...emptyMusicPracticeRecapRepository,
+        listCompositions: recapCompositions,
+        listCompositionSessions: recapSessions,
+      },
       plants: emptyPlantsRecapRepository,
     },
     bookQuotes: new InMemoryBookQuoteRepository(),
@@ -70,7 +75,13 @@ function setup(compositions: MusicComposition[], sessions: CompositionSession[])
     now: () => NOW,
     compositions: { listCompositions, listSessions },
   };
-  return { useCases: createTodayUseCases(deps), listCompositions, listSessions, recapCompositions };
+  return {
+    useCases: createTodayUseCases(deps),
+    listCompositions,
+    listSessions,
+    recapCompositions,
+    recapSessions,
+  };
 }
 
 describe("compositionFocusCard", () => {
@@ -143,14 +154,17 @@ describe("Aujourd'hui snapshot (022 US3)", () => {
 
   it("reads compositions once: the week sentence reuses the focus read", async () => {
     const deleted = composition({ id: B, deletedAt: "2026-12-10T08:00:00.000Z" });
-    const { useCases, listCompositions, listSessions, recapCompositions } = setup(
+    const { useCases, listCompositions, listSessions, recapCompositions, recapSessions } = setup(
       [composition(), deleted],
-      [session()],
+      [session(), session({ id: "6a5ffcbb-4362-450f-9bd4-104d1ce872a3", compositionId: B })],
     );
-    await useCases.load();
+    const snapshot = await useCases.load();
     expect(listCompositions).toHaveBeenCalledTimes(1);
     expect(listSessions).toHaveBeenCalledTimes(1);
     expect(recapCompositions).not.toHaveBeenCalled();
+    expect(recapSessions).not.toHaveBeenCalled();
+    // 022 FR-077: « 1 séance de composition » (the deleted composition's session is not counted).
+    expect(snapshot.week?.activities).toContainEqual({ kind: "compositionSession", count: 1 });
   });
 
   it("has no tile without the source, and none when nothing is in focus", async () => {

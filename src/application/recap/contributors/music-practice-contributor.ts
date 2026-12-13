@@ -23,10 +23,11 @@ function practiceSubtitle(row: {
 export const musicPracticeRecapContributor: DomainRecapContributor = {
   domainId: "music_track",
   async collectAchievements(deps, range) {
-    const [compositions, djSets, logs] = await Promise.all([
+    const [compositions, djSets, logs, sessions] = await Promise.all([
       deps.musicPractice.listCompositions(),
       deps.musicPractice.listDjSets(),
       deps.musicPractice.listPracticeLogs(),
+      deps.musicPractice.listCompositionSessions?.() ?? Promise.resolve([]),
     ]);
     const achievements: RecapAchievement[] = [];
     const seenLogIds = new Set<string>();
@@ -43,6 +44,22 @@ export const musicPracticeRecapContributor: DomainRecapContributor = {
         musicLineKind: "composition_finished",
         sourceCompositionId: row.id,
         deepLinkHref: `/music-practice/compositions/${row.id}`,
+      });
+    }
+
+    // 022 FR-075: each ended session (or old note) of a live composition, on its day.
+    for (const row of sessions) {
+      if (!recapDateInRange(row.date, range.startDate, range.endDate)) continue;
+      achievements.push({
+        domainId: "music_track",
+        occurredOn: row.date,
+        sortInstant: row.startedAt ?? `${row.date}T12:00:00.000Z`,
+        title: row.compositionTitle,
+        musicLineKind: "composition_session",
+        sourceCompositionId: row.compositionId,
+        sourceCompositionSessionId: row.id,
+        compositionSession: { stage: row.stage, durationMinutes: row.durationMinutes },
+        deepLinkHref: `/music-practice/compositions/${row.compositionId}`,
       });
     }
 

@@ -1215,6 +1215,7 @@
   "recap.composition.finished_other": "{count} compositions terminées",
   "recap.composition.released_one": "{count} morceau sorti : {titles}",
   "recap.composition.released_other": "{count} morceaux sortis : {titles}",
+  "recap.composition.noStage": "Sans étape",
   "recap.code.line": "Avancée",
   "recap.code.days_one": "{count} jour de code",
   "recap.code.days_other": "{count} jours de code",

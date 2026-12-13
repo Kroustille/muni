@@ -181,6 +181,7 @@ describe("computeGoalProgress — domain_count", () => {
   it("counts music practice (sessions, compositions, sets), not tracks listened to", async () => {
     const { deps: d } = deps({
       events: [
+        music("2026-11-01", "composition_session"),
         music("2026-11-02", "practice_session"),
         music("2026-11-03", "improvisation"),
         music("2026-11-04", "composition_finished"),
@@ -193,7 +194,8 @@ describe("computeGoalProgress — domain_count", () => {
       buildGoal({ metric: "music_practice", targetCount: 10 }),
       d,
     );
-    expect(progress.count).toBe(4);
+    // 022 FR-078: composition sessions count too.
+    expect(progress.count).toBe(5);
   });
 
   it("counts souvenirs dated in the period, not the deleted ones", async () => {

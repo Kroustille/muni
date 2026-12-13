@@ -9,6 +9,7 @@ import { RecapActivityHeatmap } from "@/components/recap/recap-activity-heatmap"
 import { RecapDomainSections, RecapEmptyState } from "@/components/recap/recap-domain-sections";
 import { RecapHighlightsSection } from "@/components/recap/recap-highlights-section";
 import { RecapIdeasSection } from "@/components/recap/recap-ideas-section";
+import { RecapCompositionSection } from "@/components/recap/recap-composition-section";
 import { RecapPeriodControls } from "@/components/recap/recap-period-controls";
 import { useRecapHeatmapViewportWindow } from "@/components/recap/use-recap-heatmap-viewport-window";
 import { t } from "@/i18n";
@@ -90,7 +91,13 @@ export function RecapPage() {
               sections={snapshot.sections}
               yearGranularity={showYearMonths}
               period={snapshot.period}
+              composition={snapshot.composition}
             />
+          ) : null}
+          {/* 022 US6: a release alone, with no Musique line in the period. */}
+          {snapshot.composition &&
+          !snapshot.sections.some((section) => section.domainId === "music_track") ? (
+            <RecapCompositionSection summary={snapshot.composition} />
           ) : null}
           {/* 021 US5: « Idées » after the domain sections. */}
           {snapshot.ideas ? <RecapIdeasSection ideas={snapshot.ideas} /> : null}

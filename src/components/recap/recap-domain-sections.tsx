@@ -1,10 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { recapAchievementKey, type RecapDomainId, type RecapSection } from "@/domain/recap";
+import {
+  recapAchievementKey,
+  type CompositionRecapSummary,
+  type RecapDomainId,
+  type RecapSection,
+} from "@/domain/recap";
 import type { RecapPeriodResolved } from "@/domain/recap";
 import { CodeRecapSummaryLine } from "@/components/code-projects/code-recap-summary-line";
 import { t, type MessageKey } from "@/i18n";
+import { RecapCompositionSection } from "./recap-composition-section";
 import { recapLineSubtitle } from "./recap-line-subtitle";
 
 const SECTION_KEY: Record<RecapDomainId, MessageKey> = {
@@ -22,12 +28,15 @@ type RecapDomainSectionsProps = {
   yearGranularity: boolean;
   /** The period shown, for the « Code » summary line (020 FR-026). */
   period?: RecapPeriodResolved;
+  /** 022 US6: the « Composition » summary, shown in the Musique section. */
+  composition?: CompositionRecapSummary;
 };
 
 export function RecapDomainSections({
   sections,
   yearGranularity,
   period,
+  composition,
 }: RecapDomainSectionsProps) {
   return (
     <div className="flex flex-col gap-6">
@@ -38,6 +47,9 @@ export function RecapDomainSections({
           </h2>
           {section.domainId === "code" && period ? (
             <CodeRecapSummaryLine lines={section.achievements} period={period} />
+          ) : null}
+          {section.domainId === "music_track" && composition ? (
+            <RecapCompositionSection summary={composition} />
           ) : null}
           <ul className="flex flex-col gap-2">
             {section.achievements.map((achievement) => {

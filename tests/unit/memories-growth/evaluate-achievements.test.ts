@@ -234,6 +234,8 @@ describe("achievement rules v1 (research R7)", () => {
         event("music_track", "2026-06-03", { musicLineKind: "improvisation" }),
         event("music_track", "2026-06-04", { musicLineKind: "listened" }),
         event("music_track", "2026-06-05", { musicLineKind: "dj_performed" }),
+        // 022 FR-078: composition sessions have their own rule.
+        event("music_track", "2026-06-06", { musicLineKind: "composition_session" }),
       ],
     });
     expect(practice.map((e) => [e.occurredOn, e.link])).toEqual([

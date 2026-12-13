@@ -65,10 +65,14 @@ export const METRIC_DOMAIN: Record<Exclude<GoalMetric, "souvenirs">, RecapDomain
   plants: "plants",
 };
 
-/** Practice logs, finished compositions and performed sets — not tracks listened to (R5). */
+/**
+ * Practice logs, composition sessions (022), finished compositions and performed sets — not
+ * tracks listened to (R5).
+ */
 const PRACTICE_LINES = new Set([
   "practice_session",
   "improvisation",
+  "composition_session",
   "composition_finished",
   "dj_performed",
 ]);
