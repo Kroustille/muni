@@ -145,7 +145,7 @@
 - [x] T2263 [US6] Implement the rules and the `releasedCompositions` input in `src/application/memories-growth/achievement-rules.ts` and `achievement-triggers.ts`, titles in `src/composition/achievement-titles.ts` (depends on T2262)
 - [x] T2264 [P] [US6] Unit tests `tests/unit/celebrations/composition-celebrations.test.ts`: finish → 1; finish → reopen → finish → 1; « Sorti » on an unfinished composition → only `composition_released`; a future release date (FR-007a) → nothing now, exactly one on the first start-up on or after the date, none when the date is more than 7 days past; undo retracts; synced changes → 0 (SC-011)
 - [x] T2265 [US6] Implement the two kinds in `src/application/celebrations/celebration.ts`, `src/application/celebrations/composition-celebrations.ts` (wrapper around the composition use cases), `src/components/celebration/celebration-copy.ts`, wiring in `src/composition/client-celebrations.ts` (depends on T2229, T2264)
-- [ ] T2266 [P] [US6] E2E `tests/e2e/composition-recap.spec.ts`: the seeded month's summary and 11 lines (SC-010); one toast for a finished composition; « Morceau sorti » once; « Premier morceau sorti » in Réalisations (depends on T2261, T2263, T2265)
+- [x] T2266 [P] [US6] E2E `tests/e2e/composition-recap.spec.ts`: the seeded month's summary and 11 lines (SC-010); one toast for a finished composition; « Morceau sorti » once; « Premier morceau sorti » in Réalisations (depends on T2261, T2263, T2265)
 
 ---
 
