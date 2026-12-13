@@ -239,3 +239,29 @@ test.describe("Souvenirs", () => {
     ).toBe(true);
   });
 });
+
+/** 015 T1526: « Liés » with « Créer un souvenir » on a plant (shared 016 LinkedSection). */
+test("a plant's Liés: « Créer un souvenir » links it, and the souvenir shows there", async ({
+  page,
+}) => {
+  await signInReady(page);
+  await page.goto("/plants");
+  await page.getByTestId("plant-quick-add-input").fill("Citronnier");
+  await page.getByTestId("plant-quick-add-submit").click();
+  await page.getByRole("link", { name: "Citronnier" }).click();
+  await expect(page.getByTestId("plant-detail")).toBeVisible();
+
+  const linked = page.getByTestId("detail-linked");
+  await expect(linked.getByTestId("linked-row")).toHaveCount(0);
+  await linked.getByTestId("detail-create-souvenir").click();
+  await expect(sheet(page)).toBeVisible();
+  await expect(sheet(page)).toContainText("Citronnier");
+  await fillSheet(page, { title: "Premières fleurs du citronnier" });
+  await submitSheet(page);
+  await expect(linked.getByTestId("linked-row")).toHaveText([/Premières fleurs du citronnier/]);
+
+  // The souvenir links back to the plant.
+  await linked.getByTestId("linked-row").click();
+  await expect(page).toHaveURL(/\/souvenirs\/[0-9a-f-]{36}$/);
+  await expect(page.getByTestId("souvenir-linked")).toContainText("Citronnier");
+});

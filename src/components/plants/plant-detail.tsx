@@ -10,6 +10,7 @@ import {
 } from "@/composition/client";
 import { localCalendarDate } from "@/application/fitness/today";
 import type { Plant, PlantLocationTag } from "@/domain/plant";
+import { LinkedSection } from "@/components/links/linked-section";
 import { Button } from "@/components/ui/Button";
 import { t, type MessageKey } from "@/i18n";
 import { PlantCareActions } from "./plant-care-actions";
@@ -196,6 +197,9 @@ export function PlantDetail({ plantId }: PlantDetailProps) {
 
       <PlantCareActions plantId={plant.id} onRecorded={() => void refresh()} />
       <PlantSeasonalHints plant={plant} onUpdated={setPlant} />
+
+      {/* 015 T1526: souvenirs linked to this plant, « Relier à… » and « Créer un souvenir ». */}
+      <LinkedSection target={{ kind: "plant", id: plant.id }} />
 
       <Button
         type="button"
