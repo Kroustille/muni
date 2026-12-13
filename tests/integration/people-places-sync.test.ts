@@ -140,6 +140,14 @@ describe("people-places sync (017)", () => {
     expect(pulledByA.persons.find((row) => row.id === person.id)?.name).toBe("Personne de A");
     const againB = await sync.pull(userB, null, 500);
     expect(againB.persons.find((row) => row.id === person.id)?.name).toBe("Personne de B");
+
+    // Places too (SC-005).
+    const place = placeToWire(buildPlace({ name: "Lieu de A" }));
+    await sync.push(userA, { ...EMPTY, places: [place] });
+    expect((await sync.pull(userB, null, 500)).places.map((row) => row.id)).not.toContain(place.id);
+    await sync.push(userB, { ...EMPTY, places: [{ ...place, name: "Lieu de B" }] });
+    const placesOfA = (await sync.pull(userA, null, 500)).places;
+    expect(placesOfA.find((row) => row.id === place.id)?.name).toBe("Lieu de A");
   });
 
   it("refuses the batch on a bad row, writing nothing", async () => {
