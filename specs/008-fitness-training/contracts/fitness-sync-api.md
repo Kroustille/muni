@@ -1,5 +1,7 @@
 # Contract: Fitness sync API (008)
 
+**Amended by 019** (2026-12-13): same routes, entities and auth; the nested template exercise and set schemas and the settings gain fields, with a mandatory release order. See [019 fitness-sync-api](../../019-seances-progression/contracts/fitness-sync-api.md).
+
 **Routes**: `src/app/api/sync/fitness/push`, `pull`
 
 ## Entities synced

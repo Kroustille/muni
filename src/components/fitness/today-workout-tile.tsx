@@ -36,8 +36,8 @@ export function TodayWorkoutTile({ card }: { card: InProgressWorkoutCard }) {
         </span>
         <span className="truncate text-xs text-sourdine">
           {card.status === "live"
-            ? t("today.inProgress.workoutLive")
-            : t("today.inProgress.workoutPlanned")}
+            ? t("fitness.todayTile.inProgress")
+            : t("fitness.todayTile.plannedToday")}
         </span>
       </span>
       {card.status === "live" ? (

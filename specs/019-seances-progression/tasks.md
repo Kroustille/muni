@@ -302,7 +302,7 @@
 
 - [x] T1969 [P] Accessibility: axe e2e on the Sport home, séance list, séance page, workout, finish summary and progression page, in light and dark (0 serious or critical); ≥ 44 px targets and ≥ 16 px inputs asserted (SC-008)
 - [x] T1970 [P] Offline and privacy review: every 019 e2e spec has an offline step; a request guard proves the picker and the workout make no network request for the catalog (A15)
-- [ ] T1971 [P] Docs and clean-up:
+- [x] T1971 [P] Docs and clean-up:
   - « Amended by 019 » lines in the 008 spec header and in `session-library.md`, `workout-log-ui.md`, `ui-routes.md` and `fitness-sync-api.md`;
   - remove dead code and keys (`SessionLibraryEditor`, `fitness.program.*`, `fitness.weekday.*` if unused, `duplicateWorkoutAsTemplate`);
   - set this spec's Status to « Implemented » and tick the tasks.

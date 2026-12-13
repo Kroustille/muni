@@ -112,14 +112,14 @@ A workout tile (`today-in-progress-workout`) shows a `Dumbbell` icon tile in `--
 
 ## i18n keys (new or changed, `fitness.*`, tone-tested)
 
-`fitness.home.resume*`, `fitness.home.planned*`, `fitness.home.sessions*`, `fitness.home.week*` (tPlural pair `fitness.home.weekCount.one` / `.other`), `fitness.busy.*`, `fitness.sessions.*` (list, page, new, duplicate, delete), `fitness.target.*` (sheet labels, summaries, errors), `fitness.workout.*` (columns, previous, done label, warm-up, add set, remove set, remove exercise, move, note, finish, delete, edit), `fitness.rest.info`, `fitness.summary.*`, `fitness.suggest.*` (setTarget, loadUp, repsUp, variant, assistDown, timeUp, deload, apply, later, applied), `fitness.records.*`, `fitness.progression.*` (metrics, empty, summary), `fitness.exercises.*`, `fitness.history.*` (summary, status labels, redo, saveAsSession), `fitness.settings.*` (suggestions, saved), `fitness.planned.*` (planifier, today, tomorrow, remove). Remove the hard-coded French in `week-strip.tsx` and `"Séance"` / `"Séance libre"` / `"−"` literals in code.
+`fitness.home.resume*`, `fitness.home.planned*`, `fitness.home.sessions*`, `fitness.home.week*` (tPlural pair `fitness.home.weekCount.one` / `.other`), `fitness.week.*` (each day's label: `dayLabel`, `todayDate`, tPlural pairs `done`, `planned`, `skipped`, and `nothing`), `fitness.todayTile.*` (the Aujourd'hui tile), `fitness.busy.*`, `fitness.sessions.*` (list, page, new, duplicate, delete), `fitness.target.*` (sheet labels, summaries, errors), `fitness.workout.*` (columns, previous, done label, warm-up, add set, remove set, remove exercise, move, note, finish, delete, edit), `fitness.rest.info`, `fitness.summary.*`, `fitness.suggest.*` (setTarget, loadUp, repsUp, variant, assistDown, timeUp, deload, apply, later, applied), `fitness.records.*`, `fitness.progression.*` (metrics, empty, summary), `fitness.exercises.*`, `fitness.history.*` (summary, status labels, redo, saveAsSession), `fitness.settings.*` (suggestions, saved), `fitness.planned.*` (planifier, today, tomorrow, remove). Remove the hard-coded French in `week-strip.tsx` and `"Séance"` / `"Séance libre"` / `"−"` literals in code.
 
 Examples (fr.json values):
 
 | Key | Value |
 |---|---|
 | `fitness.target.summary.range` | « {sets} × {min}–{max} » |
-| `fitness.workout.previous` | « Précédent » |
+| `fitness.workout.col.previous` | « Précédent » |
 | `fitness.workout.doneLabel` | « Valider la série {n} » |
 | `fitness.suggest.loadUp` | « Essaie {load} pour {sets} × {reps}. » |
 | `fitness.suggest.repsUp` | « Essaie {sets} × {reps}. » |

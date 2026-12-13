@@ -1,12 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { buildWeekAdherenceView, isoWeekdayFromCalendarDate } from "@/domain/fitness/adherence";
+import { isoWeekdayFromCalendarDate, weekDays } from "@/domain/fitness/adherence";
 import {
-  derivePersonalRecords,
   exerciseOccurrences,
   exerciseRecords,
   exercisesByLastUse,
-  isPersonalRecordOnSave,
   kindFromHistory,
   lowerIsBetter,
   metricsFor,
@@ -38,55 +36,6 @@ const baseLog = (overrides: Partial<FitnessWorkoutLog>): FitnessWorkoutLog => ({
 });
 
 describe("fitness progression and adherence", () => {
-  it("derives max charge PR", () => {
-    const logs = [
-      baseLog({
-        loggedExercises: [
-          {
-            exerciseId: "squat",
-            nameFrSnapshot: "Squat",
-            sets: [{ chargeKg: 80, reps: 5 }],
-          },
-        ],
-      }),
-      baseLog({
-        id: "bbbbbbbb-bbbb-4ccc-8ddd-eeeeeeeeeeee",
-        calendarDate: "2026-10-15",
-        loggedExercises: [
-          {
-            exerciseId: "squat",
-            nameFrSnapshot: "Squat",
-            sets: [{ chargeKg: 90, reps: 3 }],
-          },
-        ],
-      }),
-    ];
-    const prs = derivePersonalRecords(logs);
-    expect(prs.get("squat")?.maxChargeKg).toBe(90);
-  });
-
-  it("detects PR on save", () => {
-    const prior = [
-      baseLog({
-        loggedExercises: [
-          { exerciseId: "squat", nameFrSnapshot: "Squat", sets: [{ chargeKg: 80 }] },
-        ],
-      }),
-    ];
-    expect(isPersonalRecordOnSave(prior, "squat", [{ chargeKg: 85 }])).toBe(true);
-    expect(isPersonalRecordOnSave(prior, "squat", [{ chargeKg: 75 }])).toBe(false);
-  });
-
-  it("does not call the very first logged charge a PR (nothing to beat yet)", () => {
-    expect(isPersonalRecordOnSave([], "squat", [{ chargeKg: 16, reps: 10 }])).toBe(false);
-    const repsOnly = [
-      baseLog({
-        loggedExercises: [{ exerciseId: "squat", nameFrSnapshot: "Squat", sets: [{ reps: 12 }] }],
-      }),
-    ];
-    expect(isPersonalRecordOnSave(repsOnly, "squat", [{ chargeKg: 20 }])).toBe(false);
-  });
-
   it("flags only exercises of a workout that beat an earlier completed charge", () => {
     const earlier = baseLog({
       id: "11111111-bbbb-4ccc-8ddd-eeeeeeeeeeee",
@@ -159,8 +108,8 @@ describe("fitness progression and adherence", () => {
       },
     ];
     expect(isoWeekdayFromCalendarDate(monday)).toBe(1);
-    const view = buildWeekAdherenceView(scheduled, templates, [], [], monday);
-    expect(view.plannedCount).toBe(1);
+    const view = weekDays(scheduled, templates, [], [], monday);
+    expect(view.days.filter((day) => day.state === "planned")).toHaveLength(1);
     expect(view.completedCount).toBe(0);
   });
 
@@ -183,10 +132,10 @@ describe("fitness progression and adherence", () => {
       baseLog({ id: "44444444-bbbb-4ccc-8ddd-eeeeeeeeeeee", calendarDate: "2026-10-11" }),
     ];
 
-    const view = buildWeekAdherenceView([], [], logs, [], wednesday);
+    const view = weekDays([], [], logs, [], wednesday);
 
     expect(view.completedCount).toBe(2);
-    expect(view.plannedCount).toBe(0);
+    expect(view.days.filter((day) => day.state === "planned")).toHaveLength(0);
   });
 });
 
@@ -206,9 +155,6 @@ describe("records count work sets only (019 FR-027)", () => {
       ],
     });
     expect(personalRecordExerciseIds(log, [earlier, log]).size).toBe(0);
-    expect(derivePersonalRecords([earlier, log]).get("developpe-couche-barre")?.maxChargeKg).toBe(
-      60,
-    );
   });
 
   it("still flags a heavier work set", () => {

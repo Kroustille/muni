@@ -82,6 +82,7 @@ function setup(input: {
       },
     } as never,
     ...common,
+    titles: { freeWorkout: "Séance libre", untitled: "Séance" },
   });
   const progression = createFitnessProgressionUseCases({
     templates: templateUseCases,

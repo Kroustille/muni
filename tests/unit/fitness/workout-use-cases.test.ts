@@ -104,6 +104,7 @@ describe("fitness workout use cases", () => {
       meta,
       idGenerator: { newId: () => `00000000-0000-4000-8000-${String(++idSeq).padStart(12, "0")}` },
       now,
+      titles: { freeWorkout: "Séance libre", untitled: "Séance" },
     });
     return { uc, workouts };
   }
@@ -127,7 +128,7 @@ describe("fitness workout use cases", () => {
     expect((await uc.getWorkout(started.id))?.status).toBe("completed");
   });
 
-  it("starts from template, updates sets, abandons, skips, duplicates, deletes", async () => {
+  it("starts from template, updates sets, abandons, skips, deletes", async () => {
     const { uc, workouts } = createUc();
     const fromPlan = await uc.startWorkoutFromTemplate(TEMPLATE, SCHEDULED);
     expect(fromPlan.loggedExercises[0]?.sets).toHaveLength(2);
@@ -144,10 +145,8 @@ describe("fitness workout use cases", () => {
     ]);
     await uc.updateRecovery(free.id, { sleep: 4, energy: 3 });
     await uc.completeWorkout(free.id);
-    const dup = await uc.duplicateWorkoutAsTemplate(free.id);
-    expect(dup.title).toBe(free.title);
-    await uc.deleteWorkout(dup.id);
-    expect((await workouts.get(dup.id))?.deletedAt).not.toBeNull();
+    await uc.deleteWorkout(free.id);
+    expect((await workouts.get(free.id))?.deletedAt).not.toBeNull();
   });
 
   it("saves every valid field when one set holds an out-of-range value", async () => {

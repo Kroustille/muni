@@ -43,6 +43,7 @@ import {
   createFitnessProgressionUseCases,
   type FitnessProgressionUseCases,
 } from "../application/fitness/progression";
+import { t } from "../i18n";
 
 export type ClientFitnessBundle = {
   fitnessEngine: PausableSyncEngine;
@@ -66,7 +67,6 @@ export const FITNESS_MUTATION_METHODS = [
   "updateTemplate",
   "deleteTemplate",
   "restoreTemplate",
-  "saveTemplateLibrary",
   "planifier",
   "unplanifier",
   "startWorkoutFromTemplate",
@@ -76,7 +76,6 @@ export const FITNESS_MUTATION_METHODS = [
   "skipScheduledSession",
   "updateLoggedExercises",
   "updateRecovery",
-  "duplicateWorkoutAsTemplate",
   "deleteWorkout",
   "restoreWorkout",
   // 019 workout edits.
@@ -159,6 +158,10 @@ export function wireClientFitnessSync(deps: {
     meta: deps.items.meta,
     idGenerator,
     now,
+    titles: {
+      freeWorkout: t("fitness.workout.freeTitle"),
+      untitled: t("fitness.workout.defaultTitle"),
+    },
   });
 
   const fitnessEngine = createFitnessSyncEngine({

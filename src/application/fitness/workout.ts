@@ -47,6 +47,8 @@ export type FitnessWorkoutUseCasesDeps = {
   meta: MetaStore;
   idGenerator: IdGenerator;
   now: () => number;
+  /** Stored titles, in the app's language (from i18n, through the composition). */
+  titles: { freeWorkout: string; untitled: string };
 };
 
 export type FitnessWorkoutUseCases = {
@@ -69,7 +71,6 @@ export type FitnessWorkoutUseCases = {
   unskipScheduledSession(skipId: string): Promise<void>;
   updateLoggedExercises(id: string, loggedExercises: LoggedExercise[]): Promise<FitnessWorkoutLog>;
   updateRecovery(id: string, recovery: FitnessWorkoutLog["recovery"]): Promise<FitnessWorkoutLog>;
-  duplicateWorkoutAsTemplate(sourceId: string): Promise<FitnessWorkoutLog>;
   deleteWorkout(id: string): Promise<void>;
   /** Undo of `deleteWorkout`: the row comes back with a later stamp, so it syncs too. */
   restoreWorkout(id: string): Promise<FitnessWorkoutLog | undefined>;
@@ -238,7 +239,7 @@ export function createFitnessWorkoutUseCases(
         calendarDate: localCalendarDate(deps.now()),
         sessionTemplateId: null,
         scheduledSessionId: null,
-        title: "Séance libre",
+        title: deps.titles.freeWorkout,
         startedAt: new Date(deps.now()).toISOString(),
         completedAt: null,
         catalogVersion: version,
@@ -319,7 +320,7 @@ export function createFitnessWorkoutUseCases(
         throw new Error("scheduled session not found");
       }
       const template = await deps.templates.get(scheduled.sessionTemplateId);
-      const titleSnapshot = template?.title ?? scheduled.titleSnapshot ?? "Séance";
+      const titleSnapshot = template?.title ?? scheduled.titleSnapshot ?? deps.titles.untitled;
       const stamp = await hlc.nextFieldStamp();
       const record = fitnessSkipRecordSchema.parse({
         id: deps.idGenerator.newId(),
@@ -376,30 +377,6 @@ export function createFitnessWorkoutUseCases(
         fieldsUpdatedAt: { ...current.fieldsUpdatedAt, recovery: stamp },
       };
       return deps.workouts.upsert(fitnessWorkoutLogSchema.parse(next) as FitnessWorkoutLog);
-    },
-
-    async duplicateWorkoutAsTemplate(sourceId) {
-      await assertSingleInProgress();
-      const source = await deps.workouts.get(sourceId);
-      if (source === undefined) throw new Error("workout not found");
-      const stamp = await hlc.nextFieldStamp();
-      const version = await catalogVersion(deps.catalog);
-      const log = fitnessWorkoutLogSchema.parse({
-        id: deps.idGenerator.newId(),
-        status: "in_progress",
-        calendarDate: localCalendarDate(deps.now()),
-        sessionTemplateId: null,
-        scheduledSessionId: null,
-        title: source.title,
-        startedAt: new Date(deps.now()).toISOString(),
-        completedAt: null,
-        catalogVersion: version,
-        loggedExercises: structuredClone(source.loggedExercises),
-        recovery: null,
-        deletedAt: null,
-        fieldsUpdatedAt: { status: stamp, loggedExercises: stamp, title: stamp },
-      }) as FitnessWorkoutLog;
-      return deps.workouts.upsert(log);
     },
 
     async deleteWorkout(id) {
@@ -565,7 +542,7 @@ export function createFitnessWorkoutUseCases(
       const stamp = await hlc.nextFieldStamp();
       const template = fitnessSessionTemplateSchema.parse({
         id: deps.idGenerator.newId(),
-        title: source.title.trim().slice(0, TITLE_MAX) || "Séance",
+        title: source.title.trim().slice(0, TITLE_MAX) || deps.titles.untitled,
         sortOrder: existing.length,
         templateExercises,
         deletedAt: null,
@@ -592,7 +569,6 @@ export const WORKOUT_WRITES = [
   "unskipScheduledSession",
   "updateLoggedExercises",
   "updateRecovery",
-  "duplicateWorkoutAsTemplate",
   "deleteWorkout",
   "restoreWorkout",
   "applyRemoteWorkouts",

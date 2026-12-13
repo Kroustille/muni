@@ -44,6 +44,7 @@ function setup(
     templates?: FitnessSessionTemplate[];
     logs?: FitnessWorkoutLog[];
     scheduled?: FitnessScheduledSession[];
+    titles?: { freeWorkout: string; untitled: string };
   } = {},
 ) {
   const workouts = memory<FitnessWorkoutLog>(options.logs);
@@ -85,6 +86,7 @@ function setup(
       newId: () => `00000000-0000-4000-8000-${String(++ids).padStart(12, "0")}`,
     },
     now: () => (clock += 1000),
+    titles: options.titles ?? { freeWorkout: "Séance libre", untitled: "Séance" },
   });
   return { uc, workouts, templates, scheduled, skips };
 }
@@ -384,6 +386,16 @@ describe("Passer, with undo (US6, FR-063)", () => {
       compareHlc(undone!.fieldsUpdatedAt.deletedAt!, record.fieldsUpdatedAt.titleSnapshot!),
     ).toBeGreaterThan(0);
     expect(await uc.listSkips()).toEqual([]);
+  });
+
+  it("names a séance whose plan lost its séance with the composition's default title", async () => {
+    const gone = scheduledSession();
+    const { uc } = setup({
+      scheduled: [gone],
+      titles: { freeWorkout: "Libre (test)", untitled: "Sans titre (test)" },
+    });
+    expect((await uc.skipScheduledSession(gone.id)).titleSnapshot).toBe("Sans titre (test)");
+    expect((await uc.startFreeWorkout()).title).toBe("Libre (test)");
   });
 
   it("does nothing for an unknown « passé »", async () => {

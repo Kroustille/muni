@@ -2,6 +2,8 @@
 
 **Replaces** `program-editor.md` (weekly program UX removed 2026-10-28).
 
+**Amended by 019** (2026-12-13): the batch editor with « Enregistrer » is gone. « Tes séances » lists the séances and each one has its own page (`/fitness/sessions/[id]`) that saves every change at once, with targets per exercise. See [019 ui-routes](../../019-seances-progression/contracts/ui-routes.md#tes-séances-fitnesssessions).
+
 ## Route
 
 - **`/fitness/sessions`** — **Mes séances** (library of session templates).

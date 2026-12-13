@@ -1,5 +1,7 @@
 # UI routes: Fitness (008)
 
+**Amended by 019** (2026-12-13): new routes `/fitness/sessions/[id]` (séance page), `/fitness/exercises` and `/fitness/exercises/[exerciseId]/progression`; the home, the workout, the history and the settings change as described in [019 ui-routes](../../019-seances-progression/contracts/ui-routes.md), which wins where the two differ.
+
 | Route | Purpose | Phase |
 |-------|---------|-------|
 | `/fitness` | Home: today **planifiée**, **Démarrer** library séances, **Séance libre**, week strip | A |

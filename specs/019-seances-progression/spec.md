@@ -6,7 +6,7 @@
 
 **Created**: 2026-12-10
 
-**Status**: Draft. The audit of the shipped fitness area ran on 2026-12-10 ([research.md § Current state](research.md#current-state-audit-2026-12-10)). Plan, research, data model, contracts and tasks (T1901–T1972) are written. The owner answered every open question on 2026-12-10 ([Clarifications](#session-2026-12-10-owners-answers-to-the-open-questions-locked)). A quick-fix branch fixes the audit's worst bugs (A1, A2, A3, A4, A6, A16) before 019. Implementation of 019 has not started.
+**Status**: Implemented (2026-12-13), T1901–T1972. The audit of the shipped fitness area ran on 2026-12-10 ([research.md § Current state](research.md#current-state-audit-2026-12-10)). Plan, research, data model, contracts and tasks (T1901–T1972) are written. The owner answered every open question on 2026-12-10 ([Clarifications](#session-2026-12-10-owners-answers-to-the-open-questions-locked)). A quick-fix branch fixes the audit's worst bugs (A1, A2, A3, A4, A6, A16) before 019.
 
 **Input**: The owner, in their words: « J'aimerais améliorer les séances de sport parce que ça ne fonctionne pas du tout. J'aimerais : pouvoir supprimer une séance ; ajouter des répétitions et un nombre de répétitions (ex : 3x15 pompes) ; ajouter les poids que j'utilise ; ajouter une courbe de durcissement des exercices ou des alertes pour pousser à progresser (rajouter des répétitions ou du poids…) ; trouve d'autres idées si possible par rapport aux applis de sport ».
 

@@ -2,6 +2,8 @@
 
 **User stories**: US2 (Phase A), US3–US4 (Phase B) — FR-020–FR-026.
 
+**Amended by 019** (2026-12-13): a set has a ✓ (done) and a warm-up flag; the fields follow the exercise's load type; targets and last time show as placeholders, never saved as performed; « Abandonner » becomes « Supprimer la séance » with undo; « Terminé » opens a finish summary with records and suggestions. See [019 ui-routes § Workout](../../019-seances-progression/contracts/ui-routes.md#workout-fitnessworkoutid-data-testidfitness-workout-editor).
+
 ## States
 
 | Status | French label (i18n) | Counts toward adherence |

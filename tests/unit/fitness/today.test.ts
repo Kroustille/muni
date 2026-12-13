@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { localCalendarDate, resolveTodayScheduledSessions } from "@/application/fitness/today";
-import { buildWeekAdherenceView } from "@/domain/fitness/adherence";
+import { weekDays } from "@/domain/fitness/adherence";
 import type { FitnessSessionTemplate } from "@/domain/fitness/session-template";
 import type { FitnessScheduledSession } from "@/domain/fitness/scheduled-session";
 import type { FitnessSkipRecord, FitnessWorkoutLog } from "@/domain/fitness/workout-log";
@@ -80,9 +80,9 @@ describe("today session resolution", () => {
     expect(sessions[0]?.title).toBe("Push du matin");
     expect(sessions[0]?.template).toBeNull();
 
-    const week = buildWeekAdherenceView([scheduled], [deletedTemplate], [completedLog], [], today);
+    const week = weekDays([scheduled], [deletedTemplate], [completedLog], [], today);
     expect(week.completedCount).toBe(1);
-    expect(week.sessions[0]?.title).toBe("Push du matin");
+    expect(week.days.find((day) => day.calendarDate === today)?.state).toBe("done");
   });
 
   it("keeps skipped session visible after template soft-delete", () => {

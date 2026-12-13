@@ -8,6 +8,8 @@
 
 **Status**: Draft
 
+**Amended by**: [019 — Séances & progression](../019-seances-progression/spec.md) (2026-12-13) for FR-012 (structured targets per exercise), FR-020 (home: « Séance en cours », séance rows, the day-by-day week strip, « Prévu » with Commencer and Passer), FR-022 (no new « abandonnée » workout: Supprimer la séance, with undo), FR-024 / FR-024a (done and warm-up flags, layout by load type, placeholders never saved), FR-025 (add, reorder and remove exercises and sets), FR-032 (records on work sets, estimated max, reps, hold, assistance) and FR-050 (delete with undo from every list), plus kg only and catalog version 2. See the [019 amendments table](../019-seances-progression/spec.md) and its [contracts](../019-seances-progression/contracts/).
+
 **Input**: The owner wants a **fitness-focused slice** of the Muni life companion: maintain a **library of reusable séances** (session templates), **start any séance anytime** (“do now”), optionally **planifier** a séance on a **specific calendar date**, log workouts with **precise detail** (exercises from a **curated catalog**, sets, reps, weight, duration, RPE — exact MVP fields TBD), see **progression over time**, and sensible **holistic companion** touches (recovery, habits, motivation) without over-scoping the first release.
 
 **Depends on**: Muni foundation (`001-typed-lists-companion`) — auth, offline-first sync, French UI, home overview patterns, search, and per-user privacy.
