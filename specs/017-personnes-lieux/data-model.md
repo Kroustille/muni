@@ -4,7 +4,7 @@
 
 Synced entities follow the foundation (001) conventions: composite PK **`(user_id, id)`**, client-generated uuid `id`, **`fields_updated_at`** jsonb of HLC stamps for per-field LWW, **`deleted_at`** soft delete (tombstones pulled), **`server_updated_at`** for pull cursors. Wire and columns are snake_case, domain types camelCase.
 
-Migration: **`db/migrations/0023_people_places.ts`** (after 016's `0022_cover_cache`; numbers follow merge order — research R17). IndexedDB: version **10 → 11**.
+Migration: **`db/migrations/0030_people_places.ts`** (provisional: `main` is at 0028, 022 takes 0029; numbers follow merge order — research R16). IndexedDB: version **13** (provisional: `main` is at 11, 022 takes 12).
 
 ---
 
@@ -24,7 +24,7 @@ Migration: **`db/migrations/0023_people_places.ts`** (after 016's `0022_cover_ca
 
 Same shape as `person`, with `name` 1–120 chars.
 
-### Postgres (`0023_people_places.ts`)
+### Postgres (`0030_people_places.ts`)
 
 ```text
 person (user_id uuid FK users ON DELETE CASCADE, id uuid, name text NOT NULL, note text,
@@ -42,7 +42,7 @@ INDEX place_user_server_updated_at_idx (user_id, server_updated_at)
 ALTER TABLE items
   ADD COLUMN recommended_by_person_id uuid,   -- book, movie, music_artist, music_track
   ADD COLUMN loaned_to_person_id uuid,        -- book
-  ADD COLUMN links jsonb,                     -- EntityLink[] (person | place), all types but shopping
+  ADD COLUMN links jsonb,                     -- EntityLink[] (person | place), all types but shopping and idea
   ADD CHECK (links IS NULL OR jsonb_typeof(links) = 'array')
 ```
 
@@ -58,13 +58,15 @@ Regenerate `src/adapters/postgres/db-types.ts` with `yarn db:codegen`.
 
 ```ts
 // src/domain/entity-link.ts
-export const STORED_LINK_KINDS = ["item", "fitness_workout", "plant", "person", "place"] as const;
+export const STORED_LINK_KINDS = ["item", "fitness_workout", "plant", "code_project", "person", "place"] as const;
 export type EntityLink = { kind: (typeof STORED_LINK_KINDS)[number]; id: string }; // uuid
 
 // Kinds that can appear as a backlink source or a picker target (UI only)
 export type EntityKind = EntityLink["kind"] | "souvenir" | "achievement";
 export type EntityRef = { kind: EntityKind; id: string };
 ```
+
+*(Refreshed 2026-12-13)*: `souvenirLinkKinds` already holds `code_project` (020); the UI-side `EntityRef` and `LinkedKind` already live in `src/application/links/link-view.ts` (with `person` and `place` reserved by 016), so `entity-link.ts` only holds the item-side link schema (`person | place`) and the owner rules.
 
 `src/domain/memories-growth-shared.ts`: `souvenirLinkKinds` gains `"person"` and `"place"`; `MAX_LINKS` becomes **20** (souvenir and achievement). Server validation in the memories-growth sync service follows.
 
@@ -74,11 +76,11 @@ export type EntityRef = { kind: EntityKind; id: string };
 |---|---|---|---|
 | Souvenir (015) | `links` jsonb | item (not shopping), fitness_workout, plant, **person**, **place** | whole value LWW (015 R3) |
 | Réalisation (015) | `links` jsonb | same (auto: as 015; manual: user-picked) | whole value LWW |
-| Item (books, films/séries, artistes, morceaux, recettes) | **`links`** jsonb | **person**, **place** | whole value LWW |
+| Item (books, films/séries, artistes, morceaux, recettes; never shopping or ideas) | **`links`** jsonb | **person**, **place** | whole value LWW |
 | Item (books, films/séries, artistes, morceaux) | **`recommendedByPersonId`** | person | scalar LWW |
 | Item (books) | **`loanedToPersonId`** (+ existing `loanedAt`) | person | scalar LWW |
 
-Item rules: `links` ≤ 20, no duplicates, never on shopping items; `loanedAt` requires `loanedToPersonId` (or the legacy `loanedTo` until reconciled) — `validateLoanPair` updated. Item domain additions: `FIELDS_BY_TYPE`, `TYPE_SPECIFIC_FIELDS`, wire (`recommended_by_person_id`, `loaned_to_person_id`, `links`, all optional on the wire), `MERGED_FIELDS` in `src/domain/merge.ts`.
+Item rules: `links` ≤ 20, no duplicates, never on shopping items or ideas (021 FR-064); `loanedAt` requires `loanedToPersonId` (or the legacy `loanedTo` until reconciled) — `validateLoanPair` updated. Item domain additions: `FIELDS_BY_TYPE`, `TYPE_SPECIFIC_FIELDS`, wire (`recommended_by_person_id`, `loaned_to_person_id`, `links`, all optional on the wire), `MERGED_FIELDS` in `src/domain/merge.ts`.
 
 ### Canonical owner (which side stores a link created from the picker)
 
@@ -93,19 +95,18 @@ Item rules: `links` ≤ 20, no duplicates, never on shopping items; `loanedAt` r
 
 ### Backlinks (derived, never stored)
 
+*(Refreshed 2026-12-13: 016's link view is the index.)*
+
 ```ts
-// src/application/people-places/link-index.ts
-type LinkRole = "souvenir" | "achievement" | "linked" | "recommended_by" | "loaned_to";
-type Backlink = { from: EntityRef; role: LinkRole; since?: string /* loanedAt */ };
-interface LinkIndex {
-  backlinksOf(target: EntityRef): Backlink[];   // non-deleted sources only
-  outgoingOf(source: EntityRef): EntityLink[];  // stored links + role fields
-}
+// src/application/links/link-view.ts (016), extended
+type LinkRole = "linked" | "recommended_by" | "loaned_to";
+type LinkEdge = { from: EntityRef; to: EntityRef; role?: LinkRole; since?: string | null /* loanedAt */ };
+// LinkedEntry gains the same optional role and since; entries are unique per (neighbour, role).
 ```
 
-Built in memory from the item, souvenir and achievement repositories (one pass, `Map<"kind:id", Backlink[]>`), rebuilt on repository change (debounced 100 ms). Targets are resolved through `resolveMerged(ref)` (follows `mergedIntoId`, ≤ 5 hops) before indexing. 016's `link-view.ts` consumes this index to render Liés.
+Edge sources: souvenirs (015), projects (020), **items** (017: `links` → `linked`, `recommendedByPersonId` → `recommended_by`, `loanedToPersonId` → `loaned_to` with `loanedAt`; live items only) and **achievements** (017: only their person/place links, so item pages do not change). Endpoints are resolved through `resolveMerged(ref)` (follows `mergedIntoId`, ≤ 5 hops) before matching. Person and place pages group the entries by role with `src/application/people-places/person-groups.ts`.
 
-Role labels: on a person page — `souvenir` « Souvenirs ensemble », `recommended_by` « Te l'a recommandé », `loaned_to` « Prêtés » (« depuis le 8 nov. »), `linked` « Liés », `achievement` « Réalisations »; on an item page — « Camille · Te l'a recommandé », « Léa · Prêté depuis le 8 nov. », and a plain « Camille » (no label) for a simple link; on a place page — « Souvenirs ici », « Liés », « Réalisations ».
+Role labels: on a person page — `souvenir` « Souvenirs ensemble », `recommended_by` « T'a conseillé », `loaned_to` « Prêtés » (« depuis le 8 nov. »), `linked` « Liés », `achievement` « Réalisations »; on an item page — « Camille · T'a conseillé », « Léa · Prêté depuis le 8 nov. », and a plain « Camille » (no label) for a simple link; on a place page — « Souvenirs ici », « Liés », « Réalisations ».
 
 Display of a missing or deleted target: known tombstone → « {name} · supprimé »; unknown id → « Élément supprimé »; both removable.
 
@@ -123,7 +124,7 @@ Use case `src/application/people-places/reconcile-legacy-text.ts`, run on app st
 6. **Patch the source** with a normal HLC stamp: `recommendedByPersonId = id` and `recommendedBy = null`; `loanedToPersonId = id` and `loanedTo = null` (`loanedAt` untouched); souvenir: add `{ kind: "place", id }` to `links` if absent and `place = null`. If a role field is already set and the legacy text is also present (older client wrote it later), the text wins when its stamp is newer than the role field's, else the text is just cleared.
 7. **Result**: no legacy text remains, so the next run is a no-op (**idempotent**); the same inputs give the same ids and values on every device (**deterministic**).
 
-No SQL data migration runs on the server: `0023` only adds tables and columns.
+No SQL data migration runs on the server: `0030` only adds tables and columns.
 
 ## Merge and repair
 
@@ -136,7 +137,7 @@ No SQL data migration runs on the server: `0023` only adds tables and columns.
 
 ## Local-only (IndexedDB, not synced)
 
-None. IDB version 11 adds the synced stores `persons`, `places` and their outboxes `personOutbox`, `placeOutbox`; item objects carry the new fields in the existing `items` store.
+None. IDB version 13 adds the synced stores `persons`, `places` and their outboxes `personOutbox`, `placeOutbox`; item objects carry the new fields in the existing `items` store.
 
 ## Sync
 
@@ -144,7 +145,7 @@ New channel **`/api/sync/people-places/{push,pull}`** carrying `persons[]` and `
 
 ## Search
 
-`src/application/search.ts` returns a union `SearchHit = { kind: "item" … } | { kind: "souvenir" … } (015) | { kind: "person"; person } | { kind: "place"; place }`; people and places are indexed by `normalizeText(name)` (not by note), excluding tombstones.
+*(Refreshed 2026-12-13)*: as 020 did for projects, `src/application/people-places/people-search.ts` returns people and places matching `normalizeText(name)` (not the note), excluding tombstones; the search page shows them in « Personnes » and « Lieux » groups after the items, souvenirs and projects.
 
 ## State transitions
 

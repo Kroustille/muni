@@ -27,7 +27,7 @@ Add all four to `ROUTE_ENTRY_POINTS` (016 route-map test) and their roots to `SO
 2. Header: initials tile 56 px, name (Gabarito 800, 24 px), note (Newsreader italic) or « Ajouter un mot » quiet link.
 3. Liés groups (016 `LinkedSection`), each with a count and hidden when empty, newest first:
    - « Souvenirs ensemble » — date (« 8 nov. ») + title + first words in Newsreader italic
-   - « Te l'a recommandé » — cover `s` rows
+   - « T'a conseillé » — cover `s` rows
    - « Prêtés » — cover rows + « depuis le 8 nov. »
    - « Liés » — items linked via `links`
    - « Réalisations » — manual réalisations
@@ -45,17 +45,23 @@ Same layout with a `MapPin` tile; groups « Souvenirs ici », « Liés », « R�
 - Kind chips gain **Personnes** and **Lieux**.
 - Results: people/places matching the query (exact normalised match first); at the bottom, when no exact match: « Nouvelle personne « {q} » » and « Nouveau lieu « {q} » » (`link-picker-create-person`, `link-picker-create-place`) — one tap creates and selects.
 - Selected people/places appear as removable entity Chips (`plume` swatch) at the top of the sheet.
-- On an **item**, selecting a person reveals role chips: « Lien simple » (default) · « Te l'a recommandé » · « Prêté à » (books) (`link-role-{linked|recommended_by|loaned_to}`); choosing « Te l'a recommandé » when a recommender exists asks « Remplacer Léa par Camille ? ».
+- On an **item** (not shopping, not ideas), selecting a person reveals role chips: « Lien simple » (default) · « T'a conseillé » · « Prêté à » (books) (`link-role-{linked|recommended_by|loaned_to}`); a role is held by one person at a time, so choosing « T'a conseillé » for Camille when Léa holds it moves Léa back to « Lien simple » in the sheet, visibly (research R6, refreshed 2026-12-13).
 
 ## Person field (edit mode)
 
-« Recommandé par » and « Prêté à » become `PersonField` comboboxes (`role="combobox"`, listbox of matches, last option « Nouvelle personne « … » »); the value renders as a removable chip. « Prêté à » keeps the date field (« depuis le »), defaulting to today when a person is set. Replaces `src/components/RecommendedByInput.tsx` and the `loanedTo` text field.
+« Conseillé par » and « Prêté à » become `PersonField` comboboxes (`role="combobox"`, listbox of matches, last option « Nouvelle personne « … » »); the chosen person shows as a token in the field (initials, name, a remove button « Retirer {nom} »), and the input keeps the name as its value (research R17). Text typed without picking is resolved on save (same name → that person, else a new one). « Prêté à » keeps the date field (« depuis le »), defaulting to today when a person is set. 018's `RecommenderField` wraps it (the swap point, 018 FR-010), so quick add's « Conseillé par… » under a book just added uses it too; `src/components/RecommendedByInput.tsx` and the `loanedTo` text field go.
+
+## Quick add (016) addition — « Avec qui ? » (owner, 2026-12-13)
+
+- The Souvenir row still saves the title in one tap. Once added, the row shows « Avec qui ? » (`quick-add-with-whom-open`, quiet); it opens a person field (`quick-add-with-whom`) whose picks (or « Nouvelle personne « … » ») are linked to the souvenir at once and listed as chips under the row. Skipping it changes nothing.
 
 ## Item read view (016) additions
 
-- Liés rows: « Camille · Te l'a recommandé », « Léa · Prêté depuis le 8 nov. », « Strasbourg » (simple links carry no label).
+- Liés rows: « Camille · T'a conseillé », « Léa · Prêté depuis le 8 nov. », « Strasbourg » (simple links carry no label).
 - Livres list indicator « Prêté » becomes meta « Prêté à Léa ».
-- Filtres sheet: « Recommandé par » person chips (people who recommended at least one item of this type).
+- Filtres sheet: « Conseillé par » person chips (people who recommended at least one item of this type).
+- The hero line « Conseillé par Camille » (018) and row meta use the person's name through `recommenderLabel()`.
+- The public wishlist page (018 `/envies/[token]`) shows no person, ever (FR-026).
 
 ## Souvenir detail (015) additions
 
@@ -77,4 +83,4 @@ Results gain groups « Personnes » and « Lieux » (after items and souvenirs),
 
 ## Copy (tutoiement, 009 tone)
 
-« Nouvelle personne », « Nouveau lieu », « Souvenirs ensemble », « Souvenirs ici », « Te l'a recommandé », « Prêtés », « Doublon possible », « Fusionner », « Ajouter quelqu'un », « Ajouter un lieu », « Ajouter un mot ».
+« Nouvelle personne », « Nouveau lieu », « Souvenirs ensemble », « Souvenirs ici », « T'a conseillé », « Prêtés », « Doublon possible », « Fusionner », « Ajouter quelqu'un », « Ajouter un lieu », « Ajouter un mot ».

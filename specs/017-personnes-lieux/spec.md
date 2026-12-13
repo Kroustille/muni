@@ -6,13 +6,13 @@
 
 **Created**: 2026-12-09
 
-**Status**: Planned — product decisions from the owner **2026-12-09**; [plan](plan.md), [research](research.md), [data model](data-model.md), [contracts](contracts/) and [tasks](tasks.md) **2026-12-09** (T1701–T1799); implementation pending.
+**Status**: Planned — product decisions from the owner **2026-12-09** and **2026-12-13**; [plan](plan.md), [research](research.md), [data model](data-model.md), [contracts](contracts/) and [tasks](tasks.md) **2026-12-09**, refreshed **2026-12-13** against `main` after 015 and 018–022 (T1701–T1799); implementation in progress.
 
-**Input**: A souvenir makes sense when it is linked to what it holds — *who* was there and *where* it happened. The redesign proposal identified **Personnes** and **Lieux** as the biggest lever for goal (3) "relive memories": « tout ce que j'ai vécu avec Camille ». Today people only exist as free text in « Recommandé par » (books, films/séries, artistes, morceaux) and « Prêté à » (books), and a souvenir's place is free text (015). The owner decided to make them **typed entities** that souvenirs and items link to, with automatic backlinks.
+**Input**: A souvenir makes sense when it is linked to what it holds — *who* was there and *where* it happened. The redesign proposal identified **Personnes** and **Lieux** as the biggest lever for goal (3) "relive memories": « tout ce que j'ai vécu avec Camille ». Today people only exist as free text in « Conseillé par » (books, films/séries, artistes, morceaux) and « Prêté à » (books), and a souvenir's place is free text (015). The owner decided to make them **typed entities** that souvenirs and items link to, with automatic backlinks.
 
-**Depends on**: 001 foundation (offline store, sync, LWW, soft delete); 015 souvenirs and their typed `links` (US1); **016** « Liés » section, shared « Relier à… » LinkPicker (US6), the Souvenirs hub and design system (Fondations).
+**Depends on**: 001 foundation (offline store, sync, LWW, soft delete); 015 souvenirs and their typed `links` (US1); **016** « Liés » section, shared « Relier à… » LinkPicker (US6), the Souvenirs hub and design system (Fondations); **018** « Conseillé par » wording and its swap points (`RecommenderField`, `recommendedByLabel()`, `recommenderLabel()`, 018 FR-010); **020** the `code_project` link kind and edge source; **021** the `idea` item type (never linked, 021 FR-064). All on `main`.
 
-**Amends**: 015 FR-002 (souvenir « place (free text) » becomes a Lieu link; souvenir links gain kinds `person` and `place`; max links 10 → 20); 002/003/004 « Recommandé par » and 002 « Prêté à » (free text → link to a Personne, existing text migrated).
+**Amends**: 015 FR-002 (souvenir « place (free text) » becomes a Lieu link; souvenir links gain kinds `person` and `place`; max links 10 → 20); 002/003/004 « Conseillé par » (018's label for the old « Recommandé par ») and 002 « Prêté à » (free text → link to a Personne, existing text migrated); 016 quick add (the souvenir row offers « Avec qui ? »).
 
 ## Clarifications
 
@@ -23,11 +23,21 @@
 | **Navigation** *(owner, 2026-12-10)* | « Plus » became « Pratiques » (016 amendment). Personnes and Lieux live in **Souvenirs**, in a « Ton carnet » section of the Souvenirs hub next to « Regarder en arrière »; `/people*` and `/places*` highlight the Souvenirs slot. |
 | **Model** | Personnes and Lieux are **new typed entities**, not free text and not tags. |
 | **Links** | **Typed links** with **automatic backlinks**: a « Liés » section on every detail page, created with a « Relier à… » picker. |
-| **Role fields** | « Recommandé par » and « Prêté à » become links to a Personne, **with migration** of existing free text. |
+| **Role fields** | « Conseillé par » and « Prêté à » become links to a Personne, **with migration** of existing free text. |
 | **Not doing** | No graph view, no `[[ ]]` wiki syntax. |
 | **Privacy** | People and places stay on the device and the user's own server. |
 | **Quick add « Avec qui ? »** *(owner, 2026-12-13; was OQ-017-1)* | A souvenir created from quick add offers an optional « Avec qui ? » people field right after the title: skippable, never required, and saving with the title alone still takes one gesture. |
 | **Plants and workouts** *(owner, 2026-12-13; was OQ-017-2)* | No direct person link on plants (« offerte par ») or workouts (« avec »): the user creates a souvenir that links the person. |
+
+### Refresh 2026-12-13 (against `main`, no new product decision)
+
+| Topic | Consequence for 017 |
+|---|---|
+| **018 « Conseillé par »** | Every label follows 018: the field reads « Conseillé par », the role « T'a conseillé », the filter « Conseillé par ». `fr.json` holds no « Recommandé par » (018 SC-017). The person field replaces `RecommenderField`, and `recommenderLabel()` takes the person's name (018 FR-010, research R4). |
+| **018 public wishlist** | `/envies/[token]` never shows people: its explicit column list (`wishlist-reader.ts`) is left untouched, and it selects neither `recommended_by` nor `recommended_by_person_id`. |
+| **020 projects** | Liés already has a `code_project` kind and edge source; 017 extends the same link view and picker rather than adding a parallel index. Projects linking people and places (020 FR-030) is the last, optional task (T1749). |
+| **021 ideas** | Ideas are never linked (021 FR-064): items that can link people and places are books, films/séries, artistes, morceaux and recettes. |
+| **Migration numbers** | Postgres `0030_people_places.ts` and IndexedDB version 13, both provisional (022 takes 0029 and 12); the orchestrator fixes them at merge. |
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -43,15 +53,16 @@ Writing a souvenir about a concert, the user taps **Relier à…**, types « Cam
 
 1. **Given** a souvenir detail, **When** the user taps **Relier à…**, types « cam » and taps **Camille**, **Then** a Camille chip appears on the souvenir and Camille's page lists the souvenir.
 2. **Given** no person named « Léa », **When** the user types « Léa » in the picker and taps **Nouvelle personne « Léa »**, **Then** the person is created with that name only and linked, in one tap.
-3. **Given** a book detail, **When** the user links Camille through **Relier à…**, **Then** a role choice appears (« Lien simple » by default, « Te l'a recommandé », « Prêté à »); the chosen relation shows in the book's Liés and under the matching group on Camille's page.
+3. **Given** a book detail, **When** the user links Camille through **Relier à…**, **Then** a role choice appears (« Lien simple » by default, « T'a conseillé », « Prêté à »); the chosen relation shows in the book's Liés and under the matching group on Camille's page.
 4. **Given** Camille's page, **When** the user taps **Relier à…** and picks a souvenir, **Then** Camille is added to that souvenir (the link is stored on the souvenir; the user does not see the difference).
-5. **Given** the fil de vie or Ce jour-là, **When** a souvenir has people, **Then** their names show as chips that open their pages.
+5. **Given** the fil de vie or Ce jour-là, **When** a souvenir has people, **Then** their names show as chips; on the souvenir page each chip opens the person's page (the fil de vie and Ce jour-là cards are one link to the souvenir, so their chips are labels).
+6. **Given** quick add, **When** the user types « Concert de Feu! Chatterton » and taps the **Souvenir** row, **Then** the souvenir is saved with its title in that one gesture, and an optional **Avec qui ?** field appears under the row; picking or creating « Camille » there links her to the souvenir; ignoring it changes nothing.
 
 ---
 
-### User Story 2 - « Recommandé par » and « Prêté à » become people (Priority: P1)
+### User Story 2 - « Conseillé par » and « Prêté à » become people (Priority: P1)
 
-In edit mode, « Recommandé par » and « Prêté à » are person fields: typing proposes existing people or creates one. Existing free text (« Camille », « camille », « Papa ») is converted automatically into people, the same way on every device, without the user doing anything and without losing a name.
+In edit mode, « Conseillé par » and « Prêté à » are person fields: typing proposes existing people or creates one. Existing free text (« Camille », « camille », « Papa ») is converted automatically into people, the same way on every device, without the user doing anything and without losing a name.
 
 **Why this priority**: Without migration, the app would show two parallel notions of the same people; recommenders are the most frequent person data the user already has.
 
@@ -59,12 +70,12 @@ In edit mode, « Recommandé par » and « Prêté à » are person fields: typi
 
 **Acceptance Scenarios**:
 
-1. **Given** items whose « Recommandé par » is « Camille », « camille » or « Camille  », **When** migration runs, **Then** exactly one person « Camille » exists and all three items link to her; the free text is cleared.
+1. **Given** items whose « Conseillé par » is « Camille », « camille » or « Camille  », **When** migration runs, **Then** exactly one person « Camille » exists and all three items link to her; the free text is cleared.
 2. **Given** a book lent to « Léa » since 8 Nov, **When** migration runs, **Then** the book's « Prêté à » links to the person Léa and « depuis le 8 nov. » is kept.
 3. **Given** migration already ran, **When** it runs again or on another device, **Then** no person is created, no item changes, and both devices hold identical people (same ids).
-4. **Given** an older version of the app writes « Recommandé par » as text after migration, **When** the new version syncs, **Then** that text is converted the same way.
-5. **Given** an edit form, **When** the user types in « Recommandé par », **Then** matching people are proposed with **Nouvelle personne « … »** last; selecting one shows a removable chip.
-6. **Given** the Livres **Filtres** sheet, **When** the user picks « Recommandé par : Camille », **Then** only books recommended by Camille are listed.
+4. **Given** an older version of the app writes « Conseillé par » as text after migration, **When** the new version syncs, **Then** that text is converted the same way.
+5. **Given** an edit form, **When** the user types in « Conseillé par », **Then** matching people are proposed with **Nouvelle personne « … »** last; selecting one shows a removable chip.
+6. **Given** the Livres **Filtres** sheet, **When** the user picks « Conseillé par : Camille », **Then** only books recommended by Camille are listed.
 
 ---
 
@@ -129,7 +140,7 @@ Global search finds people and places by name; Souvenirs lists **Personnes** and
 - **Linked item or souvenir deleted**: its backlink disappears from the person/place page; restoring it brings the backlink back.
 - **Shopping items**: cannot be linked to people or places.
 - **Auto réalisations** (015): links unchanged; manual réalisations may link people and places.
-- **Older app versions** still open in a tab: they may fail to read items or souvenirs carrying new fields or link kinds until the page reloads (the service worker updates on next load, as for previous schema additions).
+- **Older app versions** still open in a tab: they may fail to read items or souvenirs carrying new fields or link kinds until the page reloads (the service worker updates on next load, as for previous schema additions — 020 `code_project`, 021 idea fields). They never lose data: a row they cannot parse is never written back, and their older stamps lose every merge. To narrow the window, the server leaves the three new item keys out of a row while they are null, so an older tab keeps syncing items that carry no person (research R11).
 - **Person deleted while another device, offline, links it**: after sync the new link shows « Camille · supprimé ».
 
 ## Requirements *(mandatory)*
@@ -145,16 +156,16 @@ Global search finds people and places by name; Souvenirs lists **Personnes** and
 **Links and backlinks**
 
 - **FR-004**: Souvenirs MUST be able to link people and places (in addition to 015 kinds), shown as chips on the souvenir, in the fil de vie and in Ce jour-là. Max **20** links per souvenir (was 10).
-- **FR-005**: Items of every type except shopping MUST be able to link people and places through « Relier à… », max **20** links per item.
-- **FR-006**: « Recommandé par » (books, films/séries, artistes, morceaux) and « Prêté à » (books, with the existing loan date) MUST reference a Personne.
-- **FR-007**: Picking a person from an item page MUST offer a role: « Lien simple » (default; no label is shown for it afterwards), « Te l'a recommandé », « Prêté à » (books only, loan date today).
+- **FR-005**: Items of every type except shopping and ideas (021 FR-064) MUST be able to link people and places through « Relier à… », max **20** links per item.
+- **FR-006**: « Conseillé par » (books, films/séries, artistes, morceaux) and « Prêté à » (books, with the existing loan date) MUST reference a Personne.
+- **FR-007**: Picking a person from an item page MUST offer a role: « Lien simple » (default; no label is shown for it afterwards), « T'a conseillé », « Prêté à » (books only, loan date today).
 - **FR-008**: Each link MUST be stored once, on its canonical owner (data-model § Canonical owner), whichever page it was created from.
 - **FR-009**: Backlinks MUST be computed locally from stored links (never stored twice) and shown in the « Liés » section of every item, souvenir, person and place detail, grouped and labelled by role.
 - **FR-010**: There MUST be no free-text link syntax and no graph view.
 
 **Pages and lists**
 
-- **FR-011**: A person page MUST show an initials tile, the name, the note (Newsreader italic), and Liés grouped as « Souvenirs ensemble », « Te l'a recommandé », « Prêtés », « Liés », « Réalisations », each with a count, plus « Relier à… ».
+- **FR-011**: A person page MUST show an initials tile, the name, the note (Newsreader italic), and Liés grouped as « Souvenirs ensemble », « T'a conseillé », « Prêtés », « Liés », « Réalisations », each with a count, plus « Relier à… ».
 - **FR-012**: A place page MUST show the name, the note, and Liés grouped as « Souvenirs ici », « Liés », « Réalisations », plus « Relier à… ».
 - **FR-013**: **Personnes** (`/people`) and **Lieux** (`/places`) MUST be listed in Souvenirs, section « Ton carnet » (2 taps), sorted with French collation, with search and a per-entry summary using correct plurals.
 
@@ -175,12 +186,17 @@ Global search finds people and places by name; Souvenirs lists **Personnes** and
 
 - **FR-021**: Global search MUST return people and places by name (case- and accent-insensitive) in their own groups.
 - **FR-022**: The LinkPicker and person fields MUST search people and places locally as the user types, offline.
-- **FR-023**: The Livres and Films et séries **Filtres** sheets MUST offer « Recommandé par » filtering by person; the « Prêtés » filter shows the person's name.
+- **FR-023**: The Livres and Films et séries **Filtres** sheets MUST offer « Conseillé par » filtering by person; the « Prêtés » filter shows the person's name.
 
 **Privacy**
 
 - **FR-024**: People and places MUST stay on the device and the user's own server: never sent to catalogs, the cover proxy or any third party; no contact import, no geocoding, no maps, no sharing.
 - **FR-025**: The server MUST scope every read and write to the authenticated user; automated isolation tests MUST prove it.
+- **FR-026**: The public wishlist page (018 `/envies/[token]`) MUST NOT show or select any person data.
+
+**Quick add**
+
+- **FR-027**: A souvenir created from quick add MUST be saved by the same single gesture as before; « Avec qui ? » appears only afterwards, under the added row, is optional, and links the picked or created people to that souvenir (owner, 2026-12-13).
 
 ### Key Entities
 

@@ -1,6 +1,6 @@
 # Research: Personnes & Lieux (017)
 
-**Date**: 2026-12-09 | **Spec**: [spec.md](spec.md) | **Plan**: [plan.md](plan.md) | **Data model**: [data-model.md](data-model.md)
+**Date**: 2026-12-09, refreshed 2026-12-13 (R4, R6, R11, R12, R16; new R17–R19) | **Spec**: [spec.md](spec.md) | **Plan**: [plan.md](plan.md) | **Data model**: [data-model.md](data-model.md)
 
 Format: **Decision** / **Rationale** / **Alternatives rejected**. Decisions shared with the redesign (no graph view, no wiki-links) are recorded in [016 research R12](../016-refonte-aube/research.md#r12--links-typed-and-bidirectional-no-graph-view-no-wiki-links).
 
@@ -33,7 +33,7 @@ Format: **Decision** / **Rationale** / **Alternatives rejected**. Decisions shar
 - Items get a `links` jsonb of `{ kind: "person" | "place", id }` and two scalar **role fields**, `recommendedByPersonId` and `loanedToPersonId`.
 - `MAX_LINKS` 10 → 20 (a dinner with friends easily exceeds 10 people + place + items).
 
-**Rationale**: One reference shape across Muni; whole-value LWW for sets edited together (015 R3); role fields keep per-field LWW, a single recommender per item, and simple filters (« Recommandé par Camille »). Roles inside the generic array would need array-level conflict handling and validation of "one recommender".
+**Rationale**: One reference shape across Muni; whole-value LWW for sets edited together (015 R3); role fields keep per-field LWW, a single recommender per item, and simple filters (« Conseillé par Camille »). Roles inside the generic array would need array-level conflict handling and validation of "one recommender".
 
 **Alternatives rejected**: A join table `entity_link` (extra entity and sync channel, per-row merge semantics nobody needs — 015 R3 rejected it for the same reasons); storing links on both sides (two writes per link, drift on conflicts); a `role` property in every stored link (unnecessary: the field implies the role).
 
@@ -41,9 +41,9 @@ Format: **Decision** / **Rationale** / **Alternatives rejected**. Decisions shar
 
 ## R4 — Backlinks computed locally
 
-**Decision**: An in-memory `LinkIndex` built from items, souvenirs and achievements, rebuilt on change (debounced); the server never computes backlinks.
+**Decision** *(refreshed 2026-12-13)*: Backlinks come from 016's link view (`src/application/links/link-view.ts`), which already merges one edge source per link owner (souvenirs; 020 added projects). 017 adds an **item edge source** (`item.links` plus the two role fields) and an **achievement edge source** limited to people and places, and lets an edge carry an optional **role** (`linked`, `recommended_by`, `loaned_to`, with the loan date) so the person page can group by role and an item page can label « Camille · T'a conseillé ». Merged people and places resolve to their survivor before the edges are matched. The server never computes backlinks.
 
-**Rationale**: Offline-first (constitution I); personal scale (≤ a few thousand items, SC-003 < 200 ms); one source of truth per link, so backlinks can never drift. 016's `link-view.ts` already projects links for Liés; the index plugs into it.
+**Rationale**: Offline-first (constitution I); personal scale (≤ a few thousand items, SC-003 < 200 ms); one source of truth per link, so backlinks can never drift. A second index next to the link view would duplicate its edge sources, resolvers and subscriptions.
 
 **Alternatives rejected**: Stored reverse arrays on people/places (drift, double writes); a server-side index endpoint (breaks offline); an IDB multi-entry index on `links[].id` (would not cover role fields and adds an index migration for no measured need).
 
@@ -61,9 +61,9 @@ Format: **Decision** / **Rationale** / **Alternatives rejected**. Decisions shar
 
 ## R6 — Role choice when linking a person to an item
 
-**Decision**: After picking a person from an item's « Relier à… », a role chip row appears: « Lien simple » (default, item `links`; gender-neutral and shown without a label afterwards), « Te l'a recommandé » (`recommendedByPersonId`, confirms before replacing an existing recommender), « Prêté à » (books; `loanedToPersonId` + `loanedAt` = today).
+**Decision**: After picking a person from an item's « Relier à… », a role chip row appears: « Lien simple » (default, item `links`; gender-neutral and shown without a label afterwards), « T'a conseillé » (`recommendedByPersonId`), « Prêté à » (books; `loanedToPersonId` + `loanedAt` = today). *(Refreshed 2026-12-13)*: a role is held by one person at a time; choosing « T'a conseillé » for Camille while Léa holds it moves Léa back to « Lien simple » in the same sheet, visibly, before « Terminé » — no second confirmation sheet on top of the picker. « Terminé » writes only the fields whose value changed.
 
-**Rationale**: Keeps links typed (the owner asked for typed links) without a second screen; the default needs no extra tap.
+**Rationale**: Keeps links typed (the owner asked for typed links) without a second screen; the default needs no extra tap. A modal over a sheet over a page is heavy; the visible chip move is as explicit and is undone the same way.
 
 ---
 
@@ -112,13 +112,13 @@ Format: **Decision** / **Rationale** / **Alternatives rejected**. Decisions shar
 
 **Decision**: `/api/sync/people-places/{push,pull}` with `persons[]` and `places[]`, mirroring 012/013/015 ([contract](contracts/people-places-sync-api.md)). Item role fields and links ride the items channel; souvenir links the memories-growth channel. The server validates shapes and lengths and scopes by session user; it does not cross-validate link targets or `merged_into_id` (they may arrive in any order — 015 R9).
 
-**Rollout note**: item and souvenir wire schemas are strict; a tab still running an older bundle may reject pulls containing the new fields or kinds until it reloads. The service worker (`skipWaiting`, `clientsClaim`) updates on next load, as for earlier column additions (0008, 0011).
+**Rollout note** *(refreshed 2026-12-13)*: item, souvenir and achievement wire schemas are strict; a tab still running an older bundle rejects pulls containing the new fields or kinds until it reloads. The service worker (`skipWaiting`, `clientsClaim`) updates on next load, as for earlier additions (0008, 0011, 020's `code_project` kind, 021's idea fields). Such a tab cannot lose data: it never parses those rows, so it never writes them back, and its older stamps lose every merge. **Mitigation**: the server leaves `recommended_by_person_id`, `loaned_to_person_id` and `links` out of an item row while they are null (all three are optional on the wire), so an older tab keeps syncing every item without people. A tolerant item reader (019 R13) would only help the *next* addition, so it is not part of 017.
 
 ---
 
 ## R12 — Search integration
 
-**Decision**: Global search returns people and places by normalised name in « Personnes » and « Lieux » groups; the LinkPicker and person fields use the same local index; Livres and Films Filtres gain « Recommandé par » by person. Notes are not indexed (predictable results).
+**Decision**: Global search returns people and places by normalised name in « Personnes » and « Lieux » groups; the LinkPicker and person fields use the same local data; Livres and Films Filtres gain « Conseillé par » by person. Notes are not indexed (predictable results). *(Refreshed 2026-12-13)*: like 020's « Projets », each domain has its own search function and page group (`src/application/people-places/people-search.ts`); there is no `SearchHit` union on `main` to extend.
 
 **Alternatives rejected**: Returning items recommended by a person when searching their name (surprising; the person page does it better).
 
@@ -156,4 +156,28 @@ The constitution names "shopping, books, movies, recipes" as examples of typed l
 
 ## R16 — Migration numbering and IndexedDB version
 
-**Decision**: Postgres `0023_people_places.ts` (016's `cover_cache` takes `0022`); IndexedDB version 10 → 11. If 017 merges before 016 US5, the two migration files swap numbers before merge; an applied migration is never renumbered.
+**Decision** *(refreshed 2026-12-13)*: Postgres **`0030_people_places.ts`** (`main` holds 0001–0028; 022 takes 0029) and IndexedDB version **13** (`main` is at 11; 022 takes 12). Both are provisional and fixed by the orchestrator at merge time, since Kysely refuses out-of-order migrations; an applied migration is never renumbered. The migration is additive (two tables, three nullable columns on `items`), so the previous release keeps serving while it applies.
+
+---
+
+## R17 — Swapping 018's recommender field
+
+**Decision**: `RecommenderField` (018) becomes a thin wrapper over 017's `PersonField`; `recommenderLabel(name)` receives the person's name (resolved from `recommendedByPersonId`, falling back to legacy text until the reconcile ran). The field keeps its label (`recommendedByLabel()`, « Conseillé par »), its `combobox` role and an input whose text is the chosen person's name, so forms, quick add (018 « Conseillé par… ») and existing e2e locators keep working. Text typed without picking a suggestion is resolved on save: an exact normalised-name match reuses the person, otherwise a person is created. « Prêté à » uses the same field.
+
+**Rationale**: 018 built exactly this swap point (018 FR-010, R4). An input that shows the name is the usual combobox pattern; the chosen person shows as a token (initials and a remove button) inside it.
+
+**Alternatives rejected**: A chip replacing the input (every form, quick add and their e2e locators would change for no user benefit).
+
+---
+
+## R18 — Quick add « Avec qui ? »
+
+**Decision** *(owner, 2026-12-13)*: The Souvenir row of quick add keeps saving on one tap with the title alone. Once added, the row shows an optional « Avec qui ? » button that opens the person field; each picked or created person is added to the souvenir's links at once (offline, through the souvenir use cases). Nothing is asked before saving.
+
+**Rationale**: Capture speed (constitution II): the second step is optional and comes after the save, like 018's « Conseillé par… » under a book just added.
+
+---
+
+## R19 — Projects and people (020 FR-030)
+
+**Decision**: Optional, last: `code_project.links` accepts `person` and `place` (≤ 20), the project picker offers Personnes and Lieux, and a person or place page picker offers projects (stored on the project, 020 R11). Same rollout as R11 (an older tab fails a code-projects pull meeting such a link until it reloads).
