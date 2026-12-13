@@ -28,10 +28,15 @@ describe("quick-add chip presets (FR-024)", () => {
     expect(quickAddChipFromPath("/music/tracks")).toBe("music");
   });
 
-  it("presets Souvenir on the Souvenirs screens and Tout elsewhere", () => {
+  it("presets Souvenir on the Souvenirs and Progression screens and Tout elsewhere", () => {
     expect(quickAddChipFromPath("/souvenirs")).toBe("souvenir");
     expect(quickAddChipFromPath("/souvenirs/liste")).toBe("souvenir");
     expect(quickAddChipFromPath("/souvenirsx")).toBe("all");
+    // Owner 2026-12-13: Objectifs and Réalisations live under the same slot.
+    expect(quickAddChipFromPath("/progression")).toBe("souvenir");
+    expect(quickAddChipFromPath("/progression/realisations")).toBe("souvenir");
+    expect(quickAddChipFromPath("/progression/objectifs/abc")).toBe("souvenir");
+    expect(quickAddChipFromPath("/progressionx")).toBe("all");
     expect(quickAddChipFromPath("/")).toBe("all");
     expect(quickAddChipFromPath("/library")).toBe("all");
   });

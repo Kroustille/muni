@@ -1,7 +1,8 @@
 "use client";
 
 import type { PlantLocationTag } from "@/domain/plant";
-import { t } from "@/i18n";
+import { FilterChip } from "@/components/ui/Chip";
+import { t, type MessageKey } from "@/i18n";
 
 export type PlantListFilterValue = "all" | PlantLocationTag | "potager";
 
@@ -10,35 +11,32 @@ export type PlantListFiltersProps = {
   onChange: (value: PlantListFilterValue) => void;
 };
 
-const CHIPS: { value: PlantListFilterValue; labelKey: "plants.filter.all" | "plants.filter.indoor" | "plants.filter.outdoor" | "plants.filter.both" | "plants.filter.potager" }[] =
-  [
-    { value: "all", labelKey: "plants.filter.all" },
-    { value: "indoor", labelKey: "plants.filter.indoor" },
-    { value: "outdoor", labelKey: "plants.filter.outdoor" },
-    { value: "both", labelKey: "plants.filter.both" },
-    { value: "potager", labelKey: "plants.filter.potager" },
-  ];
+const CHIPS: { value: PlantListFilterValue; labelKey: MessageKey }[] = [
+  { value: "all", labelKey: "plants.filter.all" },
+  { value: "indoor", labelKey: "plants.filter.indoor" },
+  { value: "outdoor", labelKey: "plants.filter.outdoor" },
+  { value: "both", labelKey: "plants.filter.both" },
+  { value: "potager", labelKey: "plants.filter.potager" },
+];
 
 export function PlantListFilters({ value, onChange }: PlantListFiltersProps) {
   return (
-    <div className="flex flex-wrap gap-2" data-testid="plant-list-filters">
-      {CHIPS.map((chip) => {
-        const active = value === chip.value;
-        return (
-          <button
-            key={chip.value}
-            type="button"
-            data-testid={`plant-filter-${chip.value}`}
-            aria-pressed={active}
-            className={`min-h-9 rounded-full border px-3 text-sm ${
-              active ? "border-plume bg-plume-pale text-foreground" : "border-border bg-surface text-muted"
-            }`}
-            onClick={() => onChange(chip.value)}
-          >
-            {t(chip.labelKey)}
-          </button>
-        );
-      })}
+    <div
+      role="group"
+      aria-label={t("plants.filter.label")}
+      className="flex flex-wrap gap-2"
+      data-testid="plant-list-filters"
+    >
+      {CHIPS.map((chip) => (
+        <FilterChip
+          key={chip.value}
+          selected={value === chip.value}
+          data-testid={`plant-filter-${chip.value}`}
+          onClick={() => onChange(chip.value)}
+        >
+          {t(chip.labelKey)}
+        </FilterChip>
+      ))}
     </div>
   );
 }

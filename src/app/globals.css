@@ -424,9 +424,11 @@ body {
     scroll-behavior: auto !important;
   }
 
+  /* Sheets fade in without sliding or scaling (FR-049): the class beats the reset above. */
   .sheet-overlay,
   .sheet-panel {
-    animation: none;
+    animation-name: sheet-fade-in;
+    animation-duration: var(--motion-duration-normal) !important;
   }
 
   /* A gentle fade stays (no movement): the class beats the universal reset above. */

@@ -2,8 +2,23 @@ import fr from "./fr.json";
 
 export type MessageKey = keyof typeof fr;
 
-export function t(key: MessageKey): string {
-  return fr[key];
+/** Values for a message's `{name}` placeholders. */
+export type MessageVars = Readonly<Record<string, string | number>>;
+
+/**
+ * Fills every `{name}` placeholder that has a value in `vars`; a placeholder without one stays
+ * visible, so a missing value shows up in the UI instead of an empty gap.
+ */
+function interpolate(template: string, vars: MessageVars): string {
+  return template.replace(/\{(\w+)\}/gu, (placeholder, name: string) =>
+    Object.hasOwn(vars, name) ? String(vars[name]) : placeholder,
+  );
+}
+
+/** French message for `key`, with its `{name}` placeholders filled from `vars` (016 R11). */
+export function t(key: MessageKey, vars?: MessageVars): string {
+  const template = fr[key];
+  return vars === undefined ? template : interpolate(template, vars);
 }
 
 export type PluralCategory = "one" | "other";
@@ -29,11 +44,7 @@ export function frPluralCategory(count: number): PluralCategory {
 export function tPlural(
   base: PluralMessageBase,
   count: number,
-  params: Record<string, string | number> = {},
+  params: MessageVars = {},
 ): string {
-  const template = t(`${base}_${frPluralCategory(count)}` as MessageKey);
-  return Object.entries({ ...params, count }).reduce(
-    (message, [name, value]) => message.replaceAll(`{${name}}`, String(value)),
-    template,
-  );
+  return t(`${base}_${frPluralCategory(count)}` as MessageKey, { ...params, count });
 }

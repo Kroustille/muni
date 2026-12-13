@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import {
@@ -10,9 +9,13 @@ import {
 } from "@/composition/client";
 import { localCalendarDate } from "@/application/fitness/today";
 import type { Plant, PlantLocationTag } from "@/domain/plant";
+import { DetailBackLink } from "@/components/DetailBackLink";
 import { LinkedSection } from "@/components/links/linked-section";
-import { Button } from "@/components/ui/Button";
+import { QUIET_DELETE_CLASSES } from "@/components/ui/button-styles";
+import { ChoiceChip } from "@/components/ui/Chip";
+import { fieldClasses, fieldLabelClasses } from "@/components/ui/field-styles";
 import { t, type MessageKey } from "@/i18n";
+import { lastWateredLine } from "./plant-format";
 import { PlantCareActions } from "./plant-care-actions";
 import { PlantSeasonalHints } from "./plant-seasonal-hints";
 
@@ -21,12 +24,6 @@ const LOCATION_OPTIONS: { value: PlantLocationTag; labelKey: MessageKey }[] = [
   { value: "outdoor", labelKey: "plants.location.outdoor" },
   { value: "both", labelKey: "plants.location.both" },
 ];
-
-function formatLastWatered(date: string | null): string {
-  if (date === null) return t("plants.lastWatered.none");
-  if (date === localCalendarDate()) return t("plants.lastWatered.today");
-  return date;
-}
 
 export type PlantDetailProps = {
   plantId: string;
@@ -120,7 +117,7 @@ export function PlantDetail({ plantId }: PlantDetailProps) {
 
   if (!loaded) {
     return (
-      <p className="text-muted" data-testid="plant-detail-loading">
+      <p className="text-sourdine" data-testid="plant-detail-loading">
         …
       </p>
     );
@@ -128,7 +125,7 @@ export function PlantDetail({ plantId }: PlantDetailProps) {
 
   if (plant === undefined) {
     return (
-      <p className="text-muted" data-testid="plant-not-found">
+      <p className="text-sourdine" data-testid="plant-not-found">
         {t("plants.notFound")}
       </p>
     );
@@ -136,7 +133,7 @@ export function PlantDetail({ plantId }: PlantDetailProps) {
 
   if (plant.deletedAt !== null) {
     return (
-      <p className="text-muted" data-testid="plant-not-found">
+      <p className="text-sourdine" data-testid="plant-not-found">
         {t("plants.notFound")}
       </p>
     );
@@ -144,55 +141,56 @@ export function PlantDetail({ plantId }: PlantDetailProps) {
 
   return (
     <div className="space-y-4" data-testid="plant-detail">
-      <Link href="/plants" className="text-sm text-plume">
-        ← {t("plants.title")}
-      </Link>
+      <DetailBackLink href="/plants" label={t("plants.title")} />
 
       <label className="flex flex-col gap-1">
-        <span className="text-sm text-muted">{t("plants.field.title")}</span>
+        <span className={fieldLabelClasses()}>{t("plants.field.title")}</span>
         <input
           value={titleDraft}
           onChange={(e) => setTitleDraft(e.target.value)}
           onBlur={() => void saveTitle()}
-          className="rounded-lg border border-border bg-background px-3 py-2 font-serif text-xl font-semibold"
+          className={fieldClasses({ className: "font-display text-xl font-bold" })}
           data-testid="plant-title"
         />
       </label>
 
       <div className="space-y-2">
-        <p className="text-sm text-muted">{t("plants.field.location")}</p>
-        <div className="flex flex-wrap gap-2" data-testid="plant-location">
+        <p id="plant-location-label" className={fieldLabelClasses()}>
+          {t("plants.field.location")}
+        </p>
+        <div
+          role="group"
+          aria-labelledby="plant-location-label"
+          className="flex flex-wrap gap-2"
+          data-testid="plant-location"
+        >
           {LOCATION_OPTIONS.map((opt) => (
-            <button
+            <ChoiceChip
               key={opt.value}
-              type="button"
+              selected={plant.locationTag === opt.value}
               data-testid={`plant-location-${opt.value}`}
-              aria-pressed={plant.locationTag === opt.value}
-              className={`min-h-9 rounded-lg border px-3 text-sm ${
-                plant.locationTag === opt.value ? "border-plume bg-plume-pale" : "border-border"
-              }`}
               onClick={() => void setLocation(opt.value)}
             >
               {t(opt.labelKey)}
-            </button>
+            </ChoiceChip>
           ))}
         </div>
       </div>
 
+      {/* The user's own words: Newsreader italic (FR-004). */}
       <label className="flex flex-col gap-1">
-        <span className="text-sm text-muted">{t("plants.field.notes")}</span>
+        <span className={fieldLabelClasses()}>{t("plants.field.notes")}</span>
         <textarea
           value={notesDraft}
           onChange={(e) => setNotesDraft(e.target.value)}
           onBlur={() => void saveNotes()}
-          className="min-h-24 rounded-lg border border-border bg-background px-3 py-2 text-sm"
+          className={fieldClasses({ className: "min-h-24 py-2 font-voice text-[1.0625rem]" })}
           data-testid="plant-notes"
         />
       </label>
 
-      <p className="text-sm" data-testid="plant-last-watered">
-        <span className="text-muted">{t("plants.lastWatered.label")} : </span>
-        {formatLastWatered(lastWatered)}
+      <p className="text-sm text-sourdine" data-testid="plant-last-watered">
+        {lastWateredLine(lastWatered, localCalendarDate())}
       </p>
 
       <PlantCareActions plantId={plant.id} onRecorded={() => void refresh()} />
@@ -201,14 +199,15 @@ export function PlantDetail({ plantId }: PlantDetailProps) {
       {/* 015 T1526: souvenirs linked to this plant, « Relier à… » and « Créer un souvenir ». */}
       <LinkedSection target={{ kind: "plant", id: plant.id }} />
 
-      <Button
+      {/* FR-003 / FR-036: delete is quiet text, never red. */}
+      <button
         type="button"
-        variant="danger"
         data-testid="plant-delete"
         onClick={() => void softDelete()}
+        className={`-ml-3 ${QUIET_DELETE_CLASSES}`}
       >
         {t("plants.action.delete")}
-      </Button>
+      </button>
     </div>
   );
 }

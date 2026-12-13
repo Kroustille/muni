@@ -11,7 +11,7 @@ import {
 } from "@/application/books/work-grouping";
 import { getItemUseCases } from "@/composition/client";
 import { Button } from "@/components/ui/Button";
-import { BottomSheet } from "@/components/ui/BottomSheet";
+import { Sheet } from "@/components/ui/Sheet";
 import { TextField } from "@/components/ui/TextField";
 import type { Item } from "@/domain/item";
 import { t } from "@/i18n";
@@ -118,7 +118,12 @@ export function BookEditionsSection({ item, onChanged }: BookEditionsSectionProp
       )}
 
       <div className="flex flex-wrap gap-2">
-        <Button type="button" variant="secondary" disabled={busy} onClick={() => setPickerOpen(true)}>
+        <Button
+          type="button"
+          variant="secondary"
+          disabled={busy}
+          onClick={() => setPickerOpen(true)}
+        >
           {t("books.editions.link")}
         </Button>
         {showUnlink ? (
@@ -128,7 +133,7 @@ export function BookEditionsSection({ item, onChanged }: BookEditionsSectionProp
         ) : null}
       </div>
 
-      <BottomSheet
+      <Sheet
         open={pickerOpen}
         onClose={() => {
           setPickerOpen(false);
@@ -164,7 +169,7 @@ export function BookEditionsSection({ item, onChanged }: BookEditionsSectionProp
             )}
           </ul>
         </div>
-      </BottomSheet>
+      </Sheet>
     </section>
   );
 }

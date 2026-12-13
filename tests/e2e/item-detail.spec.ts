@@ -5,6 +5,7 @@ import {
   editItem,
   openItem,
   openList,
+  ratingStarName,
   saveItem,
   selectors,
   signIn,
@@ -93,16 +94,21 @@ test.describe("item detail at 390×844", () => {
     await expect(hero(page)).toContainText("Hervé Le Tellier");
     await expect(statusChip(page)).toContainText(t("status.read").split(" ")[0]!);
 
-    const stars = page.getByTestId("detail-stars");
-    await stars.getByRole("button", { name: "4", exact: true }).click();
-    await expect(stars.getByRole("button", { name: "4", exact: true })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
+    // « Ta note » is a radio group (R15): arrows move the choice, the chosen star is checked.
+    const fourStars = (scope: Page) =>
+      scope
+        .getByTestId("detail-stars")
+        .getByRole("radiogroup", { name: t("field.rating") })
+        .getByRole("radio", { name: ratingStarName(4), exact: true });
+    await fourStars(page).click();
+    await expect(fourStars(page)).toBeChecked();
+    await page.keyboard.press("ArrowLeft");
+    await expect(page.getByRole("radio", { name: ratingStarName(3), exact: true })).toBeChecked();
+    await expect(page.getByRole("radio", { name: ratingStarName(3), exact: true })).toBeFocused();
+    await page.keyboard.press("ArrowRight");
+    await expect(fourStars(page)).toBeChecked();
     await page.reload();
-    await expect(
-      page.getByTestId("detail-stars").getByRole("button", { name: "4", exact: true }),
-    ).toHaveAttribute("aria-pressed", "true");
+    await expect(fourStars(page)).toBeChecked();
   });
 
   test("status and pages read save from read mode, offline included", async ({ page, context }) => {

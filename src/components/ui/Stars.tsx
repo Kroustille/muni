@@ -1,7 +1,8 @@
 "use client";
 
 import { Star } from "lucide-react";
-import { nextRating, starStates } from "@/components/ui/stars-logic";
+import { useRef, type KeyboardEvent } from "react";
+import { nextRating, starKeyValue, starStates } from "@/components/ui/stars-logic";
 import { t, tPlural } from "@/i18n";
 
 export type StarsProps = {
@@ -25,10 +26,11 @@ function StarIcon({ filled, size }: { filled: boolean; size: "sm" | "md" }) {
 
 /**
  * 1–5 rating: filled stars in aube-vif (3:1 on every surface), empty outlines in controle.
- * Interactive: role="group" named "Note", one 44 px button per star named "1"…"5" with
- * aria-pressed on the chosen one; tapping the chosen star again clears the rating.
+ * Interactive (R15): a radio group named « Ta note », one 44 px radio per star (« 4 étoiles
+ * sur 5 »), arrows / Home / End move the choice; tapping the chosen star again clears it.
  */
 export function Stars({ value, onChange, size = "md" }: StarsProps) {
+  const radios = useRef<(HTMLButtonElement | null)[]>([]);
   const states = starStates(value);
 
   if (!onChange) {
@@ -46,18 +48,31 @@ export function Stars({ value, onChange, size = "md" }: StarsProps) {
     );
   }
 
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    const next = starKeyValue(value, event.key);
+    if (next === null) return;
+    event.preventDefault();
+    radios.current[next - 1]?.focus();
+    if (next !== value) onChange(next);
+  };
+
   return (
-    <div role="group" aria-label={t("field.rating")} className="flex">
+    <div role="radiogroup" aria-label={t("field.rating")} className="flex" onKeyDown={onKeyDown}>
       {states.map((s) => (
         <button
           key={s.value}
+          ref={(element) => {
+            radios.current[s.value - 1] = element;
+          }}
           type="button"
-          aria-pressed={s.pressed}
+          role="radio"
+          aria-checked={s.checked}
+          aria-label={tPlural("rating.stars", s.value)}
+          tabIndex={s.tabbable ? 0 : -1}
           onClick={() => onChange(nextRating(value, s.value))}
           className="inline-flex size-11 items-center justify-center rounded-control transition-transform duration-150 hover:bg-aube-pale active:scale-95"
         >
           <StarIcon filled={s.filled} size={size} />
-          <span className="sr-only">{s.value}</span>
         </button>
       ))}
     </div>

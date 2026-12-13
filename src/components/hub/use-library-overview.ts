@@ -1,12 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import type { LibraryOverview } from "@/application/library/library-overview";
 import { getItemUseCases } from "@/composition/client";
-import type { ItemType } from "@/domain/item";
 
-/** Live item counts per list type (null until the local store answered). */
-export function useItemCounts(): Record<ItemType, number> | null {
-  const [counts, setCounts] = useState<Record<ItemType, number> | null>(null);
+/** Live Bibliothèque counts per list (null until the local store answered). */
+export function useLibraryOverview(): LibraryOverview | null {
+  const [overview, setOverview] = useState<LibraryOverview | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -14,8 +14,8 @@ export function useItemCounts(): Record<ItemType, number> | null {
 
     void getItemUseCases().then(async (useCases) => {
       const refresh = async () => {
-        const next = await useCases.counts();
-        if (!cancelled) setCounts(next);
+        const next = await useCases.libraryOverview();
+        if (!cancelled) setOverview(next);
       };
       await refresh();
       if (cancelled) return;
@@ -30,5 +30,5 @@ export function useItemCounts(): Record<ItemType, number> | null {
     };
   }, []);
 
-  return counts;
+  return overview;
 }

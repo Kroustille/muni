@@ -1,6 +1,6 @@
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 import { domainColor, domainTint, type DomainId } from "@/components/list-type-visual";
-import { chipClasses, filterChipClasses } from "@/components/ui/chip-styles";
+import { chipClasses, choiceChipClasses, filterChipClasses } from "@/components/ui/chip-styles";
 
 export type ChipProps = {
   children: ReactNode;
@@ -41,6 +41,30 @@ export function FilterChip({
       type={type}
       aria-pressed={selected}
       className={filterChipClasses(selected, className)}
+      {...rest}
+    />
+  );
+}
+
+export type ChoiceChipProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "aria-pressed"> & {
+  selected: boolean;
+};
+
+/**
+ * One option of a single-choice group (design spec § 8 « choice »): aria-pressed, encre fill
+ * when chosen. Wrap the options in an element with role="group" and an aria-label.
+ */
+export function ChoiceChip({
+  selected,
+  className = "",
+  type = "button",
+  ...rest
+}: ChoiceChipProps) {
+  return (
+    <button
+      type={type}
+      aria-pressed={selected}
+      className={choiceChipClasses(selected, className)}
       {...rest}
     />
   );

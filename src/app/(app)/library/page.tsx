@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import { HubLinkRow } from "@/components/hub/HubLinkRow";
-import { useItemCounts } from "@/components/hub/use-item-counts";
+import { libraryStatusLine } from "@/components/hub/library-status-line";
+import { useLibraryOverview } from "@/components/hub/use-library-overview";
 import { LIST_TYPE_VISUAL } from "@/components/list-type-visual";
 import { LIBRARY_ENTRIES, LIBRARY_SEARCH, type LibraryEntry } from "@/components/nav-config";
-import type { ItemType } from "@/domain/item";
-import { t, tPlural, type MessageKey } from "@/i18n";
+import { t, type MessageKey } from "@/i18n";
 
 const SearchIcon = LIBRARY_SEARCH.icon;
 
@@ -23,15 +23,9 @@ function groupEntries(entries: readonly LibraryEntry[]): EntryGroup[] {
   return groups;
 }
 
-function statusLine(entry: LibraryEntry, counts: Record<ItemType, number> | null): string {
-  if (!counts) return "";
-  const count = counts[entry.itemType];
-  return count === 0 ? t("library.empty") : tPlural(`library.count.${entry.key}`, count);
-}
-
-/** Bibliothèque: a search entry and every typed list with its count (016 ui-routes). */
+/** Bibliothèque: a search entry and every typed list with its status line (016 ui-routes). */
 export default function LibraryPage() {
-  const counts = useItemCounts();
+  const overview = useLibraryOverview();
 
   return (
     <main className="mx-auto flex w-full max-w-4xl flex-col gap-4 p-4 md:pt-8">
@@ -57,7 +51,7 @@ export default function LibraryPage() {
                 <HubLinkRow
                   href={entry.href}
                   label={t(entry.labelKey)}
-                  hint={statusLine(entry, counts)}
+                  hint={libraryStatusLine(entry.key, overview)}
                   icon={LIST_TYPE_VISUAL[entry.itemType].icon}
                   domain={LIST_TYPE_VISUAL[entry.itemType].domain}
                   testId={`library-entry-${entry.key}`}

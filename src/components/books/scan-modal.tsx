@@ -16,7 +16,7 @@ import {
   type BarcodeCameraState,
 } from "@/application/ports/barcode-scanner";
 import { createBookBarcodeScanner } from "@/composition/client";
-import { BottomSheet } from "@/components/ui/BottomSheet";
+import { Sheet } from "@/components/ui/Sheet";
 import { Button } from "@/components/ui/Button";
 import { TextField } from "@/components/ui/TextField";
 import { isValidIsbn, normalizeIsbn } from "@/domain/isbn";
@@ -67,9 +67,9 @@ function freezeFrame(video: HTMLVideoElement, still: HTMLCanvasElement | null): 
 
 export function ScanModal({ open, onClose, onIsbn }: ScanModalProps) {
   return (
-    <BottomSheet open={open} onClose={onClose} title={t("books.scan.title")} testId="scan-sheet">
+    <Sheet open={open} onClose={onClose} title={t("books.scan.title")} testId="scan-sheet">
       <ScanPanel onIsbn={onIsbn} />
-    </BottomSheet>
+    </Sheet>
   );
 }
 

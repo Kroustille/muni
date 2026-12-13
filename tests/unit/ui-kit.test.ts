@@ -1,10 +1,16 @@
 import { afterEach, describe, expect, it } from "vitest";
 
-import { buttonClasses, iconButtonClasses } from "@/components/ui/button-styles";
-import { chipClasses, filterChipClasses } from "@/components/ui/chip-styles";
+import {
+  QUIET_DELETE_CLASSES,
+  buttonClasses,
+  iconButtonClasses,
+} from "@/components/ui/button-styles";
+import { chipClasses, choiceChipClasses, filterChipClasses } from "@/components/ui/chip-styles";
 import { coverPlaceholderStyle } from "@/components/ui/cover-style";
+import { fieldClasses, fieldLabelClasses } from "@/components/ui/field-styles";
 import { FOCUSABLE_SELECTOR, nextFocusIndex } from "@/components/ui/focus-trap";
 import { isTabActive, nextTabIndex } from "@/components/ui/segmented-tabs-logic";
+import { releaseVelocity, sheetDragOffset, shouldDismissSheet } from "@/components/ui/sheet-drag";
 import {
   __resetSheetStackForTests,
   isTopSheet,
@@ -12,7 +18,7 @@ import {
   popSheet,
   pushSheet,
 } from "@/components/ui/sheet-stack";
-import { nextRating, starStates } from "@/components/ui/stars-logic";
+import { nextRating, starKeyValue, starStates } from "@/components/ui/stars-logic";
 import { MOBILE_MEDIA_QUERY, SCANNER_MEDIA_QUERY } from "@/components/use-is-mobile";
 
 describe("Button styles", () => {
@@ -55,6 +61,17 @@ describe("Chip styles", () => {
     expect(on).toContain("border-plume");
     expect(filterChipClasses(false)).toContain("border-trait");
     expect(filterChipClasses(false)).toContain("min-h-11");
+  });
+
+  it("fills the chosen choice chip in encre with a carte label, 44px tall", () => {
+    const on = choiceChipClasses(true);
+    expect(on).toContain("bg-encre");
+    expect(on).toContain("text-carte");
+    const off = choiceChipClasses(false);
+    expect(off).toContain("border-trait");
+    expect(off).toContain("bg-carte");
+    expect(off).toContain("min-h-11");
+    expect(choiceChipClasses(false, "shrink-0").endsWith("shrink-0")).toBe(true);
   });
 
   it("keeps passive chips small", () => {
@@ -152,18 +169,34 @@ describe("segmented tabs", () => {
 });
 
 describe("stars", () => {
-  it("fills stars up to the value and presses only the chosen one", () => {
+  it("fills stars up to the value; only the chosen radio is checked and tabbable", () => {
     expect(starStates(3)).toEqual([
-      { value: 1, filled: true, pressed: false },
-      { value: 2, filled: true, pressed: false },
-      { value: 3, filled: true, pressed: true },
-      { value: 4, filled: false, pressed: false },
-      { value: 5, filled: false, pressed: false },
+      { value: 1, filled: true, checked: false, tabbable: false },
+      { value: 2, filled: true, checked: false, tabbable: false },
+      { value: 3, filled: true, checked: true, tabbable: true },
+      { value: 4, filled: false, checked: false, tabbable: false },
+      { value: 5, filled: false, checked: false, tabbable: false },
     ]);
   });
 
-  it("shows five empty stars without a rating", () => {
-    expect(starStates(null).every((s) => !s.filled && !s.pressed)).toBe(true);
+  it("shows five empty stars without a rating, the first one in the tab order", () => {
+    const states = starStates(null);
+    expect(states.every((s) => !s.filled && !s.checked)).toBe(true);
+    expect(states.map((s) => s.tabbable)).toEqual([true, false, false, false, false]);
+  });
+
+  it("moves the radio selection with the arrow keys, Home and End, without wrapping", () => {
+    expect(starKeyValue(null, "ArrowRight")).toBe(1);
+    expect(starKeyValue(3, "ArrowRight")).toBe(4);
+    expect(starKeyValue(3, "ArrowUp")).toBe(4);
+    expect(starKeyValue(5, "ArrowRight")).toBe(5);
+    expect(starKeyValue(3, "ArrowLeft")).toBe(2);
+    expect(starKeyValue(3, "ArrowDown")).toBe(2);
+    expect(starKeyValue(1, "ArrowLeft")).toBe(1);
+    expect(starKeyValue(null, "ArrowLeft")).toBe(1);
+    expect(starKeyValue(2, "Home")).toBe(1);
+    expect(starKeyValue(2, "End")).toBe(5);
+    expect(starKeyValue(2, "Enter")).toBeNull();
   });
 
   it("sets the tapped rating and clears it when the current value is tapped again", () => {
@@ -182,5 +215,73 @@ describe("mobile breakpoint", () => {
   it("still offers the barcode scanner on touch devices", () => {
     expect(SCANNER_MEDIA_QUERY).toContain(MOBILE_MEDIA_QUERY);
     expect(SCANNER_MEDIA_QUERY).toContain("(pointer: coarse)");
+  });
+});
+
+describe("sheet drag-to-dismiss (016 T1612)", () => {
+  it("follows the finger downwards only", () => {
+    expect(sheetDragOffset(40)).toBe(40);
+    expect(sheetDragOffset(-30)).toBe(0);
+  });
+
+  it("dismisses past 30 % of the panel, capped at 160 px of travel", () => {
+    expect(shouldDismissSheet({ dy: 89, height: 300, velocity: 0 })).toBe(false);
+    expect(shouldDismissSheet({ dy: 90, height: 300, velocity: 0 })).toBe(true);
+    expect(shouldDismissSheet({ dy: 159, height: 800, velocity: 0 })).toBe(false);
+    expect(shouldDismissSheet({ dy: 160, height: 800, velocity: 0 })).toBe(true);
+  });
+
+  it("dismisses on a quick flick down, never on a tap or an upward flick", () => {
+    expect(shouldDismissSheet({ dy: 30, height: 800, velocity: 0.6 })).toBe(true);
+    expect(shouldDismissSheet({ dy: 10, height: 800, velocity: 2 })).toBe(false);
+    expect(shouldDismissSheet({ dy: -40, height: 800, velocity: -1 })).toBe(false);
+    expect(shouldDismissSheet({ dy: 30, height: 800, velocity: 0.4 })).toBe(false);
+  });
+
+  it("measures the release speed over the last samples", () => {
+    expect(
+      releaseVelocity([
+        { y: 0, time: 0 },
+        { y: 20, time: 40 },
+        { y: 60, time: 80 },
+      ]),
+    ).toBeCloseTo(0.75);
+    // A slow start does not hide a fast release.
+    expect(
+      releaseVelocity([
+        { y: 0, time: 0 },
+        { y: 10, time: 200 },
+        { y: 60, time: 250 },
+      ]),
+    ).toBeCloseTo(1);
+    expect(releaseVelocity([{ y: 10, time: 5 }])).toBe(0);
+  });
+});
+
+describe("field styles", () => {
+  it("draws fields with a controle border (3:1) on carte, 44px tall, 16px text", () => {
+    const cls = fieldClasses();
+    expect(cls).toContain("border-controle");
+    expect(cls).toContain("bg-carte");
+    expect(cls).toContain("min-h-11");
+    expect(cls).toContain("text-base");
+  });
+
+  it("marks an invalid field with a 2px erreur border", () => {
+    const cls = fieldClasses({ invalid: true });
+    expect(cls).toContain("border-erreur");
+    expect(cls).not.toContain("border-controle");
+  });
+
+  it("labels fields in sourdine", () => {
+    expect(fieldLabelClasses()).toContain("text-sourdine");
+  });
+});
+
+describe("quiet delete", () => {
+  it("is sourdine text with a 44px target, never red (FR-003)", () => {
+    expect(QUIET_DELETE_CLASSES).toContain("text-sourdine");
+    expect(QUIET_DELETE_CLASSES).toContain("min-h-11");
+    expect(QUIET_DELETE_CLASSES).not.toMatch(/erreur|danger|red-/);
   });
 });

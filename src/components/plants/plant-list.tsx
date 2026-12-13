@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { Leaf, Sprout } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   getCultureUseCases,
@@ -12,27 +12,22 @@ import { localCalendarDate } from "@/application/fitness/today";
 import type { Plant } from "@/domain/plant";
 import type { VegetableCulture } from "@/domain/vegetable-culture";
 import { HubTabs } from "@/components/HubTabs";
+import { HubLinkRow } from "@/components/hub/HubLinkRow";
 import { PLANTS_TABS } from "@/components/hub-tabs-config";
-import { Button } from "@/components/ui/Button";
 import { t } from "@/i18n";
+import { lastWateredLine } from "./plant-format";
+import { PlantQuickAddForm } from "./plant-quick-add-form";
 import {
   PlantListFilters,
   plantMatchesFilter,
   type PlantListFilterValue,
 } from "./plant-list-filters";
 
-function formatLastWatered(date: string | null): string {
-  if (date === null) return t("plants.lastWatered.none");
-  if (date === localCalendarDate()) return t("plants.lastWatered.today");
-  return date;
-}
-
 export function PlantList() {
   const [plants, setPlants] = useState<Plant[]>([]);
   const [cultures, setCultures] = useState<VegetableCulture[]>([]);
   const [lastWateredByPlant, setLastWateredByPlant] = useState<Record<string, string | null>>({});
   const [filter, setFilter] = useState<PlantListFilterValue>("all");
-  const [quickAdd, setQuickAdd] = useState("");
   const refreshRef = useRef<(() => Promise<void>) | null>(null);
 
   const refresh = useCallback(async () => {
@@ -97,13 +92,11 @@ export function PlantList() {
 
   const showCultures = filter === "potager";
 
-  const onQuickAdd = async (): Promise<void> => {
-    const title = quickAdd.trim();
-    if (title.length === 0) return;
+  const onQuickAdd = async (title: string): Promise<void> => {
     const uc = await getPlantUseCases();
     await uc.createPlant({ title });
-    setQuickAdd("");
   };
+  const today = localCalendarDate();
 
   const empty =
     filter === "potager"
@@ -118,63 +111,46 @@ export function PlantList() {
       <PlantListFilters value={filter} onChange={setFilter} />
 
       {empty ? (
-        <p className="py-8 text-center text-muted" data-testid="plant-list-empty">
+        <p className="py-8 text-center text-sourdine" data-testid="plant-list-empty">
           {filter === "potager" ? t("plants.potager.empty") : t("plants.list.empty")}
         </p>
       ) : (
         <ul className="space-y-2">
           {filteredPlants.map((plant) => (
             <li key={plant.id}>
-              <Link
+              <HubLinkRow
                 href={`/plants/${plant.id}`}
-                className="flex items-center justify-between rounded-xl border border-border bg-surface px-3 py-3"
-                data-testid={`plant-row-${plant.id}`}
-              >
-                <span className="font-medium">{plant.title}</span>
-                <span className="text-sm text-muted" data-testid={`plant-row-watered-${plant.id}`}>
-                  {t("plants.lastWatered.label")} : {formatLastWatered(lastWateredByPlant[plant.id] ?? null)}
-                </span>
-              </Link>
+                label={plant.title}
+                hint={lastWateredLine(lastWateredByPlant[plant.id] ?? null, today)}
+                icon={Leaf}
+                domain="plants"
+                testId={`plant-row-${plant.id}`}
+              />
             </li>
           ))}
           {showCultures
             ? cultures.map((culture) => (
                 <li key={culture.id}>
-                  <Link
+                  <HubLinkRow
                     href={`/plants/potager/${culture.id}`}
-                    className="flex items-center justify-between rounded-xl border border-border bg-surface px-3 py-3"
-                    data-testid={`culture-row-${culture.id}`}
-                  >
-                    <span className="font-medium">{culture.title}</span>
-                    {culture.locationNote ? (
-                      <span className="text-sm text-muted">{culture.locationNote}</span>
-                    ) : null}
-                  </Link>
+                    label={culture.title}
+                    hint={culture.locationNote ?? ""}
+                    icon={Sprout}
+                    domain="plants"
+                    testId={`culture-row-${culture.id}`}
+                  />
                 </li>
               ))
             : null}
         </ul>
       )}
 
-      <form
-        className="flex gap-2 border-t border-border pt-4"
-        onSubmit={(e) => {
-          e.preventDefault();
-          void onQuickAdd();
-        }}
-        data-testid="plant-quick-add"
-      >
-        <input
-          value={quickAdd}
-          onChange={(e) => setQuickAdd(e.target.value)}
-          placeholder={t("plants.quickAdd.placeholder")}
-          className="min-h-11 flex-1 rounded-lg border border-border bg-background px-3 text-sm"
-          data-testid="plant-quick-add-input"
-        />
-        <Button type="submit" data-testid="plant-quick-add-submit">
-          {t("plants.quickAdd.submit")}
-        </Button>
-      </form>
+      <PlantQuickAddForm
+        testIdPrefix="plant"
+        label={t("plants.quickAdd.label")}
+        placeholder={t("plants.quickAdd.placeholder")}
+        onAdd={onQuickAdd}
+      />
     </div>
   );
 }

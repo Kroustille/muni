@@ -3,7 +3,7 @@
 import { useCallback, useState } from "react";
 
 import { GroupCombobox } from "@/components/fields/GroupCombobox";
-import { BottomSheet } from "@/components/ui/BottomSheet";
+import { Sheet } from "@/components/ui/Sheet";
 import { Button } from "@/components/ui/Button";
 import { TextField } from "@/components/ui/TextField";
 import { t } from "@/i18n";
@@ -51,7 +51,7 @@ export function BulkSeriesSheet({
   }, [canConfirm, handleClose, onConfirm, order, seriesName]);
 
   return (
-    <BottomSheet open={open} onClose={handleClose} title={t("list.bulk.series.title")}>
+    <Sheet open={open} onClose={handleClose} title={t("list.bulk.series.title")}>
       <form
         className="flex flex-col gap-3"
         onSubmit={(event) => {
@@ -75,6 +75,6 @@ export function BulkSeriesSheet({
           {t("list.bulk.confirm")}
         </Button>
       </form>
-    </BottomSheet>
+    </Sheet>
   );
 }

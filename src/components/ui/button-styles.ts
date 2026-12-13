@@ -38,6 +38,10 @@ export function buttonClasses({
     .join(" ");
 }
 
+/** « Supprimer » on a detail page: quiet sourdine text with a 44px target, never red (FR-003). */
+export const QUIET_DELETE_CLASSES =
+  "inline-flex min-h-11 w-fit items-center rounded-control px-3 text-sm font-semibold text-sourdine hover:bg-brume hover:text-encre";
+
 const ICON_VARIANT: Record<ButtonVariant, string> = {
   primary: VARIANT.primary,
   secondary: VARIANT.secondary,

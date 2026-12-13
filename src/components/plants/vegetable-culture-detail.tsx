@@ -1,12 +1,14 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { getCultureUseCases } from "@/composition/client";
 import { localCalendarDate } from "@/application/fitness/today";
 import type { VegetableCulture } from "@/domain/vegetable-culture";
 import type { VegetableMilestoneType } from "@/domain/vegetable-milestone";
+import { DetailBackLink } from "@/components/DetailBackLink";
 import { Button } from "@/components/ui/Button";
+import { cardClasses } from "@/components/ui/Card";
+import { fieldClasses, fieldLabelClasses } from "@/components/ui/field-styles";
 import { Toast } from "@/components/ui/Toast";
 import { t, type MessageKey } from "@/i18n";
 
@@ -95,7 +97,7 @@ export function VegetableCultureDetail({ cultureId }: VegetableCultureDetailProp
 
   if (culture === undefined) {
     return (
-      <p className="text-muted" data-testid="culture-detail-loading">
+      <p className="text-sourdine" data-testid="culture-detail-loading">
         …
       </p>
     );
@@ -103,7 +105,7 @@ export function VegetableCultureDetail({ cultureId }: VegetableCultureDetailProp
 
   if (culture.deletedAt !== null) {
     return (
-      <p className="text-muted" data-testid="culture-not-found">
+      <p className="text-sourdine" data-testid="culture-not-found">
         {t("plants.culture.notFound")}
       </p>
     );
@@ -111,56 +113,54 @@ export function VegetableCultureDetail({ cultureId }: VegetableCultureDetailProp
 
   return (
     <div className="space-y-4" data-testid="vegetable-culture-detail">
-      <Link href="/plants/potager" className="text-sm text-plume">
-        ← {t("plants.potager.title")}
-      </Link>
+      <DetailBackLink href="/plants/potager" label={t("plants.potager.title")} />
 
       <label className="flex flex-col gap-1">
-        <span className="text-sm text-muted">{t("plants.field.title")}</span>
+        <span className={fieldLabelClasses()}>{t("plants.field.title")}</span>
         <input
           value={titleDraft}
           onChange={(e) => setTitleDraft(e.target.value)}
           onBlur={() => void persist({ title: titleDraft })}
-          className="rounded-lg border border-border bg-background px-3 py-2 font-serif text-xl font-semibold"
+          className={fieldClasses({ className: "font-display text-xl font-bold" })}
           data-testid="culture-title"
         />
       </label>
 
       <label className="flex flex-col gap-1">
-        <span className="text-sm text-muted">{t("plants.field.locationNote")}</span>
+        <span className={fieldLabelClasses()}>{t("plants.field.locationNote")}</span>
         <input
           value={locationNote}
           onChange={(e) => setLocationNote(e.target.value)}
           onBlur={() => void persist({ locationNote })}
-          className="rounded-lg border border-border bg-background px-3 py-2 text-sm"
+          className={fieldClasses()}
           data-testid="culture-location-note"
         />
       </label>
 
       <label className="flex flex-col gap-1">
-        <span className="text-sm text-muted">{t("plants.field.variety")}</span>
+        <span className={fieldLabelClasses()}>{t("plants.field.variety")}</span>
         <input
           value={variety}
           onChange={(e) => setVariety(e.target.value)}
           onBlur={() => void persist({ variety })}
-          className="rounded-lg border border-border bg-background px-3 py-2 text-sm"
+          className={fieldClasses()}
           data-testid="culture-variety"
         />
       </label>
 
       <label className="flex flex-col gap-1">
-        <span className="text-sm text-muted">{t("plants.field.notes")}</span>
+        <span className={fieldLabelClasses()}>{t("plants.field.notes")}</span>
         <textarea
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
           onBlur={() => void persist({ notes })}
-          className="min-h-24 rounded-lg border border-border bg-background px-3 py-2 text-sm"
+          className={fieldClasses({ className: "min-h-24 py-2 font-voice text-[1.0625rem]" })}
           data-testid="culture-notes"
         />
       </label>
 
       <div className="space-y-2" data-testid="culture-milestones">
-        <p className="text-sm font-medium">{t("plants.potager.nav")}</p>
+        <h2 className="text-base">{t("plants.potager.nav")}</h2>
         <div className="flex flex-wrap gap-2">
           {MILESTONES.map((m) => (
             <Button
@@ -178,23 +178,27 @@ export function VegetableCultureDetail({ cultureId }: VegetableCultureDetailProp
           ))}
         </div>
         {activeMilestone !== null ? (
-          <div className="flex flex-wrap items-end gap-2 rounded-xl border border-border p-3">
+          <div
+            className={cardClasses({ padding: "sm", className: "flex flex-wrap items-end gap-2" })}
+          >
             <input
               type="date"
               max={today}
               value={milestoneDate}
               onChange={(e) => setMilestoneDate(e.target.value)}
-              className="rounded-lg border border-border bg-background px-3 py-2 text-sm"
+              className={fieldClasses()}
+              aria-label={t("plants.care.date")}
               data-testid="culture-milestone-date"
             />
             <Button
               type="button"
+              variant="secondary"
               data-testid="culture-milestone-save"
               onClick={() => void recordMilestone(activeMilestone)}
             >
               {t("plants.action.save")}
             </Button>
-            <Button type="button" variant="secondary" onClick={() => setActiveMilestone(null)}>
+            <Button type="button" variant="quiet" onClick={() => setActiveMilestone(null)}>
               {t("action.cancel")}
             </Button>
           </div>

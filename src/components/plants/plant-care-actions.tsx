@@ -1,12 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import {
-  getRecordCareEventUseCases,
-} from "@/composition/client";
+import { getRecordCareEventUseCases } from "@/composition/client";
 import { localCalendarDate } from "@/application/fitness/today";
 import type { PlantCareEventType } from "@/domain/plant-care-event";
 import { Button } from "@/components/ui/Button";
+import { cardClasses } from "@/components/ui/Card";
+import { ChoiceChip } from "@/components/ui/Chip";
+import { fieldClasses, fieldLabelClasses } from "@/components/ui/field-styles";
 import { Toast } from "@/components/ui/Toast";
 import { t, type MessageKey } from "@/i18n";
 
@@ -74,19 +75,21 @@ export function PlantCareActions({ plantId, onRecorded }: PlantCareActionsProps)
   return (
     <div className="space-y-3" data-testid="plant-care-actions">
       <div className="flex flex-wrap items-end gap-2">
-        <label className="flex flex-col gap-1 text-sm">
-          <span className="text-muted">{t("plants.care.date")}</span>
+        <label className="flex flex-col gap-1">
+          <span className={fieldLabelClasses()}>{t("plants.care.date")}</span>
           <input
             type="date"
             max={today}
             value={waterDate}
             onChange={(e) => setWaterDate(e.target.value)}
-            className="rounded-lg border border-border bg-background px-3 py-2 text-sm"
+            className={fieldClasses()}
             data-testid="plant-water-date"
           />
         </label>
+        {/* On a phone the + tile is the screen's one primary (design spec § 3.4). */}
         <Button
           type="button"
+          variant="secondary"
           disabled={busy}
           data-testid="plant-water-button"
           onClick={() => void recordWater()}
@@ -106,46 +109,44 @@ export function PlantCareActions({ plantId, onRecorded }: PlantCareActionsProps)
         </Button>
         {menuOpen ? (
           <div
-            className="mt-2 space-y-3 rounded-xl border border-border bg-surface p-3"
+            className={cardClasses({ padding: "sm", className: "mt-2 space-y-3" })}
             data-testid="plant-care-menu"
           >
-            <div className="flex flex-wrap gap-2">
+            <div role="group" aria-label={t("plants.care.types")} className="flex flex-wrap gap-2">
               {CARE_MENU_TYPES.map((type) => (
-                <button
+                <ChoiceChip
                   key={type}
-                  type="button"
+                  selected={careType === type}
                   data-testid={`plant-care-type-${type}`}
-                  className={`min-h-9 rounded-lg border px-3 text-sm ${
-                    careType === type ? "border-plume bg-plume-pale" : "border-border"
-                  }`}
                   onClick={() => setCareType(type)}
                 >
                   {t(CARE_LABEL_KEY[type])}
-                </button>
+                </ChoiceChip>
               ))}
             </div>
-            <label className="flex flex-col gap-1 text-sm">
-              <span className="text-muted">{t("plants.care.date")}</span>
+            <label className="flex flex-col gap-1">
+              <span className={fieldLabelClasses()}>{t("plants.care.date")}</span>
               <input
                 type="date"
                 max={today}
                 value={careDate}
                 onChange={(e) => setCareDate(e.target.value)}
-                className="rounded-lg border border-border bg-background px-3 py-2 text-sm"
+                className={fieldClasses()}
                 data-testid="plant-care-date"
               />
             </label>
-            <label className="flex flex-col gap-1 text-sm">
-              <span className="text-muted">{t("plants.care.notes")}</span>
+            <label className="flex flex-col gap-1">
+              <span className={fieldLabelClasses()}>{t("plants.care.notes")}</span>
               <textarea
                 value={careNotes}
                 onChange={(e) => setCareNotes(e.target.value)}
-                className="min-h-20 rounded-lg border border-border bg-background px-3 py-2 text-sm"
+                className={fieldClasses({ className: "min-h-20 py-2 font-voice text-[1.0625rem]" })}
                 data-testid="plant-care-notes"
               />
             </label>
             <Button
               type="button"
+              variant="secondary"
               disabled={busy}
               data-testid="plant-care-save"
               onClick={() => void recordOtherCare()}

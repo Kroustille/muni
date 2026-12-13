@@ -169,23 +169,3 @@ export function useUndoDelete(): UndoDeleteContextValue {
   }
   return context;
 }
-
-export type DeleteWithUndoButtonProps = {
-  itemId: string;
-  className?: string;
-};
-
-/** Delete control for list rows; shows the shared Undo toast. */
-export function DeleteWithUndoButton({ itemId, className }: DeleteWithUndoButtonProps) {
-  const { deleteWithUndo } = useUndoDelete();
-  return (
-    <Button
-      type="button"
-      variant="danger"
-      className={className}
-      onClick={() => void deleteWithUndo(itemId)}
-    >
-      {t("action.delete")}
-    </Button>
-  );
-}

@@ -21,13 +21,19 @@ export function chipFromPreset(preset: QuickAddPreset): QuickAddChip {
   return preset;
 }
 
+/** Routes of the Souvenirs slot, where the + presets « Souvenir ». */
+const SOUVENIR_SECTIONS = ["/souvenirs", "/progression"] as const;
+
 /**
  * Chip preset for the + slot and the sidebar « Ajouter » (FR-024): a typed list presets its
- * chip, the Souvenirs screens preset « Souvenir », everywhere else « Tout ».
+ * chip, the Souvenirs slot's screens (`/souvenirs*` and, owner 2026-12-13, `/progression*`)
+ * preset « Souvenir », everywhere else « Tout ».
  */
 export function quickAddChipFromPath(pathname: string): QuickAddChip {
   const itemType = itemTypeFromPath(pathname);
   if (itemType !== null) return chipFromPreset(itemType);
-  if (pathname === "/souvenirs" || pathname.startsWith("/souvenirs/")) return "souvenir";
+  if (SOUVENIR_SECTIONS.some((root) => pathname === root || pathname.startsWith(`${root}/`))) {
+    return "souvenir";
+  }
   return "all";
 }

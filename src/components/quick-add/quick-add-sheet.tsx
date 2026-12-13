@@ -28,7 +28,7 @@ import {
 import { DEFAULT_ACTIVITY_TIMEZONE, toLocalDateKey } from "@/application/shared/activity-days";
 import { getQuickAddUseCases } from "@/composition/client";
 import { FinishDateChoice } from "@/components/items/finish-date-choice";
-import { Chip } from "@/components/ui/Chip";
+import { Chip, ChoiceChip } from "@/components/ui/Chip";
 import { Sheet } from "@/components/ui/Sheet";
 import { Button } from "@/components/ui/Button";
 import { TextField } from "@/components/ui/TextField";
@@ -560,10 +560,9 @@ function QuickAddPanel({ session, onClose }: { session: QuickAddSession; onClose
           {chips.map((option) => {
             const selected = option === activeChip;
             return (
-              <button
+              <ChoiceChip
                 key={option}
-                type="button"
-                aria-pressed={selected}
+                selected={selected}
                 data-testid={`quick-add-chip-${option}`}
                 // Keep the field focused (and the phone keyboard open) when switching chips.
                 onMouseDown={(event) => event.preventDefault()}
@@ -571,14 +570,10 @@ function QuickAddPanel({ session, onClose }: { session: QuickAddSession; onClose
                   if (option === "idea" && !selected) markIdeaCaptureOpen();
                   setChip(option);
                 }}
-                className={`inline-flex min-h-11 shrink-0 items-center rounded-full border px-3.5 text-sm font-semibold transition-colors duration-150 ${
-                  selected
-                    ? "border-encre bg-encre text-carte"
-                    : "border-trait bg-carte text-sourdine hover:text-encre"
-                }`}
+                className="shrink-0"
               >
                 {chipLabel(option)}
-              </button>
+              </ChoiceChip>
             );
           })}
         </div>

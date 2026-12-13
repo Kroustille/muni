@@ -1,16 +1,13 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import {
-  getPlantUseCases,
-  getRecordCareEventUseCases,
-} from "@/composition/client";
+import { getPlantUseCases, getRecordCareEventUseCases } from "@/composition/client";
 import { localCalendarDate } from "@/application/fitness/today";
 import type { Plant, PlantSeasonKey, PlantSeasonalHint } from "@/domain/plant";
 import { validateSeasonalHint } from "@/domain/plant";
 import { Button } from "@/components/ui/Button";
+import { fieldClasses, fieldLabelClasses } from "@/components/ui/field-styles";
 import { t, type MessageKey } from "@/i18n";
-import { PlantCareActions } from "./plant-care-actions";
 
 const SEASON_OPTIONS: { key: PlantSeasonKey; labelKey: MessageKey }[] = [
   { key: "winter", labelKey: "plants.seasonal.season.winter" },
@@ -85,26 +82,26 @@ export function PlantSeasonalHints({ plant, onUpdated }: PlantSeasonalHintsProps
   }, [plant.seasonalHints]);
 
   return (
-    <section className="space-y-3 border-t border-border pt-4" data-testid="plant-seasonal-hints">
-      <h2 className="font-serif text-lg font-semibold">{t("plants.seasonal.title")}</h2>
+    <section className="space-y-3 border-t border-trait pt-4" data-testid="plant-seasonal-hints">
+      <h2>{t("plants.seasonal.title")}</h2>
       {plant.seasonalHints.length === 0 ? (
-        <p className="text-sm text-muted">{t("plants.seasonal.empty")}</p>
+        <p className="text-sm text-sourdine">{t("plants.seasonal.empty")}</p>
       ) : (
         <ul className="space-y-3">
           {grouped().map(([label, hints]) => (
             <li key={label}>
-              <p className="text-sm font-medium text-muted">{label}</p>
+              <p className="surtitre">{label}</p>
               <ul className="mt-1 space-y-2">
                 {hints.map((hint) => (
                   <li
                     key={hint.id}
-                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border px-3 py-2"
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-card border border-trait bg-carte px-3 py-2"
                     data-testid={`plant-seasonal-hint-${hint.id}`}
                   >
                     <div className="min-w-0 text-sm">
                       <p>{hint.actionText}</p>
                       {hint.monthRangeText ? (
-                        <p className="text-muted">{hint.monthRangeText}</p>
+                        <p className="text-sourdine">{hint.monthRangeText}</p>
                       ) : null}
                     </div>
                     {doneHintId === hint.id ? (
@@ -114,17 +111,19 @@ export function PlantSeasonalHints({ plant, onUpdated }: PlantSeasonalHintsProps
                           max={today}
                           value={doneDate}
                           onChange={(e) => setDoneDate(e.target.value)}
-                          className="rounded-lg border border-border bg-background px-2 py-1 text-sm"
+                          aria-label={t("plants.care.date")}
+                          className={fieldClasses()}
                           data-testid="plant-seasonal-done-date"
                         />
                         <Button
                           type="button"
+                          variant="secondary"
                           data-testid="plant-seasonal-done-save"
                           onClick={() => void markDone(hint.id)}
                         >
                           {t("plants.seasonal.done")}
                         </Button>
-                        <Button type="button" variant="secondary" onClick={() => setDoneHintId(null)}>
+                        <Button type="button" variant="quiet" onClick={() => setDoneHintId(null)}>
                           {t("action.cancel")}
                         </Button>
                       </div>
@@ -149,14 +148,14 @@ export function PlantSeasonalHints({ plant, onUpdated }: PlantSeasonalHintsProps
         </ul>
       )}
 
-      <div className="space-y-2 rounded-xl border border-dashed border-border p-3">
-        <p className="text-sm font-medium">{t("plants.seasonal.add")}</p>
-        <label className="flex flex-col gap-1 text-sm">
-          <span className="text-muted">{t("plants.seasonal.season")}</span>
+      <div className="space-y-2 rounded-card border border-dashed border-controle p-3">
+        <p className="text-sm font-semibold">{t("plants.seasonal.add")}</p>
+        <label className="flex flex-col gap-1">
+          <span className={fieldLabelClasses()}>{t("plants.seasonal.season")}</span>
           <select
             value={seasonKey}
             onChange={(e) => setSeasonKey(e.target.value as PlantSeasonKey | "")}
-            className="rounded-lg border border-border bg-background px-3 py-2 text-sm"
+            className={fieldClasses()}
             data-testid="plant-seasonal-season"
           >
             <option value="">{t("plants.seasonal.otherPeriod")}</option>
@@ -167,30 +166,35 @@ export function PlantSeasonalHints({ plant, onUpdated }: PlantSeasonalHintsProps
             ))}
           </select>
         </label>
-        <label className="flex flex-col gap-1 text-sm">
-          <span className="text-muted">{t("plants.seasonal.period")}</span>
+        <label className="flex flex-col gap-1">
+          <span className={fieldLabelClasses()}>{t("plants.seasonal.period")}</span>
           <input
             value={monthRangeText}
             onChange={(e) => setMonthRangeText(e.target.value)}
-            className="rounded-lg border border-border bg-background px-3 py-2 text-sm"
+            className={fieldClasses()}
             data-testid="plant-seasonal-period"
           />
         </label>
-        <label className="flex flex-col gap-1 text-sm">
-          <span className="text-muted">{t("plants.seasonal.action")}</span>
+        <label className="flex flex-col gap-1">
+          <span className={fieldLabelClasses()}>{t("plants.seasonal.action")}</span>
           <input
             value={actionText}
             onChange={(e) => setActionText(e.target.value)}
-            className="rounded-lg border border-border bg-background px-3 py-2 text-sm"
+            className={fieldClasses()}
             data-testid="plant-seasonal-action"
           />
         </label>
         {error !== null ? (
-          <p className="text-sm text-danger" role="alert">
+          <p className="text-sm text-erreur" role="alert">
             {error}
           </p>
         ) : null}
-        <Button type="button" data-testid="plant-seasonal-add" onClick={() => void addHint()}>
+        <Button
+          type="button"
+          variant="secondary"
+          data-testid="plant-seasonal-add"
+          onClick={() => void addHint()}
+        >
           {t("plants.seasonal.add")}
         </Button>
       </div>

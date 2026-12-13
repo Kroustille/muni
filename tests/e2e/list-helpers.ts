@@ -3,6 +3,10 @@ import fr from "../../src/i18n/fr.json";
 
 export const t = (key: keyof typeof fr): string => fr[key];
 
+/** Accessible name of one star radio (« 4 étoiles sur 5 »). */
+export const ratingStarName = (stars: number): string =>
+  t(stars < 2 ? "rating.stars_one" : "rating.stars_other").replace("{count}", String(stars));
+
 export const mailpitUrl = process.env.MAILPIT_URL ?? "http://localhost:8025";
 
 export type ListRoute = "shopping" | "books" | "movies" | "recipes";
@@ -64,9 +68,10 @@ export const locators = {
   itemLink: (page: Page, title: string) => page.getByRole("link", { name: title }),
   listRow: (page: Page, title: string) => page.getByRole("listitem").filter({ hasText: title }),
   rowStatus: (row: Locator) => row.getByLabel(selectors.fieldStatus),
-  ratingGroup: (page: Page) => page.getByRole("group", { name: selectors.fieldRating }),
+  /** « Ta note »: the interactive Stars radio group (016 R15). */
+  ratingGroup: (page: Page) => page.getByRole("radiogroup", { name: selectors.fieldRating }),
   ratingStar: (page: Page, stars: 1 | 2 | 3 | 4 | 5) =>
-    locators.ratingGroup(page).getByRole("button", { name: String(stars) }),
+    locators.ratingGroup(page).getByRole("radio", { name: ratingStarName(stars), exact: true }),
   undoButton: (page: Page) => page.getByRole("button", { name: selectors.actionUndo }),
   /** « + » of the selected chip's title-only row (« Livre « … » sans fiche », courses…). */
   quickAddSubmit: (page: Page) => quickAddAddButton(quickAdd.manualRows(page).first()),

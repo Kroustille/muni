@@ -245,6 +245,18 @@ describe("counts and recent", () => {
     });
   });
 
+  it("libraryOverview counts non-deleted items and the status each Bibliothèque line names", async () => {
+    await ctx.useCases.createItem("book", "A", { status: "reading" });
+    await ctx.useCases.createItem("book", "B");
+    const gone = await ctx.useCases.createItem("book", "C", { status: "reading" });
+    await ctx.useCases.createItem("shopping", "Lait");
+    await ctx.useCases.deleteItem(gone.id);
+    const overview = await ctx.useCases.libraryOverview();
+    expect(overview.book).toEqual({ total: 2, highlight: 1 });
+    expect(overview.shopping).toEqual({ total: 1, highlight: 1 });
+    expect(overview.movie).toEqual({ total: 0, highlight: 0 });
+  });
+
   it("recent returns the latest created non-deleted items across types, limited", async () => {
     const titles = ["a", "b", "c", "d"];
     const types = ["book", "movie", "shopping", "recipe"] as const;
