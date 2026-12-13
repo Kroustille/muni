@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import { mergeLwwWire } from "./merge-lww";
-import { knownFieldStamps } from "./wire-tolerance";
+import { knownFieldStamps } from "@/domain/wire-tolerance";
 import { templateExerciseSchema, type TemplateExercise } from "./session-template";
 
 const timestamp = z.iso.datetime({ offset: true });

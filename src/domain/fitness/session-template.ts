@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { loadKgSchema, progressionModeSchema, TARGET_LIMITS } from "./exercise-target";
 import { mergeLwwWire } from "./merge-lww";
-import { knownFieldStamps } from "./wire-tolerance";
+import { knownFieldStamps } from "@/domain/wire-tolerance";
 
 const timestamp = z.iso.datetime({ offset: true });
 

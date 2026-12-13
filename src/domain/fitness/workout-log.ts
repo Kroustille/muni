@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { exerciseTargetSchema, TARGET_LIMITS, type ExerciseTarget } from "./exercise-target";
 import { mergeLwwWire } from "./merge-lww";
-import { knownFieldStamps } from "./wire-tolerance";
+import { knownFieldStamps } from "@/domain/wire-tolerance";
 
 const timestamp = z.iso.datetime({ offset: true });
 const calendarDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
