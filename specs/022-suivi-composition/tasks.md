@@ -17,7 +17,7 @@
 ## Phase 1: Setup
 
 - [x] T2201 [P] Add the i18n keys of [contracts/ui-routes.md § Copy](contracts/ui-routes.md#copy-frjson) to `src/i18n/fr.json` (small additive edits, no reordering; skip any key another branch already added) and change `musicPractice.status.composition.finished` / `.archived` to « Terminée » / « Archivée » and `musicPractice.empty.compositions`; « tu », real plurals
-- [ ] T2202 [P] Fixtures in `tests/unit/music-practice/fixtures.ts` (extend): `buildComposition()` in every state (legacy `idea` without stage, legacy `in_progress` / `paused` / `finished` / `archived` without stage, each stage, released, pinned, reminded, snoozed, deleted, with old `sessionNotes` including duplicates), `buildSession()` (running, left running, ended, manual, with approach, deleted, of a deleted composition), a fixed clock and Paris day keys including 23:40 → 00:50, the last Sunday of March and of October
+- [x] T2202 [P] Fixtures in `tests/unit/music-practice/fixtures.ts` (extend): `buildComposition()` in every state (legacy `idea` without stage, legacy `in_progress` / `paused` / `finished` / `archived` without stage, each stage, released, pinned, reminded, snoozed, deleted, with old `sessionNotes` including duplicates), `buildSession()` (running, left running, ended, manual, with approach, deleted, of a deleted composition), a fixed clock and Paris day keys including 23:40 → 00:50, the last Sunday of March and of October
 
 ---
 
