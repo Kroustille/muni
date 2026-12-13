@@ -1,5 +1,9 @@
+import { resolveTodayScheduledSessions } from "@/application/fitness/today";
 import { computeNextEpisode } from "@/application/movies/episode-progress";
 import { fieldStampToEpochMs } from "@/application/shared/activity-days";
+import type { FitnessScheduledSession } from "@/domain/fitness/scheduled-session";
+import type { FitnessSessionTemplate } from "@/domain/fitness/session-template";
+import type { FitnessSkipRecord, FitnessWorkoutLog } from "@/domain/fitness/workout-log";
 import type { Item } from "@/domain/item";
 
 /** At most four « En cours » cards (016 US7 scenario 2). */
@@ -92,4 +96,48 @@ export function selectInProgress(
     )
     .slice(0, Math.max(0, limit))
     .map(({ card }) => card);
+}
+
+/**
+ * The Sport tile of « En cours » (019 FR-064): a workout in progress (**Reprendre**), else the
+ * first séance planned today that is still to do (**Commencer**).
+ */
+export type InProgressWorkoutCard =
+  | { kind: "workout"; status: "live"; workoutId: string; title: string }
+  | {
+      kind: "workout";
+      status: "planned";
+      title: string;
+      template: FitnessSessionTemplate;
+      scheduled: FitnessScheduledSession;
+    };
+
+export function selectTodayWorkout(input: {
+  workouts: readonly FitnessWorkoutLog[];
+  /** Planned séances of `dateKey` (deleted ones are left out here). */
+  plannedToday: readonly FitnessScheduledSession[];
+  templates: readonly FitnessSessionTemplate[];
+  skips: readonly FitnessSkipRecord[];
+  dateKey: string;
+}): InProgressWorkoutCard | null {
+  const live = input.workouts.find((log) => log.deletedAt === null && log.status === "in_progress");
+  if (live !== undefined) {
+    return { kind: "workout", status: "live", workoutId: live.id, title: live.title };
+  }
+  const todo = resolveTodayScheduledSessions(
+    [...input.plannedToday],
+    [...input.templates],
+    [...input.workouts],
+    [...input.skips],
+    input.dateKey,
+    input.dateKey,
+  ).find((session) => session.status === "todo" && session.template !== null);
+  if (todo === undefined || todo.template === null) return null;
+  return {
+    kind: "workout",
+    status: "planned",
+    title: todo.title,
+    template: todo.template,
+    scheduled: todo.scheduled,
+  };
 }

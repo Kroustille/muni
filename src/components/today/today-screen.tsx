@@ -50,7 +50,7 @@ export function TodayScreen() {
       {ready ? (
         // Blocks wait for the first local reads together, so none pushes another down later.
         <>
-          <InProgressSection cards={snapshot.inProgress} />
+          <InProgressSection cards={snapshot.inProgress} workout={snapshot.workout} />
           <TodayProjectsBlock projects={snapshot.projects} today={snapshot.greeting.dateKey} />
           <WeekCard week={snapshot.week} />
           {/* 021 US3: « Il y a un mois, tu as noté… », right after « Ta semaine ». */}

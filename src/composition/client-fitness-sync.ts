@@ -101,6 +101,7 @@ export const FITNESS_MUTATION_METHODS = [
   "duplicateTemplate",
   "moveTemplate",
   "restorePlanned",
+  "unskipScheduledSession",
 ] as const;
 
 export function wireClientFitnessSync(deps: {

@@ -4,8 +4,9 @@ import { createFitnessWorkoutUseCases, WORKOUT_WRITES } from "@/application/fitn
 import { FITNESS_MUTATION_METHODS } from "@/composition/client-fitness-sync";
 import { compareHlc } from "@/domain/clock";
 import type { ExerciseCatalogEntry } from "@/domain/fitness/catalog";
+import type { FitnessScheduledSession } from "@/domain/fitness/scheduled-session";
 import type { FitnessSessionTemplate } from "@/domain/fitness/session-template";
-import type { FitnessWorkoutLog } from "@/domain/fitness/workout-log";
+import type { FitnessSkipRecord, FitnessWorkoutLog } from "@/domain/fitness/workout-log";
 import {
   catalogEntries,
   doneSet,
@@ -13,6 +14,7 @@ import {
   legacyTemplateRow,
   loggedExercise,
   rangeTemplateRow,
+  scheduledSession,
   template,
   timedTemplateRow,
   warmupSet,
@@ -37,9 +39,17 @@ function memory<T extends { id: string; deletedAt: string | null }>(rows: T[] = 
   };
 }
 
-function setup(options: { templates?: FitnessSessionTemplate[]; logs?: FitnessWorkoutLog[] } = {}) {
+function setup(
+  options: {
+    templates?: FitnessSessionTemplate[];
+    logs?: FitnessWorkoutLog[];
+    scheduled?: FitnessScheduledSession[];
+  } = {},
+) {
   const workouts = memory<FitnessWorkoutLog>(options.logs);
   const templates = memory<FitnessSessionTemplate>(options.templates);
+  const scheduled = memory<FitnessScheduledSession>(options.scheduled);
+  const skips = memory<FitnessSkipRecord>();
   const entries = new Map<string, ExerciseCatalogEntry>(
     Object.values(catalogEntries).map((entry) => [entry.id, entry]),
   );
@@ -55,8 +65,8 @@ function setup(options: { templates?: FitnessSessionTemplate[]; logs?: FitnessWo
         ),
     } as never,
     templates: templates as never,
-    scheduled: memory() as never,
-    skips: memory() as never,
+    scheduled: scheduled as never,
+    skips: skips as never,
     settings: { get: async () => undefined, upsert: async (row: unknown) => row } as never,
     catalog: {
       getVersion: async () => 2,
@@ -76,7 +86,7 @@ function setup(options: { templates?: FitnessSessionTemplate[]; logs?: FitnessWo
     },
     now: () => (clock += 1000),
   });
-  return { uc, workouts, templates };
+  return { uc, workouts, templates, scheduled, skips };
 }
 
 const bench = rangeTemplateRow();
@@ -349,6 +359,37 @@ describe("Enregistrer comme séance (FR-065)", () => {
       templateExercises: expect.any(String),
       sortOrder: expect.any(String),
     });
+  });
+});
+
+describe("Passer, with undo (US6, FR-063)", () => {
+  it("passes a planned séance, then Annuler takes the « passé » back, stamped so it syncs", async () => {
+    const upper = template();
+    const planned = scheduledSession({ sessionTemplateId: upper.id });
+    const { uc, skips } = setup({ templates: [upper], scheduled: [planned] });
+
+    const record = await uc.skipScheduledSession(planned.id);
+    expect(record).toMatchObject({
+      scheduledSessionId: planned.id,
+      calendarDate: planned.calendarDate,
+      titleSnapshot: "Haut du corps",
+      deletedAt: null,
+    });
+    expect(skips.store.get(record.id)?.deletedAt).toBeNull();
+
+    await uc.unskipScheduledSession(record.id);
+    const undone = skips.store.get(record.id);
+    expect(undone?.deletedAt).not.toBeNull();
+    expect(
+      compareHlc(undone!.fieldsUpdatedAt.deletedAt!, record.fieldsUpdatedAt.titleSnapshot!),
+    ).toBeGreaterThan(0);
+    expect(await uc.listSkips()).toEqual([]);
+  });
+
+  it("does nothing for an unknown « passé »", async () => {
+    const { uc, skips } = setup();
+    await uc.unskipScheduledSession("00000000-0000-4000-8000-00000000ffff");
+    expect(skips.store.size).toBe(0);
   });
 });
 

@@ -74,6 +74,8 @@
   "today.inProgress.page": "p. {page}",
   "today.inProgress.episode": "S{season} · épisode {episode}",
   "today.inProgress.progressLabel": "{percent} % lu",
+  "today.inProgress.workoutLive": "Séance en cours",
+  "today.inProgress.workoutPlanned": "Prévue aujourd'hui",
   "today.week.title": "Ta semaine",
   "today.week.link": "Voir le récap de la semaine",
   "today.week.sentence1": "{a}.",

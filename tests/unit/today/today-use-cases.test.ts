@@ -17,6 +17,10 @@ import { InMemoryFitnessWorkoutRepository } from "../recap/recap-fixtures";
 import type { CodeProgress } from "@/domain/code-progress";
 import type { CodeProject } from "@/domain/code-project";
 import { archivedProject, buildHistory, buildProject } from "../code-projects/fixtures";
+import type { FitnessScheduledSession } from "@/domain/fitness/scheduled-session";
+import type { FitnessSessionTemplate } from "@/domain/fitness/session-template";
+import type { FitnessSkipRecord, FitnessWorkoutLog } from "@/domain/fitness/workout-log";
+import { scheduledSession, template, workoutLog } from "../fitness/fixtures";
 
 /** Wednesday 9 December 2026, 18:30 in Paris. */
 const NOW = Date.parse("2026-12-09T17:30:00Z");
@@ -55,6 +59,7 @@ describe("createTodayUseCases().load", () => {
       quote: null,
       newAccount: true,
       resurfacedIdea: null,
+      workout: null,
     });
   });
 
@@ -240,5 +245,118 @@ describe("createTodayUseCases().load: Projets (020 FR-024)", () => {
     const snapshot = await withCodeProjects([], []);
     expect(snapshot.projects).toEqual([]);
     expect(snapshot.newAccount).toBe(true);
+  });
+});
+
+describe("createTodayUseCases().load: the workout tile (019 FR-064)", () => {
+  const TODAY = "2026-12-09";
+
+  async function withFitness(options: {
+    items?: Item[];
+    workouts?: FitnessWorkoutLog[];
+    planned?: FitnessScheduledSession[];
+    templates?: FitnessSessionTemplate[];
+    skips?: FitnessSkipRecord[];
+  }) {
+    const { deps } = await setup(options.items ?? []);
+    const workouts = new InMemoryFitnessWorkoutRepository();
+    workouts.seed(options.workouts ?? []);
+    const listWorkouts = vi.spyOn(workouts, "list");
+    const plannedOn = vi.fn(async (date: string) =>
+      (options.planned ?? []).filter((row) => row.calendarDate === date),
+    );
+    const templateById = vi.fn(async (id: string) =>
+      (options.templates ?? []).find((row) => row.id === id),
+    );
+    const skips = vi.fn(async () => options.skips ?? []);
+    deps.recap.fitnessWorkouts = workouts;
+    deps.fitness = { plannedOn, template: templateById, skips };
+    return {
+      load: () => createTodayUseCases(deps).load(),
+      listWorkouts,
+      plannedOn,
+      templateById,
+      skips,
+    };
+  }
+
+  it("has no tile without the fitness source", async () => {
+    const { useCases } = await setup();
+    expect((await useCases.load()).workout).toBeNull();
+  });
+
+  it("shows the workout in progress from the one workouts read « Ta semaine » uses too", async () => {
+    const live = workoutLog({
+      title: "Haut du corps",
+      calendarDate: TODAY,
+      status: "in_progress",
+      completedAt: null,
+    });
+    const done = workoutLog({ calendarDate: "2026-12-08" });
+    const { load, listWorkouts, templateById, skips } = await withFitness({
+      workouts: [live, done],
+    });
+    const snapshot = await load();
+    expect(snapshot.workout).toEqual({
+      kind: "workout",
+      status: "live",
+      workoutId: live.id,
+      title: "Haut du corps",
+    });
+    expect(snapshot.week?.activities).toEqual([{ kind: "workout", count: 1 }]);
+    // SC-010: one read of the workouts for both blocks; nothing more when one is in progress.
+    expect(listWorkouts).toHaveBeenCalledTimes(1);
+    expect(templateById).not.toHaveBeenCalled();
+    expect(skips).not.toHaveBeenCalled();
+  });
+
+  it("shows a séance planned today, and reads its séance only then", async () => {
+    const upper = template({ title: "Haut du corps" });
+    const planned = scheduledSession({ calendarDate: TODAY, sessionTemplateId: upper.id });
+    const { load, plannedOn, templateById } = await withFitness({
+      planned: [planned, scheduledSession({ calendarDate: "2026-12-10" })],
+      templates: [upper],
+    });
+    expect((await load()).workout).toEqual({
+      kind: "workout",
+      status: "planned",
+      title: "Haut du corps",
+      template: upper,
+      scheduled: planned,
+    });
+    expect(plannedOn).toHaveBeenCalledWith(TODAY);
+    expect(templateById).toHaveBeenCalledTimes(1);
+
+    const nothing = await withFitness({});
+    expect((await nothing.load()).workout).toBeNull();
+    expect(nothing.templateById).not.toHaveBeenCalled();
+    expect(nothing.skips).not.toHaveBeenCalled();
+  });
+
+  it("keeps En cours at four cards: the workout and three books", async () => {
+    const books = [1, 2, 3, 4].map((n) =>
+      makeItem({ type: "book", status: "reading", title: `Livre ${n}` }),
+    );
+    const live = workoutLog({ status: "in_progress", completedAt: null, calendarDate: TODAY });
+    const withWorkout = await withFitness({ items: books, workouts: [live] });
+    expect((await withWorkout.load()).inProgress).toHaveLength(3);
+    const without = await withFitness({ items: books });
+    expect((await without.load()).inProgress).toHaveLength(4);
+  });
+
+  it("keeps every other block when the fitness read fails", async () => {
+    const { deps } = await setup([makeItem({ type: "book", status: "reading" })]);
+    deps.fitness = {
+      plannedOn: async () => {
+        throw new Error("IndexedDB closed");
+      },
+      template: async () => undefined,
+      skips: async () => [],
+    };
+    const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const snapshot = await createTodayUseCases(deps).load();
+    expect(snapshot.workout).toBeNull();
+    expect(snapshot.inProgress).toHaveLength(1);
+    error.mockRestore();
   });
 });

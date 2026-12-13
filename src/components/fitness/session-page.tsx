@@ -27,7 +27,7 @@ import type { RowSuggestion } from "@/application/fitness/progression";
 import { rememberExerciseId } from "@/application/fitness/recent-exercises";
 import { isValidTemplateTitle } from "@/application/fitness/session-template";
 import type { ProgressionSuggestion } from "@/domain/fitness/progression-rules";
-import { localCalendarDate } from "@/application/fitness/today";
+import { localCalendarDate, resolveTodayScheduledSessions } from "@/application/fitness/today";
 import { sameTarget, targetOfRow, type ExerciseTarget } from "@/domain/fitness/exercise-target";
 import type { FitnessScheduledSession } from "@/domain/fitness/scheduled-session";
 import type { FitnessSessionTemplate, TemplateExercise } from "@/domain/fitness/session-template";
@@ -195,10 +195,11 @@ export function SessionPage({ templateId }: { templateId: string }) {
       getFitnessScheduleUseCases(),
       getFitnessProgressionUseCases(),
     ]);
-    const [row, logs, scheduled, found] = await Promise.all([
+    const [row, logs, scheduled, skips, found] = await Promise.all([
       templates.getTemplate(templateId),
       workouts.listWorkouts(),
       schedule.listScheduled(),
+      workouts.listSkips(),
       progression.suggestionsForTemplate(templateId),
     ]);
     setSuggestions(found);
@@ -211,15 +212,23 @@ export function SessionPage({ templateId }: { templateId: string }) {
           log.sessionTemplateId === templateId,
       ),
     );
+    // « Prochaines dates »: today's plan leaves once it was started, done or passed.
+    const today = localCalendarDate();
+    const settled = new Set(
+      resolveTodayScheduledSessions(scheduled, row === undefined ? [] : [row], logs, skips, today)
+        .filter((entry) => entry.status !== "todo")
+        .map((entry) => entry.scheduled.id),
+    );
     setPlanned(
       scheduled
         .filter(
           (entry) =>
             entry.sessionTemplateId === templateId &&
             entry.deletedAt === null &&
-            entry.calendarDate >= localCalendarDate(),
+            entry.calendarDate >= today &&
+            !settled.has(entry.id),
         )
-        .sort((a, b) => a.calendarDate.localeCompare(b.calendarDate)),
+        .sort((a, b) => a.calendarDate.localeCompare(b.calendarDate) || a.sortOrder - b.sortOrder),
     );
   }, [templateId]);
 

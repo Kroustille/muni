@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarX, Ellipsis, Settings } from "lucide-react";
+import { CalendarX, Ellipsis, Settings, SkipForward } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { useUndoDelete } from "@/components/UndoToast";
@@ -142,11 +142,24 @@ export function FitnessHome() {
     });
   };
 
-  const skip = async (session: TodayScheduledSession) => {
+  /** « Passer »: the day reads « passé »; Annuler takes it back. */
+  const skip = async (scheduledId: string) => {
     const uc = await getFitnessWorkoutUseCases();
-    await uc.skipScheduledSession(session.scheduled.id);
+    const record = await uc.skipScheduledSession(scheduledId);
     await refresh();
+    showUndo({
+      message: t("fitness.planned.skipped"),
+      actionLabel: t("action.undo"),
+      onUndo: async () => {
+        await uc.unskipScheduledSession(record.id);
+        await refresh();
+      },
+    });
   };
+  const templateOf = (entry: FitnessScheduledSession) =>
+    data.templates.find(
+      (template) => template.id === entry.sessionTemplateId && template.deletedAt === null,
+    );
 
   return (
     <div className="mx-auto flex max-w-lg flex-col gap-6 p-4" data-testid="fitness-home">
@@ -199,7 +212,7 @@ export function FitnessHome() {
               variant="quiet"
               fullWidth
               data-testid="fitness-skip-session"
-              onClick={() => void skip(featured)}
+              onClick={() => void skip(featured.scheduled.id)}
             >
               {t("fitness.planned.skip")}
             </Button>
@@ -211,26 +224,45 @@ export function FitnessHome() {
         <section data-testid="fitness-planned-section">
           <SectionTitle>{t("fitness.home.planned.title")}</SectionTitle>
           <ul>
-            {planned.map((entry) => (
-              <li
-                key={entry.id}
-                className="flex min-h-12 items-center justify-between gap-2 border-b border-trait"
-                data-testid="fitness-planned-row"
-              >
-                <span className="min-w-0 truncate text-encre">
-                  {fillMessage(t("fitness.planned.row"), {
-                    day: formatUpcomingDayFr(entry.calendarDate, todayKey),
-                    title: titleOf(entry),
-                  })}
-                </span>
-                <IconButton
-                  label={t("fitness.planned.menu")}
-                  icon={<Ellipsis className="size-5" strokeWidth={1.75} />}
-                  data-testid="fitness-planned-menu"
-                  onClick={() => setPlannedMenu(entry)}
-                />
-              </li>
-            ))}
+            {planned.map((entry) => {
+              const template = templateOf(entry);
+              const startable =
+                entry.calendarDate === todayKey &&
+                template !== undefined &&
+                template.templateExercises.length > 0;
+              return (
+                <li
+                  key={entry.id}
+                  className="flex min-h-12 items-center gap-1 border-b border-trait"
+                  data-testid="fitness-planned-row"
+                >
+                  <span className="min-w-0 flex-1 truncate text-encre">
+                    {fillMessage(t("fitness.planned.row"), {
+                      day: formatUpcomingDayFr(entry.calendarDate, todayKey),
+                      title: titleOf(entry),
+                    })}
+                  </span>
+                  {startable ? (
+                    <Button
+                      variant="quiet"
+                      size="sm"
+                      data-testid="fitness-planned-start"
+                      onClick={() =>
+                        void start((uc) => uc.startWorkoutFromTemplate(template, entry))
+                      }
+                    >
+                      {t("fitness.action.start")}
+                    </Button>
+                  ) : null}
+                  <IconButton
+                    label={t("fitness.planned.menu")}
+                    icon={<Ellipsis className="size-5" strokeWidth={1.75} />}
+                    data-testid="fitness-planned-menu"
+                    onClick={() => setPlannedMenu(entry)}
+                  />
+                </li>
+              );
+            })}
           </ul>
         </section>
       ) : null}
@@ -359,6 +391,16 @@ export function FitnessHome() {
           plannedMenu === null
             ? []
             : [
+                ...(plannedMenu.calendarDate === todayKey
+                  ? [
+                      {
+                        label: t("fitness.planned.skip"),
+                        icon: <SkipForward className="size-5" strokeWidth={1.75} />,
+                        testId: "fitness-planned-action-skip",
+                        onSelect: () => void skip(plannedMenu.id),
+                      },
+                    ]
+                  : []),
                 {
                   label: t("fitness.planned.remove"),
                   icon: <CalendarX className="size-5" strokeWidth={1.75} />,

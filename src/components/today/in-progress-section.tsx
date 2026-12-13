@@ -1,7 +1,8 @@
 import Link from "next/link";
 
 import { coverPathFor } from "@/application/covers/cover-path";
-import type { InProgressCard } from "@/application/today/in-progress";
+import type { InProgressCard, InProgressWorkoutCard } from "@/application/today/in-progress";
+import { TodayWorkoutTile } from "@/components/fitness/today-workout-tile";
 import { domainColor, type DomainId } from "@/components/list-type-visual";
 import { Cover } from "@/components/ui/Cover";
 import { t } from "@/i18n";
@@ -59,9 +60,18 @@ function InProgressTile({ card }: { card: InProgressCard }) {
   );
 }
 
-/** « En cours »: up to four books being read and series in progress, two per row. */
-export function InProgressSection({ cards }: { cards: readonly InProgressCard[] }) {
-  if (cards.length === 0) return null;
+/**
+ * « En cours »: up to four books being read and series in progress, two per row. A séance in
+ * progress or planned today (019 FR-064) comes first, across the row.
+ */
+export function InProgressSection({
+  cards,
+  workout = null,
+}: {
+  cards: readonly InProgressCard[];
+  workout?: InProgressWorkoutCard | null;
+}) {
+  if (cards.length === 0 && workout === null) return null;
   return (
     <section
       data-testid="today-in-progress"
@@ -72,6 +82,11 @@ export function InProgressSection({ cards }: { cards: readonly InProgressCard[] 
         {t("today.inProgress.title")}
       </h2>
       <ul className="grid grid-cols-2 gap-2">
+        {workout !== null ? (
+          <li className="col-span-2 min-w-0">
+            <TodayWorkoutTile card={workout} />
+          </li>
+        ) : null}
         {cards.map((card) => (
           <li key={card.item.id} className="min-w-0">
             <InProgressTile card={card} />

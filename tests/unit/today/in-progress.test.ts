@@ -4,10 +4,12 @@ import {
   IN_PROGRESS_LIMIT,
   lastTouchedMs,
   selectInProgress,
+  selectTodayWorkout,
 } from "@/application/today/in-progress";
 import { formatHlc } from "@/domain/clock";
 import { updateItem, type Item } from "@/domain/item";
 import { makeItem } from "../../helpers/item-repository.contract";
+import { scheduledSession, skipRecord, template, workoutLog } from "../fitness/fixtures";
 
 const touched = (item: Item, iso: string): Item =>
   updateItem(item, { fieldsUpdatedAt: { ...item.fieldsUpdatedAt, status: iso } });
@@ -116,5 +118,107 @@ describe("lastTouchedMs", () => {
     });
     const edited = updateItem(created, { fieldsUpdatedAt: { pagesRead: stamp, title: "garbage" } });
     expect(lastTouchedMs(edited)).toBe(Date.parse("2026-12-05T08:00:00.000Z"));
+  });
+});
+
+describe("selectTodayWorkout (019 FR-064, US6 scenario 4)", () => {
+  const TODAY = "2026-12-09";
+  const upper = template({ title: "Haut du corps" });
+  const legs = template({ title: "Jambes" });
+
+  it("shows a workout in progress with Reprendre, even when another séance is planned today", () => {
+    const live = workoutLog({
+      title: "Séance du soir",
+      calendarDate: "2026-12-08",
+      status: "in_progress",
+      completedAt: null,
+    });
+    const planned = scheduledSession({ calendarDate: TODAY, sessionTemplateId: upper.id });
+    expect(
+      selectTodayWorkout({
+        workouts: [live],
+        plannedToday: [planned],
+        templates: [upper],
+        skips: [],
+        dateKey: TODAY,
+      }),
+    ).toEqual({ kind: "workout", status: "live", workoutId: live.id, title: "Séance du soir" });
+  });
+
+  it("shows the first séance planned today with Commencer, its séance and its plan", () => {
+    const second = scheduledSession({
+      calendarDate: TODAY,
+      sessionTemplateId: legs.id,
+      sortOrder: 1,
+    });
+    const first = scheduledSession({ calendarDate: TODAY, sessionTemplateId: upper.id });
+    expect(
+      selectTodayWorkout({
+        workouts: [],
+        plannedToday: [second, first],
+        templates: [upper, legs],
+        skips: [],
+        dateKey: TODAY,
+      }),
+    ).toEqual({
+      kind: "workout",
+      status: "planned",
+      title: "Haut du corps",
+      template: upper,
+      scheduled: first,
+    });
+  });
+
+  it("skips a plan already done, passed or removed, and one whose séance was deleted", () => {
+    const done = scheduledSession({ calendarDate: TODAY, sessionTemplateId: upper.id });
+    const passed = scheduledSession({
+      calendarDate: TODAY,
+      sessionTemplateId: legs.id,
+      sortOrder: 1,
+    });
+    const removed = scheduledSession({
+      calendarDate: TODAY,
+      sessionTemplateId: legs.id,
+      sortOrder: 2,
+      deletedAt: "2026-12-09T08:00:00.000Z",
+    });
+    const gone = template({ title: "Ancienne", deletedAt: "2026-12-08T08:00:00.000Z" });
+    const orphan = scheduledSession({
+      calendarDate: TODAY,
+      sessionTemplateId: gone.id,
+      sortOrder: 3,
+    });
+    expect(
+      selectTodayWorkout({
+        workouts: [
+          workoutLog({
+            calendarDate: TODAY,
+            sessionTemplateId: upper.id,
+            scheduledSessionId: done.id,
+          }),
+        ],
+        plannedToday: [done, passed, removed, orphan],
+        templates: [upper, legs, gone],
+        skips: [skipRecord(passed)],
+        dateKey: TODAY,
+      }),
+    ).toBeNull();
+  });
+
+  it("is empty with nothing in progress and nothing planned, and ignores deleted workouts", () => {
+    const deleted = workoutLog({
+      status: "in_progress",
+      completedAt: null,
+      deletedAt: "2026-12-09T08:00:00.000Z",
+    });
+    expect(
+      selectTodayWorkout({
+        workouts: [deleted, workoutLog({ calendarDate: TODAY })],
+        plannedToday: [],
+        templates: [],
+        skips: [],
+        dateKey: TODAY,
+      }),
+    ).toBeNull();
   });
 });

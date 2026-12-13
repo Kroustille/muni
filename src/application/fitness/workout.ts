@@ -60,7 +60,13 @@ export type FitnessWorkoutUseCases = {
   startFreeWorkout(): Promise<FitnessWorkoutLog>;
   completeWorkout(id: string): Promise<FitnessWorkoutLog>;
   abandonWorkout(id: string): Promise<FitnessWorkoutLog>;
-  skipScheduledSession(scheduledSessionId: string, note?: string): Promise<void>;
+  /** « Passer » (US6): the day reads « passé » on the week strip. */
+  skipScheduledSession(
+    scheduledSessionId: string,
+    note?: string,
+  ): Promise<import("@/domain/fitness/workout-log").FitnessSkipRecord>;
+  /** Undo of « Passer »: the « passé » record is soft-deleted with a later stamp, so it syncs. */
+  unskipScheduledSession(skipId: string): Promise<void>;
   updateLoggedExercises(id: string, loggedExercises: LoggedExercise[]): Promise<FitnessWorkoutLog>;
   updateRecovery(id: string, recovery: FitnessWorkoutLog["recovery"]): Promise<FitnessWorkoutLog>;
   duplicateWorkoutAsTemplate(sourceId: string): Promise<FitnessWorkoutLog>;
@@ -333,6 +339,18 @@ export function createFitnessWorkoutUseCases(
           fieldsUpdatedAt: { ...scheduled.fieldsUpdatedAt, titleSnapshot: stamp },
         });
       }
+      return record;
+    },
+
+    async unskipScheduledSession(skipId) {
+      const current = await deps.skips.get(skipId);
+      if (current === undefined || current.deletedAt !== null) return;
+      const stamp = await hlc.nextFieldStamp();
+      await deps.skips.upsert({
+        ...current,
+        deletedAt: new Date(deps.now()).toISOString(),
+        fieldsUpdatedAt: { ...current.fieldsUpdatedAt, deletedAt: stamp },
+      });
     },
 
     async updateLoggedExercises(id, loggedExercises) {
@@ -571,6 +589,7 @@ export const WORKOUT_WRITES = [
   "completeWorkout",
   "abandonWorkout",
   "skipScheduledSession",
+  "unskipScheduledSession",
   "updateLoggedExercises",
   "updateRecovery",
   "duplicateWorkoutAsTemplate",

@@ -119,6 +119,32 @@ export async function setRowTarget(page: Page, row: number, target: TargetInput)
     .toBe(true);
 }
 
+export type PlanChoice = "today" | "tomorrow" | { date: string };
+
+const livePlans = async (page: Page) =>
+  (await readLocalRows<{ deletedAt: string | null }>(page, "fitnessScheduledSessions")).filter(
+    (row) => row.deletedAt === null,
+  ).length;
+
+/** « ⋯ › Planifier » on the séance page; waits for the device to hold the planned séance. */
+export async function planSession(page: Page, choice: PlanChoice): Promise<void> {
+  const before = await livePlans(page);
+  await rowAction(page, page.getByTestId("fitness-session-menu"), "fitness-session-action-plan");
+  const sheet = page.getByTestId("fitness-plan-sheet");
+  await expect(sheet).toBeVisible();
+  if (choice === "today") {
+    await sheet.getByRole("button", { name: t("fitness.planned.today") }).click();
+  } else if (choice === "tomorrow") {
+    await sheet.getByRole("button", { name: t("fitness.planned.tomorrow") }).click();
+  } else {
+    await sheet.getByRole("button", { name: t("fitness.planned.pickDate") }).click();
+    await sheet.getByTestId("fitness-plan-date").fill(choice.date);
+  }
+  await sheet.getByTestId("fitness-plan-confirm").click();
+  await expect(sheet).toHaveCount(0);
+  await expect.poll(() => livePlans(page)).toBe(before + 1);
+}
+
 /** Commencer on the séance page; lands on the workout. */
 export async function startSession(page: Page): Promise<void> {
   await page.getByTestId("fitness-session-start").click();

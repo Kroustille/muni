@@ -25,12 +25,17 @@ export function localCalendarDate(nowMs: number = Date.now()): string {
   return `${yy}-${mm}-${dd}`;
 }
 
+/**
+ * The séances planned on `calendarDate`, each with where it stands. `todayKey` (this device's
+ * date by default) tells a day gone by (« past ») from one still to come.
+ */
 export function resolveTodayScheduledSessions(
   scheduled: FitnessScheduledSession[],
   templates: FitnessSessionTemplate[],
   logs: FitnessWorkoutLog[],
   skips: FitnessSkipRecord[],
   calendarDate: string,
+  todayKey: string = localCalendarDate(),
 ): TodayScheduledSession[] {
   const templateById = new Map(templates.filter((t) => t.deletedAt === null).map((t) => [t.id, t]));
   const rows: TodayScheduledSession[] = [];
@@ -76,7 +81,7 @@ export function resolveTodayScheduledSessions(
       rows.push({ scheduled: row, title, template: template ?? null, status: "skipped" });
       continue;
     }
-    const status: TodaySessionStatus = calendarDate < localCalendarDate() ? "past" : "todo";
+    const status: TodaySessionStatus = calendarDate < todayKey ? "past" : "todo";
     rows.push({ scheduled: row, title, template: template ?? null, status });
   }
   return rows;

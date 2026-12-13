@@ -1,6 +1,9 @@
 import { createIndexedDbBookQuoteRepository } from "@/adapters/indexeddb/book-quote-repository";
 import { createIndexedDbCodeProjectsStores } from "@/adapters/indexeddb/code-projects-repositories";
 import { openMuniDb } from "@/adapters/indexeddb/db";
+import { createIndexedDbFitnessScheduledSessionRepository } from "@/adapters/indexeddb/fitness-scheduled-session-repository";
+import { createIndexedDbFitnessSessionTemplateRepository } from "@/adapters/indexeddb/fitness-session-template-repository";
+import { createIndexedDbFitnessSkipRepository } from "@/adapters/indexeddb/fitness-skip-repository";
 import { createIndexedDbFitnessWorkoutRepository } from "@/adapters/indexeddb/fitness-workout-repository";
 import { createIndexedDbItemRepository } from "@/adapters/indexeddb/item-repository";
 import { createIndexedDbMemoriesGrowthStores } from "@/adapters/indexeddb/memories-growth-repositories";
@@ -44,6 +47,9 @@ export function getResurfacingUseCase(): Promise<ResurfacingUseCase> {
 async function buildTodayUseCases(): Promise<TodayUseCases> {
   const db = await openMuniDb(MUNI_DB);
   const codeProjects = createIndexedDbCodeProjectsStores(db);
+  const fitnessScheduled = createIndexedDbFitnessScheduledSessionRepository(db);
+  const fitnessTemplates = createIndexedDbFitnessSessionTemplateRepository(db);
+  const fitnessSkips = createIndexedDbFitnessSkipRepository(db);
   return createTodayUseCases({
     items: createIndexedDbItemRepository(db),
     // Same récap sources as client-recap (011), music practice included.
@@ -69,6 +75,12 @@ async function buildTodayUseCases(): Promise<TodayUseCases> {
     now: () => Date.now(),
     resurfacing: {
       resurface: async (rows, today) => (await getResurfacingUseCase()).resurface(rows, today),
+    },
+    // 019 FR-064: the « En cours » workout tile; workouts come from the récap's read above.
+    fitness: {
+      plannedOn: (calendarDate) => fitnessScheduled.listForDate(calendarDate),
+      template: (id) => fitnessTemplates.get(id),
+      skips: () => fitnessSkips.list(),
     },
   });
 }

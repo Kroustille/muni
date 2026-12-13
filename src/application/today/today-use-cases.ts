@@ -6,7 +6,17 @@ import type { RecapDeps } from "@/application/recap/contributor-types";
 import { DEFAULT_ACTIVITY_TIMEZONE } from "@/application/shared/activity-days";
 import { pickDailyQuote, quoteCandidates, type DailyQuote } from "@/application/today/daily-quote";
 import { greetingFor, type TodayGreeting } from "@/application/today/greeting";
-import { selectInProgress, type InProgressCard } from "@/application/today/in-progress";
+import {
+  IN_PROGRESS_LIMIT,
+  selectInProgress,
+  selectTodayWorkout,
+  type InProgressCard,
+  type InProgressWorkoutCard,
+} from "@/application/today/in-progress";
+import type { FitnessWorkoutRepository } from "@/application/ports/fitness-workout-repository";
+import type { FitnessScheduledSession } from "@/domain/fitness/scheduled-session";
+import type { FitnessSessionTemplate } from "@/domain/fitness/session-template";
+import type { FitnessSkipRecord, FitnessWorkoutLog } from "@/domain/fitness/workout-log";
 import { loadWeekSentence, type WeekSentence } from "@/application/today/week-sentence";
 import type { Item } from "@/domain/item";
 import type { CodeProgress } from "@/domain/code-progress";
@@ -17,6 +27,13 @@ import {
   selectTodayProjects,
   type TodayCodeProjectsSource,
 } from "@/application/code-projects/today-projects";
+
+/** Sport's planning, for the « En cours » workout tile (019 FR-064); workouts come from `recap`. */
+export type TodayFitnessSource = {
+  plannedOn(calendarDate: string): Promise<FitnessScheduledSession[]>;
+  template(id: string): Promise<FitnessSessionTemplate | undefined>;
+  skips(): Promise<FitnessSkipRecord[]>;
+};
 
 export type TodayDeps = {
   items: Pick<ItemRepository, "query">;
@@ -32,6 +49,8 @@ export type TodayDeps = {
   timeZone?: string;
   /** 021 US3: today's idea and its claim; without it Aujourd'hui shows no idea. */
   resurfacing?: Pick<ResurfacingUseCase, "resurface">;
+  /** 019 FR-064: without it « En cours » has no workout tile. */
+  fitness?: TodayFitnessSource;
 };
 
 /** Everything Aujourd'hui shows from local data; each block is null/empty when it has nothing to say. */
@@ -46,6 +65,8 @@ export type TodaySnapshot = {
   newAccount: boolean;
   /** 021 US3: « Il y a un mois, tu as noté… », null when the rule shows nothing today. */
   resurfacedIdea: ResurfacedIdea | null;
+  /** 019 FR-064: the séance in progress or planned today, first in « En cours ». */
+  workout: InProgressWorkoutCard | null;
 };
 
 export type TodayUseCases = {
@@ -66,8 +87,51 @@ export function snapshotItemQuery(items: readonly Item[]): Pick<ItemRepository, 
   };
 }
 
+/** The repository with `list` answered by one read already under way (Aujourd'hui, SC-010). */
+function withSharedList(
+  repository: FitnessWorkoutRepository,
+  rows: Promise<FitnessWorkoutLog[]>,
+): FitnessWorkoutRepository {
+  const shared = Object.create(repository) as FitnessWorkoutRepository;
+  shared.list = () => rows.then((list) => [...list]);
+  return shared;
+}
+
 export function createTodayUseCases(deps: TodayDeps): TodayUseCases {
   const timeZone = deps.timeZone ?? DEFAULT_ACTIVITY_TIMEZONE;
+
+  /** Reads a séance's planning only when nothing is in progress and something is planned today. */
+  async function loadWorkout(
+    workoutRows: Promise<FitnessWorkoutLog[]>,
+    dateKey: string,
+  ): Promise<InProgressWorkoutCard | null> {
+    const fitness = deps.fitness;
+    if (fitness === undefined) return null;
+    try {
+      const [workouts, planned] = await Promise.all([workoutRows, fitness.plannedOn(dateKey)]);
+      const plannedToday = planned.filter((row) => row.deletedAt === null);
+      const live = workouts.some((log) => log.status === "in_progress" && log.deletedAt === null);
+      if (live || plannedToday.length === 0) {
+        return selectTodayWorkout({ workouts, plannedToday: [], templates: [], skips: [], dateKey });
+      }
+      const ids = [...new Set(plannedToday.map((row) => row.sessionTemplateId))];
+      const [templates, skips] = await Promise.all([
+        Promise.all(ids.map((id) => fitness.template(id))),
+        fitness.skips(),
+      ]);
+      return selectTodayWorkout({
+        workouts,
+        plannedToday,
+        templates: templates.filter((row) => row !== undefined),
+        skips,
+        dateKey,
+      });
+    } catch (error) {
+      // A local read; if it fails the other blocks still show.
+      console.error("Aujourd'hui: workout tile failed", error);
+      return null;
+    }
+  }
 
   async function loadQuote(items: readonly Item[], dateKey: string): Promise<DailyQuote | null> {
     const [bookQuotes, movieQuotes] = await Promise.all([
@@ -111,17 +175,24 @@ export function createTodayUseCases(deps: TodayDeps): TodayUseCases {
   return {
     async load() {
       const greeting = greetingFor(deps.now(), timeZone);
+      // One read of the workouts feeds Ta semaine and the Sport tile of En cours (019 FR-064).
+      const workoutRows = deps.recap.fitnessWorkouts.list();
+      const recap = {
+        ...deps.recap,
+        fitnessWorkouts: withSharedList(deps.recap.fitnessWorkouts, workoutRows),
+      };
       // One read of the items feeds every block: En cours, Ta semaine, the quote titles. Deleted
       // rows are read too, for the idea resurfacing rule only (021 FR-034). Projects (020) are
       // read alongside.
-      const [rows, code] = await Promise.all([
+      const [rows, code, workout] = await Promise.all([
         deps.items.query({ includeDeleted: true }),
         loadCodeProjects(),
+        loadWorkout(workoutRows, greeting.dateKey),
       ]);
       const items = rows.filter((item) => item.deletedAt === null);
       const [week, quote, hasContent, resurfacedIdea] = await Promise.all([
         loadWeekSentence(
-          { ...deps.recap, items: snapshotItemQuery(items) },
+          { ...recap, items: snapshotItemQuery(items) },
           greeting.dateKey,
           timeZone,
         ),
@@ -131,12 +202,17 @@ export function createTodayUseCases(deps: TodayDeps): TodayUseCases {
       ]);
       return {
         greeting,
-        inProgress: selectInProgress(items),
+        // At most four cards in all: the workout tile takes one (016 US7 scenario 2).
+        inProgress: selectInProgress(
+          items,
+          workout === null ? IN_PROGRESS_LIMIT : IN_PROGRESS_LIMIT - 1,
+        ),
         projects: selectTodayProjects(code.projects, code.progress, greeting.dateKey),
         week,
         quote,
         newAccount: !hasContent,
         resurfacedIdea,
+        workout,
       };
     },
   };
