@@ -455,11 +455,10 @@ function CompositionPage({
           <p className="text-sm text-sourdine" data-testid="composition-stage-hint">
             {t("musicPractice.stage.pickHint")}
           </p>
-        ) : (
+        ) : stage === "released" ? null : (
+          // « Sorti » has no checklist and the header already reads « Sorti le … ».
           <h2 className="surtitre mt-2" data-testid="composition-stage-heading">
-            {stage === "released"
-              ? stageLabel(stage)
-              : `${stageLabel(stage)} · ${progressText(current.checklist, stage)}`}
+            {`${stageLabel(stage)} · ${progressText(current.checklist, stage)}`}
           </h2>
         )}
         {stage !== null ? (

@@ -182,3 +182,15 @@ describe("Aujourd'hui snapshot (022 US3)", () => {
     error.mockRestore();
   });
 });
+
+describe("createTodayUseCases().load: compositions are content (022)", () => {
+  it("does not welcome an account that only has compositions", async () => {
+    const { useCases } = setup([composition()], []);
+    expect((await useCases.load()).newAccount).toBe(false);
+  });
+
+  it("still welcomes an account whose only composition was deleted", async () => {
+    const { useCases } = setup([composition({ deletedAt: "2026-12-01T10:00:00.000Z" })], []);
+    expect((await useCases.load()).newAccount).toBe(true);
+  });
+});

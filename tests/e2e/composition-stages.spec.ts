@@ -98,6 +98,8 @@ test("stages, checklist, own item and release offline; a second device after syn
     await sheet.getByTestId("release-submit").click();
     await expect(page.getByTestId("composition-status")).toContainText("Sorti le");
     await expect(stageButton(page, "released")).toHaveAttribute("aria-current", "step");
+    // The header says « Sorti le … »; no empty « Sorti » heading under the stepper.
+    await expect(stageHeading(page)).toHaveCount(0);
 
     // Back to Master: the release date goes, the composition stays « Terminée ».
     await stageButton(page, "mastering").click();

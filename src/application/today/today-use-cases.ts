@@ -289,7 +289,12 @@ export function createTodayUseCases(deps: TodayDeps): TodayUseCases {
       const [week, quote, hasContent, resurfacedIdea, compositions] = await Promise.all([
         loadWeekSentence({ ...recap, items: snapshotItemQuery(items) }, greeting.dateKey, timeZone),
         loadQuote(items, greeting.dateKey),
-        items.length > 0 || hasLiveProject(code.projects) ? Promise.resolve(true) : hasSouvenirs(),
+        items.length > 0 || hasLiveProject(code.projects)
+          ? Promise.resolve(true)
+          : // 022: a live composition is content too, read from the same rows.
+            compositionRows.then((read) =>
+              read?.compositions.some((row) => row.deletedAt === null) ? true : hasSouvenirs(),
+            ),
         loadResurfacedIdea(rows, greeting.dateKey),
         loadCompositionCards(compositionRows, greeting.dateKey),
       ]);
