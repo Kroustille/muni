@@ -20,13 +20,14 @@ import { TextField } from "@/components/ui/TextField";
 import { t } from "@/i18n";
 import { formatClockTimeFr, formatDurationFr } from "@/i18n/format";
 import { approachName, stageLabel } from "./composition-format";
+import { fieldClasses } from "@/components/ui/field-styles";
 
 /** The four chips of « Combien de temps as-tu travaillé ? » (FR-026). */
 const DURATION_CHIPS = [30, 60, 90, 120] as const;
 
-const FIELD_LABEL = "text-sm text-muted";
+const FIELD_LABEL = "text-sm text-sourdine";
 const AREA =
-  "min-h-24 w-full rounded-lg border border-border bg-background px-3 py-2 font-voice text-[17px] leading-[1.45] text-foreground placeholder:font-sans placeholder:text-base placeholder:text-sourdine";
+  "min-h-24 w-full rounded-lg border border-trait bg-brume px-3 py-2 font-voice text-[17px] leading-[1.45] text-encre placeholder:font-sans placeholder:text-base placeholder:text-sourdine";
 
 type DurationParts = { hours: string; minutes: string };
 
@@ -98,7 +99,7 @@ function DurationField({
             value={value.hours}
             onChange={(event) => onChange({ ...value, hours: event.target.value })}
             aria-invalid={error ? true : undefined}
-            className="min-h-11 rounded-lg border border-border bg-background px-3 text-base text-foreground"
+            className={fieldClasses({ invalid: Boolean(error) })}
             data-testid="session-duration-hours"
           />
         </label>
@@ -110,13 +111,13 @@ function DurationField({
             value={value.minutes}
             onChange={(event) => onChange({ ...value, minutes: event.target.value })}
             aria-invalid={error ? true : undefined}
-            className="min-h-11 rounded-lg border border-border bg-background px-3 text-base text-foreground"
+            className={fieldClasses({ invalid: Boolean(error) })}
             data-testid="session-duration-minutes"
           />
         </label>
       </div>
       {error ? (
-        <p id={`${id}-error`} role="alert" className="text-sm text-danger">
+        <p id={`${id}-error`} role="alert" className="text-sm text-erreur">
           {error}
         </p>
       ) : null}

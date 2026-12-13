@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
 import {
@@ -11,7 +10,9 @@ import {
 import type { Item } from "@/domain/item";
 import type { LearningPiece, LearningPieceStatus } from "@/domain/learning-piece";
 import { learningPieceStatusLabel } from "@/components/music-practice/status-labels";
-import { buttonClasses } from "@/components/ui/button-styles";
+import { DetailBackLink } from "@/components/DetailBackLink";
+import { Button } from "@/components/ui/Button";
+import { Select } from "@/components/ui/Select";
 import { t } from "@/i18n";
 import { TrackLinkPicker } from "@/components/music-practice/track-link-picker";
 
@@ -30,20 +31,24 @@ export function LearningPieceDetail({ id }: { id: string }) {
     void refresh();
   }, [refresh]);
 
-  if (piece === undefined) return <p className="text-sm text-muted">…</p>;
+  if (piece === undefined) return <p className="text-sm text-sourdine">…</p>;
 
   const deleted = piece.deletedAt !== null;
 
   return (
-    <div className="space-y-4" data-testid="learning-piece-detail">
-      <Link href="/music-practice/apprentissage#repertoire" className="text-sm text-plume">
-        ← {t("musicPractice.apprentissage.repertoire")}
-      </Link>
-      <h1>{piece.title}</h1>
+    <div className="flex flex-col gap-4" data-testid="learning-piece-detail">
+      <div className="flex flex-col gap-1">
+        <DetailBackLink
+          href="/music-practice/apprentissage#repertoire"
+          label={t("musicPractice.apprentissage.repertoire")}
+        />
+        <h1>{piece.title}</h1>
+      </div>
 
       {deleted && (
-        <button
-          type="button"
+        <Button
+          variant="secondary"
+          className="w-fit"
           onClick={async () => {
             const uc = await getLearningPieceUseCases();
             setPiece(await uc.restoreLearningPiece(id));
@@ -51,30 +56,23 @@ export function LearningPieceDetail({ id }: { id: string }) {
           data-testid="learning-piece-restore"
         >
           {t("musicPractice.restore")}
-        </button>
+        </Button>
       )}
 
-      <label className="flex flex-col gap-1 text-sm">
-        <span>{t("field.status")}</span>
-        <select
-          value={piece.status}
-          disabled={deleted}
-          onChange={async (e) => {
-            const uc = await getLearningPieceUseCases();
-            setPiece(await uc.updatePiece(id, { status: e.target.value as LearningPieceStatus }));
-          }}
-          className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm"
-          data-testid="learning-piece-status"
-        >
-          {(["learning", "comfortable", "paused", "archived"] as LearningPieceStatus[]).map(
-            (status) => (
-              <option key={status} value={status}>
-                {learningPieceStatusLabel(status)}
-              </option>
-            ),
-          )}
-        </select>
-      </label>
+      <Select
+        label={t("field.status")}
+        value={piece.status}
+        disabled={deleted}
+        onChange={async (e) => {
+          const uc = await getLearningPieceUseCases();
+          setPiece(await uc.updatePiece(id, { status: e.target.value as LearningPieceStatus }));
+        }}
+        options={(["learning", "comfortable", "paused", "archived"] as LearningPieceStatus[]).map(
+          (status) => ({ value: status, label: learningPieceStatusLabel(status) }),
+        )}
+        className="w-full"
+        data-testid="learning-piece-status"
+      />
 
       <TrackLinkPicker
         value={piece.linkedTrackId}
@@ -86,9 +84,8 @@ export function LearningPieceDetail({ id }: { id: string }) {
         testId="learning-piece-track-picker"
       />
 
-      <button
-        type="button"
-        className={buttonClasses({ size: "sm" })}
+      <Button
+        className="w-fit"
         onClick={async () => {
           const logUc = await getPracticeLogUseCases();
           await logUc.markDoneToday({ exerciseIds: [], learningPieceId: id });
@@ -97,7 +94,7 @@ export function LearningPieceDetail({ id }: { id: string }) {
         data-testid="learning-piece-practice-log"
       >
         {t("musicPractice.markDone")}
-      </button>
+      </Button>
     </div>
   );
 }

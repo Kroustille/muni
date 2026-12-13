@@ -1,13 +1,20 @@
 "use client";
 
-import Link from "next/link";
+import { ArrowDown, ArrowUp, X } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 
 import { getDjSetUseCases, getItemUseCases } from "@/composition/client";
 import type { Item } from "@/domain/item";
 import type { DjSet, DjSetStatus, SetlistLine } from "@/domain/dj-set";
 import { djSetStatusLabel } from "@/components/music-practice/status-labels";
-import { buttonClasses } from "@/components/ui/button-styles";
+import { DetailBackLink } from "@/components/DetailBackLink";
+import { Button } from "@/components/ui/Button";
+import { QUIET_DELETE_CLASSES } from "@/components/ui/button-styles";
+import { cardClasses } from "@/components/ui/Card";
+import { fieldClasses } from "@/components/ui/field-styles";
+import { IconButton } from "@/components/ui/IconButton";
+import { Select } from "@/components/ui/Select";
+import { TextField } from "@/components/ui/TextField";
 import { t } from "@/i18n";
 import { formatTrackLabel, TrackLinkPicker } from "@/components/music-practice/track-link-picker";
 
@@ -35,7 +42,7 @@ export function DjSetDetail({ id }: { id: string }) {
     void refresh();
   }, [refresh]);
 
-  if (djSet === undefined) return <p className="text-sm text-muted">…</p>;
+  if (djSet === undefined) return <p className="text-sm text-sourdine">…</p>;
 
   const deleted = djSet.deletedAt !== null;
 
@@ -101,16 +108,16 @@ export function DjSetDetail({ id }: { id: string }) {
   };
 
   return (
-    <div className="space-y-4" data-testid="dj-set-detail">
-      <Link href="/music-practice/dj-sets" className="text-sm text-plume">
-        ← {t("musicPractice.tabs.djSets")}
-      </Link>
-      <h1>{djSet.title}</h1>
+    <div className="flex flex-col gap-4" data-testid="dj-set-detail">
+      <div className="flex flex-col gap-1">
+        <DetailBackLink href="/music-practice/dj-sets" label={t("musicPractice.tabs.djSets")} />
+        <h1>{djSet.title}</h1>
+      </div>
 
       {deleted && (
-        <button
-          type="button"
-          className="rounded-lg border border-border px-3 py-2 text-sm"
+        <Button
+          variant="secondary"
+          className="w-fit"
           onClick={async () => {
             const uc = await getDjSetUseCases();
             setDjSet(await uc.restoreDjSet(id));
@@ -118,107 +125,102 @@ export function DjSetDetail({ id }: { id: string }) {
           data-testid="dj-set-restore"
         >
           {t("musicPractice.restore")}
-        </button>
+        </Button>
       )}
 
-      <label className="flex flex-col gap-1 text-sm">
-        <span>{t("field.status")}</span>
-        <select
-          value={djSet.status}
-          disabled={deleted}
-          onChange={(e) => void onStatusChange(e.target.value as DjSetStatus)}
-          className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm"
-          data-testid="dj-set-status"
-        >
-          {(["planned", "performed", "cancelled"] as DjSetStatus[]).map((status) => (
-            <option key={status} value={status}>
-              {statusLabel(status)}
-            </option>
-          ))}
-        </select>
-      </label>
+      <Select
+        label={t("field.status")}
+        value={djSet.status}
+        disabled={deleted}
+        onChange={(e) => void onStatusChange(e.target.value as DjSetStatus)}
+        options={(["planned", "performed", "cancelled"] as DjSetStatus[]).map((status) => ({
+          value: status,
+          label: statusLabel(status),
+        }))}
+        className="w-full"
+        data-testid="dj-set-status"
+      />
 
       {(djSet.status === "performed" || djSet.status === "planned") && (
-        <label className="flex flex-col gap-1 text-sm">
-          <span>{t("musicPractice.performedAt")}</span>
-          <input
-            type="date"
-            value={performedAt}
-            onChange={(e) => setPerformedAt(e.target.value)}
-            className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm"
-            data-testid="dj-set-performed-at"
-          />
-        </label>
+        <TextField
+          label={t("musicPractice.performedAt")}
+          type="date"
+          value={performedAt}
+          onChange={(e) => setPerformedAt(e.target.value)}
+          className="w-full"
+          data-testid="dj-set-performed-at"
+        />
       )}
 
-      {djSet.status === "planned" && (
-        <button
-          type="button"
-          className={buttonClasses({ size: "sm" })}
-          onClick={() => void transitionPlanned()}
-          data-testid="dj-set-transition-performed"
-        >
-          {t("musicPractice.dj.markPerformed")}
-        </button>
+      {(djSet.status === "planned" || !deleted) && djSet.status !== "cancelled" && (
+        <div className="flex flex-wrap gap-2">
+          {djSet.status === "planned" && (
+            <Button
+              variant="secondary"
+              onClick={() => void transitionPlanned()}
+              data-testid="dj-set-transition-performed"
+            >
+              {t("musicPractice.dj.markPerformed")}
+            </Button>
+          )}
+          {!deleted && (
+            <Button
+              variant="quiet"
+              onClick={() => void onStatusChange("cancelled")}
+              data-testid="dj-set-cancel"
+            >
+              {t("musicPractice.dj.cancel")}
+            </Button>
+          )}
+        </div>
       )}
 
-      {djSet.status !== "cancelled" && !deleted && (
-        <button
-          type="button"
-          className="text-sm text-danger"
-          onClick={() => void onStatusChange("cancelled")}
-          data-testid="dj-set-cancel"
-        >
-          {t("musicPractice.dj.cancel")}
-        </button>
-      )}
-
-      <section className="space-y-2">
-        <h2 className="text-sm font-medium">{t("musicPractice.setlist")}</h2>
-        <ul className="space-y-2" data-testid="dj-set-setlist">
+      <section className="flex flex-col gap-2" aria-labelledby="dj-set-setlist-title">
+        <h2 id="dj-set-setlist-title" className="text-base">
+          {t("musicPractice.setlist")}
+        </h2>
+        <ul className="flex flex-col gap-2" data-testid="dj-set-setlist">
           {djSet.setlist.map((line, index) => (
             <li
               key={`${line.sortOrder}-${line.text}`}
-              className="rounded-lg border border-border p-2 text-sm"
+              className={cardClasses({ padding: "sm", className: "flex flex-col gap-1" })}
             >
               <div className="flex items-center justify-between gap-2">
-                <span>{line.text}</span>
-                <div className="flex gap-1">
-                  <button
-                    type="button"
+                <span className="min-w-0 break-words">{line.text}</span>
+                <div className="flex shrink-0">
+                  <IconButton
+                    variant="quiet"
+                    label={t("musicPractice.setlist.moveUp")}
+                    icon={<ArrowUp className="size-5" strokeWidth={1.75} />}
                     onClick={() => void moveLine(index, -1)}
-                    aria-label={t("musicPractice.setlist.moveUp")}
-                  >
-                    ↑
-                  </button>
-                  <button
-                    type="button"
+                  />
+                  <IconButton
+                    variant="quiet"
+                    label={t("musicPractice.setlist.moveDown")}
+                    icon={<ArrowDown className="size-5" strokeWidth={1.75} />}
                     onClick={() => void moveLine(index, 1)}
-                    aria-label={t("musicPractice.setlist.moveDown")}
-                  >
-                    ↓
-                  </button>
-                  <button
-                    type="button"
+                  />
+                  <IconButton
+                    variant="quiet"
+                    label={t("musicPractice.setlist.removeLine")}
+                    icon={<X className="size-5" strokeWidth={1.75} />}
                     onClick={() => void removeLine(index)}
-                    aria-label={t("musicPractice.setlist.removeLine")}
-                  >
-                    ×
-                  </button>
+                  />
                 </div>
               </div>
               {line.trackId && (
-                <p className="text-xs text-muted">
+                <p className="text-sm text-sourdine">
                   {formatTrackLabel(tracks.find((row) => row.id === line.trackId))}
                 </p>
               )}
-              <button
-                type="button"
-                className="text-xs text-plume"
+              <Button
+                variant="quiet"
+                size="sm"
+                className="-ml-3 w-fit"
                 onClick={() => setLinkLineIndex(index)}
               >
                 {t("musicPractice.trackLink.title")}
-              </button>
+              </Button>
               {linkLineIndex === index && (
                 <TrackLinkPicker
                   value={line.trackId ?? null}
@@ -230,32 +232,41 @@ export function DjSetDetail({ id }: { id: string }) {
             </li>
           ))}
         </ul>
-        <input
-          value={lineText}
-          onChange={(e) => setLineText(e.target.value)}
-          placeholder={t("musicPractice.setlist.linePlaceholder")}
-          aria-label={t("musicPractice.setlist.lineText")}
-          className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm"
-          data-testid="dj-set-setlist-line-text"
-        />
-        <button
-          type="button"
-          className="rounded-xl border border-border px-4 py-2 text-sm"
-          onClick={() => void addLine()}
-          data-testid="dj-set-setlist-add"
-        >
-          {t("musicPractice.setlist.addLine")}
-        </button>
+        <div className="flex items-end gap-2">
+          <input
+            value={lineText}
+            onChange={(e) => setLineText(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                void addLine();
+              }
+            }}
+            placeholder={t("musicPractice.setlist.linePlaceholder")}
+            aria-label={t("musicPractice.setlist.lineText")}
+            className={fieldClasses({ className: "min-w-0 flex-1" })}
+            data-testid="dj-set-setlist-line-text"
+          />
+          <Button
+            variant="secondary"
+            className="shrink-0"
+            onClick={() => void addLine()}
+            data-testid="dj-set-setlist-add"
+          >
+            {t("musicPractice.setlist.addLine")}
+          </Button>
+        </div>
       </section>
 
       {!deleted && (
         <button
           type="button"
-          className="text-sm text-danger"
+          className={`-ml-3 ${QUIET_DELETE_CLASSES}`}
           onClick={async () => {
             const uc = await getDjSetUseCases();
             setDjSet(await uc.deleteDjSet(id));
           }}
+          data-testid="dj-set-delete"
         >
           {t("action.delete")}
         </button>

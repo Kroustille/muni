@@ -49,6 +49,7 @@ import {
 import { useCompositionSessions } from "./composition-sessions";
 import { CompositionStepper } from "./composition-stepper";
 import { useCompositionData } from "./use-compositions";
+import { fieldClasses } from "@/components/ui/field-styles";
 
 type OpenSheet =
   | { kind: "menu" }
@@ -165,12 +166,12 @@ function CompositionDetails({ composition }: { composition: MusicComposition }) 
         data-testid="composition-mood"
       />
       <label className="flex flex-col gap-1">
-        <span className="text-sm text-muted">{t("field.notes")}</span>
+        <span className="text-sm text-sourdine">{t("field.notes")}</span>
         <textarea
           defaultValue={composition.notes ?? ""}
           onBlur={(event) => void save({ notes: blankAsNull(event.target.value) })}
           rows={3}
-          className="rounded-lg border border-border bg-background px-3 py-2 text-base text-foreground"
+          className={fieldClasses({ className: "py-2" })}
           data-testid="composition-notes"
         />
       </label>
@@ -183,7 +184,7 @@ function CompositionDetails({ composition }: { composition: MusicComposition }) 
         data-testid="composition-link"
       />
       <div className="flex flex-col gap-2">
-        <span className="text-sm text-muted">{t("musicPractice.linkedTracks")}</span>
+        <span className="text-sm text-sourdine">{t("musicPractice.linkedTracks")}</span>
         {linkedIds.map((trackId) => (
           <div key={trackId} className="flex items-center justify-between gap-2 text-sm">
             <span className="min-w-0 truncate">

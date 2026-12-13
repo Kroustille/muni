@@ -11,6 +11,7 @@ import { buttonClasses } from "@/components/ui/button-styles";
 import { Select } from "@/components/ui/Select";
 import { TextField } from "@/components/ui/TextField";
 import { t } from "@/i18n";
+import { cardClasses } from "@/components/ui/Card";
 
 export function PlanEditor({
   exercises: exercisesFromParent,
@@ -73,7 +74,10 @@ export function PlanEditor({
   };
 
   return (
-    <section className="space-y-3 rounded-xl border border-border p-3" data-testid="plan-editor">
+    <section
+      className={cardClasses({ padding: "sm", className: "space-y-3" })}
+      data-testid="plan-editor"
+    >
       <h2 className="text-sm font-medium">{t("musicPractice.apprentissage.plan")}</h2>
       <TextField
         label={t("musicPractice.plan.name")}
@@ -95,7 +99,7 @@ export function PlanEditor({
       />
       <button
         type="button"
-        className="rounded-lg border border-border px-3 py-2 text-sm"
+        className={buttonClasses({ variant: "secondary", size: "sm" })}
         onClick={() => void addAssignment()}
         data-testid="plan-add-assignment"
       >

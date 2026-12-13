@@ -186,7 +186,7 @@ describe("Aube design tokens (016)", () => {
     }
   });
 
-  it("keeps the semantic names working on top of the palette", () => {
+  it("no longer defines the legacy semantic names (016 T1626: Aube names only)", () => {
     for (const name of [
       "background",
       "foreground",
@@ -202,7 +202,7 @@ describe("Aube design tokens (016)", () => {
       "success",
       "ring",
     ]) {
-      expect(theme[`--color-${name}`], name).toMatch(/^var\(--[a-z-]+\)$/);
+      expect(theme[`--color-${name}`], name).toBeUndefined();
     }
   });
 });

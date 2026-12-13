@@ -18,6 +18,7 @@ import { t, type MessageKey } from "@/i18n";
 import { compositionHref, rowMetaText, stageLabel } from "./composition-format";
 import { CompositionIconTile } from "./composition-icon-tile";
 import { useCompositionData } from "./use-compositions";
+import { fieldClasses } from "@/components/ui/field-styles";
 
 export { CompositionIconTile };
 
@@ -119,7 +120,7 @@ export function CompositionList() {
           aria-label={t("musicPractice.composition.quickAdd.placeholder")}
           placeholder={t("musicPractice.composition.quickAdd.placeholder")}
           maxLength={200}
-          className="min-h-11 min-w-0 flex-1 rounded-lg border border-border bg-background px-3 text-base text-foreground"
+          className={fieldClasses({ className: "min-w-0 flex-1" })}
           data-testid="composition-quick-add-title"
         />
         <Button variant="secondary" type="submit" data-testid="composition-quick-add-submit">
@@ -154,7 +155,7 @@ export function CompositionList() {
             aria-label={t("musicPractice.search")}
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            className="min-h-11 w-full rounded-lg border border-border bg-background px-3 text-base"
+            className={fieldClasses({ className: "w-full" })}
             data-testid="composition-search"
           />
 

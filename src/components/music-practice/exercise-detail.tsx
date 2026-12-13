@@ -90,7 +90,7 @@ export function ExerciseDetail({ id }: { id: string }) {
 
   const summary = summarizeExercisePractice(logs, { id, title: exercise?.title ?? "" }, today);
 
-  if (exercise === undefined) return <p className="text-sm text-muted">…</p>;
+  if (exercise === undefined) return <p className="text-sm text-sourdine">…</p>;
 
   const back = (
     <DetailBackLink
@@ -313,7 +313,7 @@ export function ExerciseDetail({ id }: { id: string }) {
                     aria-label={t("musicPractice.exercise.instrument")}
                     className="flex flex-col gap-1"
                   >
-                    <span className="text-sm text-muted">
+                    <span className="text-sm text-sourdine">
                       {t("musicPractice.exercise.instrument")}
                     </span>
                     <div className="flex flex-wrap gap-2">

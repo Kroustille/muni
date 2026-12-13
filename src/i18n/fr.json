@@ -1288,6 +1288,7 @@
   "musicPractice.trackLink.search": "Rechercher une piste",
   "musicPractice.trackLink.clear": "Retirer le lien",
   "musicPractice.trackLink.orphan": "Piste supprimée",
+  "musicPractice.trackLink.none": "Aucun morceau ne correspond",
   "musicPractice.instrument.add": "Ajouter un instrument",
   "musicPractice.instrument.name": "Nom de l'instrument",
   "musicPractice.exercise.add": "Ajouter un exercice",

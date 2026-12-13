@@ -34,6 +34,7 @@ import { InstrumentChooser } from "@/components/music-practice/instrument-choose
 import { PractisedToggle } from "@/components/music-practice/practised-toggle";
 import { usePracticeTap } from "@/components/music-practice/use-practice-tap";
 import { useOnLogsChange } from "@/components/music-practice/use-logs-change";
+import { fieldClasses } from "@/components/ui/field-styles";
 
 /** A search field over a handful of rows is noise: it shows from this many rows on. */
 const SEARCH_MIN_ROWS = 6;
@@ -161,16 +162,19 @@ export function ApprentissageHub() {
       <section id="today" className="space-y-3" data-testid="apprentissage-today">
         <h2 className="text-lg font-semibold">{t("musicPractice.apprentissage.today")}</h2>
         {todayRows.length === 0 ? (
-          <p className="text-sm text-muted">—</p>
+          <p className="text-sm text-sourdine">—</p>
         ) : (
           <ul className="space-y-2">
             {todayRows.map(({ exercise }) => (
-              <li key={exercise.id} className="space-y-2 rounded-xl border border-border px-3 py-2">
+              <li
+                key={exercise.id}
+                className="space-y-2 rounded-card border border-trait bg-carte px-3 py-2"
+              >
                 <div className="flex items-center justify-between gap-2">
                   <div>
                     <div className="font-medium">{exercise.title}</div>
                     {exercise.instrumentId && (
-                      <div className="text-xs text-muted">
+                      <div className="text-xs text-sourdine">
                         {instrumentLabel(exercise.instrumentId)}
                       </div>
                     )}
@@ -192,7 +196,7 @@ export function ApprentissageHub() {
         {logs.length > 0 && (
           <div className="space-y-1">
             <p className="surtitre text-sourdine">{t("musicPractice.recentLogs")}</p>
-            <ul className="text-sm text-muted">
+            <ul className="text-sm text-sourdine">
               {logs.slice(0, RECENT_LOGS).map((log) => (
                 <li key={log.id} data-testid={`recent-log-${log.id}`}>
                   {capitalize(formatRelativeDayFr(log.practicedAt, today))} — {logLabel(log)}
@@ -228,10 +232,10 @@ export function ApprentissageHub() {
             onChange={(e) => setExerciseTitle(e.target.value)}
             placeholder={t("musicPractice.exercise.add")}
             aria-label={t("musicPractice.exercise.add")}
-            className="flex-1 rounded-lg border border-border px-3 py-2 text-sm"
+            className={fieldClasses({ className: "min-w-0 flex-1" })}
             data-testid="exercise-quick-add"
           />
-          <button type="submit" className={buttonClasses({ size: "sm" })}>
+          <button type="submit" className={buttonClasses({ variant: "secondary", size: "sm" })}>
             {t("action.add")}
           </button>
         </form>
@@ -242,12 +246,12 @@ export function ApprentissageHub() {
             onChange={(e) => setExerciseSearch(e.target.value)}
             placeholder={t("musicPractice.exercise.search")}
             aria-label={t("musicPractice.exercise.search")}
-            className="w-full rounded-lg border border-border px-3 py-2 text-sm"
+            className={fieldClasses({ className: "w-full" })}
             data-testid="exercise-search"
           />
         )}
         {filteredExercises.length === 0 ? (
-          <p className="text-sm text-muted" data-testid="exercise-empty">
+          <p className="text-sm text-sourdine" data-testid="exercise-empty">
             {t("musicPractice.empty.exercises")}
           </p>
         ) : (
@@ -255,7 +259,7 @@ export function ApprentissageHub() {
             {filteredExercises.map((row) => {
               const meta = exerciseMeta(row);
               return (
-                <li key={row.id} className="rounded-xl border border-border">
+                <li key={row.id} className="rounded-card border border-trait bg-carte">
                   <div className="flex items-center gap-1 pr-1">
                     <Link
                       href={`/music-practice/apprentissage/exercises/${row.id}`}
@@ -263,7 +267,7 @@ export function ApprentissageHub() {
                       data-testid={`exercise-row-${row.id}`}
                     >
                       <div className="font-medium">{row.title}</div>
-                      {meta && <div className="text-xs text-muted">{meta}</div>}
+                      {meta && <div className="text-xs text-sourdine">{meta}</div>}
                     </Link>
                     <PractisedToggle
                       iconOnly
@@ -307,10 +311,10 @@ export function ApprentissageHub() {
             onChange={(e) => setPieceTitle(e.target.value)}
             placeholder={t("musicPractice.piece.add")}
             aria-label={t("musicPractice.piece.add")}
-            className="flex-1 rounded-lg border border-border px-3 py-2 text-sm"
+            className={fieldClasses({ className: "min-w-0 flex-1" })}
             data-testid="piece-quick-add"
           />
-          <button type="submit" className={buttonClasses({ size: "sm" })}>
+          <button type="submit" className={buttonClasses({ variant: "secondary", size: "sm" })}>
             {t("action.add")}
           </button>
         </form>
@@ -333,10 +337,10 @@ export function ApprentissageHub() {
             onChange={(e) => setInstrumentName(e.target.value)}
             placeholder={t("musicPractice.instrument.add")}
             aria-label={t("musicPractice.instrument.add")}
-            className="flex-1 rounded-lg border border-border px-3 py-2 text-sm"
+            className={fieldClasses({ className: "min-w-0 flex-1" })}
             data-testid="instrument-quick-add"
           />
-          <button type="submit" className="rounded-lg border border-border px-3 py-2 text-sm">
+          <button type="submit" className={buttonClasses({ variant: "secondary", size: "sm" })}>
             {t("action.add")}
           </button>
         </form>
@@ -347,12 +351,12 @@ export function ApprentissageHub() {
             onChange={(e) => setPieceSearch(e.target.value)}
             placeholder={t("musicPractice.piece.search")}
             aria-label={t("musicPractice.piece.search")}
-            className="w-full rounded-lg border border-border px-3 py-2 text-sm"
+            className={fieldClasses({ className: "w-full" })}
             data-testid="piece-search"
           />
         )}
         {filteredPieces.length === 0 ? (
-          <p className="text-sm text-muted" data-testid="learning-piece-empty">
+          <p className="text-sm text-sourdine" data-testid="learning-piece-empty">
             {t("musicPractice.empty.learningPieces")}
           </p>
         ) : (
@@ -361,11 +365,11 @@ export function ApprentissageHub() {
               <li key={row.id}>
                 <Link
                   href={`/music-practice/apprentissage/pieces/${row.id}`}
-                  className="block rounded-xl border border-border px-3 py-2"
+                  className="block min-h-14 rounded-card border border-trait bg-carte px-3 py-2 transition-colors duration-150 hover:border-sourdine"
                   data-testid={`learning-piece-row-${row.id}`}
                 >
                   <div className="font-medium">{row.title}</div>
-                  <div className="text-xs text-muted">
+                  <div className="text-xs text-sourdine">
                     {learningPieceStatusLabel(row.status)}
                     {row.lastPracticedAt ? ` · ${displayDate(row.lastPracticedAt)}` : ""}
                   </div>

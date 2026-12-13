@@ -111,7 +111,7 @@ function StuckForm({
         </div>
         {noting ? (
           <div className="flex flex-col gap-1">
-            <label htmlFor={noteId} className="text-sm text-muted">
+            <label htmlFor={noteId} className="text-sm text-sourdine">
               {t("musicPractice.session.note")}
             </label>
             <textarea
@@ -121,7 +121,7 @@ function StuckForm({
               maxLength={SESSION_NOTE_MAX}
               placeholder={t("musicPractice.stuck.notePlaceholder")}
               onChange={(event) => setNote(event.target.value)}
-              className="min-h-24 w-full rounded-lg border border-border bg-background px-3 py-2 font-voice text-[17px] leading-[1.45] text-foreground placeholder:font-sans placeholder:text-base placeholder:text-sourdine"
+              className="min-h-24 w-full rounded-control border border-controle bg-carte px-3 py-2 focus-visible:border-plume font-voice text-[17px] leading-[1.45] text-encre placeholder:font-sans placeholder:text-base placeholder:text-sourdine"
               data-testid="stuck-note-text"
             />
           </div>

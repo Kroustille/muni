@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 /**
  * 016 style audit (T1617, FR-001, FR-004): screens draw only with the Aube tokens of
  * `src/app/globals.css`. No raw hex colour, no Tailwind palette colour, no legacy token name
- * (`bg-surface`, `text-muted`…, aliases kept only for the screens listed below), no `font-serif`.
+ * (`bg-surface`, `text-muted`…, whose aliases are gone from globals.css), no `font-serif`.
  */
 const ROOT = process.cwd();
 const SCAN_ROOTS = ["src/components", "src/app"];
@@ -16,12 +16,6 @@ const HEX_ALLOWED = new Set([
   "src/app/manifest.ts", // PWA manifest background and theme colours
   "src/app/envies/_lib/public-style.ts", // public wishlist page: its own inline CSS, no Tailwind
 ]);
-
-/**
- * Screens being rebuilt by spec 022 (music practice, release 2): their legacy classes go with
- * that rebuild, then this list and the aliases in globals.css go away (016 T1626 remainder).
- */
-const LEGACY_PENDING = ["src/components/music-practice/", "src/app/(app)/music-practice/"];
 
 const COLOR_UTILITY =
   "(?:bg|text|border|border-[trblxy]|ring|ring-offset|outline|fill|stroke|from|via|to|divide|placeholder|decoration|accent|caret|shadow)";
@@ -63,8 +57,6 @@ function offenders(pattern: RegExp, skip: (path: string) => boolean = () => fals
   );
 }
 
-const legacyPending = (path: string) => LEGACY_PENDING.some((prefix) => path.startsWith(prefix));
-
 describe("style audit (016)", () => {
   it("uses no raw hex colour outside globals.css", () => {
     expect(offenders(HEX, (path) => HEX_ALLOWED.has(path))).toEqual([]);
@@ -75,10 +67,10 @@ describe("style audit (016)", () => {
   });
 
   it("uses no legacy token class (bg-surface, text-muted, border-border, text-danger…)", () => {
-    expect(offenders(LEGACY_TOKEN, legacyPending)).toEqual([]);
+    expect(offenders(LEGACY_TOKEN)).toEqual([]);
   });
 
   it("uses no font-serif: Gabarito titles, Figtree text, Newsreader through font-voice", () => {
-    expect(offenders(FONT_SERIF, legacyPending)).toEqual([]);
+    expect(offenders(FONT_SERIF)).toEqual([]);
   });
 });

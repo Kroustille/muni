@@ -5,6 +5,8 @@ import { useState } from "react";
 import type { Item } from "@/domain/item";
 import { filterItemsForListLocalSearch } from "@/domain/list-local-search";
 import { t } from "@/i18n";
+import { buttonClasses } from "@/components/ui/button-styles";
+import { fieldClasses } from "@/components/ui/field-styles";
 
 export function formatTrackLabel(track: Item | undefined): string {
   if (track === undefined || track.deletedAt !== null) {
@@ -34,13 +36,13 @@ export function TrackLinkPicker({
   return (
     <div className="space-y-2" data-testid={testId}>
       <p className="text-sm font-medium">{t("musicPractice.trackLink.title")}</p>
-      <p className="text-xs text-muted">{t("musicPractice.trackLink.helper")}</p>
+      <p className="text-xs text-sourdine">{t("musicPractice.trackLink.helper")}</p>
       {value !== null && (
-        <div className="flex items-center justify-between gap-2 rounded-lg border border-border px-3 py-2 text-sm">
+        <div className="flex items-center justify-between gap-2 rounded-control border border-trait bg-carte py-1 pl-3 text-sm">
           <span data-testid={`${testId}-label`}>{formatTrackLabel(linked)}</span>
           <button
             type="button"
-            className="text-xs text-plume"
+            className={buttonClasses({ variant: "quiet", size: "sm" })}
             onClick={() => onChange(null)}
             data-testid={`${testId}-clear`}
           >
@@ -48,7 +50,7 @@ export function TrackLinkPicker({
           </button>
         </div>
       )}
-      <label className="block text-xs text-muted">{t("musicPractice.trackLink.search")}</label>
+      <label className="block text-xs text-sourdine">{t("musicPractice.trackLink.search")}</label>
       <TrackSearchList tracks={activeTracks} onPick={(id) => onChange(id)} excludeId={value} />
     </div>
   );
@@ -75,18 +77,18 @@ function TrackSearchList({
         value={query}
         onChange={(e) => setQuery(e.target.value)}
         aria-label={t("musicPractice.trackLink.search")}
-        className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm"
+        className={fieldClasses({ className: "w-full" })}
         data-testid="track-link-search"
       />
-      <ul className="max-h-40 space-y-1 overflow-y-auto rounded-lg border border-border p-2">
+      <ul className="max-h-48 overflow-y-auto rounded-control border border-trait bg-carte p-1">
         {filtered.length === 0 ? (
-          <li className="text-xs text-muted">—</li>
+          <li className="px-3 py-2 text-sm text-sourdine">{t("musicPractice.trackLink.none")}</li>
         ) : (
           filtered.slice(0, 20).map((track) => (
             <li key={track.id}>
               <button
                 type="button"
-                className="w-full rounded px-2 py-1 text-left text-sm hover:bg-muted/60"
+                className="min-h-11 w-full rounded-[0.6rem] px-3 text-left text-sm hover:bg-brume"
                 onClick={() => onPick(track.id)}
                 data-testid={`track-link-option-${track.id}`}
               >

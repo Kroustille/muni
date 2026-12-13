@@ -191,21 +191,6 @@
   --color-souvenir: var(--souvenir);
   --color-code: var(--code);
 
-  /* Semantic names used across the app, mapped onto the palette */
-  --color-background: var(--brume);
-  --color-foreground: var(--encre);
-  --color-surface: var(--carte);
-  --color-border: var(--trait);
-  --color-muted: var(--sourdine);
-  --color-accent: var(--aube);
-  --color-accent-foreground: var(--sur-aube);
-  --color-primary: var(--aube);
-  --color-primary-foreground: var(--sur-aube);
-  --color-danger: var(--erreur);
-  --color-destructive: var(--erreur);
-  --color-success: var(--succes);
-  --color-ring: var(--plume);
-
   /* Type: Gabarito for titles and numbers, Figtree for the interface. Newsreader italic
      ("the user's own words") is the font-voice utility below. */
   --font-sans: var(--f-texte), system-ui, -apple-system, "Segoe UI", sans-serif;
