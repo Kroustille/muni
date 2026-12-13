@@ -5,6 +5,13 @@ import fr from "../../src/i18n/fr.json";
 /** 019 flows: « Nouvelle séance », the séance page, the Objectif sheet and the workout page. */
 
 export const t = (key: keyof typeof fr): string => fr[key];
+export { tPlural } from "../../src/i18n";
+
+/** The Sport home's week strip cells (`fitness-week-day`), all of them or those in one state. */
+export function weekDayCells(page: Page, state?: "done" | "planned" | "skipped" | "none") {
+  const cells = page.getByTestId("fitness-week-strip").getByTestId("fitness-week-day");
+  return state === undefined ? cells : cells.and(page.locator(`[data-state="${state}"]`));
+}
 
 /** « Nouvelle séance » from Tes séances; lands on the new séance page and returns its id. */
 export async function createSession(page: Page, title: string): Promise<string> {

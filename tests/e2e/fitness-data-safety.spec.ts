@@ -9,6 +9,8 @@ import {
   rowAction,
   startFreeWorkout,
   t,
+  tPlural,
+  weekDayCells,
 } from "./fitness-helpers";
 
 /**
@@ -19,6 +21,8 @@ import {
 test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 
 const SYNC_WITHIN_MS = 20_000;
+
+const doneDays = (page: Page) => weekDayCells(page, "done");
 
 /** Retries `check` (each try reloads through `retry`) until it passes or the sync delay ends. */
 async function eventually(check: () => Promise<void>, retry: () => Promise<void>): Promise<void> {
@@ -296,7 +300,10 @@ test("A4: deletes a logged workout from the history, with undo, on both devices"
 
   // Delete for good: gone from the history, home, progression, Aujourd'hui and the récap.
   await pageA.goto("/fitness");
-  await expect(pageA.getByTestId("fitness-week-strip")).toContainText("1 fait");
+  await expect(doneDays(pageA)).toHaveCount(1);
+  await expect(pageA.getByTestId("fitness-week-count")).toHaveText(
+    tPlural("fitness.home.weekCount", 1),
+  );
   await pageA.goto("/");
   await expect(pageA.getByTestId("today-week")).toContainText("1 séance");
   await pageA.goto("/fitness/exercises/squat-barre/progression");
@@ -321,7 +328,9 @@ test("A4: deletes a logged workout from the history, with undo, on both devices"
   await expect(pageA.getByTestId("fitness-history")).toBeVisible();
   await expect(rowsOn(pageA)).toHaveCount(0);
   await pageA.goto("/fitness");
-  await expect(pageA.getByTestId("fitness-week-strip")).toContainText("0 fait");
+  await expect(pageA.getByTestId("fitness-week-strip")).toBeVisible();
+  await expect(doneDays(pageA)).toHaveCount(0);
+  await expect(pageA.getByTestId("fitness-week-count")).toHaveCount(0);
   await expect(pageA.getByRole("link", { name: /Séance libre/ })).toHaveCount(0);
   await pageA.goto("/fitness/exercises/squat-barre/progression");
   // Loaded once the heading carries the exercise name.

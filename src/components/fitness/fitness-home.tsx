@@ -19,7 +19,7 @@ import {
   resolveTodayScheduledSessions,
   type TodayScheduledSession,
 } from "@/application/fitness/today";
-import { buildWeekAdherenceView } from "@/domain/fitness/adherence";
+import { weekDays } from "@/domain/fitness/adherence";
 import type { FitnessScheduledSession } from "@/domain/fitness/scheduled-session";
 import type { FitnessSessionTemplate } from "@/domain/fitness/session-template";
 import type { FitnessSkipRecord, FitnessWorkoutLog } from "@/domain/fitness/workout-log";
@@ -36,7 +36,7 @@ import {
 } from "./fitness-format";
 import { NewSessionSheet } from "./new-session-sheet";
 import { sessionLastDone, sortedTemplates } from "./session-meta";
-import { WeekAdherenceStrip } from "./week-strip";
+import { WeekStrip } from "./week-strip";
 
 const HOME_SESSIONS = 5;
 const RECENT = 3;
@@ -120,7 +120,7 @@ export function FitnessHome() {
     entry.titleSnapshot ??
     t("fitness.workout.defaultTitle");
   const recent = data.logs.filter((log) => log.status !== "in_progress").slice(0, RECENT);
-  const weekView = buildWeekAdherenceView(
+  const week = weekDays(
     data.scheduled,
     data.templates,
     data.logs,
@@ -307,10 +307,7 @@ export function FitnessHome() {
         {t("fitness.home.freeWorkout")}
       </Button>
 
-      <section>
-        <SectionTitle>{t("fitness.home.week.title")}</SectionTitle>
-        <WeekAdherenceStrip view={weekView} />
-      </section>
+      <WeekStrip view={week} todayKey={todayKey} />
 
       {recent.length > 0 ? (
         <section data-testid="fitness-recent">

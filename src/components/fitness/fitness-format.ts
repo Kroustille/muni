@@ -1,3 +1,4 @@
+import type { WeekDay } from "@/domain/fitness/adherence";
 import type { LoadType, Measure } from "@/domain/fitness/catalog";
 import type { ExerciseTarget } from "@/domain/fitness/exercise-target";
 import { targetSummaryParts } from "@/domain/fitness/target-summary";
@@ -113,15 +114,47 @@ const weekdayDayMonth = new Intl.DateTimeFormat("fr-FR", {
   timeZone: "UTC",
 });
 
+const weekdayInitial = new Intl.DateTimeFormat("fr-FR", { weekday: "narrow", timeZone: "UTC" });
+
+const utcDay = (dateKey: string) => new Date(`${dateKey}T00:00:00.000Z`);
+
+/** « Samedi 12 déc. ». */
+function weekdayDate(date: Date): string {
+  const text = weekdayDayMonth.format(date);
+  return text.charAt(0).toLocaleUpperCase("fr") + text.slice(1);
+}
+
 /** A planned day: « Aujourd'hui », « Demain », else « Samedi 12 déc. ». */
 export function formatUpcomingDayFr(dateKey: string, todayKey: string): string {
   if (dateKey === todayKey) return t("fitness.planned.today");
-  const date = new Date(`${dateKey}T00:00:00.000Z`);
+  const date = utcDay(dateKey);
   if (Number.isNaN(date.getTime())) return dateKey;
-  const today = new Date(`${todayKey}T00:00:00.000Z`);
-  if (date.getTime() - today.getTime() === 86_400_000) return t("fitness.planned.tomorrow");
-  const text = weekdayDayMonth.format(date);
-  return text.charAt(0).toLocaleUpperCase("fr") + text.slice(1);
+  if (date.getTime() - utcDay(todayKey).getTime() === 86_400_000) {
+    return t("fitness.planned.tomorrow");
+  }
+  return weekdayDate(date);
+}
+
+/** The week strip's column head: « L », « M », … « D ». */
+export function formatWeekDayInitial(dateKey: string): string {
+  const date = utcDay(dateKey);
+  return Number.isNaN(date.getTime()) ? "" : weekdayInitial.format(date).toLocaleUpperCase("fr");
+}
+
+/** A week strip cell for screen readers: « Mardi 8 déc. : 1 séance faite » (FR-063). */
+export function formatWeekDayLabel(day: WeekDay, todayKey: string): string {
+  const date = utcDay(day.calendarDate);
+  const name = Number.isNaN(date.getTime()) ? day.calendarDate : weekdayDate(date);
+  const details = [
+    day.done > 0 ? tPlural("fitness.week.done", day.done) : null,
+    day.planned > 0 ? tPlural("fitness.week.planned", day.planned) : null,
+    day.skipped > 0 ? tPlural("fitness.week.skipped", day.skipped) : null,
+  ].filter((part) => part !== null);
+  return fill(t("fitness.week.dayLabel"), {
+    date:
+      day.calendarDate === todayKey ? fill(t("fitness.week.todayDate"), { date: name }) : name,
+    details: details.length > 0 ? details.join(", ") : t("fitness.week.nothing"),
+  });
 }
 
 export { fill as fillMessage };

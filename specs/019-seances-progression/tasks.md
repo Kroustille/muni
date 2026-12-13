@@ -293,7 +293,7 @@
   - week strip states and `aria-label`s;
   - the Aujourd'hui tile with **Reprendre** and **Commencer**.
 - [ ] T1966 [US6] The Planifier sheet and « Prochaines dates » on the séance page; the full « Prévu » section on the home, with **Commencer**, **Passer** and **Retirer** (depends on T1939, T1943)
-- [ ] T1967 [US6] Rewrite `src/components/fitness/week-strip.tsx`: i18n, tPlural, weekday initials and dates, state marks, `aria-label`s, no hard-coded French (A7) (depends on T1964)
+- [x] T1967 [US6] Rewrite `src/components/fitness/week-strip.tsx`: i18n, tPlural, weekday initials and dates, state marks, `aria-label`s, no hard-coded French (A7) (depends on T1964)
 - [ ] T1968 [US6] Aujourd'hui workout tile: a unit test extending `tests/unit/today/in-progress.test.ts`, then `src/application/today/in-progress.ts` + `src/components/today/in-progress-section.tsx` (`today-in-progress-workout`)
 
 ---
