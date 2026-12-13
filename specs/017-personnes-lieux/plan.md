@@ -145,8 +145,8 @@ tests/e2e/people-*.spec.ts  places-*.spec.ts
 
 | ID | Question | Default until answered |
 |---|---|---|
-| OQ-017-1 | Should souvenirs created from quick-add offer « Avec qui ? » right away, or keep people for « Compléter »? | Keep quick-add title-only (constitution II); add people in the detail |
-| OQ-017-2 | Plants « offerte par Camille », workouts « avec Léa »: worth direct links later? | Out of scope; use a souvenir |
+| OQ-017-1 | Should souvenirs created from quick-add offer « Avec qui ? » right away, or keep people for « Compléter »? | **Answered 2026-12-13 (owner): yes** — quick add offers an optional « Avec qui ? » field right after the title (spec Clarifications) |
+| OQ-017-2 | Plants « offerte par Camille », workouts « avec Léa »: worth direct links later? | **Answered 2026-12-13 (owner): no** — out of scope; use a souvenir |
 | OQ-017-3 | When to drop the deprecated `recommended_by`, `loaned_to`, `souvenir.place` columns? | Not before every active device has run the reconcile for a few months; separate migration |
 
 ## Complexity Tracking

@@ -26,6 +26,8 @@
 | **Role fields** | « Recommandé par » and « Prêté à » become links to a Personne, **with migration** of existing free text. |
 | **Not doing** | No graph view, no `[[ ]]` wiki syntax. |
 | **Privacy** | People and places stay on the device and the user's own server. |
+| **Quick add « Avec qui ? »** *(owner, 2026-12-13; was OQ-017-1)* | A souvenir created from quick add offers an optional « Avec qui ? » people field right after the title: skippable, never required, and saving with the title alone still takes one gesture. |
+| **Plants and workouts** *(owner, 2026-12-13; was OQ-017-2)* | No direct person link on plants (« offerte par ») or workouts (« avec »): the user creates a souvenir that links the person. |
 
 ## User Scenarios & Testing *(mandatory)*
 
