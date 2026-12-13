@@ -287,14 +287,14 @@
 
 - [x] T1963 [P] [US6] Unit tests `tests/unit/fitness/week-days.test.ts`: fait / prévu / passé per day, including free workouts; deleted rows excluded; Monday start; the count for tPlural
 - [x] T1964 [US6] Implement `weekDays()` in `src/domain/fitness/adherence.ts` (depends on T1963)
-- [ ] T1965 [P] [US6] E2E `tests/e2e/fitness-planning.spec.ts`:
+- [x] T1965 [P] [US6] E2E `tests/e2e/fitness-planning.spec.ts`:
   - **Planifier** tomorrow and Saturday from the séance page; the « Prévu » section;
   - **Passer** today; **Retirer du planning** with undo;
   - week strip states and `aria-label`s;
   - the Aujourd'hui tile with **Reprendre** and **Commencer**.
-- [ ] T1966 [US6] The Planifier sheet and « Prochaines dates » on the séance page; the full « Prévu » section on the home, with **Commencer**, **Passer** and **Retirer** (depends on T1939, T1943)
+- [x] T1966 [US6] The Planifier sheet and « Prochaines dates » on the séance page; the full « Prévu » section on the home, with **Commencer**, **Passer** and **Retirer** (depends on T1939, T1943)
 - [x] T1967 [US6] Rewrite `src/components/fitness/week-strip.tsx`: i18n, tPlural, weekday initials and dates, state marks, `aria-label`s, no hard-coded French (A7) (depends on T1964)
-- [ ] T1968 [US6] Aujourd'hui workout tile: a unit test extending `tests/unit/today/in-progress.test.ts`, then `src/application/today/in-progress.ts` + `src/components/today/in-progress-section.tsx` (`today-in-progress-workout`)
+- [x] T1968 [US6] Aujourd'hui workout tile: a unit test extending `tests/unit/today/in-progress.test.ts`, then `src/application/today/in-progress.ts` + `src/components/today/in-progress-section.tsx` (`today-in-progress-workout`)
 
 ---
 
