@@ -15,6 +15,7 @@ import {
   stageButton,
   t,
   undoToast,
+  waitForLocalStatus,
 } from "./composition-helpers";
 
 /**
@@ -49,15 +50,17 @@ test("the list and a composition page pass axe, with their sheets and the runnin
   for (const title of ["Nuit claire", "Lumière basse", "Bruine", "Cime"]) {
     await quickAddComposition(page, title);
   }
-  for (const [title, action] of [
-    ["Lumière basse", "pause"],
-    ["Bruine", "finish"],
-    ["Cime", "archive"],
+  for (const [title, action, status] of [
+    ["Lumière basse", "pause", "paused"],
+    ["Bruine", "finish", "finished"],
+    ["Cime", "archive", "archived"],
   ] as const) {
     await openComposition(page, title);
     await expect(page.getByTestId("composition-title")).toHaveText(title);
     await menuAction(page, action);
     await expect(undoToast(page)).toBeVisible();
+    // Leave only once the write has landed: a navigation could cut it short.
+    await waitForLocalStatus(page, page.url().split("/").pop()!.split("?")[0]!, status);
     await page.goto("/music-practice/compositions");
   }
 
