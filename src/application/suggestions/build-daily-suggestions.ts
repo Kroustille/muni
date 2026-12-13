@@ -34,19 +34,9 @@ export type SuggestionsDeps = {
 
 /** Optional 012 ports — absent until music-practice ships. */
 export type MusicPracticeSuggestionPorts = {
-  listCompositions(): Promise<MusicPracticeCompositionRow[]>;
   listDjSets(): Promise<MusicPracticeDjSetRow[]>;
   listPracticePlans(): Promise<MusicPracticePlanRow[]>;
   listPracticeLogs(): Promise<MusicPracticeLogRow[]>;
-};
-
-export type MusicPracticeCompositionRow = {
-  id: string;
-  title: string;
-  status: "idea" | "in_progress" | "finished";
-  deletedAt: string | null;
-  statusUpdatedAt: string | null;
-  lastSessionAt: string | null;
 };
 
 export type MusicPracticeDjSetRow = {

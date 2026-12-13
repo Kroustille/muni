@@ -168,6 +168,7 @@ export function compositionWire(input: {
   stage?: string | null;
   nextObjective?: string | null;
   lastWorkedAt?: string | null;
+  focusPinnedAt?: string | null;
 }): Record<string, unknown> {
   const stamp = `${input.stampMs}-0-e2e-seed`;
   const fields = [
@@ -203,7 +204,7 @@ export function compositionWire(input: {
     released_on: null,
     checklist: { done: [], own: [] },
     next_objective: input.nextObjective ?? null,
-    focus_pinned_at: null,
+    focus_pinned_at: input.focusPinnedAt ?? null,
     stall_reminded_on: null,
     stall_snoozed_until: null,
     fields_updated_at: Object.fromEntries(fields.map((field) => [field, stamp])),

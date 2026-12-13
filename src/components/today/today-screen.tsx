@@ -2,9 +2,11 @@
 
 import { useEffect, useRef } from "react";
 
+import { selectGentleNudges, type GentleNudge } from "@/application/today/gentle-nudges";
 import { useDailySuggestions } from "@/components/home/use-daily-suggestions";
 import { TodayProjectsBlock } from "@/components/code-projects/today-projects-block";
 import { CaptureField } from "@/components/today/capture-field";
+import { CompositionStallCard } from "@/components/today/composition-stall-card";
 import { SuggestionCard } from "@/components/today/suggestion-card";
 import { IdeaResurfacingCard } from "@/components/today/idea-resurfacing-card";
 import { InProgressSection } from "@/components/today/in-progress-section";
@@ -21,7 +23,8 @@ export const TODAY_READY_MARK = "muni:today-ready";
 
 /**
  * Aujourd'hui (016 US7, FR-041): greeting, capture field, Ce jour-là, En cours, Ta semaine, the
- * resurfaced idea (021), Une suggestion, Une citation, in that order; each block only shows when it has something to say.
+ * resurfaced idea (021), the resting composition (022), Une suggestion, Une citation, in that order; each
+ * block only shows when it has something to say, and at most two gentle nudges show (022 FR-069).
  * A new account sees the welcome card instead. The celebration toast lives in the app shell.
  */
 export function TodayScreen() {
@@ -31,6 +34,15 @@ export function TodayScreen() {
   const marked = useRef(false);
 
   const ready = snapshot !== null && !suggestions.loading;
+  const nudges = new Set<GentleNudge>(
+    selectGentleNudges(
+      new Set<GentleNudge>([
+        ...(snapshot?.resurfacedIdea ? (["idea_resurfacing"] as const) : []),
+        ...(snapshot?.compositionStallToday ? (["composition_stall"] as const) : []),
+        ...(hasSuggestion(suggestions) ? (["suggestion"] as const) : []),
+      ]),
+    ),
+  );
   useEffect(() => {
     if (!ready || marked.current) return;
     marked.current = true;
@@ -63,10 +75,22 @@ export function TodayScreen() {
             key={snapshot.resurfacedIdea?.item.id ?? "none"}
             idea={snapshot.resurfacedIdea}
           />
-          <SuggestionCard state={suggestions} />
+          {/* 022 US5: a resting composition, before the suggestion. */}
+          <CompositionStallCard
+            key={snapshot.compositionStall?.compositionId ?? "none"}
+            card={snapshot.compositionStall}
+            today={snapshot.greeting.dateKey}
+          />
+          {nudges.has("suggestion") ? <SuggestionCard state={suggestions} /> : null}
           <QuoteCard quote={snapshot.quote} />
         </>
       ) : null}
     </main>
   );
+}
+
+/** The suggestion block would render (contracts § Gentle-nudge cap: a non-empty daily list). */
+function hasSuggestion(state: ReturnType<typeof useDailySuggestions>): boolean {
+  const { viewModel } = state;
+  return viewModel !== null && !viewModel.hidden && viewModel.visibleSlots.length > 0;
 }

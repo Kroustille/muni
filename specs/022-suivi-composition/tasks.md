@@ -121,14 +121,14 @@
 
 **Independent Test**: [spec US5](spec.md#user-story-5---a-discreet-word-when-a-composition-rests-priority-p3).
 
-- [ ] T2251 [P] [US5] Unit tests `tests/unit/music-practice/composition-stall.test.ts`: the 39 cases of the [stall decision table](contracts/focus-and-stall-rules.md#stall-decision-table) (SC-005, stall part)
-- [ ] T2252 [P] [US5] Unit test `tests/unit/music-practice/composition-stall-simulation.test.ts`: the seeded [365-day simulation](contracts/focus-and-stall-rules.md#365-day-simulation-unit-test-seeded) with two devices and every assertion of SC-005
-- [ ] T2253 [US5] Implement `pickStallReminder` in `src/domain/music-practice/composition-rules.ts` (depends on T2244, T2251, T2252)
-- [ ] T2254 [P] [US5] Unit tests `tests/unit/today/gentle-nudges.test.ts`: the 8 combinations of the [cap](contracts/focus-and-stall-rules.md#gentle-nudge-cap) (SC-009, unit part); the today use case claims only a shown stall card, writes nothing for a yielded nudge, and calls the cap without the 021 card when 021 is not merged
-- [ ] T2255 [US5] Implement `src/application/today/gentle-nudges.ts`, the stall decision and claim in `composition-focus.ts`, `src/components/today/composition-stall-card.tsx` (Reprendre, Mettre en pause, Plus tard, undo toasts), its place in `today-screen.tsx` for every merge order of 019, 020 and 021, and the cap around the 014 block (depends on T2246, T2253, T2254)
-- [ ] T2256 [P] [US5] Unit tests `tests/unit/suggestions/music-practice-stale-contributor.test.ts` (extend): no composition ever yields a candidate; `advance_composition` stays in the kind union and in `fr.json` (FR-068)
-- [ ] T2257 [US5] Remove the composition branch from `src/application/suggestions/contributors/music-practice-stale-contributor.ts` and `listCompositions` from its ports (depends on T2256)
-- [ ] T2258 [P] [US5] E2E `tests/e2e/composition-stall.spec.ts`: the US5 independent test with `page.clock` over 8 days; with the stall card, the 014 block and (when merged) 021's card all available, only two show (SC-009, e2e part) (depends on T2255)
+- [x] T2251 [P] [US5] Unit tests `tests/unit/music-practice/composition-stall.test.ts`: the 39 cases of the [stall decision table](contracts/focus-and-stall-rules.md#stall-decision-table) (SC-005, stall part)
+- [x] T2252 [P] [US5] Unit test `tests/unit/music-practice/composition-stall-simulation.test.ts`: the seeded [365-day simulation](contracts/focus-and-stall-rules.md#365-day-simulation-unit-test-seeded) with two devices and every assertion of SC-005
+- [x] T2253 [US5] Implement `pickStallReminder` in `src/domain/music-practice/composition-rules.ts` (depends on T2244, T2251, T2252)
+- [x] T2254 [P] [US5] Unit tests `tests/unit/today/gentle-nudges.test.ts`: the 8 combinations of the [cap](contracts/focus-and-stall-rules.md#gentle-nudge-cap) (SC-009, unit part); the today use case claims only a shown stall card, writes nothing for a yielded nudge, and calls the cap without the 021 card when 021 is not merged
+- [x] T2255 [US5] Implement `src/application/today/gentle-nudges.ts`, the stall decision and claim in `composition-focus.ts`, `src/components/today/composition-stall-card.tsx` (Reprendre, Mettre en pause, Plus tard, undo toasts), its place in `today-screen.tsx` for every merge order of 019, 020 and 021, and the cap around the 014 block (depends on T2246, T2253, T2254)
+- [x] T2256 [P] [US5] Unit tests `tests/unit/suggestions/music-practice-stale-contributor.test.ts` (extend): no composition ever yields a candidate; `advance_composition` stays in the kind union and in `fr.json` (FR-068)
+- [x] T2257 [US5] Remove the composition branch from `src/application/suggestions/contributors/music-practice-stale-contributor.ts` and `listCompositions` from its ports (depends on T2256)
+- [x] T2258 [P] [US5] E2E `tests/e2e/composition-stall.spec.ts`: the US5 independent test with `page.clock` over 8 days; with the stall card, the 014 block and (when merged) 021's card all available, only two show (SC-009, e2e part) (depends on T2255)
 
 ---
 

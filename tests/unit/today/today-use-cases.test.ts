@@ -61,6 +61,8 @@ describe("createTodayUseCases().load", () => {
       resurfacedIdea: null,
       workout: null,
       compositionFocus: null,
+      compositionStall: null,
+      compositionStallToday: false,
     });
   });
 

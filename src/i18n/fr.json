@@ -113,6 +113,7 @@
   "today.composition.stall.pause": "Mettre en pause",
   "today.composition.stall.later": "Plus tard",
   "today.composition.stall.laterToast": "{title} reviendra plus tard.",
+  "today.composition.stall.objective": "« {objective} »",
   "today.week.djSet_one": "**{count} set** joué",
   "today.week.djSet_other": "**{count} sets** joués",
   "today.week.plantCare_one": "**{count} soin** aux plantes",

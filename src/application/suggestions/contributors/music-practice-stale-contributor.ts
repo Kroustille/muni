@@ -9,38 +9,15 @@ export const musicPracticeStaleContributor: DomainStaleContributor = {
     const ports = deps.musicPractice;
     if (ports === undefined) return [];
 
-    const [compositions, djSets, plans, logs] = await Promise.all([
-      ports.listCompositions(),
+    // Compositions are left to Aujourd'hui's stall card (022 FR-068): `advance_composition`
+    // stays a kind only so that snapshots stored before it still read.
+    const [djSets, plans, logs] = await Promise.all([
       ports.listDjSets(),
       ports.listPracticePlans(),
       ports.listPracticeLogs(),
     ]);
 
     const candidates = [];
-
-    for (const row of compositions) {
-      if (row.deletedAt !== null) continue;
-      if (row.status !== "idea" && row.status !== "in_progress") continue;
-      const anchor =
-        row.lastSessionAt?.slice(0, 10) ??
-        row.statusUpdatedAt?.slice(0, 10) ??
-        ctx.calendarDay;
-      const candidate = makeCandidate(
-        {
-          domainId: "music_practice",
-          itemId: row.id,
-          kind: "advance_composition",
-          title: row.title,
-          subtitle: null,
-          staleAnchorDate: anchor,
-          deepLink: buildItemDeepLink("music_practice", row.id),
-          primaryActionKey: "suggestions.action.open",
-          minStaleDays: 14,
-        },
-        ctx.calendarDay,
-      );
-      if (candidate) candidates.push(candidate);
-    }
 
     for (const row of djSets) {
       if (row.deletedAt !== null || row.status !== "planned" || row.performedAt) continue;

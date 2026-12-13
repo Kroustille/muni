@@ -92,6 +92,8 @@ async function buildTodayUseCases(): Promise<TodayUseCases> {
     compositions: {
       listCompositions: () => compositions.listAll(),
       listSessions: () => compositionSessions.listAll(),
+      claimStallReminder: async (id, day) =>
+        (await getMusicCompositionUseCases()).claimStallReminder(id, day),
     },
   });
 }

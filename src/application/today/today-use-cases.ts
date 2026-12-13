@@ -15,8 +15,10 @@ import {
 } from "@/application/today/in-progress";
 import type { FitnessWorkoutRepository } from "@/application/ports/fitness-workout-repository";
 import {
-  compositionFocusCard,
+  compositionTodayCards,
   type CompositionFocusCard,
+  type CompositionStallCard,
+  type CompositionTodayCards,
   type CompositionTodaySource,
 } from "@/application/music-practice/composition-focus";
 import type { MusicPracticeRecapRepository } from "@/application/ports/music-practice-recap-repository";
@@ -79,6 +81,10 @@ export type TodaySnapshot = {
   workout: InProgressWorkoutCard | null;
   /** 022 US3: the composition in focus, above the « En cours » grid. */
   compositionFocus: CompositionFocusCard | null;
+  /** 022 US5: « Une composition au repos », after Ta semaine and the resurfaced idea. */
+  compositionStall: CompositionStallCard | null;
+  /** A stall card showed today, even if answered since: the 014 block may yield to it (FR-069). */
+  compositionStallToday: boolean;
 };
 
 export type TodayUseCases = {
@@ -205,18 +211,30 @@ export function createTodayUseCases(deps: TodayDeps): TodayUseCases {
     }
   }
 
-  async function loadCompositionFocus(
+  /** The focus tile and the stall card; a new stall card writes today on its composition (S6). */
+  async function loadCompositionCards(
     rows: Promise<CompositionRows | null>,
     dateKey: string,
-  ): Promise<CompositionFocusCard | null> {
+  ): Promise<Omit<CompositionTodayCards, "claim">> {
+    const none = { focus: null, stall: null, stallToday: false };
     const read = await rows;
-    if (read === null) return null;
+    if (read === null) return none;
+    let cards: CompositionTodayCards;
     try {
-      return await compositionFocusCard({ today: dateKey, ...read });
+      cards = await compositionTodayCards({ today: dateKey, ...read });
     } catch (error) {
-      console.error("Aujourd'hui: composition focus failed", error);
-      return null;
+      console.error("Aujourd'hui: composition cards failed", error);
+      return none;
     }
+    if (cards.claim && cards.stall !== null && deps.compositions?.claimStallReminder) {
+      try {
+        await deps.compositions.claimStallReminder(cards.stall.compositionId, dateKey);
+      } catch (error) {
+        // The card still shows; the next opening claims again.
+        console.error("Aujourd'hui: stall claim failed", error);
+      }
+    }
+    return { focus: cards.focus, stall: cards.stall, stallToday: cards.stallToday };
   }
 
   async function hasSouvenirs(): Promise<boolean> {
@@ -260,12 +278,12 @@ export function createTodayUseCases(deps: TodayDeps): TodayUseCases {
         loadWorkout(workoutRows, greeting.dateKey),
       ]);
       const items = rows.filter((item) => item.deletedAt === null);
-      const [week, quote, hasContent, resurfacedIdea, compositionFocus] = await Promise.all([
+      const [week, quote, hasContent, resurfacedIdea, compositions] = await Promise.all([
         loadWeekSentence({ ...recap, items: snapshotItemQuery(items) }, greeting.dateKey, timeZone),
         loadQuote(items, greeting.dateKey),
         items.length > 0 || hasLiveProject(code.projects) ? Promise.resolve(true) : hasSouvenirs(),
         loadResurfacedIdea(rows, greeting.dateKey),
-        loadCompositionFocus(compositionRows, greeting.dateKey),
+        loadCompositionCards(compositionRows, greeting.dateKey),
       ]);
       return {
         greeting,
@@ -280,7 +298,9 @@ export function createTodayUseCases(deps: TodayDeps): TodayUseCases {
         newAccount: !hasContent,
         resurfacedIdea,
         workout,
-        compositionFocus,
+        compositionFocus: compositions.focus,
+        compositionStall: compositions.stall,
+        compositionStallToday: compositions.stallToday,
       };
     },
   };
