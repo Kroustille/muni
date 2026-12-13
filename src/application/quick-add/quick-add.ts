@@ -5,6 +5,7 @@ import {
   type QuickAddActions,
   type QuickAddIdeaPort,
   type QuickAddItemPort,
+  type QuickAddPeoplePort,
   type QuickAddSouvenirPort,
 } from "./quick-add-actions";
 import type { QuickAddCatalogPort } from "./quick-add-catalog";
@@ -36,6 +37,8 @@ export type QuickAddDeps = {
   souvenirs?: QuickAddSouvenirs;
   /** Idée chip and row (021 US1). */
   ideas?: QuickAddIdeaPort;
+  /** « Avec qui ? » under a souvenir just added (017 T1748). */
+  people?: QuickAddPeoplePort;
   now: () => number;
   timeZone?: string;
 };
@@ -47,6 +50,8 @@ export type QuickAddLibrary = {
 
 export type QuickAddUseCases = {
   souvenirsEnabled: boolean;
+  /** « Avec qui ? » is offered under a souvenir just added (017). */
+  peopleEnabled: boolean;
   loadLibrary(): Promise<QuickAddLibrary>;
   subscribeLibrary(listener: () => void): Unsubscribe;
   /** One stale-guarded catalog search per open sheet. */
@@ -59,11 +64,13 @@ export function createQuickAdd({
   catalog,
   souvenirs,
   ideas,
+  people,
   now,
   timeZone,
 }: QuickAddDeps): QuickAddUseCases {
   return {
     souvenirsEnabled: souvenirs !== undefined,
+    peopleEnabled: people !== undefined && souvenirs?.addSouvenirLink !== undefined,
     async loadLibrary() {
       const [itemRows, souvenirRows] = await Promise.all([
         items.listItems(),
@@ -83,6 +90,6 @@ export function createQuickAdd({
       };
     },
     createCatalogSearch: () => createCatalogSearch(catalog),
-    actions: createQuickAddActions({ items, catalog, souvenirs, ideas, now, timeZone }),
+    actions: createQuickAddActions({ items, catalog, souvenirs, ideas, people, now, timeZone }),
   };
 }

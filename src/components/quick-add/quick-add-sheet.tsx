@@ -9,6 +9,8 @@ import {
   statusChoicesFor,
   type AddedEntry,
   type AddedItem,
+  type AddedSouvenir,
+  type QuickAddPersonPick,
 } from "@/application/quick-add/quick-add-actions";
 import {
   availableChips,
@@ -42,6 +44,7 @@ import {
 } from "@/domain/item-finish";
 import { t, tPlural } from "@/i18n";
 
+import { QuickAddWithWhom } from "@/components/people-places/quick-add-with-whom";
 import { BookAddedExtras } from "./book-added-extras";
 import { BookScanButton } from "./book-scan-entry";
 import { catalogHitCoverSrc, itemCoverSrc } from "./cover-src";
@@ -293,6 +296,16 @@ function QuickAddPanel({ session, onClose }: { session: QuickAddSession; onClose
     );
   };
 
+  /** 017: « Avec qui ? » under a souvenir just added; each person is linked at once. */
+  const addSouvenirPerson = (key: string, entry: AddedSouvenir, pick: QuickAddPersonPick) => {
+    if (useCases === null) return;
+    void useCases.actions.addSouvenirPerson(entry, pick).then(
+      (updated) =>
+        setRows((current) => ({ ...current, [key]: { phase: "added", entry: updated } })),
+      () => setRows((current) => ({ ...current, [key]: { phase: "error" } })),
+    );
+  };
+
   /** Status choice (then « Terminé quand ? »), « Compléter », artist field or error under a row. */
   const rowExtras = (key: string, kind?: ManualKind) => {
     const phase = rows[key];
@@ -363,6 +376,9 @@ function QuickAddPanel({ session, onClose }: { session: QuickAddSession; onClose
               updateBookExtras(key, () => useCases.actions.setRecommendedBy(entry, name))
             }
           />
+        ) : null}
+        {entry.target === "souvenir" && useCases?.peopleEnabled ? (
+          <QuickAddWithWhom entry={entry} onPick={(pick) => addSouvenirPerson(key, entry, pick)} />
         ) : null}
         <Link
           href={completeHref(entry)}

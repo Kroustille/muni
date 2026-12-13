@@ -21,7 +21,17 @@ import { splitTrackQuery, trimQuery, type CatalogHit, type ManualKind } from "./
  */
 export type QuickAddSouvenirPort = {
   createSouvenir(input: { title: string; occurredOn: string }): Promise<{ id: string }>;
+  /** « Avec qui ? » (017 T1748): links a person to the souvenir just added. */
+  addSouvenirLink?(id: string, link: { kind: "person"; id: string }): Promise<unknown>;
 };
+
+/** People for « Avec qui ? » (017 FR-027): that name's person, else a new one. */
+export type QuickAddPeoplePort = {
+  findOrCreate(name: string): Promise<{ id: string; name: string }>;
+};
+
+/** A person picked in « Avec qui ? », or a name typed for « Nouvelle personne « … » ». */
+export type QuickAddPersonPick = { id: string; name: string } | { name: string };
 
 /** Idea capture for the « Idée » chip and row (021 US1): the raw text, normalised on save. */
 export type QuickAddIdeaPort = Pick<IdeaUseCases, "createIdea">;
@@ -42,6 +52,8 @@ export type QuickAddActionsDeps = {
   catalog: Pick<QuickAddCatalogPort, "lookupIsbn" | "movieDetail">;
   souvenirs?: QuickAddSouvenirPort;
   ideas?: QuickAddIdeaPort;
+  /** « Avec qui ? » under a souvenir just added (017); hidden when absent. */
+  people?: QuickAddPeoplePort;
   now: () => number;
   timeZone?: string;
 };
@@ -61,12 +73,23 @@ export type AddedItem = {
   recommendedBy: string | null;
 };
 
-export type AddedSouvenir = { target: "souvenir"; id: string; title: string };
+export type AddedSouvenir = {
+  target: "souvenir";
+  id: string;
+  title: string;
+  /** People linked from « Avec qui ? » (017), in the order they were picked. */
+  people?: readonly { id: string; name: string }[];
+};
 
 export type AddedEntry = AddedItem | AddedSouvenir;
 
 export class QuickAddInputError extends Error {
-  readonly code: "empty_title" | "artist_required" | "souvenirs_unavailable" | "ideas_unavailable";
+  readonly code:
+    | "empty_title"
+    | "artist_required"
+    | "souvenirs_unavailable"
+    | "ideas_unavailable"
+    | "people_unavailable";
 
   constructor(code: QuickAddInputError["code"]) {
     super(code);
@@ -90,6 +113,8 @@ export type QuickAddActions = {
   setNotOwned(entry: AddedItem, notOwned: boolean): Promise<AddedItem>;
   /** Books: « Conseillé par… », trimmed; an empty name clears it. */
   setRecommendedBy(entry: AddedItem, name: string): Promise<AddedItem>;
+  /** « Avec qui ? » (017 T1748): links the person (created from a typed name) at once. */
+  addSouvenirPerson(entry: AddedSouvenir, pick: QuickAddPersonPick): Promise<AddedSouvenir>;
   /** « Je l'ai » on a book already in the library (a scan at the bookshop): clears the mention. */
   gotIt(itemId: string): Promise<Item>;
   /** « Annuler » after « Je l'ai »: the mention again, with a new stamp. */
@@ -121,6 +146,7 @@ export function createQuickAddActions({
   catalog,
   souvenirs,
   ideas,
+  people,
   now,
   timeZone = DEFAULT_ACTIVITY_TIMEZONE,
 }: QuickAddActionsDeps): QuickAddActions {
@@ -262,6 +288,21 @@ export function createQuickAddActions({
     return { ...entry, notOwned: updated.notOwned === true };
   }
 
+  async function addSouvenirPerson(
+    entry: AddedSouvenir,
+    pick: QuickAddPersonPick,
+  ): Promise<AddedSouvenir> {
+    if (people === undefined || souvenirs?.addSouvenirLink === undefined) {
+      throw new QuickAddInputError("people_unavailable");
+    }
+    if (!("id" in pick) && pick.name.trim() === "") return entry;
+    const person = "id" in pick ? pick : await people.findOrCreate(pick.name);
+    await souvenirs.addSouvenirLink(entry.id, { kind: "person", id: person.id });
+    const current = entry.people ?? [];
+    if (current.some((other) => other.id === person.id)) return entry;
+    return { ...entry, people: [...current, { id: person.id, name: person.name }] };
+  }
+
   async function setRecommendedBy(entry: AddedItem, name: string): Promise<AddedItem> {
     if (entry.itemType !== "book") return entry;
     const recommendedBy = name.trim() === "" ? null : name.trim();
@@ -285,6 +326,7 @@ export function createQuickAddActions({
     setFinishDate,
     setNotOwned,
     setRecommendedBy,
+    addSouvenirPerson,
     gotIt,
     undoGotIt,
   };

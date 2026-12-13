@@ -1834,6 +1834,7 @@
   "quickAdd.announce.recipe": "Ajoutée à tes recettes",
   "quickAdd.announce.shopping": "Ajouté à tes courses",
   "quickAdd.announce.souvenir": "Souvenir enregistré",
+  "quickAdd.withWhom": "Avec qui ?",
   "quickAdd.announce.idea": "Idée notée.",
   "quickAdd.idea.placeholder": "Écris ou dicte ton idée…",
   "quickAdd.idea.hint": "La première ligne sert de titre.",
