@@ -257,7 +257,7 @@ Pratiques rows say what happened last, read from the device so they work offline
 
 ## 12. Implementation map and rollout
 
-Tracked in [016 tasks](../specs/016-refonte-aube/tasks.md) (T1601–T1690). Rolled out by **2026-12-13**; the music-practice screens keep their legacy classes until spec 022 rebuilds them (016 T1626 remainder).
+Tracked in [016 tasks](../specs/016-refonte-aube/tasks.md) (T1601–T1690). Rolled out by **2026-12-13**, music practice included; the legacy token aliases are gone from `globals.css`.
 
 - [x] **Fondations** — tokens and fonts (`globals.css`, `layout.tsx`), components in `src/components/ui/`, five-slot navigation, Bibliothèque and Pratiques, French date/plural helpers (`src/i18n/format.ts`), tutoiement.
 - [x] **Noter** — unified quick-add, calm lists with swipe, covers through `/api/covers/*`, read-first detail page with Liés.
