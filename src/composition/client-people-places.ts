@@ -143,8 +143,7 @@ export function wireClientPeoplePlaces(deps: {
         setLinks: (souvenirId, links) => reconcileSouvenirs.updateSouvenir(souvenirId, { links }),
       },
       achievements: {
-        list: async () =>
-          (await deps.achievements.list()).filter((row) => row.origin === "manual"),
+        list: async () => (await deps.achievements.list()).filter((row) => row.origin === "manual"),
         setLinks: (achievementId, links) =>
           repairAchievements.updateManualAchievement(achievementId, { links }),
       },
