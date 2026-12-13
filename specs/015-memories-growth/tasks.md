@@ -12,7 +12,7 @@
 
 ## Phase 1: Setup
 
-- [ ] T1501 [P] (foundation keys added 2026-11-11; story keys land with each phase) Add `memories.*` and `progression.*` i18n keys (nav, tabs, forms, empty states, celebration, Ce jour-là, Moments forts, goal result lines) in `src/i18n/fr.json` per [contracts/ui-routes.md](contracts/ui-routes.md)
+- [ ] T1501 [P] (foundation keys added 2026-11-11; story keys land with each phase) Add `memories.*` and `progression.*` i18n keys (nav, tabs, forms, empty states, celebration, Ce jour-là, Moments forts, goal result lines) in `src/i18n/fr.json` per [contracts/ui-routes.md](contracts/ui-routes.md) — _audit 2026-12-13, partial: nav, tabs, forms, empty states, celebration (`celebration.goalReached`, `celebration.achievementEarned`), Ce jour-là and goal result lines are in `fr.json`; missing: the Moments forts keys (US6)_
 - [x] T1502 [P] Unit test tone deny-list over `memories.*`/`progression.*` keys (`retard`, `échec`, `raté`, `perdu`, `série perdue`, `classement`) in `tests/unit/memories-growth/tone.test.ts` (research R13)
 - [x] T1503 [P] Create `tests/unit/memories-growth/` fixture builders (souvenir, goal, check-in, achievement, récap achievement)
 
@@ -46,13 +46,13 @@
 
 - [x] T1520 [P] [US1] Unit tests souvenir use cases (create default today, backdate, edit, soft delete + restore, link add/remove, search by title/place) in `tests/unit/memories-growth/souvenir-use-cases.test.ts`
 - [x] T1521 [US1] Implement `src/application/memories-growth/souvenir-use-cases.ts` and wire into `src/composition/client.ts` with `onLocalWrite` (depends on T1520)
-- [ ] T1522 [US1] Quick-add: add **Souvenir** option to the picker and a title + date form in `src/components/quick-add/quick-add-context.tsx`; preset Souvenir on `/souvenirs` (extend `item-type-from-path.ts` mapping or a sibling helper) per research R11
+- [x] T1522 [US1] Quick-add: add **Souvenir** option to the picker and a title + date form in `src/components/quick-add/quick-add-context.tsx`; preset Souvenir on `/souvenirs` (extend `item-type-from-path.ts` mapping or a sibling helper) per research R11 (superseded: 016 T1643/T1644 — the unified quick-add has a Souvenir chip whose title-only row saves a souvenir dated today, « Compléter » opens it to change the date, and `quickAddChipFromPath` presets the chip on `/souvenirs*`; verified 2026-12-13: `tests/e2e/quick-add.spec.ts` « SC-002 » and « Souvenirs presets the Souvenir chip », `tests/unit/item-type-from-path.test.ts`)
 - [x] T1523 [US1] Souvenirs tab list (newest first, favourite filter) `src/components/memories/souvenir-list.tsx`
 - [x] T1524 [US1] Souvenir detail/edit `src/app/(app)/souvenirs/[id]/page.tsx` + `src/components/memories/souvenir-form.tsx` (title, date, body, mood, place, favourite, save status `souvenir-save-status`, delete + undo)
-- [ ] T1525 [US1] Link picker sheet over local items (no shopping), workouts, plants `src/components/memories/souvenir-link-picker.tsx`; dangling link renders « élément supprimé »
-- [ ] T1526 [US1] « Souvenirs liés » section + « Créer un souvenir » action on item detail (`src/components/items/ItemDetailForm.tsx`), workout detail and plant detail — `src/components/memories/linked-souvenirs-section.tsx`
+- [x] T1525 [US1] Link picker sheet over local items (no shopping), workouts, plants `src/components/memories/souvenir-link-picker.tsx`; dangling link renders « élément supprimé » (verified 2026-12-13: built by 016 T1673 — `src/components/links/souvenir-link-picker.tsx` over the shared `link-picker.tsx`, items without shopping or ideas, workouts, plants (`src/application/links/link-search.ts`); a gone target reads « Élément supprimé » (`links.missing`); `tests/unit/links/link-search.test.ts`, `link-view.test.ts`, `tests/e2e/item-detail.spec.ts` « a souvenir links to the book through the shared picker »)
+- [ ] T1526 [US1] « Souvenirs liés » section + « Créer un souvenir » action on item detail (`src/components/items/ItemDetailForm.tsx`), workout detail and plant detail — `src/components/memories/linked-souvenirs-section.tsx` — _audit 2026-12-13, partial: 016 T1673's `src/components/links/linked-section.tsx` (Liés + « Relier à… » + « Créer un souvenir ») is on item detail (`item-read-view.tsx`) and projects; missing: the section on workout detail and plant detail (the link view already resolves both kinds)_
 - [x] T1527 [US1] Global search includes souvenirs (title, place) in `src/app/(app)/search/page.tsx` search use case
-- [ ] T1528 [US1] E2E `tests/e2e/memories-souvenirs.spec.ts`: quick-add title only → listed; backdate; link a book → « Souvenirs liés » on book; whitespace title rejected; offline add (no route change while offline); second device sees it
+- [x] T1528 [US1] E2E `tests/e2e/memories-souvenirs.spec.ts`: quick-add title only → listed; backdate; link a book → « Souvenirs liés » on book; whitespace title rejected; offline add (no route change while offline); second device sees it (verified 2026-12-13: split across specs — `tests/e2e/memories-souvenirs.spec.ts` (backdate, whitespace title refused, offline add, second device), `tests/e2e/quick-add.spec.ts` « SC-002 » (title-only quick-add listed), `tests/e2e/item-detail.spec.ts` (link a book → Liés on the book); CI green on `main`)
 
 **Checkpoint**: US1 independently demoable.
 
@@ -119,20 +119,20 @@
 
 **Goal**: FR-024. **Independent test**: quickstart § US6.
 
-- [ ] T1570 [P] [US6] Unit tests highlights query (month/year only, favourites first, cap 10, empty → undefined) in `tests/unit/memories-growth/highlights.test.ts`
-- [ ] T1571 [US6] Implement `src/application/memories-growth/highlights.ts` and inject `MemoriesHighlightsQuery` into `buildRecapSnapshot` deps (`src/application/recap/build-recap-snapshot.ts`, `src/composition/client-recap.ts`) (depends on T1570)
-- [ ] T1572 [US6] « Moments forts » section in récap UI `src/components/recap/` with link to `/souvenirs?month=YYYY-MM`
-- [ ] T1573 [US6] E2E: favourite souvenir this month → month récap shows it under Moments forts; day view has no section (extend `tests/e2e/recap.spec.ts`)
+- [ ] T1570 [P] [US6] Unit tests highlights query (month/year only, favourites first, cap 10, empty → undefined) in `tests/unit/memories-growth/highlights.test.ts` — _audit 2026-12-13, missing_
+- [ ] T1571 [US6] Implement `src/application/memories-growth/highlights.ts` and inject `MemoriesHighlightsQuery` into `buildRecapSnapshot` deps (`src/application/recap/build-recap-snapshot.ts`, `src/composition/client-recap.ts`) (depends on T1570) — _audit 2026-12-13, missing_
+- [ ] T1572 [US6] « Moments forts » section in récap UI `src/components/recap/` with link to `/souvenirs?month=YYYY-MM` — _audit 2026-12-13, missing_
+- [ ] T1573 [US6] E2E: favourite souvenir this month → month récap shows it under Moments forts; day view has no section (extend `tests/e2e/recap.spec.ts`) — _audit 2026-12-13, missing_
 
 ---
 
 ## Phase 9: Polish & cross-cutting
 
-- [ ] T1580 [P] Accueil row « Souvenirs · Progression » links (mobile entry point, research R10) in `src/app/(app)/page.tsx`
-- [ ] T1581 [P] Accessibility pass: labelled form controls, `role="status"` save messages, tab semantics on hubs, colour-independent domain chips
-- [ ] T1582 Performance check SC-002: seed 5 years of fixtures, assert current-month timeline projection < 1 s in a unit benchmark `tests/unit/memories-growth/timeline-perf.test.ts`
-- [ ] T1583 Mark spec Status « Implemented », tick tasks, update [009](../009-experiences-achievements/spec.md) cross-reference
-- [ ] T1584 Run `yarn verify:ci` locally (lint, typecheck, unit, codegen check) and confirm full CI (incl. e2e) green on `main`
+- [x] T1580 [P] Accueil row « Souvenirs · Progression » links (mobile entry point, research R10) in `src/app/(app)/page.tsx` (superseded: 016 dropped it — the Souvenirs slot of the bottom bar (`nav-slot-souvenirs` in `src/components/nav-config.ts`) is the mobile entry point and Aujourd'hui (T1678) replaced the Accueil; see 016 tasks « Cross-spec mapping »)
+- [ ] T1581 [P] Accessibility pass: labelled form controls, `role="status"` save messages, tab semantics on hubs, colour-independent domain chips — _audit 2026-12-13, partial: labelled controls with `aria-invalid`/`aria-describedby` (souvenir, goal, réalisation forms), `role="status"` save lines (`souvenir-save-status`, `goal-save-status`), hub tabs as route links with `aria-current` (`HubTabs`), Fil de vie chips carry a label beside the swatch (`timeline-entry.tsx`); missing: an axe check over the 015 screens_
+- [ ] T1582 Performance check SC-002: seed 5 years of fixtures, assert current-month timeline projection < 1 s in a unit benchmark `tests/unit/memories-growth/timeline-perf.test.ts` — _audit 2026-12-13, missing_
+- [ ] T1583 Mark spec Status « Implemented », tick tasks, update [009](../009-experiences-achievements/spec.md) cross-reference — _audit 2026-12-13, missing: spec Status still « Planned »; 009 still says delivery is « scoped in » 015_
+- [ ] T1584 Run `yarn verify:ci` locally (lint, typecheck, unit, codegen check) and confirm full CI (incl. e2e) green on `main` — _audit 2026-12-13: pending until US6 and the polish tasks land_
 
 ---
 
