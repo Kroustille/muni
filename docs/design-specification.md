@@ -257,12 +257,12 @@ Pratiques rows say what happened last, read from the device so they work offline
 
 ## 12. Implementation map and rollout
 
-Tracked in [016 tasks](../specs/016-refonte-aube/tasks.md) (T1601–T1690).
+Tracked in [016 tasks](../specs/016-refonte-aube/tasks.md) (T1601–T1690). Rolled out by **2026-12-13**; the music-practice screens keep their legacy classes until spec 022 rebuilds them (016 T1626 remainder).
 
-- [ ] **Fondations** — tokens and fonts (`globals.css`, `layout.tsx`), components in `src/components/ui/`, five-slot navigation, Bibliothèque and Pratiques, French date/plural helpers (`src/i18n/format.ts`), tutoiement.
-- [ ] **Noter** — unified quick-add, calm lists with swipe, covers through `/api/covers/*`, read-first detail page with Liés.
-- [ ] **Accompagner** — Aujourd'hui home, discreet celebrations, daily quote.
-- [ ] **Personnes & Lieux** — [spec 017](../specs/017-personnes-lieux/spec.md) (plume chips, Liés, « Relier à… »).
+- [x] **Fondations** — tokens and fonts (`globals.css`, `layout.tsx`), components in `src/components/ui/`, five-slot navigation, Bibliothèque and Pratiques, French date/plural helpers (`src/i18n/format.ts`), tutoiement.
+- [x] **Noter** — unified quick-add, calm lists with swipe, covers through `/api/covers/*`, read-first detail page with Liés.
+- [x] **Accompagner** — Aujourd'hui home, discreet celebrations, daily quote.
+- [x] **Personnes & Lieux** — [spec 017](../specs/017-personnes-lieux/spec.md) (plume chips, Liés, « Relier à… »).
 
 ---
 

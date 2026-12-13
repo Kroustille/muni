@@ -6,7 +6,7 @@
 
 **Created**: 2026-12-09
 
-**Status**: Planned — product decisions from the owner **2026-12-09** (approved redesign proposal); [plan](plan.md), [research](research.md), [contracts](contracts/) and [tasks](tasks.md) **2026-12-09** (T1601–T1699); implementation pending.
+**Status**: Implemented **2026-12-13** (T1690, the CI gate on `main`, follows the merge; the music-practice share of T1608, T1623, T1625, T1626 and T1636 waits for spec 022's rebuild of those screens) — product decisions from the owner **2026-12-09** (approved redesign proposal); [plan](plan.md), [research](research.md), [contracts](contracts/) and [tasks](tasks.md) **2026-12-09** (T1601–T1699).
 
 **Input**: Muni works, but on a phone it reads like a back office: half the app has no entry point, the home screen counts instead of telling, lists look like dashboards (status selects, red delete on every row, red-to-green rating squares), capturing a book takes 5 gestures plus a scroll, and there is no visual system (~40 button styles, ISO dates, « activité(s) », « vous » and « tu » mixed). The owner approved a redesign built around the three goals of the app: **(1) note things so as not to forget them**, **(2) a life partner that helps you feel happy**, **(3) relive memories and be glad you recorded them**. Evidence: a first-time-user walkthrough (105 screenshots, mobile 390×844 and desktop) and a UI code audit, summarised in the approved proposal.
 
