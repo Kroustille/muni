@@ -52,7 +52,14 @@ export function buildSouvenir(title: string, occurredOn: string): Souvenir {
   };
 }
 
-type LocalStore = "items" | "bookQuotes" | "souvenirs" | "activity_suggestion_snapshot";
+type LocalStore =
+  | "items"
+  | "bookQuotes"
+  | "souvenirs"
+  | "activity_suggestion_snapshot"
+  // 022: compositions and their sessions (SC-010 extended).
+  | "musicPracticeCompositions"
+  | "musicPracticeCompositionSessions";
 
 /** Waits until Aujourd'hui has done its first local reads (and stored today's 014 snapshot). */
 export async function waitForTodayReady(page: Page): Promise<void> {

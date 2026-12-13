@@ -46,6 +46,23 @@ function liveSessionsOf(
   );
 }
 
+/**
+ * Live sessions grouped by composition, built once per decision: 200 compositions and 2 000
+ * sessions stay one pass instead of one scan per composition (SC-014).
+ */
+function liveSessionsByComposition(
+  sessions: readonly CompositionSessionView[],
+): Map<string, CompositionSessionView[]> {
+  const groups = new Map<string, CompositionSessionView[]>();
+  for (const session of sessions) {
+    if (session.deletedAt !== null) continue;
+    const group = groups.get(session.compositionId);
+    if (group === undefined) groups.set(session.compositionId, [session]);
+    else group.push(session);
+  }
+  return groups;
+}
+
 /** The latest session day (old notes included) or `lastWorkedAt`: « Dernière séance ». */
 export function lastSessionDay(
   composition: Pick<MusicComposition, "id" | "lastWorkedAt">,
@@ -130,9 +147,10 @@ export function pickFocusComposition(input: {
   if (pinned[0] !== undefined) return { kind: "pinned", compositionId: pinned[0].id };
 
   // F3: started, active within the window.
+  const groups = liveSessionsByComposition(input.sessions);
   const recent = inProgress
     .map((row) => {
-      const own = liveSessionsOf(row.id, input.sessions);
+      const own = groups.get(row.id) ?? [];
       return {
         row,
         state: compositionState(row, own.length > 0),
@@ -169,10 +187,11 @@ export function pickStallReminder(input: {
 }): StallDecision {
   const { today } = input;
   const activityOf = new Map<string, string | null>();
+  const groups = liveSessionsByComposition(input.sessions);
 
   const eligible = (row: MusicComposition): boolean => {
     if (row.deletedAt !== null) return false; // E1
-    const own = liveSessionsOf(row.id, input.sessions);
+    const own = groups.get(row.id) ?? [];
     const state = compositionState(row, own.length > 0);
     if (state.status !== "in_progress") return false; // E2
     if (state.stage === "idea" || state.stage === "released") return false; // E3
