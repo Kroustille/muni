@@ -15,6 +15,77 @@ async function expectActiveSlot(bar: Locator, testId: string): Promise<void> {
   await expect(bar.locator("[aria-current=page]")).toHaveCount(1);
 }
 
+type Destination = {
+  name: string;
+  /** The slot, then the entry on the page it opens (when there is one). */
+  taps: [string, string?];
+  url: RegExp;
+  /** The slot lit on arrival, when it is not the one tapped first. */
+  slot?: string;
+};
+
+/** contracts/ui-routes.md « Top-level destinations » (SC-004), in its order. */
+const DESTINATIONS: Destination[] = [
+  { name: "Aujourd'hui", taps: ["nav-slot-today"], url: /\/$/ },
+  { name: "Réglages", taps: ["nav-slot-today", "today-settings"], url: /\/settings$/ },
+  { name: "Bibliothèque", taps: ["nav-slot-library"], url: /\/library$/ },
+  { name: "Recherche", taps: ["nav-slot-library", "library-search"], url: /\/search$/ },
+  ...(
+    [
+      ["Livres", "books", /\/lists\/books$/],
+      ["Films et séries", "movies", /\/lists\/movies$/],
+      ["Artistes", "artists", /\/music\/artists$/],
+      ["Morceaux", "tracks", /\/music\/tracks$/],
+      ["Recettes", "recipes", /\/lists\/recipes$/],
+      ["Courses", "shopping", /\/lists\/shopping$/],
+    ] as const
+  ).map(([name, key, url]) => ({
+    name,
+    taps: ["nav-slot-library", `library-entry-${key}`] as [string, string],
+    url,
+  })),
+  { name: "Fil de vie", taps: ["nav-slot-souvenirs"], url: /\/souvenirs$/ },
+  {
+    name: "Souvenirs (liste)",
+    taps: ["nav-slot-souvenirs", "memories-tab-list"],
+    url: /\/souvenirs\/liste$/,
+  },
+  {
+    name: "Objectifs",
+    taps: ["nav-slot-souvenirs", "progression-tab-goals"],
+    url: /\/progression$/,
+  },
+  {
+    name: "Réalisations",
+    taps: ["nav-slot-souvenirs", "progression-tab-achievements"],
+    url: /\/progression\/realisations$/,
+  },
+  { name: "Récap", taps: ["nav-slot-souvenirs", "look-back-recap"], url: /\/recap$/ },
+  {
+    name: "Statistiques de lecture",
+    taps: ["nav-slot-souvenirs", "look-back-books-insights"],
+    url: /\/books\/insights$/,
+  },
+  {
+    name: "Statistiques films et séries",
+    taps: ["nav-slot-souvenirs", "look-back-movies-insights"],
+    url: /\/movies\/insights$/,
+  },
+  { name: "Pratiques", taps: ["nav-slot-pratiques"], url: /\/pratiques$/ },
+  ...(
+    [
+      ["Sport", "fitness", /\/fitness$/],
+      ["Musique", "music-practice", /\/music-practice\/compositions$/],
+      ["Plantes", "plants", /\/plants$/],
+      ["Projets", "projects", /\/projects$/],
+    ] as const
+  ).map(([name, key, url]) => ({
+    name,
+    taps: ["nav-slot-pratiques", `practice-entry-${key}`] as [string, string],
+    url,
+  })),
+];
+
 /** Pratiques: amended ui-routes (owner decision, 2026-12-10). */
 test.describe("navigation (016)", () => {
   test("the bottom bar reaches every practice in one tap from Pratiques", async ({ page }) => {
@@ -244,5 +315,124 @@ test.describe("navigation (016)", () => {
     );
     await back.click();
     await expect(page).toHaveURL(/\/lists\/books$/);
+  });
+  for (const start of ["Aujourd'hui", "Livres", "une fiche livre"] as const) {
+    test(`from ${start}, every destination is at most 2 taps away, its slot lit`, async ({
+      page,
+    }) => {
+      test.slow(); // 22 destinations, each from a fresh start
+      await page.setViewportSize(PHONE);
+      await signIn(page);
+      let startUrl = "/";
+      if (start === "Livres") startUrl = "/lists/books";
+      if (start === "une fiche livre") {
+        const title = `Point de départ ${Date.now()}`;
+        await page.goto("/lists/books");
+        await addItem(page, "book", title);
+        await openItem(page, title);
+        startUrl = new URL(page.url()).pathname;
+      }
+      const bar = bottomBar(page);
+      for (const destination of DESTINATIONS) {
+        await page.goto(startUrl);
+        await expect(bar).toBeVisible();
+        const [slot, entry] = destination.taps;
+        await bar.getByTestId(slot).click();
+        if (entry !== undefined) await page.getByTestId(entry).click();
+        await expect(page, destination.name).toHaveURL(destination.url);
+        await expectActiveSlot(bar, destination.slot ?? slot);
+      }
+    });
+  }
+
+  test("at 320 px the bar labels and the four Souvenirs tabs are whole", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await signIn(page);
+    await page.goto("/souvenirs");
+    const labels = bottomBar(page).getByRole("link");
+    await expect(labels).toHaveText([
+      t("nav.today"),
+      t("nav.library"),
+      t("memories.nav"),
+      t("nav.practices"),
+    ]);
+    const boxes = await bottomBar(page)
+      .locator("li")
+      .evaluateAll((items) =>
+        items.map((item) => {
+          const label = item.querySelector("a > span:last-child") ?? item.querySelector("button");
+          const box = label!.getBoundingClientRect();
+          return { text: label!.textContent, left: box.left, right: box.right };
+        }),
+      );
+    for (const [index, box] of boxes.entries()) {
+      expect(box.left, `${box.text} starts on screen`).toBeGreaterThanOrEqual(0);
+      expect(box.right, `${box.text} ends on screen`).toBeLessThanOrEqual(320);
+      const next = boxes[index + 1];
+      // A visible gap between neighbours, not just no overlap.
+      if (next)
+        expect(box.right + 2, `${box.text} clear of ${next.text}`).toBeLessThanOrEqual(next.left);
+    }
+
+    const tabs = page
+      .getByRole("navigation")
+      .filter({ has: page.getByTestId("memories-tab-list") });
+    await expect(tabs.getByRole("link")).toHaveText([
+      t("memories.tab.timeline"),
+      t("memories.tab.list"),
+      t("progression.tab.goals"),
+      t("progression.tab.achievements"),
+    ]);
+    // The track may scroll sideways (spec edge case « 320 px »), but no label is cut inside its
+    // segment, the page never scrolls sideways, and the selected tab is whole in view.
+    const routes: [string, string][] = [
+      ["/souvenirs", "memories-tab-timeline"],
+      ["/progression/realisations", "progression-tab-achievements"],
+      ["/souvenirs/liste", "memories-tab-list"],
+      ["/progression", "progression-tab-goals"],
+    ];
+    for (const [route, testId] of routes) {
+      await page.goto(route);
+      const selected = tabs.getByTestId(testId);
+      await expect(selected).toHaveAttribute("aria-current", "page");
+      const view = await selected.evaluate((link) => {
+        const track = link.parentElement!.getBoundingClientRect();
+        const box = link.getBoundingClientRect();
+        return {
+          cut: link.scrollWidth > link.clientWidth + 1,
+          whole: box.left >= track.left - 0.5 && box.right <= track.right + 0.5,
+        };
+      });
+      expect(view, route).toEqual({ cut: false, whole: true });
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+        route,
+      ).toBeLessThanOrEqual(320);
+    }
+  });
+
+  test("desktop has no floating +: quick add lives in the sidebar", async ({ page }) => {
+    await page.setViewportSize(DESKTOP);
+    await signIn(page);
+    for (const route of ["/", "/lists/books", "/souvenirs", "/pratiques", "/plants"]) {
+      await page.goto(route);
+      await expect(sidebar(page).getByTestId("sidebar-quick-add")).toBeVisible();
+      await expect(bottomBar(page)).toBeHidden();
+      const floating = await page.evaluate(() =>
+        [...document.querySelectorAll("button, a")]
+          .filter((control) => {
+            if (control.closest("aside") !== null) return false;
+            if (control.querySelector("svg.lucide-plus") === null) return false;
+            const box = control.getBoundingClientRect();
+            if (box.width === 0 || box.height === 0) return false;
+            for (let node: Element | null = control; node !== null; node = node.parentElement) {
+              if (getComputedStyle(node).position === "fixed") return true;
+            }
+            return false;
+          })
+          .map((control) => control.getAttribute("aria-label") ?? control.textContent),
+      );
+      expect(floating, route).toEqual([]);
+    }
   });
 });

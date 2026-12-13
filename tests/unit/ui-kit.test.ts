@@ -9,7 +9,7 @@ import { chipClasses, choiceChipClasses, filterChipClasses } from "@/components/
 import { coverPlaceholderStyle } from "@/components/ui/cover-style";
 import { fieldClasses, fieldLabelClasses } from "@/components/ui/field-styles";
 import { FOCUSABLE_SELECTOR, nextFocusIndex } from "@/components/ui/focus-trap";
-import { isTabActive, nextTabIndex } from "@/components/ui/segmented-tabs-logic";
+import { isTabActive, nextTabIndex, revealScrollLeft } from "@/components/ui/segmented-tabs-logic";
 import { releaseVelocity, sheetDragOffset, shouldDismissSheet } from "@/components/ui/sheet-drag";
 import {
   __resetSheetStackForTests,
@@ -165,6 +165,19 @@ describe("segmented tabs", () => {
     expect(nextTabIndex(1, "Home", 3)).toBe(0);
     expect(nextTabIndex(1, "End", 3)).toBe(2);
     expect(nextTabIndex(1, "Enter", 3)).toBeNull();
+  });
+
+  it("scrolls a too-wide track so the selected segment is whole, centred when it can be", () => {
+    // 320 px phone: a 286 px track over 380 px of segments.
+    const track = { scrollLeft: 0, width: 286, scrollWidth: 380 };
+    // Already whole: no scroll.
+    expect(revealScrollLeft(track, { left: 3, width: 90 })).toBeNull();
+    // « Réalisations » at 280–377: centred would be 185.5, capped at the end (94).
+    expect(revealScrollLeft(track, { left: 280, width: 97 })).toBe(94);
+    // On a longer track, a half-hidden segment is centred.
+    expect(revealScrollLeft({ ...track, scrollWidth: 600 }, { left: 200, width: 100 })).toBe(107);
+    // Scrolled to the end, back to the first: never below 0.
+    expect(revealScrollLeft({ ...track, scrollLeft: 94 }, { left: 3, width: 90 })).toBe(0);
   });
 });
 

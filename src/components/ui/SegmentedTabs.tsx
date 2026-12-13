@@ -2,12 +2,40 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useRef, type KeyboardEvent } from "react";
-import { isTabActive, nextTabIndex, type TabMatch } from "@/components/ui/segmented-tabs-logic";
+import { useLayoutEffect, useRef, type KeyboardEvent, type RefObject } from "react";
+import {
+  isTabActive,
+  nextTabIndex,
+  revealScrollLeft,
+  type TabMatch,
+} from "@/components/ui/segmented-tabs-logic";
 
-/** Labels never wrap; a track wider than the screen scrolls sideways (design spec § 8). */
+/**
+ * Labels never wrap; a track wider than the screen scrolls sideways (design spec § 8), the
+ * selected segment kept whole in view.
+ */
 const TRACK =
   "flex gap-1 overflow-x-auto rounded-control border border-trait bg-carte p-[3px] [scrollbar-width:none]";
+
+/** Keeps the selected segment (`selector`) whole in a track that scrolls (320 px phones). */
+function useRevealSelected(track: RefObject<HTMLElement | null>, selector: string, key: string) {
+  useLayoutEffect(() => {
+    const element = track.current;
+    const selected = element?.querySelector<HTMLElement>(selector);
+    if (!element || !selected) return;
+    const trackBox = element.getBoundingClientRect();
+    const box = selected.getBoundingClientRect();
+    const left = revealScrollLeft(
+      {
+        scrollLeft: element.scrollLeft,
+        width: element.clientWidth,
+        scrollWidth: element.scrollWidth,
+      },
+      { left: box.left - trackBox.left + element.scrollLeft, width: box.width },
+    );
+    if (left !== null) element.scrollTo({ left });
+  }, [track, selector, key]);
+}
 
 function itemClasses(active: boolean): string {
   return `flex min-h-11 flex-1 items-center justify-center rounded-[0.6rem] px-3 text-center text-sm font-semibold whitespace-nowrap transition-colors duration-150 ${
@@ -33,8 +61,10 @@ export type SegmentedTabsProps = {
 /** Page-level sub-navigation drawn as segmented tabs; the current page gets aria-current. */
 export function SegmentedTabs({ items, label, testId }: SegmentedTabsProps) {
   const pathname = usePathname();
+  const track = useRef<HTMLElement>(null);
+  useRevealSelected(track, '[aria-current="page"]', pathname);
   return (
-    <nav aria-label={label} className={TRACK} data-testid={testId}>
+    <nav ref={track} aria-label={label} className={TRACK} data-testid={testId}>
       {items.map(({ href, label: itemLabel, match = "exact", testId: itemTestId }) => {
         const active = isTabActive(pathname, href, match);
         return (
@@ -70,6 +100,8 @@ export function SegmentedTabList<T extends string>({
   label,
 }: SegmentedTabListProps<T>) {
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
+  const track = useRef<HTMLDivElement>(null);
+  useRevealSelected(track, '[aria-selected="true"]', value);
   const currentIndex = Math.max(
     0,
     options.findIndex((o) => o.value === value),
@@ -84,7 +116,7 @@ export function SegmentedTabList<T extends string>({
   };
 
   return (
-    <div role="tablist" aria-label={label} className={TRACK} onKeyDown={onKeyDown}>
+    <div ref={track} role="tablist" aria-label={label} className={TRACK} onKeyDown={onKeyDown}>
       {options.map((option, index) => {
         const selected = index === currentIndex;
         return (

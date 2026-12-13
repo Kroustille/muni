@@ -30,8 +30,8 @@ function NavSlot({ destination, pathname }: { destination: NavDestination; pathn
         >
           <Icon className="size-6" strokeWidth={active ? 2.1 : 1.75} aria-hidden />
         </span>
-        {/* Never truncated: at 320 px « Bibliothèque » may spill a few px into the gap. */}
-        <span className="whitespace-nowrap">{t(labelKey)}</span>
+        {/* Never truncated (ui-routes: labels whole at 320 px). */}
+        <span className="whitespace-nowrap max-[22.5rem]:tracking-[-0.03em]">{t(labelKey)}</span>
       </Link>
     </li>
   );
@@ -53,7 +53,8 @@ export function BottomNav() {
     >
       {/* « Hors ligne », « Synchronisation… »: a line of the bar itself, never over the page. */}
       <SyncStatus placement="bar" />
-      <ul className="mx-auto grid h-16 max-w-xl grid-cols-5 items-stretch">
+      {/* Slots at least as wide as their label (« Bibliothèque » at 320 px), the + its 48 px tile. */}
+      <ul className="mx-auto grid h-16 max-w-xl grid-cols-[repeat(2,minmax(max-content,1fr))_3.25rem_repeat(2,minmax(max-content,1fr))] items-stretch">
         {BOTTOM_NAV_START.map((destination) => (
           <NavSlot key={destination.href} destination={destination} pathname={pathname} />
         ))}
