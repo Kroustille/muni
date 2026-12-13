@@ -7,7 +7,7 @@ import { editItem, openItem, openList, readLocalItem, saveItem, signIn, t } from
 import { openListTab, rows } from "./list-row-helpers";
 
 /**
- * 017 US2 (T1726): « Conseillé par » and « Prêté à » text written before 017 becomes people on
+ * 017 US2 (T1726): the recommender and « Prêté à » text written before 017 becomes people on
  * the first start: one person per name (case and accents ignored), the loan day kept, nothing
  * written twice; the person field then proposes and creates people.
  */
@@ -120,7 +120,7 @@ test("legacy recommenders and borrowers become people once, then the field propo
   await expect(personRow(page, "Léa")).toContainText("2 prêts");
   await expect(personRow(page, "Papa")).toContainText(t("people.summary.none"));
 
-  // Filtres « Conseillé par : Camille »: her books only.
+  // Filtres, the recommender chip « Camille »: her books only.
   await openList(page, "books");
   await openListTab(page, "all");
   await page.getByTestId("list-filters").click();
