@@ -1,7 +1,7 @@
 "use client";
 
 import { UserPlus, X } from "lucide-react";
-import { useEffect, useId, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 
 import {
   personFieldMatches,
@@ -58,6 +58,11 @@ type ComboboxProps = {
   autoFocus?: boolean;
   /** Shown under the field (`role="alert"`). */
   error?: string;
+  /**
+   * The proposals push the content down instead of floating over it, and scroll into view:
+   * for a field near the bottom of a sheet (quick add « Avec qui ? »).
+   */
+  inlineList?: boolean;
   testId: string;
 };
 
@@ -79,9 +84,11 @@ export function PersonCombobox({
   placeholder,
   autoFocus,
   error,
+  inlineList = false,
   testId,
 }: ComboboxProps) {
   const id = useId();
+  const listRef = useRef<HTMLUListElement>(null);
   const people = usePeople();
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
@@ -91,6 +98,10 @@ export function PersonCombobox({
     ...(matches.create !== null ? [{ key: "new", person: null }] : []),
   ];
   const expanded = open && options.length > 0;
+
+  useEffect(() => {
+    if (inlineList && expanded) listRef.current?.scrollIntoView?.({ block: "nearest" });
+  }, [inlineList, expanded]);
 
   const pick = (index: number) => {
     const option = options[index];
@@ -124,7 +135,7 @@ export function PersonCombobox({
     <div className="relative flex flex-col gap-1.5">
       <label
         htmlFor={`${id}-input`}
-        className={showLabel ? "text-[13px] font-semibold text-encre" : "sr-only"}
+        className={showLabel ? "text-sm text-muted" : "sr-only"}
       >
         {label}
       </label>
@@ -164,11 +175,12 @@ export function PersonCombobox({
         </p>
       ) : null}
       <ul
+        ref={listRef}
         id={`${id}-list`}
         role="listbox"
         aria-label={t("people.field.matches")}
         hidden={!expanded}
-        className="absolute top-full right-0 left-0 z-20 mt-1 max-h-72 overflow-y-auto rounded-card border border-trait bg-carte p-1 shadow-lg"
+        className={`${inlineList ? "" : "absolute top-full right-0 left-0 z-20 shadow-lg"} mt-1 max-h-72 overflow-y-auto rounded-card border border-trait bg-carte p-1`}
       >
         {options.map((option, index) => (
           <li

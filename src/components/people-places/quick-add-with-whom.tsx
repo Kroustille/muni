@@ -63,6 +63,7 @@ export function QuickAddWithWhom({
             exclude={new Set(people.map((person) => person.id))}
             placeholder={t("quickAdd.withWhom")}
             autoFocus
+            inlineList
             testId="quick-add-with-whom"
           />
         </form>
