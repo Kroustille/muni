@@ -16,7 +16,9 @@ export async function pickEntity(
   await expect(picker(page)).toBeVisible();
   await picker(page).getByRole("searchbox").fill(name);
   const create = picker(page).getByTestId(`link-picker-create-${kind}`);
-  const existing = picker(page).getByTestId("link-picker-result").filter({ hasText: name });
+  const existing = picker(page)
+    .getByTestId("link-picker-result")
+    .filter({ has: page.getByText(name, { exact: true }) });
   await expect(create.or(existing).first()).toBeVisible();
   if (await create.isVisible()) await create.click();
   else await existing.first().click();

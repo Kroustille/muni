@@ -8,5 +8,5 @@ import { EntityPage } from "@/components/people-places/entity-page";
 export default function PersonDetailPage() {
   const params = useParams();
   const id = typeof params.id === "string" ? params.id : "";
-  return <EntityPage config={PERSON_CONFIG} id={id} />;
+  return <EntityPage key={id} config={PERSON_CONFIG} id={id} />;
 }

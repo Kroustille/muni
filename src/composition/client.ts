@@ -21,7 +21,7 @@ import { wireClientMusicPracticeSync } from "./client-music-practice-sync";
 import { wireClientPlantsGardenSync } from "./client-plants-garden-sync";
 import { wireClientMemoriesGrowthSync } from "./client-memories-growth-sync";
 import { wireClientCodeProjects } from "./client-code-projects";
-import { wireClientPeoplePlaces } from "./client-people-places";
+import { wireClientPeoplePlaces, type ClientPeoplePlacesBundle } from "./client-people-places";
 import type { PeoplePlacesUseCases } from "../application/people-places/people-places-use-cases";
 import type { PeopleLinkActions } from "../application/people-places/link-actions";
 import type { CodeProjectUseCases } from "../application/code-projects/project-use-cases";
@@ -149,6 +149,8 @@ export type ClientContext = {
   peoplePlacesUseCases: PeoplePlacesUseCases;
   /** 017: links written on their owner (items, souvenirs) from either side of the picker. */
   peopleLinkActions: PeopleLinkActions;
+  /** 017: « Fusionner » people or places. */
+  peopleMergeActions: ClientPeoplePlacesBundle["peopleMergeActions"];
   /** Livres envies (018): the share link (online, nothing stored) and its offline preview. */
   wishlistShareClient: WishlistShareClient;
 };
@@ -371,6 +373,7 @@ function buildClientContext(): Promise<ClientContext> {
         update: (id, patch) => itemUseCasesWithCookbooks.updateItem(id, patch),
       }),
       souvenirs: memoriesGrowthSync.memoriesGrowthStores.souvenirs,
+      achievements: memoriesGrowthSync.memoriesGrowthStores.achievements,
       scheduleSync,
     });
     peoplePlacesSyncEngine = peoplePlaces.peoplePlacesEngine;
@@ -615,6 +618,7 @@ function buildClientContext(): Promise<ClientContext> {
       codeProgressUseCases: codeProjects.codeProgressUseCases,
       peoplePlacesUseCases: peoplePlaces.peoplePlacesUseCases,
       peopleLinkActions: peoplePlaces.peopleLinkActions,
+      peopleMergeActions: peoplePlaces.peopleMergeActions,
       wishlistShareClient: createWishlistShareClient({
         gateway: createHttpWishlistShareGateway({
           fetch: globalThis.fetch.bind(globalThis),
@@ -809,6 +813,10 @@ export function getPeoplePlacesUseCases(): Promise<PeoplePlacesUseCases> {
 
 export function getPeopleLinkActions(): Promise<PeopleLinkActions> {
   return getClientContext().then((ctx) => ctx.peopleLinkActions);
+}
+
+export function getPeopleMergeActions(): Promise<ClientContext["peopleMergeActions"]> {
+  return getClientContext().then((ctx) => ctx.peopleMergeActions);
 }
 
 export function getWishlistShareClient(): Promise<WishlistShareClient> {

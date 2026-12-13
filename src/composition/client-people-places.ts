@@ -3,10 +3,12 @@ import type { MuniDb } from "../adapters/indexeddb/db";
 import { createIndexedDbPeoplePlacesStores } from "../adapters/indexeddb/people-places-repositories";
 import type { ItemUseCases } from "../application/items";
 import type { SouvenirLinkActions } from "../application/links/souvenir-link-actions";
+import { createAchievementUseCases } from "../application/memories-growth/achievement-use-cases";
 import {
   createSouvenirUseCases,
   souvenirCalendarDay,
 } from "../application/memories-growth/souvenir-use-cases";
+import { createMergeActions, type MergeActions } from "../application/people-places/merge";
 import {
   createPeopleLinkActions,
   type PeopleLinkActions,
@@ -22,7 +24,10 @@ import {
 } from "../application/people-places/reconcile-legacy-text";
 import type { IdGenerator } from "../application/ports/id-generator";
 import type { ItemRepository } from "../application/ports/item-repository";
-import type { SouvenirStore } from "../application/ports/memories-growth-repositories";
+import type {
+  AchievementStore,
+  SouvenirStore,
+} from "../application/ports/memories-growth-repositories";
 import type { PeoplePlacesLocalStores } from "../application/ports/people-places-repositories";
 import { createPeoplePlacesSyncEngine } from "../application/sync/people-places-sync-engine";
 import type { NamedEntity } from "../domain/named-entity";
@@ -35,9 +40,12 @@ export type ClientPeoplePlacesBundle = {
   /** Every write schedules a background sync (`onLocalWrite`). */
   peoplePlacesUseCases: PeoplePlacesUseCases;
   peopleLinkActions: PeopleLinkActions;
+  /** « Fusionner » (FR-015): writes locally, then schedules a sync. */
+  peopleMergeActions: Pick<MergeActions, "merge">;
   /**
-   * Converts legacy « Conseillé par », « Prêté à » and souvenir place text (FR-018): after each
-   * sync run and on start, one run at a time, never blocking. Schedules a sync when it wrote.
+   * Repairs references to merged people and places, then converts legacy « Conseillé par »,
+   * « Prêté à » and souvenir place text (FR-018): after each sync run and on start, one run at a
+   * time, never blocking. Schedules a sync when it wrote.
    */
   maintain(): Promise<void>;
 };
@@ -49,6 +57,8 @@ const ENTITY_WRITES = [
   "setNote",
   "remove",
   "restore",
+  "markMerged",
+  "unmerge",
 ] as const satisfies readonly (keyof NamedEntityUseCases<NamedEntity>)[];
 
 /** 017 Personnes & lieux: stores, use cases, `/api/sync/people-places` engine, reconcile. */
@@ -66,6 +76,8 @@ export function wireClientPeoplePlaces(deps: {
   /** The reconcile's raw item writes: never celebrated, never counted as the user's own. */
   reconcileItems: () => ReconcileDeps["items"];
   souvenirs: SouvenirStore;
+  /** Manual réalisations link people and places too (merge and repair rewrite them). */
+  achievements: AchievementStore;
   /** Schedules one background sync after a reconcile that wrote. */
   scheduleSync: () => void;
   fetch?: typeof fetch;
@@ -112,9 +124,36 @@ export function wireClientPeoplePlaces(deps: {
     now: deps.now,
   });
 
+  // Raw réalisation writes for merge and repair (only manual ones hold people and places).
+  const repairAchievements = createAchievementUseCases({
+    achievements: deps.achievements,
+    meta: deps.items.meta,
+    idGenerator: deps.idGenerator,
+    now: deps.now,
+  });
+  const mergeActions = createMergeActions({
+    people: raw.people,
+    places: raw.places,
+    owners: {
+      items: deps.reconcileItems(),
+      souvenirs: {
+        list: () => deps.souvenirs.list(),
+        setLinks: (souvenirId, links) => reconcileSouvenirs.updateSouvenir(souvenirId, { links }),
+      },
+      achievements: {
+        list: async () =>
+          (await deps.achievements.list()).filter((row) => row.origin === "manual"),
+        setLinks: (achievementId, links) =>
+          repairAchievements.updateManualAchievement(achievementId, { links }),
+      },
+    },
+  });
+
   let running: Promise<void> | null = null;
   let again = false;
   async function runOnce(): Promise<void> {
+    // Repair first (references to merged people and places), then the legacy text.
+    const repaired = await mergeActions.repair();
     const { changed } = await reconcileLegacyText({
       items: deps.reconcileItems(),
       souvenirs: {
@@ -125,7 +164,7 @@ export function wireClientPeoplePlaces(deps: {
       places: stores.places,
       now: deps.now,
     });
-    if (changed > 0) deps.scheduleSync();
+    if (repaired.changed + changed > 0) deps.scheduleSync();
   }
   function maintain(): Promise<void> {
     if (running !== null) {
@@ -152,6 +191,13 @@ export function wireClientPeoplePlaces(deps: {
     peoplePlacesStores: stores,
     peoplePlacesUseCases,
     peopleLinkActions,
+    peopleMergeActions: {
+      async merge(kind, sourceId, targetId) {
+        const target = await mergeActions.merge(kind, sourceId, targetId);
+        deps.onLocalWrite();
+        return target;
+      },
+    },
     maintain,
   };
 }

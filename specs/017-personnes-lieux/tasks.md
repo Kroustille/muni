@@ -84,12 +84,12 @@
 
 **Goal**: FR-014–FR-017. **Independent test**: spec US4.
 
-- [ ] T1734 [P] [US4] Unit tests `tests/unit/people-places/merge-repair.test.ts`: rewrite of every reference kind with dedupe, note adoption, source tombstone + `mergedIntoId`, late references rewritten, chains ≤ 5 hops, opposite merges → smallest id restored on every device, same for places
-- [ ] T1735 [P] [US4] Unit tests duplicate detection (equal normalised names) in list summaries `tests/unit/people-places/duplicates.test.ts`
-- [ ] T1736 [P] [US4] E2E `tests/e2e/people-tidy.spec.ts`: rename and note visible everywhere; merge Cam → Camille with the link count in the confirmation; delete with undo; dangling « Camille · supprimé » with remove; « Élément supprimé » for an unknown id
-- [ ] T1737 [US4] Implement `src/application/people-places/merge.ts` and `repair-references.ts`; run repair after pulls, before reconcile (depends on T1734)
-- [ ] T1738 [US4] `src/components/people-places/merge-sheet.tsx`, edit sheet (name, note) and delete with undo; dangling rendering in `LinkedSection` and entity chips
-- [ ] T1739 [US4] « Doublon possible » chip and « Fusionner » shortcut on the Personnes and Lieux lists (depends on T1735)
+- [x] T1734 [P] [US4] Unit tests `tests/unit/people-places/merge-repair.test.ts`: rewrite of every reference kind with dedupe, note adoption, source tombstone + `mergedIntoId`, late references rewritten, chains ≤ 5 hops, opposite merges → smallest id restored on every device, same for places
+- [x] T1735 [P] [US4] Unit tests duplicate detection (equal normalised names) in list summaries `tests/unit/people-places/duplicates.test.ts`
+- [x] T1736 [P] [US4] E2E `tests/e2e/people-tidy.spec.ts`: rename and note visible everywhere; merge Cam → Camille with the link count in the confirmation; delete with undo; dangling « Camille · supprimé » with remove; « Élément supprimé » for an unknown id
+- [x] T1737 [US4] Implement `src/application/people-places/merge.ts` and `repair-references.ts`; run repair after pulls, before reconcile (depends on T1734) — `createMergeActions` (merge + repair) in `merge.ts`; the composition runs repair, then the reconcile, after each sync run
+- [x] T1738 [US4] `src/components/people-places/merge-sheet.tsx`, edit sheet (name, note) and delete with undo; dangling rendering in `LinkedSection` and entity chips
+- [x] T1739 [US4] « Doublon possible » chip and « Fusionner » shortcut on the Personnes and Lieux lists (depends on T1735) — « Doublon possible » is a quiet tag; the row's actions offer « Fusionner avec {twin} » (straight to the confirmation) and « Fusionner avec… »
 
 ---
 

@@ -1,21 +1,27 @@
 "use client";
 
-import { Plus, Search, Trash2 } from "lucide-react";
+import { Merge, Plus, Search, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { possibleDuplicates } from "@/application/people-places/duplicates";
 import type { EntityCounts } from "@/application/people-places/entity-counts";
 import { rankByName } from "@/application/people-places/people-search";
 import { getPeoplePlacesUseCases } from "@/composition/client";
 import { useUndoDelete } from "@/components/UndoToast";
 import { ListRow } from "@/components/rows/ListRow";
 import { IconButton } from "@/components/ui/IconButton";
+import { Sheet } from "@/components/ui/Sheet";
 import type { NamedEntity } from "@/domain/named-entity";
 import { t, tPlural } from "@/i18n";
 import type { EntityConfig } from "./entity-config";
 import { EntitySheet } from "./entity-sheet";
 import { EntityTile } from "./entity-tile";
+import { DuplicateTag, MergeSheet } from "./merge-sheet";
 import { useEntityDirectory } from "./use-entities";
+
+const ACTION_ROW =
+  "flex min-h-12 w-full items-center gap-3 rounded-control px-2 text-left font-semibold hover:bg-brume";
 
 /** « 3 souvenirs · 2 conseils · 1 prêt » under a name; places only count souvenirs and links. */
 export function countsLine(counts: EntityCounts): string {
@@ -38,6 +44,17 @@ export function EntityList({ config }: { config: EntityConfig }) {
   const { showUndo } = useUndoDelete();
   const [query, setQuery] = useState("");
   const [creating, setCreating] = useState(false);
+  // Row actions (long-press, « Actions »): « Fusionner avec… », a duplicate's shortcut, delete.
+  const [actionsFor, setActionsFor] = useState<NamedEntity | null>(null);
+  const [merging, setMerging] = useState<{
+    source: NamedEntity;
+    target: NamedEntity | null;
+  } | null>(null);
+  const entities = rows?.map((row) => row.entity) ?? [];
+  // FR-016: « Doublon possible » on names equal ignoring case, accents and spaces.
+  const twins = possibleDuplicates(entities);
+  const twinsOf = (entity: NamedEntity): NamedEntity[] =>
+    (twins.get(entity.id) ?? []).flatMap((id) => entities.filter((other) => other.id === id));
 
   const shown =
     rows === undefined || query.trim() === ""
@@ -120,6 +137,8 @@ export function EntityList({ config }: { config: EntityConfig }) {
                   title={entity.name}
                   meta={countsLine(counts)}
                   leading={<EntityTile kind={config.kind} name={entity.name} />}
+                  trailing={twins.has(entity.id) ? <DuplicateTag /> : undefined}
+                  onActions={() => setActionsFor(entity)}
                   swipeLeft={{
                     label: t("people.menu.delete"),
                     icon: <Trash2 className="size-5" strokeWidth={2} aria-hidden />,
@@ -131,6 +150,74 @@ export function EntityList({ config }: { config: EntityConfig }) {
           )}
         </>
       )}
+
+      <Sheet
+        open={actionsFor !== null}
+        onClose={() => setActionsFor(null)}
+        title={actionsFor?.name ?? ""}
+        testId={`${config.testId}-actions-sheet`}
+      >
+        {actionsFor !== null ? (
+          <ul className="flex flex-col pb-2">
+            {twinsOf(actionsFor).map((twin) => (
+              <li key={twin.id}>
+                <button
+                  type="button"
+                  className={ACTION_ROW}
+                  onClick={() => {
+                    setMerging({ source: actionsFor, target: twin });
+                    setActionsFor(null);
+                  }}
+                  data-testid={`${config.testId}-merge-twin`}
+                >
+                  <Merge className="size-5 text-sourdine" strokeWidth={1.75} aria-hidden />
+                  {t("people.merge.with").replace("{name}", twin.name)}
+                </button>
+              </li>
+            ))}
+            <li>
+              <button
+                type="button"
+                className={ACTION_ROW}
+                onClick={() => {
+                  setMerging({ source: actionsFor, target: null });
+                  setActionsFor(null);
+                }}
+                data-testid={`${config.testId}-actions-merge`}
+              >
+                <Merge className="size-5 text-sourdine" strokeWidth={1.75} aria-hidden />
+                {t("people.menu.merge")}
+              </button>
+            </li>
+            <li>
+              <button
+                type="button"
+                className={ACTION_ROW}
+                onClick={() => {
+                  void remove(actionsFor);
+                  setActionsFor(null);
+                }}
+                data-testid={`${config.testId}-actions-delete`}
+              >
+                <Trash2 className="size-5 text-sourdine" strokeWidth={1.75} aria-hidden />
+                {t("people.menu.delete")}
+              </button>
+            </li>
+          </ul>
+        ) : null}
+      </Sheet>
+
+      <MergeSheet
+        config={config}
+        source={merging?.source ?? null}
+        initialTarget={merging?.target ?? null}
+        candidates={entities}
+        onClose={() => setMerging(null)}
+        onMerged={(target) => {
+          setMerging(null);
+          router.push(config.href(target.id));
+        }}
+      />
 
       <EntitySheet
         config={config}

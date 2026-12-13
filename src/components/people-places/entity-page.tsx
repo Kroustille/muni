@@ -1,6 +1,6 @@
 "use client";
 
-import { Ellipsis, Pencil, Plus, Trash2 } from "lucide-react";
+import { Ellipsis, Merge, Pencil, Plus, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/Button";
 import { buttonClasses } from "@/components/ui/button-styles";
 import { IconButton } from "@/components/ui/IconButton";
 import { Sheet } from "@/components/ui/Sheet";
+import { Toast } from "@/components/ui/Toast";
 import type { NamedEntity } from "@/domain/named-entity";
 import { localCalendarDate } from "@/domain/music-practice-dates";
 import { t } from "@/i18n";
@@ -26,6 +27,8 @@ import { formatCalendarDateFr } from "@/i18n/format";
 import type { EntityConfig } from "./entity-config";
 import { EntitySheet } from "./entity-sheet";
 import { EntityTile } from "./entity-tile";
+import { clearMergeFlash, MERGE_FLASH_MS, peekMergeFlash } from "./merge-flash";
+import { MergeSheet } from "./merge-sheet";
 import { useEntity } from "./use-entities";
 
 const ROW =
@@ -58,7 +61,24 @@ function EntryRow({ entry }: { entry: LinkedEntry }) {
   );
 }
 
-type Overlay = "menu" | "edit" | "note" | "picker" | null;
+type Overlay = "menu" | "edit" | "note" | "picker" | "merge" | null;
+
+const MENU_ROW =
+  "flex min-h-12 w-full items-center gap-3 rounded-control px-2 text-left font-semibold hover:bg-brume";
+
+/** « Fusion faite : tout est maintenant sur Camille. », once, when a merge lands here. */
+function useMergeFlash(id: string): string | null {
+  const [flash, setFlash] = useState<string | null>(() => peekMergeFlash(id));
+  useEffect(() => {
+    if (flash === null) return;
+    const timer = window.setTimeout(() => {
+      clearMergeFlash();
+      setFlash(null);
+    }, MERGE_FLASH_MS);
+    return () => window.clearTimeout(timer);
+  }, [flash]);
+  return flash;
+}
 
 /**
  * A person's or a place's page (017 ui-routes, FR-011, FR-012): initials or pin, name, note, then
@@ -71,7 +91,9 @@ export function EntityPage({ config, id }: { config: EntityConfig; id: string })
   const { showUndo } = useUndoDelete();
   const [overlay, setOverlay] = useState<Overlay>(null);
   const [initial, setInitial] = useState<LinkCandidate[]>([]);
+  const [mergeCandidates, setMergeCandidates] = useState<NamedEntity[]>([]);
   const { groups, peopleActions = null } = useLinked({ kind: config.kind, id });
+  const flash = useMergeFlash(id);
 
   // A merged person's old links and bookmarks lead to the survivor (FR-015).
   const survivorId = state.state === "merged" ? state.survivorId : null;
@@ -134,6 +156,11 @@ export function EntityPage({ config, id }: { config: EntityConfig; id: string })
       },
     });
     router.push(config.listHref);
+  }
+
+  async function openMerge() {
+    setMergeCandidates(await config.useCases(await getPeoplePlacesUseCases()).list());
+    setOverlay("merge");
   }
 
   const openPicker = () => {
@@ -274,7 +301,7 @@ export function EntityPage({ config, id }: { config: EntityConfig; id: string })
           <li>
             <button
               type="button"
-              className="flex min-h-12 w-full items-center gap-3 rounded-control px-2 text-left font-semibold hover:bg-brume"
+              className={MENU_ROW}
               onClick={() => setOverlay("edit")}
               data-testid={`${config.testId}-menu-edit`}
             >
@@ -285,7 +312,18 @@ export function EntityPage({ config, id }: { config: EntityConfig; id: string })
           <li>
             <button
               type="button"
-              className="flex min-h-12 w-full items-center gap-3 rounded-control px-2 text-left font-semibold hover:bg-brume"
+              className={MENU_ROW}
+              onClick={() => void openMerge()}
+              data-testid={`${config.testId}-menu-merge`}
+            >
+              <Merge className="size-5 text-sourdine" strokeWidth={1.75} aria-hidden />
+              {t("people.menu.merge")}
+            </button>
+          </li>
+          <li>
+            <button
+              type="button"
+              className={MENU_ROW}
               onClick={() => void remove(entity)}
               data-testid={`${config.testId}-menu-delete`}
             >
@@ -303,6 +341,19 @@ export function EntityPage({ config, id }: { config: EntityConfig; id: string })
         focusNote={overlay === "note"}
         onClose={() => setOverlay(null)}
       />
+
+      <MergeSheet
+        config={config}
+        source={overlay === "merge" ? entity : null}
+        candidates={mergeCandidates}
+        onClose={() => setOverlay(null)}
+        onMerged={(target) => {
+          setOverlay(null);
+          router.push(config.href(target.id));
+        }}
+      />
+
+      {flash !== null ? <Toast message={flash} /> : null}
     </main>
   );
 }

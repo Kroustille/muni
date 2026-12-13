@@ -1,6 +1,6 @@
 "use client";
 
-import { Feather, Plus } from "lucide-react";
+import { Feather, Plus, X } from "lucide-react";
 import Link from "next/link";
 import { useId, useState } from "react";
 import type { LinkCandidate } from "@/application/links/link-search";
@@ -48,12 +48,31 @@ const refKey = (ref: EntityRef): string => `${ref.kind}:${ref.id}`;
 const ROW =
   "grid min-h-14 grid-cols-[2.25rem_minmax(0,1fr)] items-center gap-3 py-2 rounded-control";
 
-function LinkedRow({ entry }: { entry: LinkedEntry }) {
+function LinkedRow({ entry, onRemove }: { entry: LinkedEntry; onRemove?: () => void }) {
   const detail = roleLine(entry.role, entry.since);
   if (entry.summary === null || entry.summary.deleted) {
+    // 017 FR-017: a deleted person or place stays visible, and the item can let it go.
+    const name =
+      entry.summary === null
+        ? t("links.missing")
+        : t("links.deleted").replace("{name}", entry.summary.title);
     return (
-      <div className={ROW} data-testid="linked-row-missing">
+      <div
+        className={`${ROW} ${onRemove ? "grid-cols-[2.25rem_minmax(0,1fr)_2.75rem]" : ""}`}
+        data-testid="linked-row-missing"
+      >
         <LinkedRowContent kind={entry.ref.kind} summary={entry.summary} detail={detail} />
+        {onRemove ? (
+          <button
+            type="button"
+            onClick={onRemove}
+            aria-label={t("people.field.remove").replace("{name}", name)}
+            className="inline-flex size-11 items-center justify-center rounded-full text-sourdine hover:text-encre"
+            data-testid="linked-row-remove"
+          >
+            <X className="size-4" strokeWidth={2} aria-hidden />
+          </button>
+        ) : null}
       </div>
     );
   }
@@ -201,7 +220,31 @@ export function LinkedSection({
                 key={`${entry.ref.kind}:${entry.ref.id}:${entry.role ?? "linked"}`}
                 className="border-t border-trait first:border-t-0"
               >
-                <LinkedRow entry={entry} />
+                <LinkedRow
+                  entry={entry}
+                  onRemove={
+                    peopleSide &&
+                    peopleActions !== null &&
+                    entry.direction === "outgoing" &&
+                    (entry.ref.kind === "person" || entry.ref.kind === "place")
+                      ? () =>
+                          void peopleActions.applyItemPeople(
+                            target.id,
+                            linkedPeople
+                              .filter(
+                                (picked) => refKey(picked.candidate.ref) !== refKey(entry.ref),
+                              )
+                              .map((picked) => ({
+                                ref: {
+                                  kind: picked.candidate.ref.kind as PickedEntity["ref"]["kind"],
+                                  id: picked.candidate.ref.id,
+                                },
+                                role: picked.role,
+                              })),
+                          )
+                      : undefined
+                  }
+                />
               </li>
             ))}
           </ul>

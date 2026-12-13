@@ -132,12 +132,14 @@ export function SouvenirEntityField({
         {own.map((link) => {
           const row = resolved.get(linkKey(link));
           if (row === undefined) return null;
+          // A deleted person or place can always be let go (FR-017), even on the detail.
+          const gone = row.state !== "present" || row.deleted === true;
           return (
             <EntityChip
               key={linkKey(link)}
               resolved={row}
               onRemove={
-                removable
+                removable || gone
                   ? () => onChange(links.filter((other) => linkKey(other) !== linkKey(link)))
                   : undefined
               }

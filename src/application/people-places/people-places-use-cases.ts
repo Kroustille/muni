@@ -39,6 +39,10 @@ export type NamedEntityUseCases<T extends NamedEntity> = {
   /** Soft delete; pair with `restore` for the undo toast. Links stay and show « supprimé ». */
   remove(id: string): Promise<T>;
   restore(id: string): Promise<T>;
+  /** Retires `id` into `intoId` (merge, FR-015): soft-deleted, pointing to the survivor. */
+  markMerged(id: string, intoId: string): Promise<T>;
+  /** Brings back the survivor of opposite merges made on two devices (cycle repair). */
+  unmerge(id: string): Promise<T>;
   subscribe(listener: () => void): Unsubscribe;
 };
 
@@ -176,6 +180,22 @@ function createEntityUseCases<T extends NamedEntity>(
       const current = await requireRow(id);
       if (current.deletedAt === null) return current;
       return applyChanges(current, { deletedAt: null } as Partial<Pick<T, Editable>>);
+    },
+
+    async markMerged(id, intoId) {
+      if (id === intoId) throw new PeoplePlacesError("merge_self");
+      const current = await requireRow(id);
+      return applyChanges(current, {
+        mergedIntoId: intoId,
+        deletedAt: current.deletedAt ?? new Date(deps.now()).toISOString(),
+      } as Partial<Pick<T, Editable>>);
+    },
+
+    async unmerge(id) {
+      return applyChanges(await requireRow(id), {
+        mergedIntoId: null,
+        deletedAt: null,
+      } as Partial<Pick<T, Editable>>);
     },
 
     subscribe: (listener) => store.subscribe(listener),
