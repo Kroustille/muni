@@ -37,7 +37,7 @@
 | **018 public wishlist** | `/envies/[token]` never shows people: its explicit column list (`wishlist-reader.ts`) is left untouched, and it selects neither `recommended_by` nor `recommended_by_person_id`. |
 | **020 projects** | Liés already has a `code_project` kind and edge source; 017 extends the same link view and picker rather than adding a parallel index. Projects linking people and places (020 FR-030) is the last, optional task (T1749). |
 | **021 ideas** | Ideas are never linked (021 FR-064): items that can link people and places are books, films/séries, artistes, morceaux and recettes. |
-| **Migration numbers** | Postgres `0030_people_places.ts` and IndexedDB version 13, both provisional (022 takes 0029 and 12); the orchestrator fixes them at merge. |
+| **Migration numbers** | Postgres `0029_people_places.ts` and IndexedDB version 12, fixed at merge on 2026-12-13 (017 merged before 022, which takes 0030 and 13). |
 
 ## User Scenarios & Testing *(mandatory)*
 

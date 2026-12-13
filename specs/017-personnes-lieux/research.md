@@ -156,7 +156,7 @@ The constitution names "shopping, books, movies, recipes" as examples of typed l
 
 ## R16 — Migration numbering and IndexedDB version
 
-**Decision** *(refreshed 2026-12-13)*: Postgres **`0030_people_places.ts`** (`main` holds 0001–0028; 022 takes 0029) and IndexedDB version **13** (`main` is at 11; 022 takes 12). Both are provisional and fixed by the orchestrator at merge time, since Kysely refuses out-of-order migrations; an applied migration is never renumbered. The migration is additive (two tables, three nullable columns on `items`), so the previous release keeps serving while it applies.
+**Decision** *(refreshed 2026-12-13)*: Postgres **`0029_people_places.ts`** (`main` holds 0001–0028) and IndexedDB version **12** (`main` is at 11); fixed by the orchestrator at merge on 2026-12-13, where 017 merged before 022 (022 takes 0030 and 13), since Kysely refuses out-of-order migrations; an applied migration is never renumbered. The migration is additive (two tables, three nullable columns on `items`), so the previous release keeps serving while it applies.
 
 ---
 

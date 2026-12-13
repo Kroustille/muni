@@ -13,7 +13,7 @@ Also changed, on **existing** channels:
 
 | Channel | Change |
 |---|---|
-| Items `/api/sync/{push,pull}` | item wire gains optional `recommended_by_person_id` (uuid \| null), `loaned_to_person_id` (uuid \| null), `links` (`{ kind: "person" \| "place", id }[]` \| null, ≤ 20, unique, not on shopping items or ideas); all three merged per field (`MERGED_FIELDS` reads the wire schema). The server **omits each of the three keys from a row while its value is null**, so a tab on the previous bundle keeps parsing items without people (research R11). Migration `0030_people_places.ts` (provisional number) adds the columns. |
+| Items `/api/sync/{push,pull}` | item wire gains optional `recommended_by_person_id` (uuid \| null), `loaned_to_person_id` (uuid \| null), `links` (`{ kind: "person" \| "place", id }[]` \| null, ≤ 20, unique, not on shopping items or ideas); all three merged per field (`MERGED_FIELDS` reads the wire schema). The server **omits each of the three keys from a row while its value is null**, so a tab on the previous bundle keeps parsing items without people (research R11). Migration `0029_people_places.ts` adds the columns. |
 | Memories-growth `/api/sync/memories-growth/{push,pull}` | `souvenir.links` and `achievement.links` accept kinds `person`, `place`; max 20 |
 
 ## Routes

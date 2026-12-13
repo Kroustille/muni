@@ -16,7 +16,7 @@ import {
 
 const migrationsDir = join(dirname(fileURLToPath(import.meta.url)), "../../db/migrations");
 /** 017: the latest migration that replaces `items_type_fields` (a loan date with a person). */
-const latestItemsMigration = readFileSync(join(migrationsDir, "0030_people_places.ts"), "utf8");
+const latestItemsMigration = readFileSync(join(migrationsDir, "0029_people_places.ts"), "utf8");
 /** 021: the migration that adds the idea branch and `items_idea_fields`. */
 const ideaMigration = readFileSync(join(migrationsDir, "0027_idea_items.ts"), "utf8");
 
@@ -84,7 +84,7 @@ describe("ITEM_TYPE_FIELDS_CHECK status enums", () => {
     expect(branch).toMatch(/status IS NULL OR status IN \('open', 'realized', 'archived'\)/u);
     const ideaColumns = ["notes", "status", "resurfaced_on", "snoozed_until"];
     // Kept off ideas by their own checks: items_recipe_source_fields (0015), items_finish_date
-    // (0024), items_people_fields (0030).
+    // (0024), items_people_fields (0029).
     const ownCheck = [
       "cookbook_id",
       "source_page",

@@ -163,7 +163,7 @@ export interface MuniDbSchema extends DBSchema {
 export type MuniDb = IDBPDatabase<MuniDbSchema>;
 
 // 13 (017, provisional): 022 takes 12; the number follows merge order.
-const DB_VERSION = 13;
+const DB_VERSION = 12;
 
 export type OpenMuniDbOptions = {
   /**
@@ -291,7 +291,7 @@ export function openMuniDb(name: string, options: OpenMuniDbOptions = {}): Promi
         db.createObjectStore("codeProjectOutbox", { keyPath: "id" });
         db.createObjectStore("codeProgressOutbox", { keyPath: "id" });
       }
-      if (oldVersion < 13) {
+      if (oldVersion < 12) {
         db.createObjectStore("persons", { keyPath: "id" });
         db.createObjectStore("places", { keyPath: "id" });
         db.createObjectStore("personOutbox", { keyPath: "id" });

@@ -4,7 +4,7 @@
 
 Synced entities follow the foundation (001) conventions: composite PK **`(user_id, id)`**, client-generated uuid `id`, **`fields_updated_at`** jsonb of HLC stamps for per-field LWW, **`deleted_at`** soft delete (tombstones pulled), **`server_updated_at`** for pull cursors. Wire and columns are snake_case, domain types camelCase.
 
-Migration: **`db/migrations/0030_people_places.ts`** (provisional: `main` is at 0028, 022 takes 0029; numbers follow merge order — research R16). IndexedDB: version **13** (provisional: `main` is at 11, 022 takes 12).
+Migration: **`db/migrations/0029_people_places.ts`** (fixed at merge on 2026-12-13; 022 takes 0030 — research R16). IndexedDB: version **12** (022 takes 13).
 
 ---
 
@@ -24,7 +24,7 @@ Migration: **`db/migrations/0030_people_places.ts`** (provisional: `main` is at 
 
 Same shape as `person`, with `name` 1–120 chars.
 
-### Postgres (`0030_people_places.ts`)
+### Postgres (`0029_people_places.ts`)
 
 ```text
 person (user_id uuid FK users ON DELETE CASCADE, id uuid, name text NOT NULL, note text,
@@ -124,7 +124,7 @@ Use case `src/application/people-places/reconcile-legacy-text.ts`, run on app st
 6. **Patch the source** with a normal HLC stamp: `recommendedByPersonId = id` and `recommendedBy = null`; `loanedToPersonId = id` and `loanedTo = null` (`loanedAt` untouched); souvenir: add `{ kind: "place", id }` to `links` if absent and `place = null`. If a role field is already set and the legacy text is also present (older client wrote it later), the text wins when its stamp is newer than the role field's, else the text is just cleared.
 7. **Result**: no legacy text remains, so the next run is a no-op (**idempotent**); the same inputs give the same ids and values on every device (**deterministic**).
 
-No SQL data migration runs on the server: `0030` only adds tables and columns.
+No SQL data migration runs on the server: `0029` only adds tables and columns.
 
 ## Merge and repair
 
@@ -137,7 +137,7 @@ No SQL data migration runs on the server: `0030` only adds tables and columns.
 
 ## Local-only (IndexedDB, not synced)
 
-None. IDB version 13 adds the synced stores `persons`, `places` and their outboxes `personOutbox`, `placeOutbox`; item objects carry the new fields in the existing `items` store.
+None. IDB version 12 adds the synced stores `persons`, `places` and their outboxes `personOutbox`, `placeOutbox`; item objects carry the new fields in the existing `items` store.
 
 ## Sync
 

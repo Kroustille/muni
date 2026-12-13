@@ -9,7 +9,7 @@ import { createPeoplePlacesSyncEngine } from "@/application/sync/people-places-s
 import { inMemoryPeoplePlacesRemote } from "../helpers/in-memory-people-places-server";
 import { DEVICE_A, DEVICE_B, buildPerson, buildPlace, stamp } from "../unit/people-places/fixtures";
 
-/** 017: people and places on IndexedDB (version 13), against the sync service. */
+/** 017: people and places on IndexedDB (version 12), against the sync service. */
 
 let counter = 0;
 const freshName = () => `muni-people-places-${Date.now()}-${counter++}`;

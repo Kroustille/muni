@@ -663,7 +663,7 @@ export async function down(db: Kysely<unknown>): Promise<void> {
   `.execute(db);
   if (lent.rows.length > 0) {
     throw new Error(
-      "0030_people_places down: books lent to a person exist; roll forward instead (research R16)",
+      "0029_people_places down: books lent to a person exist; roll forward instead (research R16)",
     );
   }
 

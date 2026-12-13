@@ -19,8 +19,8 @@ Add two synced, typed entities — **person** and **place** — on a new **`/api
 **Primary Dependencies**: existing stack (zod, Kysely, `idb`, HLC LWW in `src/domain/merge.ts` and `src/domain/fitness/merge-lww.ts`, `deterministicUuid` from 015, `normalizeText`). **No new dependency.**
 
 **Storage**:
-- Postgres migration **`0030_people_places.ts`** (provisional: `main` is at 0028 and 022 takes 0029; the number is fixed at merge, Kysely refuses out-of-order migrations): tables `person`, `place`; `items` + `recommended_by_person_id`, `loaned_to_person_id`, `links` ([data-model.md](data-model.md)). Additive only: every green push to `main` deploys with migrations while the previous release still serves. Regenerate `src/adapters/postgres/db-types.ts`.
-- IndexedDB version **13** (provisional: `main` is at 11 and 022 takes 12): stores `persons`, `places`, `personOutbox`, `placeOutbox`.
+- Postgres migration **`0029_people_places.ts`** (fixed at merge on 2026-12-13: 017 merged before 022, so 017 takes 0029 and 022 takes 0030; Kysely refuses out-of-order migrations): tables `person`, `place`; `items` + `recommended_by_person_id`, `loaned_to_person_id`, `links` ([data-model.md](data-model.md)). Additive only: every green push to `main` deploys with migrations while the previous release still serves. Regenerate `src/adapters/postgres/db-types.ts`.
+- IndexedDB version **12** (fixed at merge on 2026-12-13; 022 takes 13): stores `persons`, `places`, `personOutbox`, `placeOutbox`.
 - Souvenir/achievement link validation: kinds + `person`, `place`; `MAX_LINKS` 20 (client and server).
 
 **Testing**: Vitest unit (person/place validation, name key, deterministic ids, item field rules, canonical-owner rules, link index incl. roles and merged resolution, reconcile (grouping, display name, genesis stamps, idempotency, old-client text, tombstones), merge rewrite, repair incl. cycles and chains, search hits, performance benchmark SC-003); Vitest integration (sync round trip, isolation, deterministic id convergence, genesis vs rename, item and memories channels accept new fields); Playwright e2e per user story (create inline + link, migration with seeded legacy data, places, merge/delete, search). E2E rules from 015/016 apply.
@@ -101,7 +101,7 @@ src/components/quick-add/quick-add-sheet.tsx  book-added-extras.tsx  # « Avec q
 src/application/lists/list-view.ts  src/components/lists/  # « Conseillé par » person filter, row meta names
 src/components/nav-config.ts  hub/                          # Souvenirs « Ton carnet » entries, SOUVENIRS_SECTION_ROOTS + ROUTE_ENTRY_POINTS
 src/adapters/postgres/wishlist-reader.ts                    # NOT touched: the public page never sees people (018)
-db/migrations/0030_people_places.ts (+ index.ts)
+db/migrations/0029_people_places.ts (+ index.ts)
 src/i18n/fr.json                                            # people.*, places.*, links.role.*
 tests/unit/people-places/*.test.ts
 tests/integration/people-places-sync.test.ts
@@ -114,7 +114,7 @@ tests/e2e/people-*.spec.ts  places-*.spec.ts
 
 | Batch | Stories | Outcome |
 |---|---|---|
-| **1 — Foundation** | — | Domain, name key, namespace, migration 0030, repositories, sync channel, item fields and merge, souvenir link kinds, link view edges with roles, i18n |
+| **1 — Foundation** | — | Domain, name key, namespace, migration 0029, repositories, sync channel, item fields and merge, souvenir link kinds, link view edges with roles, i18n |
 | **2 — People in souvenirs and items** | US1 | Picker kinds + inline create + role chips, person page, Liés on items/souvenirs, entity chips in fil de vie / Ce jour-là, quick add « Avec qui ? » |
 | **3 — Role fields + migration** | US2 | PersonField, reconcile of `recommended_by` / `loaned_to`, Filtres « Conseillé par » |
 | **— P1 checkpoint —** | | People linked and migrated end to end; CI green |
@@ -161,8 +161,8 @@ What changed since the plan was written, and how 017 adapts. No product decision
 
 | Topic | 2026-12-09 plan | Now |
 |---|---|---|
-| Migration | `0023_people_places.ts` | **`0030_people_places.ts`**, provisional (0023–0028 landed; 022 takes 0029). Fixed at merge, never renumbered once applied. Additive: two tables, three nullable item columns. |
-| IndexedDB | version 11 | **13**, provisional (020 took 11, 022 takes 12): one `if (oldVersion < 13)` step. |
+| Migration | `0023_people_places.ts` | **`0029_people_places.ts`**, fixed at merge on 2026-12-13 (0023–0028 landed; 022 takes 0030). Never renumbered once applied. Additive: two tables, three nullable item columns. |
+| IndexedDB | version 11 | **12**, fixed at merge on 2026-12-13 (020 took 11, 022 takes 13): one `if (oldVersion < 12)` step. |
 | Wording | « Recommandé par », « Te l'a recommandé » | 018 renamed the field **« Conseillé par »** everywhere (018 SC-017): the role reads **« T'a conseillé »**, the filter **« Conseillé par »**. |
 | Recommender UI | replace `RecommendedByInput` in every form | 018 routed every use through **`RecommenderField`**, **`recommendedByLabel()`** and **`recommenderLabel()`** (018 FR-010, R4): 017 swaps those three, so the book, film, music and quick-add forms keep their markup. |
 | Backlinks | new `LinkIndex` feeding 016's view | 016's `link-view.ts` already merges several edge sources (souvenirs, 020 projects): 017 adds an **item edge source with roles** and person/place resolvers. No second index. |

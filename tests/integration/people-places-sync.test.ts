@@ -1,7 +1,7 @@
 import { sql } from "kysely";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import * as migration from "../../db/migrations/0030_people_places";
+import * as migration from "../../db/migrations/0029_people_places";
 import { createPostgresItemRepository } from "@/adapters/postgres/item-repository";
 import { createPostgresMemoriesGrowthRepositories } from "@/adapters/postgres/memories-growth-repositories";
 import { createPostgresPeoplePlacesRepository } from "@/adapters/postgres/people-places-repositories";
