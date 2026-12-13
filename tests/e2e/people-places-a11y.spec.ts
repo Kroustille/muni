@@ -1,0 +1,108 @@
+import { expect, test, type Page } from "@playwright/test";
+
+import { recommendedByLabel } from "../../src/components/fields/labels";
+import { expectNoSeriousA11yViolations } from "./a11y-helpers";
+import { addItem, editItem, openItem, openList, saveItem, signIn, t } from "./list-helpers";
+import { addSouvenirPerson, addSouvenirPlace } from "./people-places-helpers";
+
+/**
+ * 017 T1745: Personnes and Lieux pass axe (WCAG 2.1 AA, serious and critical) in light and dark
+ * on a phone: the lists with « Doublon possible », a person's and a place's page, the merge
+ * sheets. The person field is a keyboard combobox; chip remove buttons say whom they remove;
+ * the merge confirmation takes the focus.
+ */
+test.use({ viewport: { width: 390, height: 844 }, serviceWorkers: "block" });
+
+const sheet = (page: Page) => page.getByTestId("souvenir-sheet");
+
+async function addPerson(page: Page, name: string): Promise<void> {
+  await page.goto("/people");
+  await page.getByTestId("person-add").click();
+  await page.getByTestId("person-name").fill(name);
+  await page.getByTestId("person-submit").click();
+  await expect(page.getByTestId("person-name-title")).toHaveText(name);
+}
+
+test("people and places screens pass axe; the person field and merge work by keyboard", async ({
+  page,
+}) => {
+  test.slow();
+  await signIn(page);
+  await page.goto("/souvenirs/liste");
+  await page.locator("[data-testid=souvenir-add]:visible").click();
+  await sheet(page).getByLabel(t("field.title"), { exact: true }).fill("Vendanges");
+  await addSouvenirPerson(page, sheet(page), "Camille");
+  await addSouvenirPlace(page, sheet(page), "Riquewihr");
+  // Each chip's × says whom it removes.
+  await expect(
+    sheet(page).getByRole("button", {
+      name: t("people.field.remove").replace("{name}", "Camille"),
+    }),
+  ).toBeVisible();
+  await sheet(page).getByTestId("souvenir-submit").click();
+  await expect(sheet(page)).toHaveCount(0);
+
+  // The person field: a combobox, driven by the keyboard.
+  await openList(page, "books");
+  await addItem(page, "book", "Vendanges tardives");
+  await openItem(page, "Vendanges tardives");
+  await editItem(page);
+  const field = page.getByRole("combobox", { name: recommendedByLabel() });
+  await field.fill("cam");
+  await expect(field).toHaveAttribute("aria-expanded", "true");
+  await expect(page.getByRole("listbox", { name: t("people.field.matches") })).toBeVisible();
+  await field.press("ArrowDown");
+  await expect(field).toHaveAttribute("aria-activedescendant", /option-0$/);
+  await expect(page.getByRole("option", { name: "Camille", exact: true })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  await field.press("Enter");
+  await expect(field).toHaveValue("Camille");
+  await expect(field).toHaveAttribute("aria-expanded", "false");
+  await saveItem(page);
+
+  // A person's page with a note, then a place's page.
+  await page.goto("/people");
+  await page.getByRole("link", { name: "Camille", exact: true }).click();
+  await page.getByTestId("person-add-note").click();
+  await page.getByTestId("person-note").fill("Ma cousine, toujours partante.");
+  await page.getByTestId("person-submit").click();
+  await expect(page.getByTestId("person-linked-recommended_by")).toBeVisible();
+  await expectNoSeriousA11yViolations(page);
+  await page.goto("/places");
+  await page.getByRole("link", { name: "Riquewihr", exact: true }).click();
+  await expect(page.getByTestId("place-linked-souvenir")).toBeVisible();
+  await expectNoSeriousA11yViolations(page);
+  await page.goto("/places");
+  await expect(page.getByTestId("place-row")).toHaveCount(1);
+  await expectNoSeriousA11yViolations(page);
+
+  // The list with two « Camille »: « Doublon possible », then the merge by keyboard.
+  await addPerson(page, "camille");
+  await page.goto("/people");
+  await expect(page.getByTestId("duplicate-tag")).toHaveCount(2);
+  await expectNoSeriousA11yViolations(page);
+  await page.getByRole("link", { name: "camille", exact: true }).click();
+  await page.getByTestId("person-menu").click();
+  await page.getByTestId("person-menu-merge").click();
+  const pick = page.getByTestId("merge-sheet");
+  await expect(pick.getByTestId("merge-search")).toBeFocused();
+  await expect(pick.getByTestId("merge-candidate")).toHaveCount(1);
+  await expectNoSeriousA11yViolations(page, { include: "[data-testid=merge-sheet]" });
+  await page.keyboard.press("Tab");
+  await expect(pick.getByTestId("merge-candidate")).toBeFocused();
+  await page.keyboard.press("Enter");
+  const confirm = page.getByTestId("merge-confirm");
+  await expect(confirm.getByTestId("merge-body")).toBeVisible();
+  // The question takes the focus, so it is read before « Annuler » and « Fusionner ».
+  await expect
+    .poll(() =>
+      page.evaluate(() => Boolean(document.activeElement?.closest("[data-testid=merge-confirm]"))),
+    )
+    .toBe(true);
+  await expectNoSeriousA11yViolations(page, { include: "[data-testid=merge-confirm]" });
+  await confirm.getByTestId("merge-submit").focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByTestId("person-name-title")).toHaveText("Camille");
+});

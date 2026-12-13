@@ -106,8 +106,10 @@ function MergeSheetBody({
         : linkCount === 0
           ? fill(t("people.merge.bodyEmpty"))
           : fill(tPlural("people.merge.body", linkCount));
+    // Its own key: a new dialog, so focus moves into it (the picked row is gone).
     return (
       <Sheet
+        key="confirm"
         open
         onClose={onClose}
         title={fill(t("people.merge.confirm"))}
@@ -137,6 +139,7 @@ function MergeSheetBody({
 
   return (
     <Sheet
+      key="pick"
       open
       onClose={onClose}
       title={t("people.merge.title").replace("{name}", source.name)}
