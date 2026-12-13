@@ -8,6 +8,8 @@
 
 **Status**: Specified — product decisions locked **2026-10-28** (owner)
 
+**Amended by**: [022 — Suivi de composition](../022-suivi-composition/spec.md) (2026-12-13) for compositions: a **stage** (Idée, Développement, Sound design, Arrangement, Mixage, Master, Sorti) beside the status, whose labels become « En cours », « En pause », « Terminée », « Archivée » (a stored `idea` status reads « En cours » at the stage « Idée »); a checklist per stage; a release date (« Sorti »); a next objective; **composition sessions** (timed or logged, `music_composition_session`) that replace « Ajouter une note de séance » (the old notes stay readable as sessions and are never rewritten); « Je bloque »; one composition in focus on Aujourd'hui and a discreet word when one rests. Quick add creates « En cours » at « Idée »; the status picker is gone. See the 022 [data model](../022-suivi-composition/data-model.md) and [contracts](../022-suivi-composition/contracts/).
+
 **Input**: The owner wants to **track what they do in music** through **three distinct workflows**: (1) **music composition** — creating original work with its own lifecycle; (2) **DJ sets** — logging performances with a separate lifecycle; (3) **instrument learning / apprentissage** — planning **technical exercises** (études, gammes, drills — user-named) and tracking **specific pieces or tracks being learned**, separate from the **004** listen-list and from **Workflow A** composition projects. French UI, offline-first, companion tone (**no guilt**), aligned with Muni typed-domain patterns.
 
 **Depends on**: Muni foundation (**001**) — auth, offline-first sync, French UI, quick-add capture speed, per-user privacy.

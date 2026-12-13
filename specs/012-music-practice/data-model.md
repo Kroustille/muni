@@ -2,6 +2,8 @@
 
 All user tables: composite PK `(user_id, id)`, `deleted_at`, `fields_updated_at` jsonb, `server_updated_at` timestamptz. Repositories scoped by `user_id`.
 
+> **Amended by [022 — Suivi de composition](../022-suivi-composition/data-model.md) (2026-12-13).** `music_composition` gains `stage`, `released_on`, `checklist`, `next_objective`, `focus_pinned_at`, `stall_reminded_on` and `stall_snoozed_until` (migration `0030_composition_tracking`, additive only); a new table `music_composition_session` holds the sessions (IndexedDB version 13). `session_notes` is no longer written; its entries are read as sessions with deterministic ids. The stored `idea` status is still accepted and reads « En cours » at the stage « Idée ».
+
 ## music_composition
 
 | Field | Type | Rules |

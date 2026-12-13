@@ -8,6 +8,8 @@
 
 **Status**: Specified — product decisions locked **2026-10-28** (owner); planning and implementation pending
 
+**Amended by**: [022 — Suivi de composition](../022-suivi-composition/spec.md) (2026-12-13): one Musique line per composition session (« Séance de composition · Arrangement · 1 h 25 »), counted in « Ta semaine » (« séances de composition ») and in practice goals; a « Composition » summary in the Musique part (`recap-composition`): sessions and time, time per stage, compositions finished and pieces released.
+
 **Amended by**: [021 — Idées](../021-idees/spec.md) (2026-12-11): an « Idées » section after the domain sections (`recap-ideas`): « 8 idées notées, 2 réalisées » and one line per idea realised in the period (`RecapSnapshot.ideas`). Ideas are not domain events: no heatmap day, no Fil de vie line, nothing in « Ta semaine ». A period with only ideas is not empty.
 
 **Amended by**: [020 — Projets de code](../020-projets-code/spec.md) (2026-12-11): a « Code » domain, last in the domain order, with one line per day of code and a summary in days (« 12 jours de code ce mois-ci »); the fil de vie gets a « Code » chip.

@@ -8,6 +8,8 @@
 > - **The server's day**: « not in the future » checks (composition `startedAt`, `finishedAt`, `lastWorkedAt`, DJ set `performedAt`) compare with the Europe/Paris day of the server clock **plus one day**, not the container's local (UTC) day. Clients keep the strict check against their own day.
 > - **Strict body**: the push body rejects an unknown top-level key with **400**; the client keeps its outbox and retries on its next run.
 
+> **Amended by [022 — Suivi de composition](../../022-suivi-composition/contracts/composition-sync-api.md), release 2 (2026-12-13).** Composition rows push and pull seven new fields (`stage`, `released_on`, `checklist`, `next_objective`, `focus_pinned_at`, `stall_reminded_on`, `stall_snoozed_until`) with their stamps, and a new table `compositionSessions` (`music_composition_session`, per-field LWW, paged like the others) joins the push body and the pull answer. Validation answers 422 for the batch (for example a `released` stage without a date, or a running session with a duration); a session is not checked against its composition (readers hide sessions whose composition is missing or deleted).
+
 ## Entities synced
 
 | Entity | Table / store | Push | Pull |
