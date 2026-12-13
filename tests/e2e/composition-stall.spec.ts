@@ -12,6 +12,7 @@ import {
   sessionWire,
   t,
   undoToast,
+  waitForLocalStatus,
 } from "./composition-helpers";
 import { STALE_ISO, buildItem, parisDateKey, seedLocal } from "./today-helpers";
 
@@ -128,6 +129,8 @@ test("one resting composition, the same all day; « Plus tard », a week of rest
   );
   await expect(card(page)).toHaveCount(0);
   await cancel(page).click();
+  // Leave only once the undo has landed: a navigation could cut the write short.
+  await waitForLocalStatus(page, ids.q, "in_progress");
   await page.goto(`/music-practice/compositions/${ids.q}`);
   await page.getByTestId("composition-menu").click();
   await expect(page.getByTestId("composition-menu-pause")).toBeVisible();

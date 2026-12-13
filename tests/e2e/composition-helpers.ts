@@ -58,6 +58,31 @@ export const stageButton = (page: Page, stage: string): Locator =>
 
 export const stageHeading = (page: Page): Locator => page.getByTestId("composition-stage-heading");
 
+/** Waits until this device's IndexedDB holds the composition with `status` (a write landed). */
+export async function waitForLocalStatus(page: Page, id: string, status: string): Promise<void> {
+  await expect
+    .poll(() =>
+      page.evaluate(async (compositionId) => {
+        const db = await new Promise<IDBDatabase>((resolve, reject) => {
+          const request = indexedDB.open("muni");
+          request.onerror = () => reject(request.error);
+          request.onsuccess = () => resolve(request.result);
+        });
+        const row = await new Promise<{ status?: string } | undefined>((resolve, reject) => {
+          const get = db
+            .transaction("musicPracticeCompositions")
+            .objectStore("musicPracticeCompositions")
+            .get(compositionId);
+          get.onsuccess = () => resolve(get.result as { status?: string } | undefined);
+          get.onerror = () => reject(get.error);
+        });
+        db.close();
+        return row?.status;
+      }, id),
+    )
+    .toBe(status);
+}
+
 export async function menuAction(page: Page, action: string): Promise<void> {
   await page.getByTestId("composition-menu").click();
   await page.getByTestId(`composition-menu-${action}`).click();
