@@ -306,7 +306,7 @@
   - « Amended by 019 » lines in the 008 spec header and in `session-library.md`, `workout-log-ui.md`, `ui-routes.md` and `fitness-sync-api.md`;
   - remove dead code and keys (`SessionLibraryEditor`, `fitness.program.*`, `fitness.weekday.*` if unused, `duplicateWorkoutAsTemplate`);
   - set this spec's Status to « Implemented » and tick the tasks.
-- [ ] T1972 Run `scripts/integrate-branch.sh --checks-only --base main`, the full fitness e2e set (phone viewport, plus a desktop smoke) and the quick-fix regression tests; review the screenshots of every changed screen (`node scripts/dev/shoot.mjs`)
+- [x] T1972 Run `scripts/integrate-branch.sh --checks-only --base main`, the full fitness e2e set (phone viewport, plus a desktop smoke) and the quick-fix regression tests; review the screenshots of every changed screen (`node scripts/dev/shoot.mjs`)
 
 ---
 
