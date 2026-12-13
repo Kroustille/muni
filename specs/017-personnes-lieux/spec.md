@@ -6,7 +6,7 @@
 
 **Created**: 2026-12-09
 
-**Status**: In progress — product decisions from the owner **2026-12-09** and **2026-12-13**; [plan](plan.md), [research](research.md), [data model](data-model.md), [contracts](contracts/) and [tasks](tasks.md) **2026-12-09**, refreshed **2026-12-13** against `main` after 015 and 018–022 (T1701–T1799). Foundation, US1 and US2 (MVP) implemented 2026-12-13; US3–US5 and polish to do (see [tasks](tasks.md)).
+**Status**: Implemented **2026-12-13** (every task but T1749, project links to people and places, left for later; T1747's CI run on `main` follows the merge) — product decisions from the owner **2026-12-09** and **2026-12-13**; [plan](plan.md), [research](research.md), [data model](data-model.md), [contracts](contracts/) and [tasks](tasks.md) **2026-12-09**, refreshed **2026-12-13** against `main` after 015 and 018–022 (T1701–T1799). Migration `0029_people_places`, IndexedDB version 12.
 
 **Input**: A souvenir makes sense when it is linked to what it holds — *who* was there and *where* it happened. The redesign proposal identified **Personnes** and **Lieux** as the biggest lever for goal (3) "relive memories": « tout ce que j'ai vécu avec Camille ». Today people only exist as free text in « Conseillé par » (books, films/séries, artistes, morceaux) and « Prêté à » (books), and a souvenir's place is free text (015). The owner decided to make them **typed entities** that souvenirs and items link to, with automatic backlinks.
 

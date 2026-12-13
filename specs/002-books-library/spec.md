@@ -12,7 +12,7 @@
 
 **Depends on**: Muni v1 (`001-typed-lists-companion`) books list and quick-add.
 
-**Amended by**: [018 — Livres envies](../018-livres-envies/spec.md) (2026-12-11) for the book fields: a book can be marked « Pas encore chez moi » (`notOwned`, independent of its reading status), « Recommandé par » reads « Conseillé par », the Livres list gains a « Pas chez moi » tab with « Je l'ai », and the books to get can be shared through one private link.
+**Amended by**: [018 — Livres envies](../018-livres-envies/spec.md) (2026-12-11) for the book fields: a book can be marked « Pas encore chez moi » (`notOwned`, independent of its reading status), « Recommandé par » reads « Conseillé par », the Livres list gains a « Pas chez moi » tab with « Je l'ai », and the books to get can be shared through one private link. Also by [017 — Personnes & Lieux](../017-personnes-lieux/spec.md) (2026-12-13): « Conseillé par » and « Prêté à » name a Personne (picked or created in the person field; the text written before is turned into people once, the loan day kept), shown on her page under « T'a conseillé » and « Prêtés ».
 
 ## Product scope (phased)
 
