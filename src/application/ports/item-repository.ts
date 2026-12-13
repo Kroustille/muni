@@ -21,6 +21,7 @@ export type MetaValues = {
   plantsGardenPullCursor: string;
   memoriesGrowthPullCursor: string;
   codeProjectsPullCursor: string;
+  peoplePlacesPullCursor: string;
   fitnessCatalogVersion: number;
   readingGoals: ReadingGoal[];
   watchGoals: import("@/domain/watch-goal").WatchGoal[];

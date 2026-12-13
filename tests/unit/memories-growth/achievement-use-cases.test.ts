@@ -191,7 +191,7 @@ describe("achievement use cases: manual réalisations", () => {
     await expectCode(
       useCases.createManualAchievement({
         title: "A",
-        links: Array.from({ length: 11 }, (_, index) => ({
+        links: Array.from({ length: 21 }, (_, index) => ({
           kind: "plant" as const,
           id: `44444444-2222-4333-8444-${String(index).padStart(12, "0")}`,
         })),

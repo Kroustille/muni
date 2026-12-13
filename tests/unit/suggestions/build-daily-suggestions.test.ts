@@ -81,6 +81,9 @@ function baseItem(type: Item["type"], id: string, overrides: Partial<Item> = {})
     notOwned: false,
     resurfacedOn: null,
     snoozedUntil: null,
+    recommendedByPersonId: null,
+    loanedToPersonId: null,
+    links: null,
     ...overrides,
   };
 }

@@ -5,7 +5,14 @@ import { z } from "zod";
 export const timestampSchema = z.iso.datetime({ offset: true });
 export const calendarDateSchema = z.iso.date();
 
-export const souvenirLinkKinds = ["item", "fitness_workout", "plant", "code_project"] as const;
+export const souvenirLinkKinds = [
+  "item",
+  "fitness_workout",
+  "plant",
+  "code_project",
+  "person",
+  "place",
+] as const;
 export type SouvenirLinkKind = (typeof souvenirLinkKinds)[number];
 
 export const souvenirLinkSchema = z.strictObject({
@@ -14,7 +21,8 @@ export const souvenirLinkSchema = z.strictObject({
 });
 export type SouvenirLink = z.infer<typeof souvenirLinkSchema>;
 
-export const MAX_LINKS = 10;
+/** Links per souvenir or réalisation (017: 10 → 20, a dinner with friends easily needs more). */
+export const MAX_LINKS = 20;
 
 /** Calendar dates are ISO `YYYY-MM-DD`, so string comparison is chronological. */
 export function isAfterDay(date: string, today: string): boolean {

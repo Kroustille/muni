@@ -42,6 +42,7 @@ import {
   type StreamingProvider,
 } from "./item-movie";
 import { WISHLIST_ITEM_TYPES } from "./wishlist";
+import { itemLinksSchema, type ItemEntityLink } from "./entity-link";
 
 export { ITEM_TEXT_MAX_LENGTH, ITEM_TITLE_MAX_LENGTH };
 export { BOOK_MOODS, BOOK_PACES, BOOK_STATUSES, type BookMood, type BookPace, type BookStatus };
@@ -160,13 +161,19 @@ export type Item = {
   resurfacedOn: string | null;
   /** Ideas (021): « Plus tard » keeps the idea asleep while this day is after today. */
   snoozedUntil: string | null;
+  /** « Conseillé par » (017): the person who recommended it; replaces the legacy text. */
+  recommendedByPersonId: string | null;
+  /** Books (017): « Prêté à » a person, with `loanedAt`; replaces the legacy text. */
+  loanedToPersonId: string | null;
+  /** People and places linked to the item (017), ≤ 20; never on shopping items or ideas. */
+  links: ItemEntityLink[] | null;
 };
 
 const FIELDS_BY_TYPE: Record<ItemType, readonly (keyof Item)[]> = {
   shopping: ["quantity", "checked"],
   book: BOOK_ITEM_FIELD_KEYS,
   movie: MOVIE_ITEM_FIELD_KEYS,
-  recipe: ["notes", "ingredients", "steps", "cookbookId", "sourcePage", "cookedDates"],
+  recipe: ["notes", "ingredients", "steps", "cookbookId", "sourcePage", "cookedDates", "links"],
   music_artist: [
     "recommendedBy",
     "rating",
@@ -174,6 +181,8 @@ const FIELDS_BY_TYPE: Record<ItemType, readonly (keyof Item)[]> = {
     "musicBrainzArtistId",
     "spotifyUrl",
     "soundcloudUrl",
+    "recommendedByPersonId",
+    "links",
   ],
   music_track: [
     "artist",
@@ -186,6 +195,8 @@ const FIELDS_BY_TYPE: Record<ItemType, readonly (keyof Item)[]> = {
     "musicBrainzRecordingId",
     "spotifyUrl",
     "soundcloudUrl",
+    "recommendedByPersonId",
+    "links",
   ],
   idea: ["notes", "status", "resurfacedOn", "snoozedUntil"],
 };
@@ -239,6 +250,9 @@ export const TYPE_SPECIFIC_FIELDS = [
   "finishedOn",
   "resurfacedOn",
   "snoozedUntil",
+  "recommendedByPersonId",
+  "loanedToPersonId",
+  "links",
 ] as const satisfies readonly (keyof Item)[];
 
 /** Types whose finish day can be unknown (« Je ne sais plus »). */
@@ -299,6 +313,10 @@ const itemShape = {
   // Ideas (021); items stored before the fields existed have no key: null.
   resurfacedOn: calendarDateSchema.nullable().default(null),
   snoozedUntil: calendarDateSchema.nullable().default(null),
+  // People and places (017); items stored before the fields existed have no key: null.
+  recommendedByPersonId: z.uuid().nullable().default(null),
+  loanedToPersonId: z.uuid().nullable().default(null),
+  links: itemLinksSchema.default(null),
 };
 
 function checkCrossType(value: Item, ctx: z.RefinementCtx, path: (f: string) => string): void {
@@ -455,6 +473,8 @@ const SNAKE: Partial<Record<keyof Item, string>> = {
   notOwned: "not_owned",
   resurfacedOn: "resurfaced_on",
   snoozedUntil: "snoozed_until",
+  recommendedByPersonId: "recommended_by_person_id",
+  loanedToPersonId: "loaned_to_person_id",
 };
 
 const snakeOf = (field: string): string => SNAKE[field as keyof Item] ?? field;
@@ -540,6 +560,10 @@ export const itemWireSchema = z
     not_owned: z.boolean().optional(),
     resurfaced_on: calendarDateSchema.nullable().optional(),
     snoozed_until: calendarDateSchema.nullable().optional(),
+    // 017: optional, and left out by the server while null (research R11).
+    recommended_by_person_id: z.uuid().nullable().optional(),
+    loaned_to_person_id: z.uuid().nullable().optional(),
+    links: itemLinksSchema.optional(),
     server_updated_at: timestamp.nullable(),
   })
   .superRefine((wire, ctx) =>
@@ -618,6 +642,9 @@ export type NewItemInput = {
     | "notOwned"
     | "resurfacedOn"
     | "snoozedUntil"
+    | "recommendedByPersonId"
+    | "loanedToPersonId"
+    | "links"
   >
 >;
 
@@ -705,6 +732,9 @@ export function newItem(input: NewItemInput): Item {
     notOwned: input.notOwned ?? false,
     resurfacedOn: input.resurfacedOn ?? null,
     snoozedUntil: input.snoozedUntil ?? null,
+    recommendedByPersonId: input.recommendedByPersonId ?? null,
+    loanedToPersonId: input.loanedToPersonId ?? null,
+    links: input.links ?? null,
   };
   return itemSchema.parse(candidate) as Item;
 }
@@ -724,13 +754,23 @@ export function updateItem(item: Item, patch: ItemPatch): Item {
   return itemSchema.parse({ ...item, ...defined, fieldsUpdatedAt }) as Item;
 }
 
+/**
+ * 017's keys are left out of the wire while null, on both sides (research R11): a tab on the
+ * previous bundle, whose item schema is strict, keeps reading every item that has no people.
+ */
+const OMITTED_WHILE_NULL = ["recommended_by_person_id", "loaned_to_person_id", "links"] as const;
+
 export function itemToWire(item: Item, serverUpdatedAt: string | null = null): ItemWire {
   const { fieldsUpdatedAt, ...rest } = item;
-  return {
+  const wire: Record<string, unknown> = {
     ...(mapKeys(rest, snakeOf) as Omit<ItemWire, "fields_updated_at" | "server_updated_at">),
     fields_updated_at: mapKeys(fieldsUpdatedAt, snakeOf),
     server_updated_at: serverUpdatedAt,
   };
+  for (const key of OMITTED_WHILE_NULL) {
+    if (wire[key] === null || wire[key] === undefined) delete wire[key];
+  }
+  return wire as ItemWire;
 }
 
 function coalesceCatalogWireFields(
@@ -780,6 +820,9 @@ function coalesceCatalogWireFields(
     notOwned: wire.not_owned ?? false,
     resurfacedOn: wire.resurfaced_on ?? null,
     snoozedUntil: wire.snoozed_until ?? null,
+    recommendedByPersonId: wire.recommended_by_person_id ?? null,
+    loanedToPersonId: wire.loaned_to_person_id ?? null,
+    links: wire.links ?? null,
   };
 }
 
@@ -826,6 +869,9 @@ function restWithoutCatalog(
     not_owned,
     resurfaced_on,
     snoozed_until,
+    recommended_by_person_id,
+    loaned_to_person_id,
+    links,
     ...rest
   } = wire;
   return rest as Record<string, unknown>;

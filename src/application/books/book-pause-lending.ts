@@ -31,15 +31,21 @@ export function validatePagesRead(
   return null;
 }
 
-export function validateLoanPair(loanedTo: string | null, loanedAt: string | null): string | null {
-  if (loanedTo == null && loanedAt != null) {
+/** A loan date needs someone it was lent to: a person (017) or the legacy text. */
+export function validateLoanPair(
+  loanedTo: string | null,
+  loanedAt: string | null,
+  loanedToPersonId: string | null = null,
+): string | null {
+  if (loanedTo == null && loanedToPersonId == null && loanedAt != null) {
     return "loanedAt requires loanedTo";
   }
   return null;
 }
 
-export function loanReturnPatch(): { loanedTo: null; loanedAt: null } {
-  return { loanedTo: null, loanedAt: null };
+/** « Marquer comme rendu »: no one, no date (the person and any legacy text). */
+export function loanReturnPatch(): { loanedTo: null; loanedToPersonId: null; loanedAt: null } {
+  return { loanedTo: null, loanedToPersonId: null, loanedAt: null };
 }
 
 export function parsePagesReadInput(raw: string): number | null {

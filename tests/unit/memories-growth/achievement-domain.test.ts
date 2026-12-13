@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   achievementToWire,
   mergeAchievement,
+  achievementWireSchema,
   validateAchievement,
   wireToAchievement,
 } from "@/domain/achievement";
@@ -34,6 +35,32 @@ describe("achievement domain", () => {
       /future/,
     );
     expect(validateAchievement(buildAchievement({ title: "" }), TODAY)).toMatch(/title/);
+  });
+
+  it("links people and places, at most 20 (017)", () => {
+    const link = (kind: "person" | "place", index: number) => ({
+      kind,
+      id: `9e750000-0000-4000-8000-${String(index).padStart(12, "0")}`,
+    });
+    const twenty = Array.from({ length: 20 }, (_, index) => link("person", index));
+    const manual = { origin: "manual" as const, ruleId: null, ruleVersion: null, threshold: null };
+    expect(
+      validateAchievement(
+        buildAchievement({ ...manual, links: [link("place", 1), ...twenty.slice(1)] }),
+        TODAY,
+      ),
+    ).toBeNull();
+    const wire = achievementToWire(buildAchievement({ ...manual, links: twenty }));
+    expect(achievementWireSchema.safeParse(wire).success).toBe(true);
+    expect(
+      achievementWireSchema.safeParse({ ...wire, links: [...twenty, link("person", 99)] }).success,
+    ).toBe(false);
+    expect(
+      validateAchievement(
+        buildAchievement({ ...manual, links: [...twenty, link("place", 99)] }),
+        TODAY,
+      ),
+    ).toMatch(/links/);
   });
 
   it("round-trips and keeps celebratedAt once set", () => {

@@ -44,6 +44,6 @@ describe("book pause and lending rules (FR-B03, FR-B04)", () => {
   });
 
   it("clears loan on return", () => {
-    expect(loanReturnPatch()).toEqual({ loanedTo: null, loanedAt: null });
+    expect(loanReturnPatch()).toEqual({ loanedTo: null, loanedToPersonId: null, loanedAt: null });
   });
 });

@@ -61,6 +61,9 @@ const movie: Item = {
   notOwned: false,
   resurfacedOn: null,
   snoozedUntil: null,
+  recommendedByPersonId: null,
+  loanedToPersonId: null,
+  links: null,
 };
 
 describe("watch insights", () => {

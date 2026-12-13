@@ -9,6 +9,9 @@ import type { SouvenirLink } from "@/domain/souvenir";
 
 type Target = { title: string; deletedAt: string | null };
 
+/** A person or place (017) as a link shows it: merges followed, a tombstone keeps its name. */
+type NamedTarget = { id: string; name: string; deletedAt: string | null };
+
 /** Read-only lookups over the local stores of the linkable domains. */
 export type SouvenirLinkTargets = {
   getItem(id: string): Promise<(Target & { type: ItemType }) | undefined>;
@@ -16,14 +19,26 @@ export type SouvenirLinkTargets = {
   getPlant?(id: string): Promise<Target | undefined>;
   /** Projets de code (020): the project's name is its title. */
   getCodeProject?(id: string): Promise<{ name: string; deletedAt: string | null } | undefined>;
+  /** People and places (017): `id` is the entity the link resolves to after merges. */
+  getPerson?(id: string): Promise<NamedTarget | undefined>;
+  getPlace?(id: string): Promise<NamedTarget | undefined>;
 };
 
 /** Domain of a resolved target, for its chip colour and icon. */
 export type SouvenirLinkTargetType =
-  Exclude<ItemType, "shopping"> | "fitness_workout" | "plant" | "code_project";
+  Exclude<ItemType, "shopping"> | "fitness_workout" | "plant" | "code_project" | "person" | "place";
 
 export type ResolvedSouvenirLink =
-  | { link: SouvenirLink; state: "present"; title: string; targetType: SouvenirLinkTargetType }
+  | {
+      link: SouvenirLink;
+      state: "present";
+      title: string;
+      targetType: SouvenirLinkTargetType;
+      /** People and places: the entity shown once merges are followed (017). */
+      targetId?: string;
+      /** A deleted person or place: « Camille · supprimé », still removable (017 FR-017). */
+      deleted?: true;
+    }
   | { link: SouvenirLink; state: "missing" };
 
 /** False for shopping items; unknown targets are allowed (they may not be synced yet). */
@@ -50,6 +65,18 @@ async function resolveOne(
     const project = await targets.getCodeProject?.(link.id);
     if (project === undefined || project.deletedAt !== null) return missing;
     return { link, state: "present", title: project.name, targetType: "code_project" };
+  }
+  if (link.kind === "person" || link.kind === "place") {
+    const entity = await (link.kind === "person" ? targets.getPerson : targets.getPlace)?.(link.id);
+    if (entity === undefined) return missing;
+    return {
+      link,
+      state: "present",
+      title: entity.name,
+      targetType: link.kind,
+      targetId: entity.id,
+      ...(entity.deletedAt !== null ? { deleted: true as const } : {}),
+    };
   }
   const lookup = link.kind === "plant" ? targets.getPlant : targets.getWorkout;
   const target = await lookup?.(link.id);

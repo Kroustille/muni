@@ -66,6 +66,9 @@ function movie(tags: string[] | null, franchiseName: string | null): Item {
     notOwned: false,
     resurfacedOn: null,
     snoozedUntil: null,
+    recommendedByPersonId: null,
+    loanedToPersonId: null,
+    links: null,
   };
 }
 

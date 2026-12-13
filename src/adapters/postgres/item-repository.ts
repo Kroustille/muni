@@ -76,6 +76,13 @@ function toWire(row: Selectable<Items>): ItemWire {
     not_owned: row.not_owned,
     resurfaced_on: row.resurfaced_on,
     snoozed_until: row.snoozed_until,
+    // 017: each key left out while null, so a tab on the previous bundle (strict item schema)
+    // keeps reading items without people (research R11).
+    ...(row.recommended_by_person_id === null
+      ? {}
+      : { recommended_by_person_id: row.recommended_by_person_id }),
+    ...(row.loaned_to_person_id === null ? {} : { loaned_to_person_id: row.loaned_to_person_id }),
+    ...(row.links === null ? {} : { links: row.links as ItemWire["links"] }),
     server_updated_at: toIso(row.server_updated_at),
   };
 }
@@ -146,6 +153,9 @@ function toRow(userId: string, wire: ItemWire): Insertable<Items> {
     not_owned: wire.not_owned ?? false,
     resurfaced_on: wire.resurfaced_on ?? null,
     snoozed_until: wire.snoozed_until ?? null,
+    recommended_by_person_id: wire.recommended_by_person_id ?? null,
+    loaned_to_person_id: wire.loaned_to_person_id ?? null,
+    links: toJsonColumn(wire.links ?? null),
     server_updated_at: wire.server_updated_at,
   };
 }
@@ -241,6 +251,9 @@ function createRepo(db: DbOrTrx, inTransaction: boolean): ServerItemRepository {
               not_owned: values.not_owned,
               resurfaced_on: values.resurfaced_on,
               snoozed_until: values.snoozed_until,
+              recommended_by_person_id: values.recommended_by_person_id,
+              loaned_to_person_id: values.loaned_to_person_id,
+              links: values.links,
               server_updated_at: values.server_updated_at,
             }),
           )

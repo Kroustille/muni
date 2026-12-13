@@ -1,4 +1,4 @@
-import type { LucideIcon } from "lucide-react";
+import { MapPin, User, type LucideIcon } from "lucide-react";
 
 import type {
   ResolvedSouvenirLink,
@@ -52,7 +52,10 @@ export function souvenirErrorMessage(code: SouvenirErrorCode): string {
 export type LinkVisual = { domain: DomainId; icon: LucideIcon; kindLabel: string };
 
 const ITEM_TYPE_LABEL: Record<
-  Exclude<SouvenirLinkTargetType, "fitness_workout" | "plant" | "code_project">,
+  Exclude<
+    SouvenirLinkTargetType,
+    "fitness_workout" | "plant" | "code_project" | "person" | "place"
+  >,
   MessageKey
 > = {
   book: "type.book",
@@ -86,21 +89,36 @@ export function linkVisual(targetType: SouvenirLinkTargetType): LinkVisual {
       kindLabel: t("memories.links.kind.code_project"),
     };
   }
+  if (targetType === "person" || targetType === "place") {
+    return {
+      domain: "people",
+      icon: targetType === "person" ? User : MapPin,
+      kindLabel: t(
+        targetType === "person" ? "memories.links.kind.person" : "memories.links.kind.place",
+      ),
+    };
+  }
   const visual = LIST_TYPE_VISUAL[targetType];
   return { domain: visual.domain, icon: visual.icon, kindLabel: t(ITEM_TYPE_LABEL[targetType]) };
 }
 
-/** Screen that shows a link target. */
-export function linkHref(link: SouvenirLink): string {
+/** Screen that shows a link target (people and places: the survivor of a merge, 017). */
+export function linkHref(link: SouvenirLink, targetId: string = link.id): string {
   if (link.kind === "fitness_workout") return `/fitness/workout/${link.id}`;
   if (link.kind === "plant") return `/plants/${link.id}`;
   if (link.kind === "code_project") return `/projects/${link.id}`;
+  if (link.kind === "person") return `/people/${targetId}`;
+  if (link.kind === "place") return `/places/${targetId}`;
   return `/items/${link.id}`;
 }
 
-/** Display title of a resolved link (« Élément supprimé » when the target is gone). */
+/**
+ * Display title of a resolved link: « Élément supprimé » when the target is gone, « Camille ·
+ * supprimé » for a deleted person or place (017 FR-017).
+ */
 export function linkTitle(resolved: ResolvedSouvenirLink): string {
-  return resolved.state === "present" ? resolved.title : t("memories.links.missing");
+  if (resolved.state !== "present") return t("memories.links.missing");
+  return resolved.deleted ? t("links.deleted").replace("{name}", resolved.title) : resolved.title;
 }
 
 export const linkKey = (link: SouvenirLink): string => `${link.kind}:${link.id}`;

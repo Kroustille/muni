@@ -31,6 +31,8 @@ const OUTBOX_OF = {
   achievements: "achievementOutbox",
   codeProjects: "codeProjectOutbox",
   codeProgress: "codeProgressOutbox",
+  persons: "personOutbox",
+  places: "placeOutbox",
 } as const satisfies Partial<Record<keyof MuniDbSchema, keyof MuniDbSchema>>;
 
 export type SyncedRowStore = keyof typeof OUTBOX_OF;

@@ -4,6 +4,7 @@ import {
   mergeSouvenir,
   souvenirSchema,
   souvenirToWire,
+  souvenirWireSchema,
   validateSouvenir,
   wireToSouvenir,
   type Souvenir,
@@ -29,9 +30,10 @@ describe("souvenir domain", () => {
     expect(validateSouvenir(buildSouvenir({ occurredOn: "2019-02-28" }), TODAY)).toBeNull();
   });
 
-  it("limits links to 10 and rejects unknown kinds", () => {
+  it("limits links to 20 (017) and rejects unknown kinds", () => {
     const link = { kind: "item" as const, id: "11111111-2222-4333-8444-555555555555" };
-    expect(validateSouvenir(buildSouvenir({ links: Array(11).fill(link) }), TODAY)).toMatch(
+    expect(validateSouvenir(buildSouvenir({ links: Array(20).fill(link) }), TODAY)).toBeNull();
+    expect(validateSouvenir(buildSouvenir({ links: Array(21).fill(link) }), TODAY)).toMatch(
       /links/,
     );
     expect(
@@ -39,6 +41,22 @@ describe("souvenir domain", () => {
         buildSouvenir({ links: [{ kind: "shopping", id: link.id } as never] }),
       ).success,
     ).toBe(false);
+  });
+
+  it("links people and places (017)", () => {
+    const links = [
+      { kind: "person" as const, id: "9e750000-0000-4000-8000-000000000001" },
+      { kind: "place" as const, id: "91ace000-0000-4000-8000-000000000001" },
+    ];
+    expect(souvenirSchema.safeParse(buildSouvenir({ links })).success).toBe(true);
+    const wire = souvenirToWire(buildSouvenir({ links }));
+    expect(souvenirWireSchema.safeParse(wire).success).toBe(true);
+    const many = Array.from({ length: 21 }, (_, index) => ({
+      kind: "person" as const,
+      id: `9e750000-0000-4000-8000-${String(index).padStart(12, "0")}`,
+    }));
+    expect(souvenirWireSchema.safeParse({ ...wire, links: many.slice(0, 20) }).success).toBe(true);
+    expect(souvenirWireSchema.safeParse({ ...wire, links: many }).success).toBe(false);
   });
 
   it("enforces body and place limits", () => {

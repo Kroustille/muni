@@ -77,6 +77,9 @@ const VALID_VALUES: Record<(typeof TYPE_SPECIFIC_FIELDS)[number], unknown> = {
   finishedOn: "2026-01-02",
   resurfacedOn: "2026-12-10",
   snoozedUntil: "2027-01-09",
+  recommendedByPersonId: "9e750000-0000-4000-8000-000000000001",
+  loanedToPersonId: "9e750000-0000-4000-8000-000000000001",
+  links: [{ kind: "person", id: "9e750000-0000-4000-8000-000000000001" }],
 };
 
 function ideaWire(overrides: Partial<Record<keyof ItemWire, unknown>> = {}): unknown {

@@ -31,7 +31,8 @@ export type DomainId =
   | "musicPractice"
   | "souvenirs"
   | "code"
-  | "idea";
+  | "idea"
+  | "people";
 
 /** CSS custom property (without var()) holding each domain colour. */
 export const DOMAIN_COLOR_TOKEN: Record<DomainId, string> = {
@@ -47,6 +48,8 @@ export const DOMAIN_COLOR_TOKEN: Record<DomainId, string> = {
   code: "--code",
   // 021: ideas share plume with the owner's own inner world (research R14).
   idea: "--plume",
+  // 017: people and places wear plume too, the colour of the user's own world.
+  people: "--plume",
 };
 
 export function domainColor(domain: DomainId): string {

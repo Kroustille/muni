@@ -47,6 +47,9 @@ export const BOOK_ITEM_FIELD_KEYS = [
   "finishedOn",
   "finishDateUnknown",
   "notOwned",
+  "recommendedByPersonId",
+  "loanedToPersonId",
+  "links",
 ] as const satisfies readonly (keyof Item)[];
 
 const text = itemTextSchema;
@@ -124,7 +127,7 @@ export function refineBookItem(
     });
   }
 
-  if (value.loanedTo == null && value.loanedAt != null) {
+  if (value.loanedTo == null && value.loanedToPersonId == null && value.loanedAt != null) {
     ctx.addIssue({
       code: "custom",
       path: [path("loanedAt")],

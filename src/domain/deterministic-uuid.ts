@@ -7,6 +7,12 @@
 /** Fixed namespace for Muni memories & progression (015). Never change. */
 export const MEMORIES_NAMESPACE = "6d0f6f2a-3c1e-4b8a-9f5e-1e2a4c015015";
 
+/**
+ * Fixed namespace for people and places made from legacy text (017 research R7): every device
+ * derives the same id from the same name. Never change.
+ */
+export const PEOPLE_PLACES_NAMESPACE = "0e17a1e5-7e0b-4c1a-9e17-017017017017";
+
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function uuidToBytes(uuid: string): Uint8Array {

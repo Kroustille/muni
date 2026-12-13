@@ -166,7 +166,10 @@ describe("souvenir use cases — create", () => {
       useCases.createSouvenir({ title: "Jamais", occurredOn: "2026-02-30" }),
       "invalid_date",
     );
-    await expectCode(useCases.createSouvenir({ title: "Jamais", occurredOn: "hier" }), "invalid_date");
+    await expectCode(
+      useCases.createSouvenir({ title: "Jamais", occurredOn: "hier" }),
+      "invalid_date",
+    );
   });
 
   it("creates with links, deduplicated", async () => {
@@ -179,9 +182,9 @@ describe("souvenir use cases — create", () => {
     expect(created.links).toEqual([link, { kind: "plant", id: PLANT_ID }]);
   });
 
-  it("refuses more than 10 links, malformed links and shopping items", async () => {
+  it("refuses more than 20 links (017), malformed links and shopping items", async () => {
     const { useCases } = setup();
-    const links = Array.from({ length: 11 }, (_, index) => ({
+    const links = Array.from({ length: 21 }, (_, index) => ({
       kind: "item" as const,
       id: `bbbbbbbb-0000-4000-8000-${String(index).padStart(12, "0")}`,
     }));
@@ -209,7 +212,11 @@ describe("souvenir use cases — create", () => {
 describe("souvenir use cases — read", () => {
   it("lists newest first by date, then by creation, and skips deleted rows", async () => {
     const { useCases } = setup({}, [
-      buildSouvenir({ id: "c0000000-0000-4000-8000-000000000001", title: "Ancien", occurredOn: "2020-01-01" }),
+      buildSouvenir({
+        id: "c0000000-0000-4000-8000-000000000001",
+        title: "Ancien",
+        occurredOn: "2020-01-01",
+      }),
       buildSouvenir({
         id: "c0000000-0000-4000-8000-000000000002",
         title: "Même jour, avant",
@@ -235,7 +242,11 @@ describe("souvenir use cases — read", () => {
 
   it("filters favourites", async () => {
     const { useCases } = setup({}, [
-      buildSouvenir({ id: "c0000000-0000-4000-8000-000000000001", title: "Favori", favourite: true }),
+      buildSouvenir({
+        id: "c0000000-0000-4000-8000-000000000001",
+        title: "Favori",
+        favourite: true,
+      }),
       buildSouvenir({ id: "c0000000-0000-4000-8000-000000000002", title: "Autre" }),
     ]);
     const favourites = await useCases.listSouvenirs({ favouritesOnly: true });
@@ -376,9 +387,9 @@ describe("souvenir use cases — delete and undo", () => {
     tick();
     const restored = await useCases.restoreSouvenir(created.id);
     expect(restored.deletedAt).toBeNull();
-    expect(compareHlc(restored.fieldsUpdatedAt.deletedAt!, deleted.fieldsUpdatedAt.deletedAt!)).toBe(
-      1,
-    );
+    expect(
+      compareHlc(restored.fieldsUpdatedAt.deletedAt!, deleted.fieldsUpdatedAt.deletedAt!),
+    ).toBe(1);
     expect((await useCases.listSouvenirs()).map((row) => row.id)).toEqual([created.id]);
   });
 
@@ -420,8 +431,8 @@ describe("souvenir use cases — links", () => {
     expect(again.fieldsUpdatedAt.links).toBe(created.fieldsUpdatedAt.links);
   });
 
-  it("refuses an 11th link, a shopping item and a malformed link", async () => {
-    const links = Array.from({ length: 10 }, (_, index) => ({
+  it("refuses a 21st link (017), a shopping item and a malformed link", async () => {
+    const links = Array.from({ length: 20 }, (_, index) => ({
       kind: "item" as const,
       id: `bbbbbbbb-0000-4000-8000-${String(index).padStart(12, "0")}`,
     }));
@@ -436,7 +447,7 @@ describe("souvenir use cases — links", () => {
       "invalid_link",
     );
     await expectCode(
-      withLookup.useCases.addSouvenirLink(created.id, { kind: "person", id: BOOK_ID } as never),
+      withLookup.useCases.addSouvenirLink(created.id, { kind: "shopping", id: BOOK_ID } as never),
       "invalid_link",
     );
   });

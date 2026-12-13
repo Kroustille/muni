@@ -15,8 +15,10 @@ import {
 } from "../../db/migrations/shared/item-type-status-sql";
 
 const migrationsDir = join(dirname(fileURLToPath(import.meta.url)), "../../db/migrations");
-/** 021: the latest migration that replaces `items_type_fields` (adds the idea branch). */
-const latestItemsMigration = readFileSync(join(migrationsDir, "0027_idea_items.ts"), "utf8");
+/** 017: the latest migration that replaces `items_type_fields` (a loan date with a person). */
+const latestItemsMigration = readFileSync(join(migrationsDir, "0030_people_places.ts"), "utf8");
+/** 021: the migration that adds the idea branch and `items_idea_fields`. */
+const ideaMigration = readFileSync(join(migrationsDir, "0027_idea_items.ts"), "utf8");
 
 /** The `WHEN 'idea' THEN …` branch of the latest check, up to the next WHEN or ELSE. */
 function ideaBranch(sql: string): string {
@@ -81,8 +83,16 @@ describe("ITEM_TYPE_FIELDS_CHECK status enums", () => {
     expect(branch).toContain("checked = false");
     expect(branch).toMatch(/status IS NULL OR status IN \('open', 'realized', 'archived'\)/u);
     const ideaColumns = ["notes", "status", "resurfaced_on", "snoozed_until"];
-    // Kept off ideas by their own checks: items_recipe_source_fields (0015), items_finish_date (0024).
-    const ownCheck = ["cookbook_id", "source_page", "finished_on"];
+    // Kept off ideas by their own checks: items_recipe_source_fields (0015), items_finish_date
+    // (0024), items_people_fields (0030).
+    const ownCheck = [
+      "cookbook_id",
+      "source_page",
+      "finished_on",
+      "recommended_by_person_id",
+      "loaned_to_person_id",
+      "links",
+    ];
     for (const field of TYPE_SPECIFIC_FIELDS) {
       const column = itemFieldWireName(field);
       if (ideaColumns.includes(column) || ownCheck.includes(column)) continue;
@@ -92,9 +102,21 @@ describe("ITEM_TYPE_FIELDS_CHECK status enums", () => {
   });
 
   it("keeps the resurfacing dates null outside ideas (021 items_idea_fields)", () => {
-    expect(latestItemsMigration).toContain("items_idea_fields");
-    expect(latestItemsMigration).toContain("(resurfaced_on IS NULL OR type::text = 'idea')");
-    expect(latestItemsMigration).toContain("(snoozed_until IS NULL OR type::text = 'idea')");
+    expect(ideaMigration).toContain("items_idea_fields");
+    expect(ideaMigration).toContain("(resurfaced_on IS NULL OR type::text = 'idea')");
+    expect(ideaMigration).toContain("(snoozed_until IS NULL OR type::text = 'idea')");
+  });
+
+  it("keeps people where their type holds them (017 items_people_fields)", () => {
+    expect(latestItemsMigration).toContain("items_people_fields");
+    expect(latestItemsMigration).toContain(
+      "(recommended_by_person_id IS NULL OR type::text IN ('book', 'movie', 'music_artist', 'music_track'))",
+    );
+    expect(latestItemsMigration).toContain("(loaned_to_person_id IS NULL OR type::text = 'book')");
+    expect(latestItemsMigration).toContain("type::text NOT IN ('shopping', 'idea')");
+    expect(latestItemsMigration).toContain(
+      "(loaned_at IS NULL OR loaned_to IS NOT NULL OR loaned_to_person_id IS NOT NULL)",
+    );
   });
 
   it("quotes reserved column name cast in CHECK SQL", () => {

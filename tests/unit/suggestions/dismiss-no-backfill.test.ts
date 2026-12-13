@@ -76,6 +76,9 @@ function staleBook(id: string, title: string, days: number): Item {
     notOwned: false,
     resurfacedOn: null,
     snoozedUntil: null,
+    recommendedByPersonId: null,
+    loanedToPersonId: null,
+    links: null,
   };
 }
 

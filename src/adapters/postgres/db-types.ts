@@ -255,8 +255,10 @@ export interface Items {
   imdb_id: string | null;
   ingredients: Json | null;
   isbn: string | null;
+  links: Json | null;
   loaned_at: string | null;
   loaned_to: string | null;
+  loaned_to_person_id: string | null;
   media_kind: string | null;
   mood: string | null;
   music_brainz_artist_id: string | null;
@@ -272,6 +274,7 @@ export interface Items {
   quantity: string | null;
   rating: number | null;
   recommended_by: string | null;
+  recommended_by_person_id: string | null;
   release_year: number | null;
   resurfaced_on: string | null;
   series_name: string | null;
@@ -347,6 +350,30 @@ export interface MusicComposition {
   status: string;
   tempo_bpm: number | null;
   title: string;
+  user_id: string;
+}
+
+export interface Person {
+  created_at: Timestamp;
+  deleted_at: Timestamp | null;
+  fields_updated_at: Json;
+  id: string;
+  merged_into_id: string | null;
+  name: string;
+  note: string | null;
+  server_updated_at: Timestamp;
+  user_id: string;
+}
+
+export interface Place {
+  created_at: Timestamp;
+  deleted_at: Timestamp | null;
+  fields_updated_at: Json;
+  id: string;
+  merged_into_id: string | null;
+  name: string;
+  note: string | null;
+  server_updated_at: Timestamp;
   user_id: string;
 }
 
@@ -537,6 +564,8 @@ export interface DB {
   magic_link_tokens: MagicLinkTokens;
   movie_quotes: MovieQuotes;
   music_composition: MusicComposition;
+  person: Person;
+  place: Place;
   plant: Plant;
   plant_care_event: PlantCareEvent;
   plant_care_profile: PlantCareProfile;

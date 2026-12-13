@@ -65,6 +65,9 @@ function movieItem(): Item {
     notOwned: false,
     resurfacedOn: null,
     snoozedUntil: null,
+    recommendedByPersonId: null,
+    loanedToPersonId: null,
+    links: null,
   };
 }
 

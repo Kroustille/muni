@@ -21,6 +21,8 @@ import type { Goal, GoalCheckin } from "../../domain/goal";
 import type { Souvenir } from "../../domain/souvenir";
 import type { CodeProject } from "../../domain/code-project";
 import type { CodeProgress } from "../../domain/code-progress";
+import type { Person } from "../../domain/person";
+import type { Place } from "../../domain/place";
 import type { Plant } from "../../domain/plant";
 import type { PlantCareEvent } from "../../domain/plant-care-event";
 import type { PlantCareProfile } from "../../domain/plant-care-profile";
@@ -151,11 +153,17 @@ export interface MuniDbSchema extends DBSchema {
   };
   codeProjectOutbox: { key: string; value: { id: string } };
   codeProgressOutbox: { key: string; value: { id: string } };
+  /** 017 Personnes & lieux, each with its outbox. */
+  persons: { key: string; value: Person };
+  places: { key: string; value: Place };
+  personOutbox: { key: string; value: { id: string } };
+  placeOutbox: { key: string; value: { id: string } };
 }
 
 export type MuniDb = IDBPDatabase<MuniDbSchema>;
 
-const DB_VERSION = 11;
+// 13 (017, provisional): 022 takes 12; the number follows merge order.
+const DB_VERSION = 13;
 
 export type OpenMuniDbOptions = {
   /**
@@ -282,6 +290,12 @@ export function openMuniDb(name: string, options: OpenMuniDbOptions = {}): Promi
         progress.createIndex("progressOn", "progressOn");
         db.createObjectStore("codeProjectOutbox", { keyPath: "id" });
         db.createObjectStore("codeProgressOutbox", { keyPath: "id" });
+      }
+      if (oldVersion < 13) {
+        db.createObjectStore("persons", { keyPath: "id" });
+        db.createObjectStore("places", { keyPath: "id" });
+        db.createObjectStore("personOutbox", { keyPath: "id" });
+        db.createObjectStore("placeOutbox", { keyPath: "id" });
       }
     },
   });
