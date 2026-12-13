@@ -43,11 +43,13 @@ export type ClientPeoplePlacesBundle = {
   /** « Fusionner » (FR-015): writes locally, then schedules a sync. */
   peopleMergeActions: Pick<MergeActions, "merge">;
   /**
-   * Repairs references to merged people and places, then converts legacy « Conseillé par »,
-   * « Prêté à » and souvenir place text (FR-018): after each sync run and on start, one run at a
+   * Converts legacy « Conseillé par », « Prêté à » and souvenir place text (FR-018), then repairs
+   * references to merged people and places: after each sync run and on start, one run at a
    * time, never blocking. Schedules a sync when it wrote.
    */
   maintain(): Promise<void>;
+  /** Settles once the pass in progress (if any) is done; starts none. */
+  idle(): Promise<void>;
 };
 
 const ENTITY_WRITES = [
@@ -152,8 +154,8 @@ export function wireClientPeoplePlaces(deps: {
   let running: Promise<void> | null = null;
   let again = false;
   async function runOnce(): Promise<void> {
-    // Repair first (references to merged people and places), then the legacy text.
-    const repaired = await mergeActions.repair();
+    // The legacy text first: on start it lands before the first push, so the items it rewrites
+    // leave with that push. Then the repair, which also settles text linked to a merged person.
     const { changed } = await reconcileLegacyText({
       items: deps.reconcileItems(),
       souvenirs: {
@@ -164,6 +166,7 @@ export function wireClientPeoplePlaces(deps: {
       places: stores.places,
       now: deps.now,
     });
+    const repaired = await mergeActions.repair();
     if (repaired.changed + changed > 0) deps.scheduleSync();
   }
   function maintain(): Promise<void> {
@@ -199,5 +202,6 @@ export function wireClientPeoplePlaces(deps: {
       },
     },
     maintain,
+    idle: () => running ?? Promise.resolve(),
   };
 }

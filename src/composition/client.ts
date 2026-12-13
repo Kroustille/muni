@@ -410,6 +410,8 @@ function buildClientContext(): Promise<ClientContext> {
       ) {
         return;
       }
+      // 017: the start pass's rewritten items and souvenirs leave with this push.
+      await peoplePlaces.idle();
       await runSyncEngines({
         engines: [
           cookbookEngine,
