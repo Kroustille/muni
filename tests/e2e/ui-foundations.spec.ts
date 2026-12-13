@@ -1,0 +1,112 @@
+import { expect, test, type Page } from "@playwright/test";
+
+import { quickAdd, signIn } from "./list-helpers";
+
+/**
+ * 016 UI foundations (T1615, T1688): the Sheet is a native modal dialog — Tab stays inside, Esc
+ * closes it and focus goes back to the control that opened it, a drag on the grab handle
+ * dismisses it on a phone, and it only fades under reduced motion. The three faces are served by
+ * the app itself. Réglages › Apparence (Clair/Sombre) is covered by home-pwa.spec.ts.
+ */
+
+test.use({ viewport: { width: 390, height: 844 } });
+
+async function openQuickAdd(page: Page): Promise<void> {
+  await page.getByTestId("nav-quick-add").click();
+  await expect(quickAdd.sheet(page)).toBeVisible();
+  await expect(quickAdd.input(page)).toBeFocused();
+}
+
+/** Whether the focused element sits inside the open quick-add sheet. */
+function focusInSheet(page: Page): Promise<boolean> {
+  return page.evaluate(
+    () => document.activeElement?.closest('[data-testid="quick-add-sheet"]') !== null,
+  );
+}
+
+test("quick add is a modal dialog: Tab stays inside, Esc closes it and focus returns to +", async ({
+  page,
+}) => {
+  await signIn(page);
+  await openQuickAdd(page);
+
+  const dialog = page.locator("dialog[open]");
+  await expect(dialog).toHaveCount(1);
+  expect(await dialog.evaluate((element) => element.matches(":modal"))).toBe(true);
+
+  // Forward and backward through every control, twice round: focus never leaves the sheet.
+  await quickAdd.input(page).fill("Dune");
+  for (let step = 0; step < 30; step += 1) {
+    await page.keyboard.press("Tab");
+    expect(await focusInSheet(page), `Tab ${step + 1}`).toBe(true);
+  }
+  for (let step = 0; step < 10; step += 1) {
+    await page.keyboard.press("Shift+Tab");
+    expect(await focusInSheet(page), `Shift+Tab ${step + 1}`).toBe(true);
+  }
+
+  await page.keyboard.press("Escape");
+  await expect(quickAdd.sheet(page)).toBeHidden();
+  await expect(page.getByTestId("nav-quick-add")).toBeFocused();
+  await expect(page.locator("dialog[open]")).toHaveCount(0);
+});
+
+test("a drag down on the grab handle dismisses the sheet; a short one snaps back", async ({
+  page,
+}) => {
+  await signIn(page);
+  await openQuickAdd(page);
+  const grab = page.getByTestId("sheet-grab");
+  const box = (await grab.boundingBox())!;
+  const x = box.x + box.width / 2;
+  const y = box.y + 6; // on the handle bar, away from the title's close button
+
+  // 20 px, slowly: not a dismissal, the panel settles back.
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x, y + 20, { steps: 10 });
+  await page.waitForTimeout(150);
+  await page.mouse.up();
+  await expect(quickAdd.sheet(page)).toBeVisible();
+
+  // Past the threshold (30 % of the panel, at most 160 px) and still inside the viewport.
+  const panel = (await quickAdd.sheet(page).boundingBox())!;
+  const distance = Math.min(200, Math.max(panel.height * 0.5, 60));
+  expect(y + distance).toBeLessThan(844);
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x, y + distance, { steps: 12 });
+  await page.mouse.up();
+  await expect(quickAdd.sheet(page)).toBeHidden();
+  await expect(page.locator("dialog[open]")).toHaveCount(0);
+});
+
+test("under reduced motion the sheet fades in instead of sliding", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await signIn(page);
+  await openQuickAdd(page);
+  const animation = await quickAdd
+    .sheet(page)
+    .evaluate((panel) => getComputedStyle(panel).animationName);
+  expect(animation).toBe("sheet-fade-in");
+});
+
+test("fonts are served by the app, never by a third party", async ({ page, baseURL }) => {
+  const fonts: string[] = [];
+  page.on("request", (request) => {
+    if (request.resourceType() === "font") fonts.push(request.url());
+  });
+  await signIn(page);
+  // Newsreader (the user's own words) loads with the first text that uses it.
+  await openQuickAdd(page);
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
+
+  const origin = new URL(baseURL ?? page.url()).origin;
+  expect(fonts.length).toBeGreaterThan(0);
+  expect(fonts.filter((url) => new URL(url).origin !== origin)).toEqual([]);
+  const families = await page.evaluate(() =>
+    [...document.fonts].filter((face) => face.status === "loaded").map((face) => face.family),
+  );
+  expect(families.some((family) => /Figtree/i.test(family))).toBe(true);
+  expect(families.some((family) => /Gabarito/i.test(family))).toBe(true);
+});

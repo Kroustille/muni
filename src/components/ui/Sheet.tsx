@@ -172,6 +172,7 @@ function SheetPanel({ onClose, title, children, footer, initialFocusRef, testId 
     if (!event.isPrimary || event.button !== 0) return;
     if ((event.target as Element).closest(INTERACTIVE)) return;
     if (window.matchMedia(DESKTOP_QUERY).matches) return;
+    event.preventDefault(); // a mouse drag must not start a text selection
     event.currentTarget.setPointerCapture(event.pointerId);
     drag.current = {
       pointerId: event.pointerId,
