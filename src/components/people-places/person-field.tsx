@@ -8,9 +8,10 @@ import {
   type PersonFieldValue,
 } from "@/application/people-places/person-field-value";
 import { getPeoplePlacesUseCases } from "@/composition/client";
-import type { Person } from "@/domain/person";
+import { PERSON_NAME_MAX, type Person } from "@/domain/person";
 import { t } from "@/i18n";
 import { EntityTile } from "./entity-tile";
+import { usePersonNames } from "./use-person-names";
 
 /** Live people, French order; re-read on every local write or sync pull. Empty while loading. */
 export function usePeople(): readonly Person[] {
@@ -55,6 +56,8 @@ type ComboboxProps = {
   trailing?: ReactNode;
   placeholder?: string;
   autoFocus?: boolean;
+  /** Shown under the field (`role="alert"`). */
+  error?: string;
   testId: string;
 };
 
@@ -75,6 +78,7 @@ export function PersonCombobox({
   trailing,
   placeholder,
   autoFocus,
+  error,
   testId,
 }: ComboboxProps) {
   const id = useId();
@@ -146,12 +150,19 @@ export function PersonCombobox({
           autoComplete="off"
           autoCapitalize="words"
           autoFocus={autoFocus}
-          maxLength={200}
+          maxLength={PERSON_NAME_MAX}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? `${id}-error` : undefined}
           className="min-h-10 min-w-0 flex-1 bg-transparent px-1 text-base text-encre placeholder:text-sourdine focus:outline-none"
           data-testid={testId}
         />
         {trailing}
       </div>
+      {error ? (
+        <p id={`${id}-error`} role="alert" className="text-sm font-medium text-erreur">
+          {error}
+        </p>
+      ) : null}
       <ul
         id={`${id}-list`}
         role="listbox"
@@ -207,48 +218,64 @@ export function PersonField({
   label,
   value,
   onChange,
+  onPick,
   testId,
   placeholder,
+  autoFocus,
+  error,
   showLabel = true,
 }: {
   label: string;
   value: PersonFieldValue;
   onChange: (value: PersonFieldValue) => void;
+  /** A person was picked or created (quick add saves it at once). */
+  onPick?: (value: PersonFieldValue) => void;
   testId: string;
   placeholder?: string;
+  autoFocus?: boolean;
+  error?: string;
   showLabel?: boolean;
 }) {
+  const nameOf = usePersonNames();
   const picked = value.personId !== null;
+  // A stored person is named by the directory (renames show at once).
+  const name = picked ? (nameOf(value.personId!) ?? value.name) : value.name;
+  const choose = (next: PersonFieldValue) => {
+    onChange(next);
+    onPick?.(next);
+  };
   return (
     <PersonCombobox
       label={label}
       showLabel={showLabel}
-      text={value.name}
+      text={name}
       picked={picked}
-      onTextChange={(name) => onChange({ personId: null, name })}
-      onPickPerson={(person) => onChange({ personId: person.id, name: person.name })}
-      onPickNew={(name) => {
+      onTextChange={(typed) => onChange({ personId: null, name: typed })}
+      onPickPerson={(person) => choose({ personId: person.id, name: person.name })}
+      onPickNew={(typed) => {
         void getPeoplePlacesUseCases()
-          .then((useCases) => useCases.people.findOrCreate(name))
+          .then((useCases) => useCases.people.findOrCreate(typed))
           .then(
-            (person) => onChange({ personId: person.id, name: person.name }),
-            () => onChange({ personId: null, name }),
+            (person) => choose({ personId: person.id, name: person.name }),
+            () => onChange({ personId: null, name: typed }),
           );
       }}
       placeholder={placeholder}
+      autoFocus={autoFocus}
+      error={error}
       leading={
         picked ? (
           <span data-testid={`${testId}-token`} className="flex">
-            <EntityTile kind="person" name={value.name} size="sm" />
+            <EntityTile kind="person" name={name} size="sm" />
           </span>
         ) : null
       }
       trailing={
-        value.name !== "" ? (
+        name !== "" ? (
           <button
             type="button"
             onClick={() => onChange({ personId: null, name: "" })}
-            aria-label={t("people.field.remove").replace("{name}", value.name)}
+            aria-label={t("people.field.remove").replace("{name}", name)}
             className="-mr-1 inline-flex size-11 shrink-0 items-center justify-center rounded-full text-sourdine hover:text-encre"
             data-testid={`${testId}-clear`}
           >

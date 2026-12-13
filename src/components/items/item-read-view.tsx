@@ -2,7 +2,9 @@
 
 import { Check, Minus, PackageCheck, Plus } from "lucide-react";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { withPersonNames } from "@/application/people-places/item-person-names";
 import { getCookbookUseCases } from "@/composition/client";
+import { usePersonNames } from "@/components/people-places/use-person-names";
 import type { Item, ItemPatch, ItemStatus } from "@/domain/item";
 import { finishDateChoiceOf, finishDatePatch, finishedStatusFor } from "@/domain/item-finish";
 import { localCalendarDate } from "@/domain/music-practice-dates";
@@ -71,10 +73,12 @@ export function ItemReadView({
   headingLevel = 1,
 }: ItemReadViewProps) {
   const ctx = readContext();
+  // 017: « Conseillé par » and « Prêté à » show the person's current name.
+  const shown = withPersonNames(item, usePersonNames());
 
   return (
     <div className="flex flex-col gap-6">
-      <ItemHero item={item} ctx={ctx} onSave={onSave} headingLevel={headingLevel} />
+      <ItemHero item={shown} ctx={ctx} onSave={onSave} headingLevel={headingLevel} />
       <QuickActions item={item} ctx={ctx} onSave={onSave} onReload={onReload} />
       <Impressions item={item} onEdit={onEdit} />
       {item.type === "recipe" ? <RecipeContent item={item} /> : null}
@@ -86,7 +90,7 @@ export function ItemReadView({
         <LinkedSection target={{ kind: "item", id: item.id }} itemType={item.type} />
       ) : null}
       {item.synopsis ? <Synopsis text={item.synopsis} /> : null}
-      <Informations item={item} ctx={ctx} />
+      <Informations item={shown} ctx={ctx} />
       <div>
         <button
           type="button"

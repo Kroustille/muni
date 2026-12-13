@@ -96,8 +96,7 @@ export function RecipeFields({
     (!defaultSourceCollapsed && values.cookbookId !== null) ||
     values.cookbookQuery.trim() !== "";
 
-  const hasCookbookSelection =
-    values.cookbookId !== null || values.pendingCookbookTitle !== null;
+  const hasCookbookSelection = values.cookbookId !== null || values.pendingCookbookTitle !== null;
 
   const updateIngredient = (index: number, patch: Partial<Ingredient>) => {
     const ingredients = values.ingredients.map((row, i) =>

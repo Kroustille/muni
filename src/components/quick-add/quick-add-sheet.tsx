@@ -372,8 +372,8 @@ function QuickAddPanel({ session, onClose }: { session: QuickAddSession; onClose
             onNotOwned={(notOwned) =>
               updateBookExtras(key, () => useCases.actions.setNotOwned(entry, notOwned))
             }
-            onRecommendedBy={(name) =>
-              updateBookExtras(key, () => useCases.actions.setRecommendedBy(entry, name))
+            onRecommendedBy={(value) =>
+              updateBookExtras(key, () => useCases.actions.setRecommendedBy(entry, value))
             }
           />
         ) : null}

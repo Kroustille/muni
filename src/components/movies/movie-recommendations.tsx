@@ -1,6 +1,8 @@
 "use client";
 
 import { suggestMovies } from "@/application/movies/recommendations";
+import { withPersonNames } from "@/application/people-places/item-person-names";
+import { usePersonNames } from "@/components/people-places/use-person-names";
 import type { Item } from "@/domain/item";
 import { t } from "@/i18n";
 
@@ -10,7 +12,8 @@ export type MovieRecommendationsProps = {
 };
 
 export function MovieRecommendations({ libraryMovies, onSelect }: MovieRecommendationsProps) {
-  const suggestions = suggestMovies(libraryMovies);
+  const nameOf = usePersonNames();
+  const suggestions = suggestMovies(libraryMovies).map((movie) => withPersonNames(movie, nameOf));
   if (suggestions.length < 3) return null;
 
   return (

@@ -1,6 +1,10 @@
 "use client";
 
 import type { CreateItemExtra } from "@/application/items";
+import {
+  EMPTY_PERSON_VALUE,
+  type PersonFieldValue,
+} from "@/application/people-places/person-field-value";
 import { allowedMovieStatuses } from "@/application/movies/movie-status-rules";
 import { defaultWatchedAtForStatus } from "@/application/movies/movie-status-rules";
 import { defaultStatus, type MediaKind, type MovieStatus } from "@/domain/item";
@@ -34,7 +38,8 @@ export type MovieFieldValues = {
   title: string;
   status: MovieStatus;
   rating: number | null;
-  recommendedBy: string;
+  /** « Conseillé par » (017: a person, resolved on save). */
+  recommendedBy: PersonFieldValue;
   notes: string;
   tags: string[];
   franchiseName: string;
@@ -48,7 +53,7 @@ export const emptyMovieFieldValues = (): MovieFieldValues => ({
   title: "",
   status: defaultStatus("movie") as MovieStatus,
   rating: null,
-  recommendedBy: "",
+  recommendedBy: EMPTY_PERSON_VALUE,
   notes: "",
   tags: [],
   franchiseName: "",
@@ -83,8 +88,6 @@ function statusOptionsFor(mediaKind: MediaKind | null | undefined) {
 
 export function movieFieldValuesToExtra(values: MovieFieldValues): CreateItemExtra {
   const extra: CreateItemExtra = { status: values.status };
-  const recommendedBy = optionalText(values.recommendedBy);
-  if (recommendedBy) extra.recommendedBy = recommendedBy;
   const notes = optionalText(values.notes);
   if (notes) extra.notes = notes;
   if (ratingVisible(values.status) && values.rating !== null) {

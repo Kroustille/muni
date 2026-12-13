@@ -3,6 +3,10 @@
 import { useEffect, useState } from "react";
 
 import type { CreateItemExtra } from "@/application/items";
+import {
+  EMPTY_PERSON_VALUE,
+  type PersonFieldValue,
+} from "@/application/people-places/person-field-value";
 import { getItemUseCases } from "@/composition/client";
 import { defaultStatus, statusesFor, type MusicTrackStatus } from "@/domain/item";
 import { Select } from "@/components/ui/Select";
@@ -24,7 +28,8 @@ export type MusicTrackFieldValues = {
   releaseYear: string;
   status: MusicTrackStatus;
   rating: number | null;
-  recommendedBy: string;
+  /** « Conseillé par » (017: a person, resolved on save). */
+  recommendedBy: PersonFieldValue;
   notes: string;
   spotifyUrl: string;
   soundcloudUrl: string;
@@ -37,7 +42,7 @@ export const emptyMusicTrackFieldValues = (): MusicTrackFieldValues => ({
   releaseYear: "",
   status: defaultStatus("music_track") as MusicTrackStatus,
   rating: null,
-  recommendedBy: "",
+  recommendedBy: EMPTY_PERSON_VALUE,
   notes: "",
   spotifyUrl: "",
   soundcloudUrl: "",
@@ -71,8 +76,6 @@ export function musicTrackFieldValuesToExtra(values: MusicTrackFieldValues): Cre
   if (album) extra.album = album;
   const releaseYear = parseOptionalInt(values.releaseYear);
   if (releaseYear !== null) extra.releaseYear = releaseYear;
-  const recommendedBy = optionalText(values.recommendedBy);
-  if (recommendedBy) extra.recommendedBy = recommendedBy;
   const notes = optionalText(values.notes);
   if (notes) extra.notes = notes;
   const spotifyUrl = optionalText(values.spotifyUrl);

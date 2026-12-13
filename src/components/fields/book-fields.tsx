@@ -2,6 +2,10 @@
 
 import type { CreateItemExtra } from "@/application/items";
 import {
+  EMPTY_PERSON_VALUE,
+  type PersonFieldValue,
+} from "@/application/people-places/person-field-value";
+import {
   normalizePagesReadForStatus,
   pagesReadApplicable,
   parsePagesReadInput,
@@ -27,13 +31,15 @@ export type BookFieldValues = {
   author: string;
   status: BookStatus;
   rating: number | null;
-  recommendedBy: string;
+  /** « Conseillé par » (017: a person, resolved on save). */
+  recommendedBy: PersonFieldValue;
   notes: string;
   tags: string[];
   seriesName: string;
   seriesPosition: string;
   pagesRead: string;
-  loanedTo: string;
+  /** « Prêté à » (017: a person, resolved on save). */
+  loanedTo: PersonFieldValue;
   loanedAt: string;
   /** « Terminé quand ? » while Lu; null when unanswered (read before the question existed). */
   finish?: FinishDateChoice | null;
@@ -46,13 +52,13 @@ export const emptyBookFieldValues = (): BookFieldValues => ({
   author: "",
   status: defaultStatus("book") as BookStatus,
   rating: null,
-  recommendedBy: "",
+  recommendedBy: EMPTY_PERSON_VALUE,
   notes: "",
   tags: [],
   seriesName: "",
   seriesPosition: "",
   pagesRead: "",
-  loanedTo: "",
+  loanedTo: EMPTY_PERSON_VALUE,
   loanedAt: "",
 });
 
@@ -80,8 +86,6 @@ export function bookFieldValuesToExtra(values: BookFieldValues): CreateItemExtra
   const extra: CreateItemExtra = { status: values.status };
   const author = optionalText(values.author);
   if (author) extra.author = author;
-  const recommendedBy = optionalText(values.recommendedBy);
-  if (recommendedBy) extra.recommendedBy = recommendedBy;
   const notes = optionalText(values.notes);
   if (notes) extra.notes = notes;
   if (ratingVisible(values.status) && values.rating !== null) {

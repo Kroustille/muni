@@ -1,6 +1,10 @@
 "use client";
 
 import type { CreateItemExtra } from "@/application/items";
+import {
+  EMPTY_PERSON_VALUE,
+  type PersonFieldValue,
+} from "@/application/people-places/person-field-value";
 import { StarRating } from "@/components/StarRating";
 import { TextField } from "@/components/ui/TextField";
 import { t } from "@/i18n";
@@ -11,7 +15,8 @@ import { MultilineField } from "./multiline-field";
 export type MusicArtistFieldValues = {
   title: string;
   rating: number | null;
-  recommendedBy: string;
+  /** « Conseillé par » (017: a person, resolved on save). */
+  recommendedBy: PersonFieldValue;
   notes: string;
   spotifyUrl: string;
   soundcloudUrl: string;
@@ -20,7 +25,7 @@ export type MusicArtistFieldValues = {
 export const emptyMusicArtistFieldValues = (): MusicArtistFieldValues => ({
   title: "",
   rating: null,
-  recommendedBy: "",
+  recommendedBy: EMPTY_PERSON_VALUE,
   notes: "",
   spotifyUrl: "",
   soundcloudUrl: "",
@@ -39,8 +44,6 @@ function optionalText(value: string): string | null {
 
 export function musicArtistFieldValuesToExtra(values: MusicArtistFieldValues): CreateItemExtra {
   const extra: CreateItemExtra = {};
-  const recommendedBy = optionalText(values.recommendedBy);
-  if (recommendedBy) extra.recommendedBy = recommendedBy;
   const notes = optionalText(values.notes);
   if (notes) extra.notes = notes;
   const spotifyUrl = optionalText(values.spotifyUrl);

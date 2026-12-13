@@ -17,6 +17,18 @@ export const EMPTY_PERSON_VALUE: PersonFieldValue = { personId: null, name: "" }
 /** Most matches the combobox lists under the field. */
 export const PERSON_FIELD_MATCHES = 6;
 
+/**
+ * The field's starting value from what an item stores: its person (named by the field from the
+ * people directory), else the legacy text not reconciled yet (resolved like typed text on save).
+ */
+export function storedPersonValue(
+  personId: string | null,
+  legacyText: string | null,
+): PersonFieldValue {
+  if (personId !== null) return { personId, name: "" };
+  return { personId: null, name: legacyText ?? "" };
+}
+
 /** The field's starting value for the person an item holds (`null`: empty). */
 export function personValueOf(
   personId: string | null,

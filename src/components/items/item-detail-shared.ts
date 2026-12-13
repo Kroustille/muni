@@ -22,6 +22,13 @@ import {
   type RecipeFieldValues,
   type ShoppingFieldValues,
 } from "@/components/fields";
+import {
+  EMPTY_PERSON_VALUE,
+  resolvePersonValue,
+  storedPersonValue,
+  type PersonFieldValue,
+} from "@/application/people-places/person-field-value";
+import { RECOMMENDER_ITEM_TYPES } from "@/domain/entity-link";
 import { t } from "@/i18n";
 
 function optionalText(value: string): string | null {
@@ -49,7 +56,7 @@ export function itemToBookValues(item: Item): BookFieldValues {
     author: item.author ?? "",
     status: item.status as BookFieldValues["status"],
     rating: item.rating,
-    recommendedBy: item.recommendedBy ?? "",
+    recommendedBy: storedPersonValue(item.recommendedByPersonId, item.recommendedBy),
     notes: item.notes ?? "",
     tags: item.tags ? [...item.tags] : [],
     seriesName: item.seriesName ?? "",
@@ -61,7 +68,7 @@ export function itemToBookValues(item: Item): BookFieldValues {
       item.pagesRead != null && pagesReadApplicable(item.status as BookFieldValues["status"])
         ? String(item.pagesRead)
         : "",
-    loanedTo: item.loanedTo ?? "",
+    loanedTo: storedPersonValue(item.loanedToPersonId, item.loanedTo),
     loanedAt: item.loanedAt ?? "",
     finish: finishDateChoiceOf(item, todayIsoDate()),
     notOwned: item.notOwned === true,
@@ -89,7 +96,6 @@ export function bookValuesToPatch(
     title: values.title.trim(),
     author: optionalText(values.author),
     status: values.status,
-    recommendedBy: optionalText(values.recommendedBy),
     notes: optionalText(values.notes),
   };
   if (values.status === "read") {
@@ -107,15 +113,43 @@ export function bookValuesToPatch(
   }
   const { pagesRead } = bookPagesReadFromValues(values, pageCount);
   patch.pagesRead = pagesRead;
-  patch.loanedTo = optionalText(values.loanedTo);
-  patch.loanedAt = optionalText(values.loanedAt);
   // Only a changed mention gets a new stamp: the item write skips unchanged fields.
   if (values.notOwned !== undefined) patch.notOwned = values.notOwned;
   return { ...patch, ...finishFromValues("book", values.status === "read", values.finish) };
 }
 
+const hasPerson = (value: PersonFieldValue): boolean =>
+  value.personId !== null || value.name.trim() !== "";
+
+/**
+ * 017: « Conseillé par » and « Prêté à » as people (FR-006). Text typed without picking finds or
+ * creates its person; the legacy text is cleared; a borrower set without a day is lent today.
+ */
+export async function peoplePatchFromValues(
+  item: Item,
+  values: FieldValues,
+  people: { findOrCreate(name: string): Promise<{ id: string }> },
+  today: string,
+): Promise<ItemPatch> {
+  const patch: ItemPatch = {};
+  if (
+    (RECOMMENDER_ITEM_TYPES as readonly string[]).includes(item.type) &&
+    "recommendedBy" in values
+  ) {
+    patch.recommendedByPersonId = await resolvePersonValue(values.recommendedBy, people);
+    patch.recommendedBy = null;
+  }
+  if (item.type === "book" && "loanedTo" in values) {
+    const borrower = await resolvePersonValue(values.loanedTo, people);
+    patch.loanedToPersonId = borrower;
+    patch.loanedTo = null;
+    patch.loanedAt = borrower === null ? null : (optionalText(values.loanedAt) ?? today);
+  }
+  return patch;
+}
+
 export function clearBookLoanInValues(values: BookFieldValues): BookFieldValues {
-  return { ...values, loanedTo: "", loanedAt: "" };
+  return { ...values, loanedTo: EMPTY_PERSON_VALUE, loanedAt: "" };
 }
 
 export function bookLoanReturnPatch(): ItemPatch {
@@ -135,7 +169,7 @@ export function itemToMovieValues(item: Item): MovieFieldValues {
     title: item.title,
     status: item.status as MovieFieldValues["status"],
     rating: item.rating,
-    recommendedBy: item.recommendedBy ?? "",
+    recommendedBy: storedPersonValue(item.recommendedByPersonId, item.recommendedBy),
     notes: item.notes ?? "",
     tags: item.tags ? [...item.tags] : [],
     franchiseName: item.franchiseName ?? "",
@@ -152,7 +186,6 @@ export function movieValuesToPatch(values: MovieFieldValues): ItemPatch {
   const patch: ItemPatch = {
     title: values.title.trim(),
     status: values.status,
-    recommendedBy: optionalText(values.recommendedBy),
     notes: optionalText(values.notes),
   };
   if (values.status === "watched") {
@@ -192,7 +225,7 @@ export function itemToMusicArtistValues(item: Item): MusicArtistFieldValues {
   return {
     title: item.title,
     rating: item.rating,
-    recommendedBy: item.recommendedBy ?? "",
+    recommendedBy: storedPersonValue(item.recommendedByPersonId, item.recommendedBy),
     notes: item.notes ?? "",
     spotifyUrl: item.spotifyUrl ?? "",
     soundcloudUrl: item.soundcloudUrl ?? "",
@@ -211,7 +244,7 @@ export function itemToMusicTrackValues(item: Item): MusicTrackFieldValues {
     releaseYear: item.releaseYear !== null ? String(item.releaseYear) : "",
     status: (item.status ?? "to_listen") as MusicTrackFieldValues["status"],
     rating: item.rating,
-    recommendedBy: item.recommendedBy ?? "",
+    recommendedBy: storedPersonValue(item.recommendedByPersonId, item.recommendedBy),
     notes: item.notes ?? "",
     spotifyUrl: item.spotifyUrl ?? "",
     soundcloudUrl: item.soundcloudUrl ?? "",
@@ -317,7 +350,12 @@ export function validateFieldValues(
     if (error) {
       return { pagesReadError: error };
     }
-    const loanError = validateLoanPair(optionalText(book.loanedTo), optionalText(book.loanedAt));
+    const borrower = hasPerson(book.loanedTo) ? book.loanedTo.name || "?" : null;
+    const loanError = validateLoanPair(
+      borrower,
+      optionalText(book.loanedAt),
+      book.loanedTo.personId,
+    );
     if (loanError) {
       return { loanError: t("validation.loanInvalid") };
     }

@@ -74,7 +74,6 @@ export type ItemUseCases = {
   listItems(type: ItemType, options?: { status?: ItemStatus; sort?: ListSort }): Promise<Item[]>;
   counts(): Promise<Record<ItemType, number>>;
   recent(limit: number): Promise<Item[]>;
-  recommenders(prefix: string): Promise<string[]>;
   subscribe(listener: () => void): Unsubscribe;
   applyRemote(rows: ItemWire[]): Promise<void>;
   upsertBookFromCatalog(input: UpsertBookFromCatalogInput): Promise<Item>;
@@ -339,17 +338,6 @@ export function createItemUseCases({
     },
 
     recent: async (limit) => (await repository.query()).sort(byNewest).slice(0, Math.max(0, limit)),
-
-    recommenders: async (prefix) => {
-      const wanted = normalizeText(prefix);
-      const seen = new Map<string, string>();
-      for (const item of await repository.query()) {
-        const value = item.recommendedBy;
-        if (value === null || value === "" || !normalizeText(value).startsWith(wanted)) continue;
-        if (!seen.has(value)) seen.set(value, value);
-      }
-      return [...seen.values()];
-    },
 
     subscribe: (listener) => repository.subscribe(listener),
 

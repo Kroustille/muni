@@ -260,20 +260,6 @@ describe("counts and recent", () => {
   });
 });
 
-describe("recommenders", () => {
-  it("returns distinct recommendedBy values matching the prefix, ignoring case and accents", async () => {
-    await ctx.useCases.createItem("book", "A", { recommendedBy: "Léa" });
-    await ctx.useCases.createItem("movie", "B", { recommendedBy: "Léa" });
-    await ctx.useCases.createItem("book", "C", { recommendedBy: "Louis" });
-    await ctx.useCases.createItem("book", "D", { recommendedBy: "Marc" });
-    await ctx.useCases.createItem("book", "E");
-    expect((await ctx.useCases.recommenders("l")).sort()).toEqual(["Louis", "Léa"].sort());
-    expect(await ctx.useCases.recommenders("lea")).toEqual(["Léa"]);
-    expect((await ctx.useCases.recommenders("")).sort()).toEqual(["Louis", "Léa", "Marc"].sort());
-    expect(await ctx.useCases.recommenders("zz")).toEqual([]);
-  });
-});
-
 describe("subscribe", () => {
   it("notifies on writes and stops after unsubscribe", async () => {
     const listener = vi.fn();

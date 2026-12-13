@@ -1,11 +1,9 @@
 "use client";
 
-import {
-  rowIndicator,
-  rowMetaParts,
-  type ListTabId,
-} from "@/application/lists/list-view";
+import { rowIndicator, rowMetaParts, type ListTabId } from "@/application/lists/list-view";
+import { withPersonNames } from "@/application/people-places/item-person-names";
 import type { DomainId } from "@/components/list-type-visual";
+import { usePersonNames } from "@/components/people-places/use-person-names";
 import { ListRow, type RowBehavior } from "@/components/rows/ListRow";
 import { formatRowMeta, RowIndicatorView } from "@/components/rows/row-parts";
 import { Cover } from "@/components/ui/Cover";
@@ -33,7 +31,9 @@ export function CoverRow({
   behavior,
   domain,
 }: ItemRowProps & { domain: DomainId }) {
-  const meta = formatRowMeta(rowMetaParts(item, tab, timeZone), todayKey);
+  // 017: « Conseillé par Camille » reads the person's current name.
+  const shown = withPersonNames(item, usePersonNames());
+  const meta = formatRowMeta(rowMetaParts(shown, tab, timeZone), todayKey);
   return (
     <ListRow
       {...behavior}
@@ -41,7 +41,7 @@ export function CoverRow({
       title={item.title}
       meta={meta || undefined}
       leading={<Cover title={item.title} domain={domain} src={coverSrc} size="s" />}
-      trailing={<RowIndicatorView indicator={rowIndicator(item)} />}
+      trailing={<RowIndicatorView indicator={rowIndicator(shown)} />}
     />
   );
 }

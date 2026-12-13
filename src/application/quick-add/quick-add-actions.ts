@@ -30,6 +30,9 @@ export type QuickAddPeoplePort = {
   findOrCreate(name: string): Promise<{ id: string; name: string }>;
 };
 
+/** « Conseillé par… » under a book: a picked person, or text typed without picking. */
+export type QuickAddRecommender = { personId: string | null; name: string };
+
 /** A person picked in « Avec qui ? », or a name typed for « Nouvelle personne « … » ». */
 export type QuickAddPersonPick = { id: string; name: string } | { name: string };
 
@@ -69,8 +72,10 @@ export type AddedItem = {
   finish: FinishDateChoice | null;
   /** Books: « Pas encore chez moi » (018). */
   notOwned: boolean;
-  /** « Conseillé par » (018 shows it under a book just added). */
+  /** « Conseillé par » as shown under a book just added (018): the person's name (017). */
   recommendedBy: string | null;
+  /** The recommender (017); null when none, or legacy text only. */
+  recommendedByPersonId: string | null;
 };
 
 export type AddedSouvenir = {
@@ -112,7 +117,8 @@ export type QuickAddActions = {
   /** Books: « Pas encore chez moi » on or off; nothing else is written (018 FR-004). */
   setNotOwned(entry: AddedItem, notOwned: boolean): Promise<AddedItem>;
   /** Books: « Conseillé par… », trimmed; an empty name clears it. */
-  setRecommendedBy(entry: AddedItem, name: string): Promise<AddedItem>;
+  /** « Conseillé par… » (017): the picked person, or a typed name found or created; blank clears. */
+  setRecommendedBy(entry: AddedItem, value: QuickAddRecommender): Promise<AddedItem>;
   /** « Avec qui ? » (017 T1748): links the person (created from a typed name) at once. */
   addSouvenirPerson(entry: AddedSouvenir, pick: QuickAddPersonPick): Promise<AddedSouvenir>;
   /** « Je l'ai » on a book already in the library (a scan at the bookshop): clears the mention. */
@@ -165,6 +171,7 @@ export function createQuickAddActions({
       finish: finishDateChoiceOf(item, today()),
       notOwned: item.notOwned === true,
       recommendedBy: item.recommendedBy,
+      recommendedByPersonId: item.recommendedByPersonId,
     };
   }
 
@@ -303,11 +310,28 @@ export function createQuickAddActions({
     return { ...entry, people: [...current, { id: person.id, name: person.name }] };
   }
 
-  async function setRecommendedBy(entry: AddedItem, name: string): Promise<AddedItem> {
+  async function setRecommendedBy(
+    entry: AddedItem,
+    value: QuickAddRecommender,
+  ): Promise<AddedItem> {
     if (entry.itemType !== "book") return entry;
-    const recommendedBy = name.trim() === "" ? null : name.trim();
-    const updated = await items.updateItem(entry.id, { recommendedBy });
-    return { ...entry, recommendedBy: updated.recommendedBy };
+    if (people === undefined) throw new QuickAddInputError("people_unavailable");
+    const typed = value.name.trim();
+    const person =
+      value.personId !== null
+        ? { id: value.personId, name: typed }
+        : typed === ""
+          ? null
+          : await people.findOrCreate(typed);
+    await items.updateItem(entry.id, {
+      recommendedByPersonId: person?.id ?? null,
+      recommendedBy: null,
+    });
+    return {
+      ...entry,
+      recommendedBy: person?.name ?? null,
+      recommendedByPersonId: person?.id ?? null,
+    };
   }
 
   function gotIt(itemId: string): Promise<Item> {

@@ -15,6 +15,7 @@ import {
 import { NotOwnedSwitch } from "@/components/books/not-owned-switch";
 import { TagChipEditor } from "@/components/books/tag-chip-editor";
 import { RecommenderField } from "@/components/fields/recommender-field";
+import { PersonField } from "@/components/people-places/person-field";
 import { StarRating } from "@/components/StarRating";
 import { Button } from "@/components/ui/Button";
 import { Select } from "@/components/ui/Select";
@@ -175,15 +176,15 @@ export function BookDetailSections({
       </FormSection>
 
       <FormSection title={t("books.loan.title")}>
-        <TextField
+        <PersonField
           label={t("books.loan.to")}
           value={book.loanedTo}
-          onChange={(event) => {
-            change({ loanedTo: event.target.value });
+          onChange={(loanedTo) => {
+            change({ loanedTo });
             onClearLoanError();
           }}
           error={loanError}
-          autoComplete="off"
+          testId="book-loaned-to"
         />
         <TextField
           label={t("books.loan.since")}
@@ -195,7 +196,7 @@ export function BookDetailSections({
           }}
           autoComplete="off"
         />
-        {item.loanedTo !== null ? (
+        {item.loanedTo !== null || item.loanedToPersonId !== null ? (
           <Button
             type="button"
             variant="secondary"

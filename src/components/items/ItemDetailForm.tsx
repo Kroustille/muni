@@ -32,11 +32,17 @@ import { FormSection } from "./form-section";
 import {
   type FieldValues,
   patchFromValues,
+  peoplePatchFromValues,
   recipeValuesToPatch,
   validateFieldValues,
   valuesFromItem,
 } from "./item-detail-shared";
-import { getCookbookUseCases, getItemUseCases } from "@/composition/client";
+import {
+  getCookbookUseCases,
+  getItemUseCases,
+  getPeoplePlacesUseCases,
+} from "@/composition/client";
+import { localCalendarDate } from "@/domain/music-practice-dates";
 
 export type ItemDetailFormProps = {
   item: Item;
@@ -169,6 +175,12 @@ export function ItemDetailForm({
           recipeSourcePayloadFromValues(recipeValues),
         );
       } else {
+        // 017: « Conseillé par » / « Prêté à » typed text finds or creates its person.
+        const { people } = await getPeoplePlacesUseCases();
+        Object.assign(
+          patch,
+          await peoplePatchFromValues(item, values, people, localCalendarDate()),
+        );
         updated = await onSave(patch);
       }
       baseline.current = serialize(draft);

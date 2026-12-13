@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 
+import type { PersonFieldValue } from "@/application/people-places/person-field-value";
 import type { AddedItem } from "@/application/quick-add/quick-add-actions";
 import { recommenderLabel } from "@/components/fields/labels";
 import { RecommenderField } from "@/components/fields/recommender-field";
@@ -13,7 +14,7 @@ import { t } from "@/i18n";
 export type BookAddedExtrasProps = {
   entry: AddedItem;
   onNotOwned: (notOwned: boolean) => void;
-  onRecommendedBy: (name: string) => void;
+  onRecommendedBy: (value: PersonFieldValue) => void;
 };
 
 /**
@@ -22,7 +23,11 @@ export type BookAddedExtrasProps = {
  */
 export function BookAddedExtras({ entry, onNotOwned, onRecommendedBy }: BookAddedExtrasProps) {
   const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState(entry.recommendedBy ?? "");
+  const stored = (): PersonFieldValue => ({
+    personId: entry.recommendedByPersonId,
+    name: entry.recommendedBy ?? "",
+  });
+  const [draft, setDraft] = useState<PersonFieldValue>(stored);
   const openRef = useRef<HTMLButtonElement>(null);
   const wasEditing = useRef(false);
 
@@ -32,9 +37,12 @@ export function BookAddedExtras({ entry, onNotOwned, onRecommendedBy }: BookAdde
     wasEditing.current = editing;
   }, [editing]);
 
-  const save = (name: string) => {
+  const save = (value: PersonFieldValue) => {
     setEditing(false);
-    if (name.trim() !== (entry.recommendedBy ?? "")) onRecommendedBy(name);
+    const unchanged =
+      value.personId === entry.recommendedByPersonId &&
+      (value.personId !== null || value.name.trim() === (entry.recommendedBy ?? ""));
+    if (!unchanged) onRecommendedBy(value);
   };
 
   return (
@@ -55,7 +63,7 @@ export function BookAddedExtras({ entry, onNotOwned, onRecommendedBy }: BookAdde
             className={buttonClasses({ variant: "quiet", size: "sm" })}
             data-testid="quick-add-recommended-by-open"
             onClick={() => {
-              setDraft(entry.recommendedBy ?? "");
+              setDraft(stored());
               setEditing(true);
             }}
           >
