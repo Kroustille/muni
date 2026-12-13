@@ -41,10 +41,6 @@ export function frPluralCategory(count: number): PluralCategory {
  * Counted message: picks `<base>_one` or `<base>_other` for `count` and fills `{count}`
  * plus any extra `{name}` placeholders.
  */
-export function tPlural(
-  base: PluralMessageBase,
-  count: number,
-  params: MessageVars = {},
-): string {
+export function tPlural(base: PluralMessageBase, count: number, params: MessageVars = {}): string {
   return t(`${base}_${frPluralCategory(count)}` as MessageKey, { ...params, count });
 }
