@@ -60,7 +60,7 @@
 
 - [x] T1725 [P] [US2] Unit tests `tests/unit/people-places/reconcile-legacy-text.test.ts`: grouping by key; display name (most frequent, ties `fr` order); > 100 chars → cut name + full note; genesis stamps; source patch clears text and keeps `loanedAt`; second run writes nothing; two simulated devices → identical rows; old-client text after migration converted; text-vs-role-field stamp rule; merged target followed; tombstoned target still linked; empty key only cleared
 - [x] T1726 [P] [US2] E2E `tests/e2e/people-migration.spec.ts`: seed books recommended by « Camille », « camille », « Papa » and lent to « Léa » on 8 Nov through the items API → after start: 3 people, links, « depuis le 8 nov. »; reload: nothing changes; PersonField proposes and creates; Filtres « Conseillé par : Camille »; update the 018 specs that read the recommender text from IndexedDB (`books-wishlist.spec.ts`) to the person model
-- [x] T1727 [US2] Implement `src/application/people-places/reconcile-legacy-text.ts` (items part); run it after pulls and on start in `src/composition/client.ts`, non-blocking (depends on T1725) — souvenir `place` conversion is implemented and unit-tested but not wired until T1733 (the « Où » row) lands
+- [x] T1727 [US2] Implement `src/application/people-places/reconcile-legacy-text.ts` (items part); run it after pulls and on start in `src/composition/client.ts`, non-blocking (depends on T1725)
 - [x] T1728 [US2] `src/components/people-places/person-field.tsx` replacing `src/components/RecommendedByInput.tsx` and the `loanedTo` text field (`src/components/fields/book-fields.tsx`, `src/components/items/item-detail-shared.ts`, movie and music fields); remove `recommenders()` from `src/application/items.ts`
   - Note (018): « Conseillé par » now reads « Conseillé par ». The places to swap are `RecommenderField` (`src/components/fields/recommender-field.tsx`, used by quick add and the book, film and music edit fields) and the label helpers `recommendedByLabel` and `recommenderLabel` (`src/components/fields/labels.ts`); 017's labels and filters follow « Conseillé par ».
 - [x] T1729 [US2] Rows and filters: « Prêté à Léa » meta and recommender names from people in `src/components/rows/BookMovieRow.tsx` and `src/components/lists/`; « Conseillé par » person filter in the Filtres sheet (`src/components/lists/filters-sheet.tsx`, from 016 T1651) and `src/application/shared/discovery-filters.ts` — rows keep the « Prêté » indicator; the borrower's name shows in the read view (Liés « Prêté depuis le … », Informations)
@@ -73,10 +73,10 @@
 
 **Goal**: FR-001, FR-004, FR-012, FR-018 (souvenir place). **Independent test**: spec US3.
 
-- [ ] T1730 [P] [US3] Extend `reconcile-legacy-text.test.ts` for souvenir `place` (link added once, text cleared, grouping by key) and `link-actions.test.ts` for place links
-- [ ] T1731 [P] [US3] E2E `tests/e2e/places-souvenirs.spec.ts`: inline « Nouveau lieu « Strasbourg » » on a souvenir; existing place on a second souvenir; place page lists both newest first; legacy « strasbourg » place text migrated onto the same place
+- [x] T1730 [P] [US3] Extend `reconcile-legacy-text.test.ts` for souvenir `place` (link added once, text cleared, grouping by key) and `link-actions.test.ts` for place links
+- [x] T1731 [P] [US3] E2E `tests/e2e/places-souvenirs.spec.ts`: inline « Nouveau lieu « Strasbourg » » on a souvenir; existing place on a second souvenir; place page lists both newest first; legacy « strasbourg » place text migrated onto the same place
 - [x] T1732 [US3] Place page `src/app/(app)/places/[id]/page.tsx` + `place-page.tsx`; Lieux list page `src/app/(app)/places/page.tsx` (minimal), Souvenirs « Ton carnet » entry and `ROUTE_ENTRY_POINTS` — generic entity page and list (`entity-page.tsx`, `entity-list.tsx`) shared with people
-- [ ] T1733 [US3] Souvenir « Où » row replacing the free-text Lieu field in 015 `souvenir-form.tsx`; reconcile handles `souvenir.place` (depends on T1727, T1730)
+- [x] T1733 [US3] Souvenir « Où » row replacing the free-text Lieu field in 015 `souvenir-form.tsx`; reconcile handles `souvenir.place` (depends on T1727, T1730) — the reconcile also joins a live place (or person) of the same name already made in the app; cards show three chips, then « +2 »
 
 ---
 
@@ -99,7 +99,7 @@
 
 - [x] T1740 [P] [US5] Unit tests `tests/unit/people-places/search.test.ts`: person/place hits case- and accent-insensitive, tombstones excluded, group order; benchmark SC-006 (< 100 ms with 500 people, 3 000 items)
 - [ ] T1741 [P] [US5] E2E `tests/e2e/people-search.spec.ts`: « elodie » finds Élodie under « Personnes »; Souvenirs › Personnes in French order with plural summaries; LinkPicker search works offline
-- [ ] T1742 [US5] `src/application/search.ts` returns a `SearchHit` union including people and places (coordinate with 015 T1527 souvenir hits); groups « Personnes », « Lieux » in `src/app/(app)/search/page.tsx` (depends on T1740)
+- [x] T1742 [US5] `src/application/search.ts` returns a `SearchHit` union including people and places (coordinate with 015 T1527 souvenir hits); groups « Personnes », « Lieux » in `src/app/(app)/search/page.tsx` (depends on T1740) — no `SearchHit` union: the page adds `searchPeoplePlaces` groups beside items, souvenirs and projects, and souvenirs at a matching place match too (015 FR-006)
 - [x] T1743 [US5] Full lists in `src/components/people-places/entity-list.tsx`: `Intl.Collator("fr")`, search field, per-role summaries with `plural()`
 
 ---

@@ -2,7 +2,7 @@ import Link from "next/link";
 
 import type { ResolvedSouvenirLink } from "@/application/memories-growth/souvenir-links";
 import type { Souvenir } from "@/domain/souvenir";
-import { FavouriteMark, LinkChip, MoodPill, PlaceChip } from "./souvenir-chips";
+import { CardLinkChips, FavouriteMark, MoodPill, PlaceChip } from "./souvenir-chips";
 import { linkKey, souvenirCardDate } from "./souvenir-format";
 
 /** Favourites wear the aube motif reserved for moments (design spec § 7). */
@@ -62,9 +62,7 @@ export function SouvenirCard({
         <span className="mt-1 flex flex-wrap gap-1.5">
           {souvenir.mood ? <MoodPill mood={souvenir.mood} /> : null}
           {souvenir.place ? <PlaceChip place={souvenir.place} /> : null}
-          {links.map((row) => (
-            <LinkChip key={linkKey(row.link)} resolved={row} />
-          ))}
+          <CardLinkChips links={links} />
         </span>
       ) : null}
     </Link>

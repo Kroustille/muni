@@ -89,8 +89,11 @@ function collect(groups: Groups, key: string, text: string): void {
 }
 
 /**
- * Ensures the entity of each name key exists and returns, per key, the id its references take
- * (the survivor of a merge; a plain tombstone is linked anyway and shows « supprimé »).
+ * Ensures the entity of each name key exists and returns, per key, the id its references take:
+ * the live entity of that name already there (made in the app, so « strasbourg » joins the
+ * « Strasbourg » picked yesterday; the smallest id when there are several, the same on every
+ * device), else the migration's own row (the survivor of a merge; a plain tombstone is linked
+ * anyway and shows « supprimé »), else a new one.
  */
 async function ensureEntities<T extends NamedEntity>(
   kind: NamedEntityKind,
@@ -102,8 +105,20 @@ async function ensureEntities<T extends NamedEntity>(
   const targets = new Map<string, string>();
   if (groups.size === 0) return { targets, created: 0 };
   const rows = new Map((await store.list(true)).map((row) => [row.id, row as NamedEntity]));
+  const liveByKey = new Map<string, string>();
+  for (const row of rows.values()) {
+    if (row.deletedAt !== null || row.mergedIntoId !== null) continue;
+    const key = entityNameKey(row.name);
+    const current = liveByKey.get(key);
+    if (current === undefined || row.id < current) liveByKey.set(key, row.id);
+  }
   let created = 0;
   for (const [key, spellings] of groups) {
+    const live = liveByKey.get(key);
+    if (live !== undefined) {
+      targets.set(key, live);
+      continue;
+    }
     const name = displayName(spellings);
     const id = await entityIdForName(kind, name);
     if (!rows.has(id)) {

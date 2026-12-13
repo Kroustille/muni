@@ -84,8 +84,11 @@ export type SouvenirUseCases = {
   removeSouvenirLink(id: string, link: SouvenirLink): Promise<Souvenir>;
   /** Live souvenirs whose links include `target` (« Liés » on an item, workout or plant). */
   listSouvenirsLinkedTo(target: SouvenirLink): Promise<Souvenir[]>;
-  /** Live souvenirs whose title or place contains `query` (case and accents ignored). */
-  searchSouvenirs(query: string): Promise<Souvenir[]>;
+  /**
+   * Live souvenirs whose title or place contains `query` (case and accents ignored), or that
+   * link one of `linkedTo` (017: the places whose name matches, now that a place is a link).
+   */
+  searchSouvenirs(query: string, linkedTo?: readonly SouvenirLink[]): Promise<Souvenir[]>;
   subscribe(listener: () => void): Unsubscribe;
 };
 
@@ -214,7 +217,8 @@ export function createSouvenirUseCases(deps: SouvenirUseCasesDeps): SouvenirUseC
     const changes: Partial<Pick<Souvenir, EditableField>> = {};
     if (patch.title !== undefined) changes.title = cleanTitle(patch.title);
     if (patch.occurredOn !== undefined) changes.occurredOn = cleanDate(patch.occurredOn, today());
-    if (patch.body !== undefined) changes.body = cleanOptionalText(patch.body, BODY_MAX, "body_too_long");
+    if (patch.body !== undefined)
+      changes.body = cleanOptionalText(patch.body, BODY_MAX, "body_too_long");
     if (patch.place !== undefined) {
       changes.place = cleanOptionalText(patch.place, PLACE_MAX, "place_too_long");
     }
@@ -311,14 +315,15 @@ export function createSouvenirUseCases(deps: SouvenirUseCasesDeps): SouvenirUseC
       return rows.filter((row) => row.links.some((link) => sameSouvenirLink(link, target)));
     },
 
-    async searchSouvenirs(query) {
+    async searchSouvenirs(query, linkedTo = []) {
       const needle = normalizeText(query.trim());
       if (needle.length === 0) return [];
       const rows = await listLive();
       return rows.filter(
         (row) =>
           normalizeText(row.title).includes(needle) ||
-          (row.place !== null && normalizeText(row.place).includes(needle)),
+          (row.place !== null && normalizeText(row.place).includes(needle)) ||
+          row.links.some((link) => linkedTo.some((target) => sameSouvenirLink(link, target))),
       );
     },
 

@@ -106,6 +106,9 @@ function LinkPickerSheet({
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<PickerFilter>("all");
   const [results, setResults] = useState<LinkCandidate[]>([]);
+  // The query `results` answer: the create row waits for them, so it never flashes for a name
+  // that exists.
+  const [resultsQuery, setResultsQuery] = useState<string | null>(null);
   const [selection, setSelection] = useState<LinkCandidate[]>(() => [...initialSelection]);
   const [roles, setRoles] = useState<Record<string, LinkRole>>(() => ({ ...initialRoles }));
   const [busy, setBusy] = useState(false);
@@ -120,7 +123,10 @@ function LinkPickerSheet({
     const timer = window.setTimeout(() => {
       void getClientLinks().then(async (links) => {
         const found = await links.linkSearch.search(query, kindsKey.split(",") as LinkedKind[]);
-        if (!cancelled) setResults(found);
+        if (!cancelled) {
+          setResults(found);
+          setResultsQuery(query);
+        }
       });
     }, 120);
     return () => {
@@ -154,6 +160,7 @@ function LinkPickerSheet({
     ({ kind }) =>
       kinds.includes(kind) &&
       typed !== "" &&
+      resultsQuery === query &&
       (filter === "all" || filter === kind) &&
       ![...results, ...selection].some(
         (candidate) =>

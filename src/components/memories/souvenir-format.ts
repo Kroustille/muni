@@ -122,3 +122,13 @@ export function linkTitle(resolved: ResolvedSouvenirLink): string {
 }
 
 export const linkKey = (link: SouvenirLink): string => `${link.kind}:${link.id}`;
+
+/** Chips a card shows before « +2 » (017 ui-routes: people and places add up quickly). */
+export const CARD_CHIPS_MAX = 3;
+
+export function cardChips<T>(rows: readonly T[]): { shown: T[]; more: number } {
+  return {
+    shown: rows.slice(0, CARD_CHIPS_MAX),
+    more: Math.max(0, rows.length - CARD_CHIPS_MAX),
+  };
+}

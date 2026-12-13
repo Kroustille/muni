@@ -159,4 +159,42 @@ describe("people link actions", () => {
       { id: "s1", link: { kind: "person", id: camille }, op: "unlink" },
     ]);
   });
+
+  it("from a place page: the place is a simple link on items and souvenirs (US3)", async () => {
+    const { items, actions, souvenirLinks } = setup();
+    const recipe = await items.createItem("recipe", "Tarte flambée", {
+      links: [{ kind: "person", id: camille }],
+    });
+    const entity = { kind: "place" as const, id: strasbourg };
+
+    await actions.applyEntityItems(entity, [], [recipe.id]);
+    expect((await items.getItem(recipe.id))!.links).toEqual([
+      { kind: "person", id: camille },
+      { kind: "place", id: strasbourg },
+    ]);
+    // Picking it again changes nothing; removing it keeps the person.
+    await actions.applyEntityItems(entity, [], [recipe.id]);
+    expect((await items.getItem(recipe.id))!.links).toHaveLength(2);
+    await actions.applyEntityItems(entity, [recipe.id], []);
+    expect((await items.getItem(recipe.id))!.links).toEqual([{ kind: "person", id: camille }]);
+
+    await actions.applyEntitySouvenirs(entity, [], ["s1", "s2"]);
+    expect(souvenirLinks).toEqual([
+      { id: "s1", link: { kind: "place", id: strasbourg }, op: "link" },
+      { id: "s2", link: { kind: "place", id: strasbourg }, op: "link" },
+    ]);
+  });
+
+  it("from an item: a place never takes a role, even when asked", async () => {
+    const { items, actions } = setup();
+    const book = await items.createItem("book", "Les Années");
+    const saved = await actions.applyItemPeople(book.id, [
+      { ref: { kind: "place", id: strasbourg }, role: "loaned_to" },
+    ]);
+    expect(saved).toMatchObject({
+      links: [{ kind: "place", id: strasbourg }],
+      loanedToPersonId: null,
+      loanedAt: null,
+    });
+  });
 });

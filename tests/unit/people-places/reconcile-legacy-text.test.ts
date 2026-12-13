@@ -10,7 +10,7 @@ import type { Place } from "@/domain/place";
 import type { Souvenir } from "@/domain/souvenir";
 import { InMemoryItemRepository } from "../../helpers/in-memory-item-repository";
 import { memorySyncedStore } from "../../helpers/memory-synced-store";
-import { buildPerson, souvenirWith } from "./fixtures";
+import { buildPerson, buildPlace, souvenirWith } from "./fixtures";
 
 const T0 = Date.parse("2026-12-13T10:00:00.000Z");
 
@@ -261,6 +261,40 @@ describe("reconcile the souvenir's free-text place (US3)", () => {
       });
     }
     expect((await d.run()).changed).toBe(0);
+  });
+
+  it("links the text to the place of that name already made in the app (US3 AS3)", async () => {
+    const d = device();
+    // « Nouveau lieu « Strasbourg » » from the picker: a random id, not the migration's.
+    const made = buildPlace({ id: "91ace000-0000-4000-8000-0000000000aa", name: "Strasbourg" });
+    const twin = buildPlace({ id: "91ace000-0000-4000-8000-0000000000bb", name: "STRASBOURG" });
+    await d.places.upsert(twin);
+    await d.places.upsert(made);
+    const legacyOne = souvenirWith({ place: "strasbourg" });
+    await d.souvenirStore.upsert(legacyOne);
+    await d.run();
+    // The smallest live id with that name wins, so every device picks the same place.
+    expect((await d.souvenirStore.get(legacyOne.id))!.links).toEqual([
+      { kind: "place", id: made.id },
+    ]);
+    expect(await d.places.list()).toHaveLength(2);
+  });
+
+  it("does the same for people: typed text joins the person already there", async () => {
+    const d = device();
+    const camille = buildPerson({ id: "9e750000-0000-4000-8000-0000000000aa", name: "Camille" });
+    await d.persons.upsert(camille);
+    await d.persons.upsert(
+      buildPerson({
+        id: "9e750000-0000-4000-8000-000000000001",
+        name: "Camille",
+        deletedAt: "2026-12-01T10:00:00.000Z",
+      }),
+    );
+    const book = await legacy(d, "book", { recommendedBy: "camille" });
+    await d.run();
+    expect((await d.items.getItem(book.id))!.recommendedByPersonId).toBe(camille.id);
+    expect(await d.persons.list()).toHaveLength(2);
   });
 
   it("keeps the text when the souvenir has no room for one more link", async () => {

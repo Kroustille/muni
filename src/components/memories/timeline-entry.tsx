@@ -7,7 +7,7 @@ import type { TimelineEntry } from "@/application/memories-growth/timeline";
 import { domainColor, domainTint, type DomainId } from "@/components/list-type-visual";
 import { Cover } from "@/components/ui/Cover";
 import { Stars } from "@/components/ui/Stars";
-import { FavouriteMark, LinkChip, MoodPill, PlaceChip } from "./souvenir-chips";
+import { CardLinkChips, FavouriteMark, MoodPill, PlaceChip } from "./souvenir-chips";
 import { linkKey } from "./souvenir-format";
 import {
   timelineEntryHref,
@@ -99,9 +99,7 @@ function SouvenirEntry({
         <span className="mt-1 flex flex-wrap gap-1.5">
           {entry.mood ? <MoodPill mood={entry.mood} /> : null}
           {entry.place ? <PlaceChip place={entry.place} /> : null}
-          {links.map((row) => (
-            <LinkChip key={linkKey(row.link)} resolved={row} />
-          ))}
+          <CardLinkChips links={links} />
         </span>
       ) : null}
     </EntryLink>

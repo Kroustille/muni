@@ -32,7 +32,7 @@ import {
 } from "./souvenir-format";
 import { SOUVENIR_LINK_PICKER, type SouvenirLinkPicker } from "./souvenir-link-picker-slot";
 import { SouvenirEntityField } from "@/components/people-places/souvenir-entity-field";
-import { isPersonLink, SouvenirSheet } from "./souvenir-sheet";
+import { isEntityLink, SouvenirSheet } from "./souvenir-sheet";
 import { useLiveSouvenirs, useResolvedLinks } from "./use-souvenirs";
 
 const UNDO_MS = 5_000;
@@ -169,7 +169,7 @@ export function SouvenirDetail({
     );
   }
 
-  const otherLinks = souvenir.links.filter((link) => !isPersonLink(link));
+  const otherLinks = souvenir.links.filter((link) => !isEntityLink(link));
   const links = otherLinks
     .map((link) => resolved.get(linkKey(link)))
     .filter((row): row is ResolvedSouvenirLink => row !== undefined);
@@ -209,6 +209,14 @@ export function SouvenirDetail({
 
       <SouvenirEntityField
         kind="person"
+        links={souvenir.links}
+        onChange={(next) =>
+          void editLinks((useCases) => useCases.updateSouvenir(id, { links: next }))
+        }
+        removable={false}
+      />
+      <SouvenirEntityField
+        kind="place"
         links={souvenir.links}
         onChange={(next) =>
           void editLinks((useCases) => useCases.updateSouvenir(id, { links: next }))

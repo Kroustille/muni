@@ -278,6 +278,24 @@ describe("souvenir use cases — read", () => {
     expect(await useCases.searchSouvenirs("   ")).toEqual([]);
   });
 
+  it("also finds souvenirs linked to the places that match (017: the place is a link now)", async () => {
+    const biarritz: SouvenirLink = { kind: "place", id: "91ace000-0000-4000-8000-000000000001" };
+    const { useCases } = setup({}, [
+      buildSouvenir({
+        id: "c0000000-0000-4000-8000-000000000001",
+        title: "Surf",
+        occurredOn: "2026-07-02",
+        links: [biarritz],
+      }),
+      buildSouvenir({ id: "c0000000-0000-4000-8000-000000000002", title: "Biarritz en hiver" }),
+      buildSouvenir({ id: "c0000000-0000-4000-8000-000000000003", title: "Balade" }),
+    ]);
+    expect(
+      (await useCases.searchSouvenirs("biarritz", [biarritz])).map((row) => row.title).sort(),
+    ).toEqual(["Biarritz en hiver", "Surf"]);
+    expect(await useCases.searchSouvenirs("  ", [biarritz])).toEqual([]);
+  });
+
   it("lists souvenirs linked to a target, newest first", async () => {
     const book: SouvenirLink = { kind: "item", id: BOOK_ID };
     const { useCases } = setup({}, [

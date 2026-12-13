@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { expectNoSeriousA11yViolations } from "./a11y-helpers";
 import { signIn, t } from "./list-helpers";
+import { addSouvenirPlace } from "./people-places-helpers";
 
 /**
  * 015 T1581: the Souvenirs and Progression screens, the souvenir sheet and the récap's Moments
@@ -21,7 +22,8 @@ test("Souvenirs, Progression and Moments forts pass axe in light and dark", asyn
   // The sheet with every field filled, as the user leaves it before saving.
   await page.locator("[data-testid=souvenir-add]:visible").click();
   await sheet(page).getByLabel(t("field.title"), { exact: true }).fill("Fête de la musique");
-  await sheet(page).getByLabel(t("memories.field.place")).fill("Lyon");
+  // 017: the place is a Lieu picked in « Où ».
+  await addSouvenirPlace(page, sheet(page), "Lyon");
   await sheet(page).getByLabel(t("memories.field.body")).fill("On a dansé jusqu'au matin.");
   await sheet(page)
     .getByRole("button", { name: t("books.mood.joyeux"), exact: true })

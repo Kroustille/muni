@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/Button";
 import { getOnThisDayUseCases } from "@/composition/client";
 import { t } from "@/i18n";
 import { formatYearsAgoFr } from "@/i18n/format";
-import { FavouriteMark, LinkChip, MoodPill, PlaceChip } from "./souvenir-chips";
+import { CardLinkChips, FavouriteMark, MoodPill, PlaceChip } from "./souvenir-chips";
 import { linkKey } from "./souvenir-format";
 import { useResolvedLinks } from "./use-souvenirs";
 
@@ -84,9 +84,7 @@ function MainEntry({
         <span className="flex flex-wrap gap-1.5">
           {souvenir.mood ? <MoodPill mood={souvenir.mood} /> : null}
           {souvenir.place ? <PlaceChip place={souvenir.place} /> : null}
-          {links.map((row) => (
-            <LinkChip key={linkKey(row.link)} resolved={row} />
-          ))}
+          <CardLinkChips links={links} />
         </span>
       ) : null}
     </>

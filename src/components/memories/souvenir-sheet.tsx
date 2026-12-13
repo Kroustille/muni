@@ -42,8 +42,8 @@ export type SouvenirSheetProps = {
 };
 
 /**
- * Create / edit a souvenir (015 US1): title, date (today by default, never later), mood, place,
- * text in the user's own words, favourite and links. Saves to IndexedDB and closes after the
+ * Create / edit a souvenir (015 US1): title, date (today by default, never later), mood, text in
+ * the user's own words, favourite, people (« Avec ») and places (« Où », 017) and links. Saves to IndexedDB and closes after the
  * local write, offline included; sync follows in the background.
  */
 export function SouvenirSheet(props: SouvenirSheetProps) {
@@ -52,11 +52,9 @@ export function SouvenirSheet(props: SouvenirSheetProps) {
 }
 
 const FIELD_LABEL = "text-[13px] font-semibold text-encre";
-/**
- * People have their own row (« Avec », 017); Liés shows the rest. Places stay in Liés until the
- * « Où » row replaces the free-text place (017 US3, T1733).
- */
-export const isPersonLink = (link: SouvenirLink): boolean => link.kind === "person";
+/** People and places have their own rows (« Avec », « Où », 017); Liés shows the rest. */
+export const isEntityLink = (link: SouvenirLink): boolean =>
+  link.kind === "person" || link.kind === "place";
 
 const FIELD_INPUT =
   "min-h-11 rounded-control border bg-carte px-3 text-base text-encre placeholder:text-sourdine focus-visible:border-plume focus-visible:outline-2 focus-visible:outline-plume";
@@ -106,7 +104,9 @@ function SouvenirSheetForm({
     souvenir?.occurredOn ?? prefill?.occurredOn ?? today,
   );
   const [mood, setMood] = useState<BookMood | null>(souvenir?.mood ?? null);
-  const [place, setPlace] = useState(souvenir?.place ?? "");
+  // Free text from before 017 (or an older tab) stays as it is until the reconcile turns it into
+  // a place (FR-018); the form only edits place links (« Où »).
+  const [place] = useState(souvenir?.place ?? "");
   const [body, setBody] = useState(souvenir?.body ?? "");
   const [favourite, setFavourite] = useState(souvenir?.favourite ?? false);
   const [links, setLinks] = useState<SouvenirLink[]>(souvenir?.links ?? prefill?.links ?? []);
@@ -222,18 +222,6 @@ function SouvenirSheetForm({
           </div>
         </fieldset>
 
-        <Field id={`${id}-place`} label={t("memories.field.place")}>
-          <input
-            id={`${id}-place`}
-            value={place}
-            onChange={(event) => setPlace(event.target.value)}
-            placeholder={t("memories.field.placePlaceholder")}
-            maxLength={200}
-            autoComplete="off"
-            className={`${FIELD_INPUT} ${fieldBorder(error === "place_too_long")} w-full`}
-          />
-        </Field>
-
         <Field id={`${id}-body`} label={t("memories.field.body")}>
           <textarea
             id={`${id}-body`}
@@ -262,13 +250,14 @@ function SouvenirSheetForm({
         </div>
 
         <SouvenirEntityField kind="person" links={links} onChange={setLinks} removable />
+        <SouvenirEntityField kind="place" links={links} onChange={setLinks} removable />
 
         {links.length > 0 || linkPicker ? (
           <div className="flex flex-col gap-1.5">
             <span className={FIELD_LABEL}>{t("memories.field.links")}</span>
             <div className="flex flex-wrap items-center gap-2">
               {links
-                .filter((link) => !isPersonLink(link))
+                .filter((link) => !isEntityLink(link))
                 .map((link) => {
                   const row = resolved.get(linkKey(link));
                   if (row === undefined) return null;

@@ -1,6 +1,7 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
 
 import { signIn, t } from "./list-helpers";
+import { addSouvenirPlace, linkChip } from "./people-places-helpers";
 
 /**
  * 015 US1 (T1528): capture and browse souvenirs, offline first. Writes land in IndexedDB and
@@ -46,7 +47,8 @@ async function fillSheet(page: Page, fields: Partial<SouvenirFields>): Promise<v
   }
   if (fields.date) await form.getByLabel(t("memories.field.date")).fill(fields.date);
   if (fields.mood) await form.getByRole("button", { name: fields.mood, exact: true }).click();
-  if (fields.place) await form.getByLabel(t("memories.field.place")).fill(fields.place);
+  // 017: the place is a Lieu picked in « Où » (created on the spot, offline included).
+  if (fields.place) await addSouvenirPlace(page, form, fields.place);
   if (fields.body) await form.getByLabel(t("memories.field.body")).fill(fields.body);
   if (fields.favourite) await form.getByTestId("souvenir-favourite-toggle").click();
 }
@@ -105,7 +107,7 @@ test.describe("Souvenirs", () => {
     const biarritz = card(page, "Week-end à Biarritz");
     await expect(biarritz.getByTestId("souvenir-date")).toHaveText("1er juin 2024");
     await expect(biarritz.getByTestId("souvenir-mood")).toHaveText(t("books.mood.joyeux"));
-    await expect(biarritz.getByTestId("souvenir-place")).toHaveText("Biarritz");
+    await expect(linkChip(biarritz, "Biarritz")).toBeVisible();
     await expect(biarritz.getByTestId("souvenir-body")).toHaveText("On a ri toute l'après-midi.");
     await expect(biarritz.getByTestId("souvenir-favourite")).toBeVisible();
 
@@ -233,7 +235,7 @@ test.describe("Souvenirs", () => {
     );
     await fillSheet(page, { place: "Ligne 4" });
     await submitSheet(page);
-    await expect(card(page, "Dans le métro").getByTestId("souvenir-place")).toHaveText("Ligne 4");
+    await expect(linkChip(card(page, "Dans le métro"), "Ligne 4")).toBeVisible();
     expect(
       await page.evaluate(() => (window as Window & { samePage?: boolean }).samePage ?? false),
     ).toBe(true);

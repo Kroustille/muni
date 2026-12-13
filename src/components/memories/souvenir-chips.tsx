@@ -4,8 +4,8 @@ import type { ResolvedSouvenirLink } from "@/application/memories-growth/souveni
 import { domainTint } from "@/components/list-type-visual";
 import { chipClasses } from "@/components/ui/chip-styles";
 import type { BookMood } from "@/domain/item-book";
-import { t } from "@/i18n";
-import { linkTitle, linkVisual, moodLabel } from "./souvenir-format";
+import { t, tPlural } from "@/i18n";
+import { cardChips, linkKey, linkTitle, linkVisual, moodLabel } from "./souvenir-format";
 
 /** Mood as an aube pill (016 ui-routes, Ce jour-là chips): good news, not a control. */
 export function MoodPill({ mood }: { mood: BookMood }) {
@@ -19,7 +19,7 @@ export function MoodPill({ mood }: { mood: BookMood }) {
   );
 }
 
-/** Free-text place (017 will turn it into a Lieu link; people and places use plume). */
+/** Free-text place from before 017, until the reconcile turns it into a Lieu link. */
 export function PlaceChip({ place }: { place: string }) {
   return (
     <span
@@ -80,5 +80,27 @@ export function LinkChip({
         </button>
       ) : null}
     </span>
+  );
+}
+
+/** A card's link chips: the first three, then « +2 » (017 ui-routes). Passive: the card links. */
+export function CardLinkChips({ links }: { links: readonly ResolvedSouvenirLink[] }) {
+  const { shown, more } = cardChips(links);
+  return (
+    <>
+      {shown.map((row) => (
+        <LinkChip key={linkKey(row.link)} resolved={row} />
+      ))}
+      {more > 0 ? (
+        <span
+          className={chipClasses("text-sourdine")}
+          style={{ backgroundColor: "var(--brume)" }}
+          data-testid="souvenir-link-more"
+        >
+          <span aria-hidden>{t("memories.links.moreShort").replace("{count}", String(more))}</span>
+          <span className="sr-only">{tPlural("memories.links.more", more)}</span>
+        </span>
+      ) : null}
+    </>
   );
 }

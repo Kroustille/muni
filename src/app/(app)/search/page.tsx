@@ -8,9 +8,15 @@ import { domainColor, domainTint, LIST_TYPE_VISUAL } from "@/components/list-typ
 import { useDebouncedSearch } from "@/components/use-debounced-search";
 import {
   getCodeProjectUseCases,
+  getPeoplePlacesUseCases,
   getSearchUseCase,
   getSouvenirUseCases,
 } from "@/composition/client";
+import { searchPeoplePlaces } from "@/application/people-places/people-search";
+import { EntityTile } from "@/components/people-places/entity-tile";
+import type { NamedEntityKind } from "@/domain/named-entity";
+import type { Person } from "@/domain/person";
+import type { Place } from "@/domain/place";
 import { searchCodeProjects } from "@/application/code-projects/project-search";
 import { ProjectIconTile } from "@/components/code-projects/project-row";
 import { projectHref } from "@/components/code-projects/code-projects-format";
@@ -37,20 +43,39 @@ export default function SearchPage() {
   const [souvenirs, setSouvenirs] = useState<Souvenir[]>([]);
   // 020 FR-032: projects match by name, in their own « Projets » group.
   const [projects, setProjects] = useState<CodeProject[]>([]);
+  // 017 FR-021: people and places match by name, in « Personnes » and « Lieux ».
+  const [people, setPeople] = useState<Person[]>([]);
+  const [places, setPlaces] = useState<Place[]>([]);
   const [searched, setSearched] = useState(false);
+  const clear = useCallback(() => {
+    setResults([]);
+    setSouvenirs([]);
+    setProjects([]);
+    setPeople([]);
+    setPlaces([]);
+    setSearched(false);
+  }, []);
 
   const runSearch = useCallback(async (): Promise<void> => {
     const trimmed = query.trim();
     if (trimmed.length === 0) {
-      setResults([]);
-      setSouvenirs([]);
-      setProjects([]);
-      setSearched(false);
+      clear();
       return;
     }
     const search = await getSearchUseCase();
     const next = await search.search(trimmed);
-    const nextSouvenirs = await (await getSouvenirUseCases()).searchSouvenirs(trimmed);
+    const peoplePlaces = await getPeoplePlacesUseCases();
+    const found = searchPeoplePlaces(trimmed, {
+      persons: await peoplePlaces.people.list(),
+      places: await peoplePlaces.places.list(),
+    });
+    // A souvenir's place is a link since 017: the souvenirs at a matching place match too.
+    const nextSouvenirs = await (
+      await getSouvenirUseCases()
+    ).searchSouvenirs(
+      trimmed,
+      found.places.map((place) => ({ kind: "place", id: place.id })),
+    );
     const nextProjects = searchCodeProjects(
       await (await getCodeProjectUseCases()).listProjects(),
       trimmed,
@@ -58,19 +83,16 @@ export default function SearchPage() {
     setResults(next);
     setSouvenirs(nextSouvenirs);
     setProjects(nextProjects);
+    setPeople(found.people);
+    setPlaces(found.places);
     setSearched(true);
-  }, [query]);
+  }, [query, clear]);
 
   useDebouncedSearch(query, true, runSearch);
 
   useEffect(() => {
-    if (query.trim() === "") {
-      setResults([]);
-      setSouvenirs([]);
-      setProjects([]);
-      setSearched(false);
-    }
-  }, [query]);
+    if (query.trim() === "") clear();
+  }, [query, clear]);
 
   return (
     <main className="mx-auto w-full max-w-xl p-4 md:max-w-4xl">
@@ -97,7 +119,12 @@ export default function SearchPage() {
           />
         </div>
       </form>
-      {searched && results.length === 0 && souvenirs.length === 0 && projects.length === 0 ? (
+      {searched &&
+      results.length === 0 &&
+      souvenirs.length === 0 &&
+      projects.length === 0 &&
+      people.length === 0 &&
+      places.length === 0 ? (
         <p className="text-muted">{t("search.empty")}</p>
       ) : null}
       {results.length > 0 ? (
@@ -188,6 +215,52 @@ export default function SearchPage() {
           </ul>
         </section>
       ) : null}
+      <EntityGroup kind="person" rows={people} />
+      <EntityGroup kind="place" rows={places} />
     </main>
+  );
+}
+
+/** « Personnes » / « Lieux » results (017 ui-routes § Global search): each row opens the page. */
+function EntityGroup({
+  kind,
+  rows,
+}: {
+  kind: NamedEntityKind;
+  rows: readonly { id: string; name: string }[];
+}) {
+  if (rows.length === 0) return null;
+  const titleId = `search-${kind}-title`;
+  return (
+    <section className="mt-4 flex flex-col gap-2" aria-labelledby={titleId}>
+      <h2 id={titleId} className="surtitre">
+        {t(kind === "person" ? "search.group.people" : "search.group.places")}
+      </h2>
+      <ul
+        className="flex flex-col gap-2"
+        data-testid={`search-${kind === "person" ? "people" : "places"}`}
+      >
+        {rows.map((row) => (
+          <li
+            key={row.id}
+            className="flex items-center gap-3 rounded-xl border border-border bg-surface px-3 py-2"
+            data-testid={`search-result-${kind}`}
+          >
+            <EntityTile kind={kind} name={row.name} size="sm" />
+            <div className="min-w-0">
+              <Link
+                href={`/${kind === "person" ? "people" : "places"}/${row.id}`}
+                className="font-medium underline-offset-2 hover:underline"
+              >
+                {row.name}
+              </Link>
+              <p className="text-sm text-muted">
+                {t(kind === "person" ? "memories.links.kind.person" : "memories.links.kind.place")}
+              </p>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
