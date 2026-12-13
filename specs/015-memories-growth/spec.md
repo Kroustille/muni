@@ -6,7 +6,7 @@
 
 **Created**: 2026-11-10
 
-**Status**: Planned — product decisions from the owner **2026-11-10**; [plan](plan.md), [research](research.md), [data model](data-model.md), [contracts](contracts/) and [tasks](tasks.md) **2026-11-11** (T1501–T1584); implementation pending. Spec "Defaults proposed" are resolved in [research.md](research.md).
+**Status**: Implemented (2026-12-13), with one gap: the « Liés » section is not yet on the workout detail ([tasks](tasks.md) T1526). Product decisions from the owner **2026-11-10**; [plan](plan.md), [research](research.md), [data model](data-model.md), [contracts](contracts/) and [tasks](tasks.md) **2026-11-11** (T1501–T1584); the quick-add, Liés, Ce jour-là placement and celebration pieces were delivered by [016](../016-refonte-aube/spec.md). Spec "Defaults proposed" are resolved in [research.md](research.md).
 
 **Input**: The owner wants Muni to **really be an app to not forget good memories and experiences, and that allows each user to improve themselves**. This promotes the [009](../009-experiences-achievements/spec.md) north star from vision to delivery: memories become first-class, the existing domain data (books, films, music, recipes, fitness, plants, practice) feeds a **life timeline**, past moments **resurface**, and users can set **personal goals** and earn **private achievements**.
 
