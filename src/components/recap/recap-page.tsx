@@ -72,9 +72,9 @@ export function RecapPage() {
         />
       ) : null}
       <RecapPeriodControls period={period} onChange={setPeriod} />
-      <p className="text-sm text-muted">{intro}</p>
+      <p className="text-sm text-sourdine">{intro}</p>
       {loading || snapshot == null ? (
-        <p className="text-sm text-muted" aria-busy="true">
+        <p className="text-sm text-sourdine" aria-busy="true">
           …
         </p>
       ) : snapshot.empty ? (

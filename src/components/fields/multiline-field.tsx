@@ -1,4 +1,5 @@
 import { useId, type TextareaHTMLAttributes } from "react";
+import { fieldClasses, fieldLabelClasses } from "@/components/ui/field-styles";
 
 export type MultilineFieldProps = Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, "id"> & {
   label: string;
@@ -10,18 +11,21 @@ export function MultilineField({ label, error, className = "", ...rest }: Multil
   const errorId = `${id}-error`;
   return (
     <div className="flex flex-col gap-1">
-      <label htmlFor={id} className="text-sm text-muted">
+      <label htmlFor={id} className={fieldLabelClasses()}>
         {label}
       </label>
       <textarea
         id={id}
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? errorId : undefined}
-        className={`min-h-24 rounded-lg border border-border bg-background px-3 py-2 text-foreground ${className}`}
+        className={fieldClasses({
+          invalid: Boolean(error),
+          className: `min-h-24 py-2 ${className}`,
+        })}
         {...rest}
       />
       {error ? (
-        <p id={errorId} role="alert" className="text-sm text-danger">
+        <p id={errorId} role="alert" className="text-sm text-erreur">
           {error}
         </p>
       ) : null}

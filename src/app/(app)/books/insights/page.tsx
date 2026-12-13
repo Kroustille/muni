@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import {
@@ -15,6 +14,8 @@ import type { Item } from "@/domain/item";
 import { Button } from "@/components/ui/Button";
 import { TextField } from "@/components/ui/TextField";
 import { displayDate } from "@/components/format-date";
+import { DetailBackLink } from "@/components/DetailBackLink";
+import { cardClasses } from "@/components/ui/Card";
 import { t, tPlural } from "@/i18n";
 
 const MONTH_KEYS = [
@@ -90,14 +91,12 @@ export default function BookInsightsPage() {
 
   return (
     <main className="mx-auto flex max-w-3xl flex-col gap-8 p-4">
-      <div className="flex items-center justify-between gap-4">
+      <div className="flex flex-col gap-1">
+        <DetailBackLink href="/lists/books" label={t("list.books")} />
         <h1>{t("books.insights.stats")}</h1>
-        <Link href="/lists/books" className="text-sm text-plume underline">
-          {t("list.books")}
-        </Link>
       </div>
 
-      <section className="flex flex-col gap-4 rounded-lg border border-border p-4">
+      <section className={cardClasses({ className: "flex flex-col gap-4" })}>
         <h2 className="text-lg font-medium">{t("books.insights.goal.title")}</h2>
         <TextField
           label={t("books.insights.goal.target")}
@@ -105,7 +104,7 @@ export default function BookInsightsPage() {
           onChange={(event) => setTargetCount(event.target.value)}
           inputMode="numeric"
         />
-        <p className="text-sm text-muted">{progressLabel}</p>
+        <p className="text-sm text-sourdine">{progressLabel}</p>
         <Button type="button" onClick={() => void saveGoal()}>
           {t("action.save")}
         </Button>
@@ -124,7 +123,7 @@ export default function BookInsightsPage() {
               key={cell.date}
               title={displayDate(cell.date)}
               data-active={cell.active ? "true" : undefined}
-              className={`h-3 w-3 rounded-sm ${cell.active ? "bg-aube-vif" : "bg-surface border border-border"}`}
+              className={`h-3 w-3 rounded-sm ${cell.active ? "bg-aube-vif" : "bg-carte border border-trait"}`}
             />
           ))}
         </div>
@@ -133,7 +132,7 @@ export default function BookInsightsPage() {
       <section className="flex flex-col gap-4" data-testid="book-stats">
         <h2 className="text-lg font-medium">{t("books.insights.stats")}</h2>
         <div>
-          <h3 className="text-sm font-medium text-muted">{t("books.insights.byMonth")}</h3>
+          <h3 className="text-sm font-medium text-sourdine">{t("books.insights.byMonth")}</h3>
           <table className="mt-2 w-full text-sm">
             <tbody>
               {stats.finishedByMonth.map((row, index) => (
@@ -155,7 +154,7 @@ export default function BookInsightsPage() {
 
       {showYearReview ? (
         <section
-          className="flex flex-col gap-3 rounded-lg border border-border p-4"
+          className={cardClasses({ className: "flex flex-col gap-3" })}
           data-testid="year-in-review"
         >
           <h2 className="text-lg font-medium">{t("books.insights.yearReview", { year })}</h2>
@@ -190,7 +189,7 @@ function StatsTable({ title, rows }: { title: string; rows: { label: string; cou
   if (rows.length === 0) return null;
   return (
     <div>
-      <h3 className="text-sm font-medium text-muted">{title}</h3>
+      <h3 className="text-sm font-medium text-sourdine">{title}</h3>
       <table className="mt-2 w-full text-sm">
         <tbody>
           {rows.map((row) => (

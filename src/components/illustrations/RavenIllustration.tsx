@@ -1,5 +1,9 @@
 /** Calm, friendly single-color raven (design spec §4.1). */
-export function RavenIllustration({ className = "h-16 w-16 text-muted" }: { className?: string }) {
+export function RavenIllustration({
+  className = "h-16 w-16 text-sourdine",
+}: {
+  className?: string;
+}) {
   return (
     <svg
       viewBox="0 0 64 64"

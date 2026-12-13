@@ -38,7 +38,7 @@ export function SessionGate({ children }: { children: ReactNode }) {
   return (
     <>
       {state.reauthRequired ? (
-        <div className="border-b border-border bg-surface px-4 py-2 text-sm" role="status">
+        <div className="border-b border-trait bg-carte px-4 py-2 text-sm" role="status">
           <p className="mx-auto flex max-w-xl flex-wrap items-center gap-x-2 gap-y-1">
             <span>{t("session.reauthMessage")}</span>
             <Link href="/sign-in" className="font-medium underline">

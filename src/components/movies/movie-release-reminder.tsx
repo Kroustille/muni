@@ -53,7 +53,7 @@ export function MovieReleaseReminder({ movieItemId, title }: MovieReleaseReminde
   };
 
   return (
-    <section className="flex flex-col gap-2 border-t border-border pt-4">
+    <section className="flex flex-col gap-2 border-t border-trait pt-4">
       <label className="flex items-center gap-2 text-sm">
         <input
           type="checkbox"
@@ -76,7 +76,7 @@ export function MovieReleaseReminder({ movieItemId, title }: MovieReleaseReminde
         }}
         autoComplete="off"
       />
-      <p className="text-xs text-muted">{t("movies.reminder.hint")}</p>
+      <p className="text-xs text-sourdine">{t("movies.reminder.hint")}</p>
     </section>
   );
 }

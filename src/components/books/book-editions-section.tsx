@@ -11,6 +11,7 @@ import {
 } from "@/application/books/work-grouping";
 import { getItemUseCases } from "@/composition/client";
 import { Button } from "@/components/ui/Button";
+import { cardClasses } from "@/components/ui/Card";
 import { Sheet } from "@/components/ui/Sheet";
 import { TextField } from "@/components/ui/TextField";
 import type { Item } from "@/domain/item";
@@ -89,11 +90,11 @@ export function BookEditionsSection({ item, onChanged }: BookEditionsSectionProp
   const showUnlink = canUnlinkWorkId(item.workId) && siblings.length > 0;
 
   return (
-    <section className="flex flex-col gap-3 rounded-xl border border-border p-3">
+    <section className={cardClasses({ className: "flex flex-col gap-3" })}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-sm font-medium">{t("books.editions.other")}</h3>
+        <h2 className="text-base">{t("books.editions.other")}</h2>
         {siblings.length > 0 ? (
-          <span className="text-xs text-muted">{editionCountLabel(siblings.length + 1)}</span>
+          <span className="text-xs text-sourdine">{editionCountLabel(siblings.length + 1)}</span>
         ) : null}
       </div>
 
@@ -103,19 +104,17 @@ export function BookEditionsSection({ item, onChanged }: BookEditionsSectionProp
             <li key={sibling.id}>
               <Link
                 href={`/items/${sibling.id}`}
-                className="block rounded-lg border border-border px-2 py-1.5 text-sm hover:bg-surface"
+                className="flex min-h-11 flex-wrap items-center rounded-control border border-trait px-3 py-2 text-sm hover:bg-brume"
               >
                 <span className="font-medium">{sibling.title}</span>
                 {sibling.isbn ? (
-                  <span className="ml-2 text-xs text-muted">{sibling.isbn}</span>
+                  <span className="ml-2 text-xs text-sourdine">{sibling.isbn}</span>
                 ) : null}
               </Link>
             </li>
           ))}
         </ul>
-      ) : (
-        <p className="text-sm text-muted">—</p>
-      )}
+      ) : null}
 
       <div className="flex flex-wrap gap-2">
         <Button
@@ -149,19 +148,19 @@ export function BookEditionsSection({ item, onChanged }: BookEditionsSectionProp
           />
           <ul className="flex max-h-64 flex-col gap-1 overflow-y-auto">
             {pickerCandidates.length === 0 ? (
-              <li className="text-sm text-muted">{t("books.catalog.empty")}</li>
+              <li className="text-sm text-sourdine">{t("books.catalog.empty")}</li>
             ) : (
               pickerCandidates.map((candidate) => (
                 <li key={candidate.id}>
                   <button
                     type="button"
-                    className="w-full rounded-lg border border-border px-2 py-2 text-left text-sm hover:bg-surface"
+                    className="min-h-11 w-full rounded-control border border-trait px-3 py-2 text-left text-sm hover:bg-brume"
                     disabled={busy}
                     onClick={() => void linkTo(candidate.id)}
                   >
                     <span className="font-medium">{candidate.title}</span>
                     {candidate.author ? (
-                      <span className="mt-0.5 block text-xs text-muted">{candidate.author}</span>
+                      <span className="mt-0.5 block text-xs text-sourdine">{candidate.author}</span>
                     ) : null}
                   </button>
                 </li>

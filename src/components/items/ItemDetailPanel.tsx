@@ -25,14 +25,14 @@ export function ItemDetailPanel({ itemId, onUpdated, onDeleted }: ItemDetailPane
 
   if (item === undefined) {
     return (
-      <div className="p-4 text-sm text-muted" aria-busy="true">
+      <div className="p-4 text-sm text-sourdine" aria-busy="true">
         {t("action.loading")}
       </div>
     );
   }
 
   if (item === null) {
-    return <p className="p-4 text-sm text-muted">{t("item.notFound")}</p>;
+    return <p className="p-4 text-sm text-sourdine">{t("item.notFound")}</p>;
   }
 
   return (

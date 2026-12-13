@@ -44,14 +44,14 @@ export function MovieStreamingSection({ imdbId }: MovieStreamingSectionProps) {
 
   return (
     <section
-      className="flex flex-col gap-2 border-t border-border pt-4"
+      className="flex flex-col gap-2 border-t border-trait pt-4"
       data-testid="streaming-section"
     >
       <h2 className="text-base font-semibold">{t("movies.streaming.title")}</h2>
       {loading ? (
-        <p className="text-sm text-muted">{t("action.loading")}</p>
+        <p className="text-sm text-sourdine">{t("action.loading")}</p>
       ) : providers === null ? null : providers.length === 0 ? (
-        <p className="text-sm text-muted">{t("movies.streaming.empty")}</p>
+        <p className="text-sm text-sourdine">{t("movies.streaming.empty")}</p>
       ) : (
         <ul className="flex flex-col gap-1 text-sm">
           {providers.map((provider) => {

@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import {
@@ -13,6 +12,8 @@ import { DEFAULT_WATCH_TIMEZONE } from "@/application/movies/watch-activity";
 import { getItemUseCases } from "@/composition/client";
 import type { Item } from "@/domain/item";
 import { displayDate } from "@/components/format-date";
+import { DetailBackLink } from "@/components/DetailBackLink";
+import { cardClasses } from "@/components/ui/Card";
 import { t, tPlural } from "@/i18n";
 
 export default function MovieInsightsPage() {
@@ -52,14 +53,12 @@ export default function MovieInsightsPage() {
 
   return (
     <main className="mx-auto flex max-w-3xl flex-col gap-8 p-4">
-      <div className="flex items-center justify-between gap-4">
+      <div className="flex flex-col gap-1">
+        <DetailBackLink href="/lists/movies" label={t("list.movies")} />
         <h1>{t("movies.insights.stats")}</h1>
-        <Link href="/lists/movies" className="text-sm text-plume underline">
-          {t("list.movies")}
-        </Link>
       </div>
 
-      <p className="text-sm text-muted">
+      <p className="text-sm text-sourdine">
         {tPlural("movies.insights.finishedInYear", finished, { year })}
       </p>
 
@@ -76,7 +75,7 @@ export default function MovieInsightsPage() {
               key={cell.date}
               title={displayDate(cell.date)}
               data-active={cell.active ? "true" : undefined}
-              className={`h-3 w-3 rounded-sm ${cell.active ? "bg-aube-vif" : "bg-surface border border-border"}`}
+              className={`h-3 w-3 rounded-sm ${cell.active ? "bg-aube-vif" : "bg-carte border border-trait"}`}
             />
           ))}
         </div>

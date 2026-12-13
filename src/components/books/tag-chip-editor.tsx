@@ -31,13 +31,13 @@ export function TagChipEditor({ tags, suggestions, onChange }: TagChipEditorProp
 
   return (
     <div className="flex flex-col gap-2">
-      <span className="text-sm text-muted">{t("books.tags")}</span>
+      <span className="text-sm text-sourdine">{t("books.tags")}</span>
       <ul className="flex flex-wrap gap-2">
         {tags.map((tag) => (
           <li key={tag}>
             <button
               type="button"
-              className="flex items-center gap-1 rounded-full border border-border px-3 py-1 text-sm"
+              className="flex items-center gap-1 rounded-full border border-trait px-3 py-1 text-sm"
               onClick={() => onChange(tags.filter((value) => value !== tag))}
               aria-label={`${t("books.tags")}: ${tag}`}
             >
@@ -48,24 +48,26 @@ export function TagChipEditor({ tags, suggestions, onChange }: TagChipEditorProp
         ))}
       </ul>
       <div className="flex flex-col gap-1">
-        <div className="flex gap-2">
-          <TextField
-            label={t("books.tags.add")}
-            value={draft}
-            onChange={(event) => setDraft(event.target.value)}
-            list="book-tag-suggestions"
-            onKeyDown={(event) => {
-              if (event.key === "Enter") {
-                event.preventDefault();
-                addTag(draft);
-              }
-            }}
-            autoComplete="off"
-          />
+        <div className="flex items-end gap-2">
+          <div className="min-w-0 flex-1">
+            <TextField
+              label={t("books.tags.add")}
+              value={draft}
+              onChange={(event) => setDraft(event.target.value)}
+              list="book-tag-suggestions"
+              onKeyDown={(event) => {
+                if (event.key === "Enter") {
+                  event.preventDefault();
+                  addTag(draft);
+                }
+              }}
+              autoComplete="off"
+            />
+          </div>
           <Button
             type="button"
             variant="secondary"
-            className="shrink-0 self-end whitespace-nowrap"
+            className="shrink-0 whitespace-nowrap"
             onClick={() => addTag(draft)}
           >
             {t("books.tags.add")}
@@ -77,7 +79,7 @@ export function TagChipEditor({ tags, suggestions, onChange }: TagChipEditorProp
               <li key={tag}>
                 <button
                   type="button"
-                  className="rounded-lg border border-border px-2 py-1 text-sm"
+                  className="rounded-lg border border-trait px-2 py-1 text-sm"
                   onClick={() => addTag(tag)}
                 >
                   {tag}

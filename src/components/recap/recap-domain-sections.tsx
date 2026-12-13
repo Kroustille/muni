@@ -57,13 +57,13 @@ export function RecapDomainSections({
               const content = (
                 <>
                   <span className="font-medium">{achievement.title}</span>
-                  <span className="mt-0.5 block text-sm text-muted">{subtitle}</span>
+                  <span className="mt-0.5 block text-sm text-sourdine">{subtitle}</span>
                 </>
               );
               return (
                 <li
                   key={recapAchievementKey(achievement)}
-                  className="rounded-xl border border-border bg-surface px-3 py-2"
+                  className="rounded-xl border border-trait bg-carte px-3 py-2"
                 >
                   {achievement.deepLinkHref ? (
                     <Link href={achievement.deepLinkHref} className="block hover:underline">
@@ -84,7 +84,7 @@ export function RecapDomainSections({
 
 export function RecapEmptyState() {
   return (
-    <p className="rounded-xl border border-border bg-surface px-4 py-6 text-center text-muted">
+    <p className="rounded-xl border border-trait bg-carte px-4 py-6 text-center text-sourdine">
       {t("recap.empty")}
     </p>
   );

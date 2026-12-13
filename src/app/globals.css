@@ -178,6 +178,7 @@
   --color-controle: var(--controle);
   --color-erreur: var(--erreur);
   --color-erreur-pale: var(--erreur-pale);
+  --color-succes: var(--succes);
 
   /* Domain identity */
   --color-livre: var(--livre);

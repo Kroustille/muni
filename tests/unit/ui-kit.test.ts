@@ -33,7 +33,7 @@ describe("Button styles", () => {
       /bg-carte.*border-trait|border-trait.*bg-carte/,
     );
     expect(buttonClasses({ variant: "quiet" })).toContain("text-plume");
-    expect(buttonClasses({ variant: "danger" })).toContain("bg-danger");
+    expect(buttonClasses({ variant: "danger" })).toContain("bg-erreur");
   });
 
   it("keeps a 44px minimum target at every size", () => {

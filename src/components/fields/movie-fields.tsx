@@ -125,22 +125,22 @@ export function MovieFields({
   return (
     <div className="flex flex-col gap-4">
       {catalogRating != null ? (
-        <p className="text-sm text-muted">
+        <p className="text-sm text-sourdine">
           {t("field.catalogRating")}: {catalogRating}
         </p>
       ) : null}
       {imdbId != null && imdbId.trim() !== "" ? (
-        <p className="text-sm text-muted">
+        <p className="text-sm text-sourdine">
           {t("field.imdbId")}: {imdbId}
         </p>
       ) : null}
       {director ? (
-        <p className="text-sm text-muted">
+        <p className="text-sm text-sourdine">
           {t("field.director")}: {director}
         </p>
       ) : null}
       {cast && cast.length > 0 ? (
-        <p className="text-sm text-muted">
+        <p className="text-sm text-sourdine">
           {t("field.cast")}: {cast.join(", ")}
         </p>
       ) : null}
@@ -178,7 +178,7 @@ export function MovieFields({
       ) : null}
       {ratingVisible(values.status) ? (
         <div className="flex flex-col gap-1">
-          <span className="text-sm text-muted">{t("field.rating")}</span>
+          <span className="text-sm text-sourdine">{t("field.rating")}</span>
           <StarRating
             value={values.rating}
             onChange={(rating) => onChange({ ...values, rating })}

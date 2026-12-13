@@ -64,7 +64,7 @@ export function MusicArtistFields({ values, onChange, titleError }: MusicArtistF
         error={titleError}
       />
       <div className="flex flex-col gap-1">
-        <span className="text-sm text-muted">{t("field.rating")}</span>
+        <span className="text-sm text-sourdine">{t("field.rating")}</span>
         <StarRating value={values.rating} onChange={(rating) => onChange({ ...values, rating })} />
       </div>
       <RecommenderField

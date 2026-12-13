@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
+import { fieldClasses } from "@/components/ui/field-styles";
 import { getFitnessWorkoutUseCases } from "@/composition/client";
 import { localCalendarDate } from "@/application/fitness/today";
 import { loadTypeOf, measureOf, type ExerciseCatalogEntry } from "@/domain/fitness/catalog";
@@ -72,7 +73,7 @@ export default function FitnessExercisesPage() {
       ) : (
         <input
           type="search"
-          className="min-h-11 w-full rounded-control border border-trait bg-carte px-3 text-base"
+          className={fieldClasses({ className: "w-full" })}
           placeholder={t("fitness.exercises.search")}
           aria-label={t("fitness.exercises.search")}
           value={query}

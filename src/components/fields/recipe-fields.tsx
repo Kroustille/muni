@@ -157,7 +157,7 @@ export function RecipeFields({
       />
 
       <details
-        className="rounded-lg border border-border p-3"
+        className="rounded-lg border border-trait p-3"
         open={sourceOpen}
         onToggle={(event) => {
           onChange({
@@ -166,11 +166,11 @@ export function RecipeFields({
           });
         }}
       >
-        <summary className="cursor-pointer font-medium text-foreground">
+        <summary className="cursor-pointer font-medium text-encre">
           {t("recipe.source.section")}
         </summary>
         <div className="mt-3 flex flex-col gap-3">
-          <p className="text-sm text-muted">{t("recipe.source.help")}</p>
+          <p className="text-sm text-sourdine">{t("recipe.source.help")}</p>
           <CookbookCombobox
             query={values.cookbookQuery}
             selectedId={values.cookbookId}
@@ -206,7 +206,7 @@ export function RecipeFields({
       </details>
 
       <section role="group" aria-label={t("field.ingredients")} className="flex flex-col gap-2">
-        <p className="text-sm text-muted">{t("field.ingredients")}</p>
+        <p className="text-sm text-sourdine">{t("field.ingredients")}</p>
         <ul className="flex flex-col gap-3">
           {values.ingredients.map((row, index) => (
             <li key={index} className="flex flex-col gap-2 sm:flex-row">
@@ -242,7 +242,7 @@ export function RecipeFields({
       </section>
 
       <section role="group" aria-label={t("field.steps")} className="flex flex-col gap-2">
-        <p className="text-sm text-muted">{t("field.steps")}</p>
+        <p className="text-sm text-sourdine">{t("field.steps")}</p>
         <div className="flex flex-col gap-2">
           {values.steps.map((step, index) => (
             <MultilineField

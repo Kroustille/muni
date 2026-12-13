@@ -252,7 +252,7 @@ function ScanPanel({ onIsbn }: { onIsbn: (isbn: string) => void }) {
 /** The target frame: corners over a dimmed preview, matching the band the camera decodes. */
 function ScanGuide({ found }: { found: boolean }) {
   const corner = `absolute size-7 transition-colors duration-150 ${
-    found ? "border-success" : "border-white"
+    found ? "border-succes" : "border-white"
   }`;
   return (
     <div
@@ -273,7 +273,7 @@ function ScanGuide({ found }: { found: boolean }) {
         <span className={`${corner} right-0 bottom-0 rounded-br-[14px] border-r-3 border-b-3`} />
         {found ? (
           <span className="absolute inset-0 flex items-center justify-center">
-            <span className="flex size-12 items-center justify-center rounded-full bg-success text-carte">
+            <span className="flex size-12 items-center justify-center rounded-full bg-succes text-carte">
               <Check className="size-7" strokeWidth={2.5} />
             </span>
           </span>

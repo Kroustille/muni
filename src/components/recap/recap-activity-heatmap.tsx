@@ -66,10 +66,10 @@ export function RecapActivityHeatmap({ days, viewportWindow }: RecapActivityHeat
         </div>
       </div>
       <div
-        className="flex flex-wrap gap-3 text-xs text-muted"
+        className="flex flex-wrap gap-3 text-xs text-sourdine"
         data-testid="recap-activity-heatmap-legend"
       >
-        <span className="font-medium text-foreground">{t("recap.heatmap.legend")}</span>
+        <span className="font-medium text-encre">{t("recap.heatmap.legend")}</span>
         {RECAP_DOMAIN_IDS.map((domainId) => (
           <span key={domainId} className="inline-flex items-center gap-1">
             <span
@@ -91,7 +91,7 @@ function HeatmapCell({ day }: { day: RecapActivityDay }) {
     return (
       <span
         data-testid={testId}
-        className="h-3 w-3 shrink-0 rounded-sm border border-border bg-muted/40"
+        className="h-3 w-3 shrink-0 rounded-sm border border-trait bg-trait"
         title={day.calendarDate}
       />
     );
@@ -120,7 +120,7 @@ function HeatmapCell({ day }: { day: RecapActivityDay }) {
   return (
     <span
       data-testid={testId}
-      className="flex h-3 w-3 shrink-0 overflow-hidden rounded-sm border border-border"
+      className="flex h-3 w-3 shrink-0 overflow-hidden rounded-sm border border-trait"
       title={`${day.calendarDate} — ${domainLabels}`}
       aria-label={ariaLabel}
       role="img"

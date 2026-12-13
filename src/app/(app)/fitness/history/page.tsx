@@ -3,6 +3,7 @@
 import { BookmarkPlus, RotateCcw, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { fieldClasses } from "@/components/ui/field-styles";
 import { getFitnessSessionTemplateUseCases, getFitnessWorkoutUseCases } from "@/composition/client";
 import { localCalendarDate } from "@/application/fitness/today";
 import type { FitnessWorkoutLog } from "@/domain/fitness/workout-log";
@@ -112,7 +113,7 @@ export default function FitnessHistoryPage() {
       <h1 className="mt-1 mb-3">{t("fitness.history.title")}</h1>
       <input
         type="search"
-        className="min-h-11 w-full rounded-control border border-trait bg-carte px-3 text-base"
+        className={fieldClasses({ className: "w-full" })}
         placeholder={t("fitness.history.search")}
         aria-label={t("fitness.history.search")}
         value={query}

@@ -85,7 +85,7 @@ export function MovieDetailSections({
               onChange={(finish) => change({ finish })}
             />
             <div className="flex flex-col gap-1">
-              <span className="text-sm text-muted">{t("field.rating")}</span>
+              <span className="text-sm text-sourdine">{t("field.rating")}</span>
               <StarRating value={movie.rating} onChange={(rating) => change({ rating })} />
             </div>
           </>

@@ -1,4 +1,5 @@
 import { useId, type SelectHTMLAttributes } from "react";
+import { fieldClasses, fieldLabelClasses } from "./field-styles";
 
 export type SelectOption = { value: string; label: string };
 
@@ -11,12 +12,12 @@ export function Select({ label, options, className = "", ...rest }: SelectProps)
   const id = useId();
   return (
     <div className="flex flex-col gap-1">
-      <label htmlFor={id} className="text-sm text-muted">
+      <label htmlFor={id} className={fieldLabelClasses()}>
         {label}
       </label>
       <select
         id={id}
-        className={`cursor-pointer min-h-11 rounded-lg border border-border bg-background px-3 text-foreground ${className}`}
+        className={fieldClasses({ className: `cursor-pointer ${className}` })}
         {...rest}
       >
         {options.map((o) => (

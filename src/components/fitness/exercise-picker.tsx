@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { fieldClasses } from "@/components/ui/field-styles";
 import {
   filterCatalogByMuscle,
   searchCatalogExercises,
@@ -52,7 +53,7 @@ export function ExercisePicker({ open, onClose, onSelect }: ExercisePickerProps)
       <div className="sticky top-0 z-10 -mx-4 flex flex-col gap-2 bg-carte px-4 pb-3">
         <input
           type="search"
-          className="min-h-11 w-full rounded-control border border-trait bg-brume px-3 text-base"
+          className={fieldClasses({ className: "w-full" })}
           placeholder={t("fitness.picker.search")}
           aria-label={t("fitness.picker.search")}
           value={query}

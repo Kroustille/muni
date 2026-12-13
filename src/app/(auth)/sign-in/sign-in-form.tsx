@@ -122,31 +122,31 @@ export function SignInForm({ notice, googleSignInEnabled }: SignInFormProps) {
       <h1>{t("signIn.title")}</h1>
 
       {notice === "linkExpired" ? (
-        <p className="text-sm text-danger" role="status">
+        <p className="text-sm text-erreur" role="status">
           {t("signIn.linkExpired")}
         </p>
       ) : null}
 
       {notice === "notAllowed" ? (
-        <p className="text-sm text-foreground" role="status">
+        <p className="text-sm text-encre" role="status">
           {t("signIn.notAllowed")}
         </p>
       ) : null}
 
       {notice === "failed" ? (
-        <p className="text-sm text-danger" role="alert">
+        <p className="text-sm text-erreur" role="alert">
           {t("signIn.error")}
         </p>
       ) : null}
 
       {offline ? (
-        <p className="text-sm text-muted" role="status">
+        <p className="text-sm text-sourdine" role="status">
           {t("signIn.offline")}
         </p>
       ) : null}
 
       {submitError ? (
-        <p className="text-sm text-danger" role="alert">
+        <p className="text-sm text-erreur" role="alert">
           {t("signIn.error")}
         </p>
       ) : null}
@@ -274,12 +274,12 @@ function CodeStep({ email, offline, onOffline, onResend, onOtherAddress }: CodeS
           </p>
         ) : null}
         {offline ? (
-          <p className="text-sm text-muted" role="status">
+          <p className="text-sm text-sourdine" role="status">
             {t("signIn.offline")}
           </p>
         ) : null}
         {problem === "notAllowed" ? (
-          <p className="text-sm text-foreground" role="status">
+          <p className="text-sm text-encre" role="status">
             {t("signIn.notAllowed")}
           </p>
         ) : null}

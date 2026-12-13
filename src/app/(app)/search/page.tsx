@@ -1,10 +1,18 @@
 "use client";
 
-import { Search } from "lucide-react";
+import { ChevronRight, Search } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { searchMatchLine } from "@/application/search";
-import { domainColor, domainTint, LIST_TYPE_VISUAL } from "@/components/list-type-visual";
+import {
+  domainColor,
+  domainTint,
+  FEATURE_VISUAL,
+  LIST_TYPE_VISUAL,
+  type DomainVisual,
+} from "@/components/list-type-visual";
+import { rowCoverSrc } from "@/components/rows/row-cover";
+import { Cover } from "@/components/ui/Cover";
 import { useDebouncedSearch } from "@/components/use-debounced-search";
 import {
   getCodeProjectUseCases,
@@ -94,6 +102,14 @@ export default function SearchPage() {
     if (query.trim() === "") clear();
   }, [query, clear]);
 
+  const nothingFound =
+    searched &&
+    results.length === 0 &&
+    souvenirs.length === 0 &&
+    projects.length === 0 &&
+    people.length === 0 &&
+    places.length === 0;
+
   return (
     <main className="mx-auto w-full max-w-xl p-4 md:max-w-4xl">
       <h1 className="mb-4">{t("nav.search")}</h1>
@@ -106,8 +122,8 @@ export default function SearchPage() {
       >
         <div className="relative">
           <Search
-            className="pointer-events-none absolute top-1/2 left-3 h-5 w-5 -translate-y-1/2 text-muted"
-            strokeWidth={1.5}
+            className="pointer-events-none absolute top-1/2 left-3 size-5 -translate-y-1/2 text-sourdine"
+            strokeWidth={1.75}
             aria-hidden
           />
           <input
@@ -115,56 +131,34 @@ export default function SearchPage() {
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder={t("search.placeholder")}
-            className="min-h-11 w-full rounded-xl border border-border bg-surface py-2 pr-3 pl-10 text-foreground"
+            aria-label={t("nav.search")}
+            className="min-h-12 w-full rounded-control border border-controle bg-carte py-2 pr-3 pl-10 text-base text-encre placeholder:text-sourdine focus-visible:border-plume"
           />
         </div>
       </form>
-      {searched &&
-      results.length === 0 &&
-      souvenirs.length === 0 &&
-      projects.length === 0 &&
-      people.length === 0 &&
-      places.length === 0 ? (
-        <p className="text-muted">{t("search.empty")}</p>
-      ) : null}
+      {nothingFound ? <p className="text-sourdine">{t("search.empty")}</p> : null}
       {results.length > 0 ? (
         <ul className="flex flex-col gap-2">
           {results.map((item) => {
-            // 021 FR-025: an idea shows its display title, its tile, and the line that matched.
-            const matchLine = searchMatchLine(item, query);
             const visual = LIST_TYPE_VISUAL[item.type];
-            const Icon = visual.icon;
+            const title = ideaDisplayTitle(item);
             return (
-              <li
+              <SearchRow
                 key={item.id}
-                data-type={item.type}
-                className="flex items-start gap-3 rounded-xl border border-border bg-surface px-3 py-2"
-              >
-                {item.type === "idea" ? (
-                  <span
-                    aria-hidden
-                    className="mt-0.5 flex size-[34px] shrink-0 items-center justify-center rounded-[10px]"
-                    style={{
-                      backgroundColor: domainTint(visual.domain, 16),
-                      color: domainColor(visual.domain),
-                    }}
-                  >
-                    <Icon className="size-[18px]" strokeWidth={1.9} />
-                  </span>
-                ) : null}
-                <div className="min-w-0">
-                  <Link
-                    href={`/items/${item.id}`}
-                    className="font-medium underline-offset-2 hover:underline"
-                  >
-                    {ideaDisplayTitle(item)}
-                  </Link>
-                  {matchLine !== null ? (
-                    <p className="line-clamp-1 text-sm text-encre">{matchLine}</p>
-                  ) : null}
-                  <p className="text-sm text-muted">{t(TYPE_LABEL_KEY[item.type])}</p>
-                </div>
-              </li>
+                href={`/items/${item.id}`}
+                title={title}
+                // 021 FR-025: an idea shows its display title, its tile, and the line that matched.
+                match={searchMatchLine(item, query)}
+                meta={t(TYPE_LABEL_KEY[item.type])}
+                leading={
+                  item.type === "book" || item.type === "movie" ? (
+                    <Cover title={title} domain={visual.domain} src={rowCoverSrc(item)} size="s" />
+                  ) : (
+                    <DomainTile visual={visual} />
+                  )
+                }
+                dataAttributes={{ "data-type": item.type }}
+              />
             );
           })}
         </ul>
@@ -172,15 +166,13 @@ export default function SearchPage() {
       {souvenirs.length > 0 ? (
         <ul className="mt-2 flex flex-col gap-2" data-testid="search-souvenirs">
           {souvenirs.map((souvenir) => (
-            <li key={souvenir.id} className="rounded-xl border border-border bg-surface px-3 py-2">
-              <Link
-                href={`/souvenirs/${souvenir.id}`}
-                className="font-medium underline-offset-2 hover:underline"
-              >
-                {souvenir.title}
-              </Link>
-              <p className="text-sm text-muted">{t("memories.search.kind")}</p>
-            </li>
+            <SearchRow
+              key={souvenir.id}
+              href={`/souvenirs/${souvenir.id}`}
+              title={souvenir.title}
+              meta={t("memories.search.kind")}
+              leading={<DomainTile visual={FEATURE_VISUAL.souvenirs} />}
+            />
           ))}
         </ul>
       ) : null}
@@ -191,26 +183,18 @@ export default function SearchPage() {
           </h2>
           <ul className="flex flex-col gap-2" data-testid="search-projects">
             {projects.map((project) => (
-              <li
+              <SearchRow
                 key={project.id}
-                className="flex items-center gap-3 rounded-xl border border-border bg-surface px-3 py-2"
-                data-testid="search-result-project"
-              >
-                <ProjectIconTile size="sm" />
-                <div className="min-w-0">
-                  <Link
-                    href={projectHref(project.id)}
-                    className="font-medium underline-offset-2 hover:underline"
-                  >
-                    {project.name}
-                  </Link>
-                  <p className="text-sm text-muted">
-                    {project.archivedAt !== null
-                      ? t("codeProjects.page.archived")
-                      : t("memories.links.kind.code_project")}
-                  </p>
-                </div>
-              </li>
+                href={projectHref(project.id)}
+                title={project.name}
+                meta={
+                  project.archivedAt !== null
+                    ? t("codeProjects.page.archived")
+                    : t("memories.links.kind.code_project")
+                }
+                leading={<ProjectIconTile size="sm" />}
+                dataAttributes={{ "data-testid": "search-result-project" }}
+              />
             ))}
           </ul>
         </section>
@@ -218,6 +202,57 @@ export default function SearchPage() {
       <EntityGroup kind="person" rows={people} />
       <EntityGroup kind="place" rows={places} />
     </main>
+  );
+}
+
+/** A domain icon on its tint, the size of a small cover's width (ideas, music, recipes…). */
+function DomainTile({ visual }: { visual: DomainVisual }) {
+  const Icon = visual.icon;
+  return (
+    <span
+      aria-hidden
+      className="flex size-9 shrink-0 items-center justify-center rounded-[10px]"
+      style={{ backgroundColor: domainTint(visual.domain, 16), color: domainColor(visual.domain) }}
+    >
+      <Icon className="size-[18px]" strokeWidth={1.9} />
+    </span>
+  );
+}
+
+/**
+ * One result (016 « Result row »): the whole row opens the page — cover or tile, title, the line
+ * that matched, the kind, a chevron.
+ */
+function SearchRow({
+  href,
+  title,
+  match = null,
+  meta,
+  leading,
+  dataAttributes = {},
+}: {
+  href: string;
+  title: string;
+  match?: string | null;
+  meta: string;
+  leading: ReactNode;
+  dataAttributes?: Record<`data-${string}`, string>;
+}) {
+  return (
+    <li {...dataAttributes}>
+      <Link
+        href={href}
+        className="flex min-h-14 items-center gap-3 rounded-card border border-trait bg-carte px-3 py-2 transition-colors duration-150 hover:border-sourdine"
+      >
+        <span className="flex w-9 shrink-0 justify-center">{leading}</span>
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="line-clamp-2 font-semibold text-encre">{title}</span>
+          {match !== null ? <span className="line-clamp-1 text-sm text-encre">{match}</span> : null}
+          <span className="text-sm text-sourdine">{meta}</span>
+        </span>
+        <ChevronRight className="size-5 shrink-0 text-sourdine" strokeWidth={1.75} aria-hidden />
+      </Link>
+    </li>
   );
 }
 
@@ -241,24 +276,14 @@ function EntityGroup({
         data-testid={`search-${kind === "person" ? "people" : "places"}`}
       >
         {rows.map((row) => (
-          <li
+          <SearchRow
             key={row.id}
-            className="flex items-center gap-3 rounded-xl border border-border bg-surface px-3 py-2"
-            data-testid={`search-result-${kind}`}
-          >
-            <EntityTile kind={kind} name={row.name} size="sm" />
-            <div className="min-w-0">
-              <Link
-                href={`/${kind === "person" ? "people" : "places"}/${row.id}`}
-                className="font-medium underline-offset-2 hover:underline"
-              >
-                {row.name}
-              </Link>
-              <p className="text-sm text-muted">
-                {t(kind === "person" ? "memories.links.kind.person" : "memories.links.kind.place")}
-              </p>
-            </div>
-          </li>
+            href={`/${kind === "person" ? "people" : "places"}/${row.id}`}
+            title={row.name}
+            meta={t(kind === "person" ? "memories.links.kind.person" : "memories.links.kind.place")}
+            leading={<EntityTile kind={kind} name={row.name} size="sm" />}
+            dataAttributes={{ "data-testid": `search-result-${kind}` }}
+          />
         ))}
       </ul>
     </section>

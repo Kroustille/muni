@@ -76,14 +76,14 @@ export function CookbookCombobox({
         <ul
           id={listId}
           role="listbox"
-          className="absolute z-10 mt-1 max-h-48 w-full overflow-y-auto rounded-lg border border-border bg-background shadow-sm"
+          className="absolute z-10 mt-1 max-h-48 w-full overflow-y-auto rounded-lg border border-trait bg-brume shadow-sm"
         >
           {options.map((cookbook) => (
             <li
               key={cookbook.id}
               role="option"
               aria-selected={selectedId === cookbook.id}
-              className="cursor-pointer px-3 py-2 text-sm hover:bg-surface"
+              className="cursor-pointer px-3 py-2 text-sm hover:bg-carte"
               onMouseDown={(event) => {
                 event.preventDefault();
                 // onSelect also sets the query; a second state update from the
@@ -93,14 +93,14 @@ export function CookbookCombobox({
               }}
             >
               {cookbook.title}
-              {cookbook.author ? <span className="text-muted"> — {cookbook.author}</span> : null}
+              {cookbook.author ? <span className="text-sourdine"> — {cookbook.author}</span> : null}
             </li>
           ))}
           {showCreate ? (
             <li
               role="option"
               aria-selected={false}
-              className="cursor-pointer px-3 py-2 text-sm font-medium text-plume hover:bg-surface"
+              className="cursor-pointer px-3 py-2 text-sm font-medium text-plume hover:bg-carte"
               onMouseDown={(event) => {
                 event.preventDefault();
                 onSelect(null, trimmed);

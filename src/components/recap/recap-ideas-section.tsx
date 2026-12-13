@@ -25,7 +25,7 @@ export function RecapIdeasSection({ ideas }: { ideas: IdeasRecap }) {
       <h2 id="recap-ideas-title" className="mb-2 text-lg font-medium">
         {t("recap.ideas.title")}
       </h2>
-      <p data-testid="recap-ideas-summary" className="mb-2 text-sm text-muted">
+      <p data-testid="recap-ideas-summary" className="mb-2 text-sm text-sourdine">
         {ideasRecapSentence(ideas)}
       </p>
       {shown.length > 0 ? (
@@ -34,7 +34,7 @@ export function RecapIdeasSection({ ideas }: { ideas: IdeasRecap }) {
             <li
               key={line.id}
               data-testid="recap-ideas-line"
-              className="rounded-xl border border-border bg-surface px-3 py-2"
+              className="rounded-xl border border-trait bg-carte px-3 py-2"
             >
               <Link href={`/items/${line.id}`} className="flex items-start gap-2 hover:underline">
                 <Lightbulb
@@ -44,7 +44,7 @@ export function RecapIdeasSection({ ideas }: { ideas: IdeasRecap }) {
                 />
                 <span className="min-w-0">
                   <span className="block font-medium break-words">{line.title}</span>
-                  <span className="mt-0.5 block text-sm text-muted">
+                  <span className="mt-0.5 block text-sm text-sourdine">
                     {t("status.realized")} · {formatCalendarDateFr(line.realizedOn, today)}
                   </span>
                 </span>
@@ -54,7 +54,7 @@ export function RecapIdeasSection({ ideas }: { ideas: IdeasRecap }) {
         </ul>
       ) : null}
       {more > 0 ? (
-        <p data-testid="recap-ideas-more" className="mt-2 text-sm text-muted">
+        <p data-testid="recap-ideas-more" className="mt-2 text-sm text-sourdine">
           {tPlural("recap.ideas.more", more)}
         </p>
       ) : null}

@@ -42,7 +42,7 @@ export function HubEmptyState({
 }) {
   return (
     <div className="flex flex-col items-center gap-4 py-12 text-center">
-      <p role="status" className="text-muted" data-testid={testId}>
+      <p role="status" className="text-sourdine" data-testid={testId}>
         {t(messageKey)}
       </p>
       {children}

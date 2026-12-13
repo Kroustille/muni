@@ -10,7 +10,7 @@ const VARIANT: Record<ButtonVariant, string> = {
   primary: "bg-aube text-sur-aube hover:brightness-95 active:brightness-90",
   secondary: "border border-trait bg-carte text-encre hover:border-sourdine",
   quiet: "bg-transparent text-plume hover:bg-plume-pale",
-  danger: "bg-danger text-surface hover:brightness-95 active:brightness-90",
+  danger: "bg-erreur text-carte hover:brightness-95 active:brightness-90",
 };
 
 /** Every size keeps a 44px minimum touch target; sm only tightens padding and type. */
@@ -46,7 +46,7 @@ const ICON_VARIANT: Record<ButtonVariant, string> = {
   primary: VARIANT.primary,
   secondary: VARIANT.secondary,
   quiet: "bg-transparent text-sourdine hover:bg-brume hover:text-encre",
-  danger: "bg-transparent text-danger hover:bg-brume",
+  danger: "bg-transparent text-erreur hover:bg-brume",
 };
 
 export function iconButtonClasses({
