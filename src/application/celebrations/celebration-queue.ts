@@ -9,6 +9,12 @@ import type { Celebration } from "./celebration";
 export const CELEBRATION_VISIBLE_MS = 4_000;
 /** Breath between two queued celebrations, so they never read as one blinking toast. */
 export const CELEBRATION_GAP_MS = 300;
+/**
+ * A new celebration waits this beat before it shows: the change that earned it usually answers
+ * with its own « Annuler » toast or closes a sheet a moment later, and the celebration then
+ * waits for it instead of flashing first (the « barely seen » rule below stays for later blocks).
+ */
+export const CELEBRATION_SETTLE_MS = 300;
 /** Interrupted sooner than this by an undo toast or a sheet, a celebration comes back later. */
 export const CELEBRATION_REQUEUE_WITHIN_MS = 1_000;
 
@@ -40,6 +46,7 @@ export type CelebrationQueueDeps = {
   clock: CelebrationClock;
   visibleMs?: number;
   gapMs?: number;
+  settleMs?: number;
 };
 
 /** Session queue of discreet celebrations (016 FR-045, research R14). */
@@ -48,6 +55,7 @@ export function createCelebrationQueue({
   clock,
   visibleMs = CELEBRATION_VISIBLE_MS,
   gapMs = CELEBRATION_GAP_MS,
+  settleMs = CELEBRATION_SETTLE_MS,
 }: CelebrationQueueDeps): CelebrationQueue {
   const listeners = new Set<() => void>();
   let pending: Celebration[] = [];
@@ -56,7 +64,8 @@ export function createCelebrationQueue({
   let remaining = 0;
   let timerStartedAt = 0;
   let timer: unknown = null;
-  let gapTimer: unknown = null;
+  /** The breath after a celebration, or the beat before a new one: nothing starts meanwhile. */
+  let waitTimer: unknown = null;
   let blocked = false;
   let paused = false;
 
@@ -78,7 +87,7 @@ export function createCelebrationQueue({
   };
 
   function showNext(): void {
-    if (visible !== null || blocked || gapTimer !== null) return;
+    if (visible !== null || blocked || waitTimer !== null) return;
     const next = pending.shift();
     if (next === undefined) return;
     visible = next;
@@ -96,10 +105,14 @@ export function createCelebrationQueue({
     paused = false;
     notify();
     if (pending.length === 0) return;
-    gapTimer = clock.setTimeout(() => {
-      gapTimer = null;
+    wait(gapMs);
+  }
+
+  function wait(ms: number): void {
+    waitTimer = clock.setTimeout(() => {
+      waitTimer = null;
       showNext();
-    }, gapMs);
+    }, ms);
   }
 
   return {
@@ -107,7 +120,8 @@ export function createCelebrationQueue({
       if (seen.has(celebration.key)) return false;
       seen.add(celebration.key);
       pending.push(celebration);
-      showNext();
+      if (settleMs <= 0) showNext();
+      else if (visible === null && waitTimer === null) wait(settleMs);
       return true;
     },
 

@@ -35,7 +35,8 @@ function setup() {
   });
   const time = createFakeClock(NOW);
   const seen = createMemorySeenStore();
-  const queue = createCelebrationQueue({ seen: seen.store, clock: time.clock });
+  // Timing belongs to celebration-queue.test.ts: here a celebration shows once pushed.
+  const queue = createCelebrationQueue({ seen: seen.store, clock: time.clock, settleMs: 0 });
   const shown: Celebration[] = [];
   queue.subscribe(() => {
     const current = queue.current();

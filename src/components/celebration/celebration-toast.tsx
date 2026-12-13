@@ -10,6 +10,10 @@ import {
   celebrationLine,
   celebrationTitle,
 } from "@/components/celebration/celebration-copy";
+import {
+  celebrationPresence,
+  type CelebrationPresence,
+} from "@/components/celebration/celebration-presence";
 import { IconButton } from "@/components/ui/IconButton";
 import { openSheetCount, subscribeSheetStack } from "@/components/ui/sheet-stack";
 import { useUndoDelete } from "@/components/UndoToast";
@@ -22,19 +26,25 @@ const noCelebration = () => null;
 const anySheetOpen = () => openSheetCount() > 0;
 const noSheetOnServer = () => false;
 
-/** Keeps the last celebration on screen while it fades out. */
-function useLeaving(current: Celebration | null): { shown: Celebration | null; leaving: boolean } {
-  const [last, setLast] = useState<Celebration | null>(current);
+/**
+ * Keeps an ended celebration on screen while it fades out. While `blocked` (undo toast, sheet)
+ * nothing shows and nothing is kept: a celebration stepping aside comes back whole later.
+ */
+function useLeaving(current: Celebration | null, blocked: boolean): CelebrationPresence {
+  const [last, setLast] = useState<Celebration | null>(null);
   useEffect(() => {
+    if (blocked) {
+      setLast(null);
+      return;
+    }
     if (current !== null) {
       setLast(current);
       return;
     }
     const timer = setTimeout(() => setLast(null), LEAVE_MS);
     return () => clearTimeout(timer);
-  }, [current]);
-  const shown = current ?? last;
-  return { shown, leaving: current === null && shown !== null };
+  }, [current, blocked]);
+  return celebrationPresence({ current, last, blocked });
 }
 
 /**
@@ -48,11 +58,14 @@ export function CelebrationToast() {
   const current = useSyncExternalStore(queue.subscribe, queue.current, noCelebration);
   const sheetOpen = useSyncExternalStore(subscribeSheetStack, anySheetOpen, noSheetOnServer);
   const { toastVisible: undoToastVisible } = useUndoDelete();
-  const { shown, leaving } = useLeaving(current);
+  // Decided in the render that opens the undo toast or the sheet, so a celebration arriving in
+  // the same moment never paints first; the queue then holds it until the screen is free.
+  const blocked = undoToastVisible || sheetOpen;
+  const { shown, leaving } = useLeaving(current, blocked);
 
   useEffect(() => {
-    queue.setBlocked(undoToastVisible || sheetOpen);
-  }, [queue, undoToastVisible, sheetOpen]);
+    queue.setBlocked(blocked);
+  }, [queue, blocked]);
 
   const resumeUnlessInside = (event: FocusEvent<HTMLDivElement>) => {
     if (!event.currentTarget.contains(event.relatedTarget as Node | null)) queue.resume();

@@ -30,7 +30,7 @@ function idea(text: string, createdAt: string, realizedAt?: string) {
 
 /**
  * Records every celebration the toast shows, in order (its sentence). Only the « shown » state
- * counts: a toast stepping aside for an undo toast fades out (« leaving ») and comes back whole.
+ * counts (a toast fading out, « leaving », is the same celebration ending).
  */
 async function recordCelebrations(page: Page): Promise<void> {
   await page.addInitScript(() => {

@@ -17,6 +17,7 @@ import {
   tapQuickAddManualRow,
 } from "./list-helpers";
 import { openListTab, row, seedItems, swipeRow } from "./list-row-helpers";
+import { buildItem, seedLocal } from "./today-helpers";
 
 /**
  * 016 US8 (T1683): discreet celebrations. One toast per local single-item finish, gone after
@@ -188,6 +189,101 @@ test("a swipe celebrates once its undo toast is gone; Annuler means no celebrati
   ).toBeVisible();
   await expect(toast(page)).toHaveCount(0);
   await expect(toast(page)).toContainText(bookRead("Chanson douce"), { timeout: UNDO_MS + 2_000 });
+});
+
+/**
+ * Records every state the celebration toast takes (`shown`, `leaving`, gone) with its text and
+ * time, so a flash of a few frames is caught even when it is over before an assertion looks.
+ */
+async function recordToastStates(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    const log: { state: string; text: string; at: number }[] = [];
+    (window as Window & { toastStates?: typeof log }).toastStates = log;
+    let last = "gone";
+    const record = () => {
+      const el = document.querySelector("[data-testid=celebration-toast]");
+      const state = el?.getAttribute("data-state") ?? "gone";
+      if (state === last) return;
+      last = state;
+      log.push({ state, text: el?.textContent ?? "", at: performance.now() });
+    };
+    new MutationObserver(record).observe(document.body, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeFilter: ["data-state", "data-testid"],
+    });
+  });
+}
+
+const toastStates = (page: Page) =>
+  page.evaluate(
+    () =>
+      (window as Window & { toastStates?: { state: string; text: string; at: number }[] })
+        .toastStates ?? [],
+  );
+
+/**
+ * The change answers with its « Annuler » toast; the celebration it earned must wait for that
+ * toast without any flash (not even a fade-out), then show once, whole.
+ */
+async function expectWaitsForUndoThenShowsOnce(
+  page: Page,
+  undoText: string,
+  celebrationText: string,
+): Promise<void> {
+  const undo = page.getByRole("status").filter({ hasText: undoText });
+  await expect(undo).toBeVisible();
+  await expect(undo).toHaveCount(0, { timeout: UNDO_MS + 2_000 });
+  const undoGoneAt = await page.evaluate(() => performance.now());
+  const celebration = toast(page).filter({ hasText: celebrationText });
+  await expect(celebration).toHaveAttribute("data-state", "shown");
+  await expect(celebration).toHaveCount(0, { timeout: VISIBLE_MS + 2_000 });
+
+  const states = await toastStates(page);
+  // Nothing at all while the undo toast owned the bottom of the screen…
+  expect(states.filter(({ at }) => at < undoGoneAt - 1_000)).toEqual([]);
+  // …then the celebration shows once.
+  const shown = states.filter(
+    ({ state, text }) => state === "shown" && text.includes(celebrationText),
+  );
+  expect(shown).toHaveLength(1);
+}
+
+test("a book swiped to Lu: the celebration waits for its undo toast without flashing", async ({
+  page,
+}) => {
+  await signInReady(page);
+  await seedItems(page, [{ type: "book", title: "Le Lambeau", status: "reading" }]);
+  await page.goto("/lists/books");
+  await openListTab(page, "reading");
+  await recordToastStates(page);
+
+  await swipeRow(row(page, "Le Lambeau"), "right");
+  await expectWaitsForUndoThenShowsOnce(page, "« Le Lambeau » : Lu", bookRead("Le Lambeau"));
+});
+
+test("an idea marked réalisée: the celebration waits for its undo toast without flashing", async ({
+  page,
+}) => {
+  await signInReady(page);
+  const idea = buildItem({
+    type: "idea",
+    title: "Planter un figuier",
+    notes: "Planter un figuier",
+    status: "open",
+  });
+  await seedLocal(page, { items: [idea] });
+  await page.goto(`/items/${idea.id}`);
+  await expect(page.getByTestId("idea-realize")).toBeVisible();
+  await recordToastStates(page);
+
+  await page.getByTestId("idea-realize").click();
+  await expectWaitsForUndoThenShowsOnce(
+    page,
+    "« Planter un figuier »",
+    t("celebration.ideaRealized").replace("{title}", "Planter un figuier"),
+  );
 });
 
 async function openSecondDevice(browser: Browser, signedIn: Page): Promise<Page> {

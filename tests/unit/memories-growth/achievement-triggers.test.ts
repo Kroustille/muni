@@ -142,7 +142,11 @@ describe("achievement triggers", () => {
 describe("markShownAchievementCelebrations", () => {
   it("marks a réalisation celebrated as soon as its toast shows, once", async () => {
     const { clock, advance } = createFakeClock();
-    const queue = createCelebrationQueue({ seen: createMemorySeenStore().store, clock });
+    const queue = createCelebrationQueue({
+      seen: createMemorySeenStore().store,
+      clock,
+      settleMs: 0,
+    });
     const marked: string[] = [];
     const stop = markShownAchievementCelebrations(queue, async (id) => {
       marked.push(id);
@@ -176,7 +180,11 @@ describe("markShownAchievementCelebrations", () => {
 
   it("ignores a failing write", async () => {
     const { clock } = createFakeClock();
-    const queue = createCelebrationQueue({ seen: createMemorySeenStore().store, clock });
+    const queue = createCelebrationQueue({
+      seen: createMemorySeenStore().store,
+      clock,
+      settleMs: 0,
+    });
     const markCelebrated = vi.fn(async () => {
       throw new Error("offline storage full");
     });
