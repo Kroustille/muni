@@ -19,7 +19,7 @@ const SOUVENIR_TARGETS: readonly LinkedKind[] = [
   "plant",
   "code_project",
 ];
-/** People and places are picked from « Avec » and « Où » (017); this picker keeps them as they are. */
+/** People and places are picked from « Avec » and their pages (017); this picker keeps them. */
 const isEntityLink = (link: SouvenirLink): boolean =>
   link.kind === "person" || link.kind === "place";
 

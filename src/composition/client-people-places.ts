@@ -3,10 +3,7 @@ import type { MuniDb } from "../adapters/indexeddb/db";
 import { createIndexedDbPeoplePlacesStores } from "../adapters/indexeddb/people-places-repositories";
 import type { ItemUseCases } from "../application/items";
 import type { SouvenirLinkActions } from "../application/links/souvenir-link-actions";
-import {
-  createSouvenirUseCases,
-  souvenirCalendarDay,
-} from "../application/memories-growth/souvenir-use-cases";
+import { souvenirCalendarDay } from "../application/memories-growth/souvenir-use-cases";
 import {
   createPeopleLinkActions,
   type PeopleLinkActions,
@@ -104,23 +101,14 @@ export function wireClientPeoplePlaces(deps: {
     today: () => souvenirCalendarDay(deps.now()),
   });
 
-  // Raw souvenir writes for the reconcile (no celebration, no goal evaluation).
-  const reconcileSouvenirs = createSouvenirUseCases({
-    souvenirs: deps.souvenirs,
-    meta: deps.items.meta,
-    idGenerator: deps.idGenerator,
-    now: deps.now,
-  });
-
   let running: Promise<void> | null = null;
   let again = false;
   async function runOnce(): Promise<void> {
     const { changed } = await reconcileLegacyText({
       items: deps.reconcileItems(),
-      souvenirs: {
-        list: () => deps.souvenirs.list(),
-        update: (id, patch) => reconcileSouvenirs.updateSouvenir(id, patch),
-      },
+      // The souvenir's free-text place stays text until the « Où » row replaces the field (017
+      // US3, T1733): the fil de vie, the detail and the search still read it. Then pass
+      // `souvenirs` (raw writes through createSouvenirUseCases: no celebration, no goal).
       persons: stores.persons,
       places: stores.places,
       now: deps.now,

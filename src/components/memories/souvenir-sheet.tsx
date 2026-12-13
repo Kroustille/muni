@@ -52,9 +52,11 @@ export function SouvenirSheet(props: SouvenirSheetProps) {
 }
 
 const FIELD_LABEL = "text-[13px] font-semibold text-encre";
-/** People and places have their own rows (« Avec », « Où », 017); Liés shows the rest. */
-export const isEntityLink = (link: SouvenirLink): boolean =>
-  link.kind === "person" || link.kind === "place";
+/**
+ * People have their own row (« Avec », 017); Liés shows the rest. Places stay in Liés until the
+ * « Où » row replaces the free-text place (017 US3, T1733).
+ */
+export const isPersonLink = (link: SouvenirLink): boolean => link.kind === "person";
 
 const FIELD_INPUT =
   "min-h-11 rounded-control border bg-carte px-3 text-base text-encre placeholder:text-sourdine focus-visible:border-plume focus-visible:outline-2 focus-visible:outline-plume";
@@ -266,7 +268,7 @@ function SouvenirSheetForm({
             <span className={FIELD_LABEL}>{t("memories.field.links")}</span>
             <div className="flex flex-wrap items-center gap-2">
               {links
-                .filter((link) => !isEntityLink(link))
+                .filter((link) => !isPersonLink(link))
                 .map((link) => {
                   const row = resolved.get(linkKey(link));
                   if (row === undefined) return null;
