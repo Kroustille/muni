@@ -31,7 +31,7 @@
 - [x] T2208 Implement paging and the Paris day: `src/application/server/music-practice-sync-service.ts` (`pullCursor`, `hasMore`, `today = parisDay(now) + 1` passed to `validatePushMusicPractice`; `localCalendarDate()` no longer used on the server), `src/application/ports/music-practice-remote-store.ts`, `src/adapters/http/music-practice-remote-store.ts`, `src/application/sync/music-practice-sync-engine.ts` (`MAX_PULL_PAGES = 20`) (depends on T2206, T2207)
 - [x] T2209 Strict push body: a route test (unit, with the container faked, or in T2207) that an unknown top-level key answers 400 and that the engine keeps its outbox after a 400; then `z.strictObject` in `src/app/api/sync/music-practice/push/route.ts` (depends on T2207)
 - [x] T2210 Release 1 wrap-up: « Amended by 022 (release 1) » note in `specs/012-music-practice/contracts/music-practice-sync-api.md` (paging, the Paris day, strict body); `scripts/integrate-branch.sh --checks-only --base main` green; `tests/e2e/music-practice-sync.spec.ts` green through `scripts/dev/e2e.sh`; **merge Phase 2 alone**
-- [ ] T2211 **Release gate** (owner or orchestrator): release 1 deployed and serving in production; the owner's devices reloaded once. Record the date here before Phase 3 merges
+- [x] T2211 **Release gate** (owner or orchestrator): release 1 deployed and serving in production; the owner's devices reloaded once. Record the date here before Phase 3 merges — **passed 2026-12-13**: release 1 (192d653) deployed and serving (server checks: every music-practice row has its server time, no ties, no 4xx/5xx), the owner reloaded both devices on 2026-12-13
 
 ---
 
