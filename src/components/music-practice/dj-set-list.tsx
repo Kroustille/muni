@@ -112,9 +112,10 @@ export function DjSetList() {
         ))}
       </div>
 
-      <label className="flex items-center gap-2 text-xs">
+      <label className="flex min-h-11 w-fit items-center gap-3 text-sm text-encre">
         <input
           type="checkbox"
+          className="size-5 accent-plume"
           checked={showCancelled}
           onChange={(e) => setShowCancelled(e.target.checked)}
           data-testid="dj-set-show-cancelled"
@@ -122,9 +123,10 @@ export function DjSetList() {
         {t("musicPractice.filter.showCancelled")}
       </label>
 
-      <label className="flex items-center gap-2 text-xs">
+      <label className="flex min-h-11 w-fit items-center gap-3 text-sm text-encre">
         <input
           type="checkbox"
+          className="size-5 accent-plume"
           checked={showDeleted}
           onChange={(e) => setShowDeleted(e.target.checked)}
         />
