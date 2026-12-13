@@ -41,7 +41,7 @@ export function RecapCompositionSection({ summary }: { summary: CompositionRecap
     <section
       data-testid="recap-composition"
       aria-labelledby="recap-composition-title"
-      className="mb-3 flex flex-col gap-2 rounded-xl border border-border bg-surface px-3 py-3"
+      className="mb-3 flex flex-col gap-2 rounded-xl border border-trait bg-carte px-3 py-3"
     >
       <h3 id="recap-composition-title" className="surtitre">
         {t("recap.composition.title")}

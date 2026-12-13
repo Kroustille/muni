@@ -175,24 +175,23 @@ export function ExerciseDetail({ id }: { id: string }) {
   const nameInstruments =
     summary.severalInstruments || (instruments.length > 1 && summary.lastByInstrument.length > 0);
   const lastLine = nameInstruments
-    ? t("musicPractice.exercise.lastPractisedPerInstrument").replace(
-        "{list}",
-        summary.lastByInstrument
+    ? t("musicPractice.exercise.lastPractisedPerInstrument", {
+        list: summary.lastByInstrument
           .map((row) =>
-            t("musicPractice.exercise.lastOnInstrument")
-              .replace("{instrument}", instrumentName(row.instrumentId))
-              .replace("{when}", formatDaysAgoFr(row.date, today)),
+            t("musicPractice.exercise.lastOnInstrument", {
+              instrument: instrumentName(row.instrumentId),
+              when: formatDaysAgoFr(row.date, today),
+            }),
           )
           .join(" · "),
-      )
+      })
     : summary.practisedToday
       ? null
       : summary.lastDay === null
         ? t("musicPractice.exercise.neverPractised")
-        : t("musicPractice.exercise.lastPractised").replace(
-            "{when}",
-            formatDaysAgoFr(summary.lastDay, today),
-          );
+        : t("musicPractice.exercise.lastPractised", {
+            when: formatDaysAgoFr(summary.lastDay, today),
+          });
 
   const practisedYesterday = isExercisePractisedOn(logs, id, yesterday);
   const pending = practice.pending?.exerciseId === id ? practice.pending : null;
@@ -392,10 +391,8 @@ export function ExerciseDetail({ id }: { id: string }) {
                       <IconButton
                         label={
                           instrument === null
-                            ? t("musicPractice.exercise.removeDay").replace("{date}", day)
-                            : t("musicPractice.exercise.removeDayOn")
-                                .replace("{date}", day)
-                                .replace("{instrument}", instrument)
+                            ? t("musicPractice.exercise.removeDay", { date: day })
+                            : t("musicPractice.exercise.removeDayOn", { date: day, instrument })
                         }
                         icon={<X className="size-5" strokeWidth={1.75} />}
                         disabled={practice.busy}

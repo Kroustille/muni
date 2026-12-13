@@ -15,7 +15,7 @@ import {
 import { Button } from "@/components/ui/Button";
 import { Sheet } from "@/components/ui/Sheet";
 import { t } from "@/i18n";
-import { approachName, approachText, fill } from "./composition-format";
+import { approachName, approachText } from "./composition-format";
 
 /**
  * « Une approche à essayer » (022 US4, FR-052–FR-056): one approach at a time, the one after the
@@ -106,7 +106,7 @@ function StuckForm({
           <p className="text-[17px] font-semibold text-encre">{approachName(approach)}</p>
           <p className="text-[15px] leading-[1.5] text-encre">{approachText(approach)}</p>
           <p className="text-sm text-sourdine" data-testid="stuck-position">
-            {fill(t("musicPractice.stuck.position"), { index: index + 1 })}
+            {t("musicPractice.stuck.position", { index: index + 1 })}
           </p>
         </div>
         {noting ? (

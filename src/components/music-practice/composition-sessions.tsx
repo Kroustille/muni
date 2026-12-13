@@ -26,13 +26,7 @@ import {
 import type { CompositionStage } from "@/domain/music-practice/composition-stage";
 import { t, tPlural } from "@/i18n";
 import { formatCalendarDateFr, formatDurationFr } from "@/i18n/format";
-import {
-  approachName,
-  approachObjective,
-  compositionHref,
-  fill,
-  stageLabel,
-} from "./composition-format";
+import { approachName, approachObjective, compositionHref, stageLabel } from "./composition-format";
 import { runningHeading, useElapsedNow } from "./composition-running";
 import { TextSheet } from "./composition-page-sheets";
 import { StuckSheet } from "./stuck-sheet";
@@ -83,19 +77,19 @@ function RunningCard({
       </h2>
       {session.objective !== null ? (
         <p className="text-[15px]">
-          {fill(t("musicPractice.session.objectiveLine"), { objective: session.objective })}
+          {t("musicPractice.session.objectiveLine", { objective: session.objective })}
         </p>
       ) : null}
       {session.approach !== null ? (
         <p className="text-sm text-sourdine">
-          {fill(t("musicPractice.session.approachLine"), {
+          {t("musicPractice.session.approachLine", {
             approach: approachName(session.approach),
           })}
         </p>
       ) : null}
       {!leftRunning && showsGoodLength(elapsed) ? (
         <p className="text-sm text-sourdine" data-testid="composition-running-good-length">
-          {fill(t("musicPractice.session.goodLength"), {
+          {t("musicPractice.session.goodLength", {
             duration: formatDurationFr(SESSION_TARGET_MINUTES),
           })}
         </p>
@@ -184,7 +178,7 @@ function SessionRow({
         ) : null}
         {session.approach !== null ? (
           <span className="text-sm text-sourdine">
-            {fill(t("musicPractice.session.approachLine"), {
+            {t("musicPractice.session.approachLine", {
               approach: approachName(session.approach),
             })}
           </span>
@@ -238,7 +232,7 @@ function SessionHistory({
           onClick={() => setAll(true)}
           data-testid="composition-sessions-all"
         >
-          {fill(t("musicPractice.session.showAll"), { count: sessions.length })}
+          {t("musicPractice.session.showAll", { count: sessions.length })}
         </Button>
       ) : null}
     </section>
@@ -390,7 +384,7 @@ export function useCompositionSessions(input: CompositionSessionsInput): Composi
       ),
     });
     showNotice(
-      fill(t("musicPractice.session.saved"), {
+      t("musicPractice.session.saved", {
         duration: formatDurationFr(values.durationMinutes),
       }),
     );
@@ -427,7 +421,7 @@ export function useCompositionSessions(input: CompositionSessionsInput): Composi
     showNotice(
       values.durationMinutes === null
         ? t("musicPractice.session.savedShort")
-        : fill(t("musicPractice.session.saved"), {
+        : t("musicPractice.session.saved", {
             duration: formatDurationFr(values.durationMinutes),
           }),
     );

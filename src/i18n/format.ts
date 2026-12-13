@@ -174,20 +174,14 @@ export function formatTimestampDateFr(iso: string, todayKey: string, timeZone: s
   return formatCalendarDateFr(dateKey, todayKey);
 }
 
-const fillTemplate = (template: string, values: Record<string, string | number>): string =>
-  Object.entries(values).reduce(
-    (text, [name, value]) => text.replaceAll(`{${name}}`, String(value)),
-    template,
-  );
-
 /** Minutes as « 45 min », « 1 h », « 1 h 05 », « 14 h 20 » (022 FR-037). */
 export function formatDurationFr(totalMinutes: number): string {
   const minutes = Math.max(0, Math.round(totalMinutes));
-  if (minutes < 60) return fillTemplate(t("duration.minutes"), { minutes });
+  if (minutes < 60) return t("duration.minutes", { minutes });
   const hours = Math.floor(minutes / 60);
   const rest = minutes % 60;
-  if (rest === 0) return fillTemplate(t("duration.hours"), { hours });
-  return fillTemplate(t("duration.hoursMinutes"), {
+  if (rest === 0) return t("duration.hours", { hours });
+  return t("duration.hoursMinutes", {
     hours,
     minutes: String(rest).padStart(2, "0"),
   });
@@ -216,5 +210,5 @@ export function formatClockTimeFr(iso: string, timeZone = "Europe/Paris"): strin
   const parts = format.formatToParts(instant);
   const hours = Number(parts.find((part) => part.type === "hour")?.value ?? "0");
   const minutes = parts.find((part) => part.type === "minute")?.value ?? "00";
-  return fillTemplate(t("time.clock"), { hours, minutes });
+  return t("time.clock", { hours, minutes });
 }

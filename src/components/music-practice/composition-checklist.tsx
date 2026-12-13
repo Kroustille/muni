@@ -12,12 +12,12 @@ import {
 import type { CompositionStage } from "@/domain/music-practice/composition-stage";
 import { IconButton } from "@/components/ui/IconButton";
 import { t } from "@/i18n";
-import { checklistLabel, fill } from "./composition-format";
+import { checklistLabel } from "./composition-format";
 
 /** « 2 sur 4 » of a stage. */
 export function progressText(checklist: Checklist, stage: CompositionStage): string {
   const { done, total } = stageProgress(checklist, stage);
-  return fill(t("musicPractice.stage.progress"), { done, total });
+  return t("musicPractice.stage.progress", { done, total });
 }
 
 /**

@@ -7,7 +7,6 @@ import type { CompositionStallCard as StallCard } from "@/application/music-prac
 import { FEATURE_VISUAL, domainColor } from "@/components/list-type-visual";
 import {
   compositionHref,
-  fill,
   stageLabel,
   whenLabel,
 } from "@/components/music-practice/composition-format";
@@ -48,12 +47,12 @@ export function CompositionStallCard({ card, today }: { card: StallCard | null; 
   const headingId = `today-composition-stall-${id}`;
   const meta =
     card.lastSessionDay !== null
-      ? fill(t("today.composition.stall.meta"), {
+      ? t("today.composition.stall.meta", {
           stage: stageLabel(card.stage),
           when: whenLabel(card.lastSessionDay, today),
         })
       : card.addedDay !== null
-        ? fill(t("today.composition.stall.metaAdded"), {
+        ? t("today.composition.stall.metaAdded", {
             stage: stageLabel(card.stage),
             when: whenLabel(card.addedDay, today),
           })
@@ -73,8 +72,8 @@ export function CompositionStallCard({ card, today }: { card: StallCard | null; 
       showUndo({
         message:
           choice === "pause"
-            ? fill(t("musicPractice.composition.toast.paused"), { title })
-            : fill(t("today.composition.stall.laterToast"), { title }),
+            ? t("musicPractice.composition.toast.paused", { title })
+            : t("today.composition.stall.laterToast", { title }),
         actionLabel: t("action.cancel"),
         onUndo: async () => {
           await uc.restoreFields(
@@ -129,7 +128,7 @@ export function CompositionStallCard({ card, today }: { card: StallCard | null; 
             className="font-voice text-[1.0625rem] leading-relaxed break-words text-encre italic"
             data-testid="today-composition-stall-objective"
           >
-            {fill(t("today.composition.stall.objective"), { objective: card.nextObjective })}
+            {t("today.composition.stall.objective", { objective: card.nextObjective })}
           </p>
         ) : null}
       </div>

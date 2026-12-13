@@ -29,10 +29,7 @@ function toastFor(date: string): string {
   const today = localCalendarDate();
   return date === today
     ? t("musicPractice.exercise.practisedToast")
-    : t("musicPractice.exercise.practisedOnToast").replace(
-        "{date}",
-        formatCalendarDateFr(date, today),
-      );
+    : t("musicPractice.exercise.practisedOnToast", { date: formatCalendarDateFr(date, today) });
 }
 
 /**

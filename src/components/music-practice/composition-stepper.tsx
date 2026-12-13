@@ -7,13 +7,13 @@ import {
   type CompositionStage,
 } from "@/domain/music-practice/composition-stage";
 import { t } from "@/i18n";
-import { fill, shortStageLabel, stageLabel } from "./composition-format";
+import { shortStageLabel, stageLabel } from "./composition-format";
 
 /** The accessible name of a stage button: « Sound design, facultatif, étape actuelle ». */
 function accessibleName(stage: CompositionStage, current: boolean): string {
   let name = stageLabel(stage);
-  if (OPTIONAL_STAGES.has(stage)) name = fill(t("musicPractice.stage.optional"), { stage: name });
-  return current ? fill(t("musicPractice.stage.current"), { stage: name }) : name;
+  if (OPTIONAL_STAGES.has(stage)) name = t("musicPractice.stage.optional", { stage: name });
+  return current ? t("musicPractice.stage.current", { stage: name }) : name;
 }
 
 /**

@@ -15,7 +15,7 @@ import { useUndoDelete } from "@/components/UndoToast";
 import { Button } from "@/components/ui/Button";
 import { SegmentedTabList } from "@/components/ui/SegmentedTabs";
 import { t, type MessageKey } from "@/i18n";
-import { compositionHref, fill, rowMetaText, stageLabel } from "./composition-format";
+import { compositionHref, rowMetaText, stageLabel } from "./composition-format";
 import { CompositionIconTile } from "./composition-icon-tile";
 import { useCompositionData } from "./use-compositions";
 
@@ -41,7 +41,7 @@ function CompositionRow({
   const meta = row.running ? (
     <span className="font-semibold text-musique">{t("musicPractice.composition.runningRow")}</span>
   ) : withStage ? (
-    fill(t("musicPractice.composition.stageMeta"), { stage: stageLabel(row.stage), meta: metaText })
+    t("musicPractice.composition.stageMeta", { stage: stageLabel(row.stage), meta: metaText })
   ) : (
     metaText
   );
@@ -92,7 +92,7 @@ export function CompositionList() {
     setTab("in_progress");
     await refresh();
     showUndo({
-      message: fill(t("musicPractice.composition.added"), { title: created.title }),
+      message: t("musicPractice.composition.added", { title: created.title }),
       actionLabel: t("action.cancel"),
       onUndo: async () => {
         await uc.deleteComposition(created.id);

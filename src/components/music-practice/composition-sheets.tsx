@@ -19,7 +19,7 @@ import { Sheet } from "@/components/ui/Sheet";
 import { TextField } from "@/components/ui/TextField";
 import { t } from "@/i18n";
 import { formatClockTimeFr, formatDurationFr } from "@/i18n/format";
-import { approachName, fill, stageLabel } from "./composition-format";
+import { approachName, stageLabel } from "./composition-format";
 
 /** The four chips of « Combien de temps as-tu travaillé ? » (FR-026). */
 const DURATION_CHIPS = [30, 60, 90, 120] as const;
@@ -246,7 +246,7 @@ function ApproachLine({ approach }: { approach: CompositionApproach | null }) {
   if (approach === null) return null;
   return (
     <p className="text-sm text-sourdine" data-testid="session-approach">
-      {fill(t("musicPractice.session.approachLine"), { approach: approachName(approach) })}
+      {t("musicPractice.session.approachLine", { approach: approachName(approach) })}
     </p>
   );
 }
@@ -439,7 +439,7 @@ function EndSessionForm({
         {session.objective !== null ? (
           <>
             <p className="text-[15px] text-encre">
-              {fill(t("musicPractice.session.objectiveLine"), { objective: session.objective })}
+              {t("musicPractice.session.objectiveLine", { objective: session.objective })}
             </p>
             <ReachedChips
               value={reached}
@@ -697,7 +697,7 @@ export function BusySheet({
     >
       <p className="pb-2 text-encre">
         {running?.startedAt
-          ? fill(t("musicPractice.session.busyText"), {
+          ? t("musicPractice.session.busyText", {
               title,
               time: formatClockTimeFr(running.startedAt),
             })

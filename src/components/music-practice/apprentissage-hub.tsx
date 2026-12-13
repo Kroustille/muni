@@ -106,10 +106,7 @@ export function ApprentissageHub() {
         ? ""
         : last === today
           ? t("musicPractice.exercise.practisedToday")
-          : t("musicPractice.exercise.lastPractised").replace(
-              "{when}",
-              formatDaysAgoFr(last, today),
-            );
+          : t("musicPractice.exercise.lastPractised", { when: formatDaysAgoFr(last, today) });
     return [instrumentLabel(row.instrumentId), practice].filter(Boolean).join(" · ");
   };
 

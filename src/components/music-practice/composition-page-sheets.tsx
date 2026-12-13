@@ -27,7 +27,7 @@ import { Button } from "@/components/ui/Button";
 import { Sheet } from "@/components/ui/Sheet";
 import { TextField } from "@/components/ui/TextField";
 import { t, type MessageKey } from "@/i18n";
-import { fill, stageLabel } from "./composition-format";
+import { stageLabel } from "./composition-format";
 
 export type CompositionMenuAction =
   | "pin"
@@ -214,7 +214,7 @@ export function AddItemSheet({
     >
       <form id="check-add-form" onSubmit={submit} className="flex flex-col gap-3 pb-2">
         <TextField
-          label={fill(t("musicPractice.checklist.addTitle"), {
+          label={t("musicPractice.checklist.addTitle", {
             stage: stage === null ? "" : stageLabel(stage),
           })}
           value={label}

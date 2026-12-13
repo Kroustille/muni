@@ -15,7 +15,7 @@ import {
   formatDurationFr,
   formatWeekdayDateFr,
 } from "@/i18n/format";
-import { fill } from "./composition-format";
+import {} from "./composition-format";
 
 /**
  * Now, refreshed when the elapsed minute of `startedAt` changes (and when the page shows again):
@@ -56,12 +56,12 @@ export function runningHeading(
   if (isLeftRunning(session, nowMs)) {
     const time = formatClockTimeFr(startedAt);
     const day = compositionDayKey(Date.parse(startedAt));
-    if (day === today) return fill(t("musicPractice.session.runningSinceToday"), { time });
+    if (day === today) return t("musicPractice.session.runningSinceToday", { time });
     const when =
       day === addDays(today, -1) ? formatDaysAgoFr(day, today) : formatWeekdayDateFr(day);
-    return fill(t("musicPractice.session.runningSince"), { when, time });
+    return t("musicPractice.session.runningSince", { when, time });
   }
   const elapsed = elapsedMinutes(startedAt, nowMs);
   if (elapsed < 1) return t("musicPractice.session.runningNow");
-  return fill(t("musicPractice.session.running"), { duration: formatDurationFr(elapsed) });
+  return t("musicPractice.session.running", { duration: formatDurationFr(elapsed) });
 }

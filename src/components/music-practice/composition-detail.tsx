@@ -36,13 +36,7 @@ import { t } from "@/i18n";
 import { formatCalendarDateFr, formatDurationFr } from "@/i18n/format";
 import { formatTrackLabel, TrackLinkPicker } from "@/components/music-practice/track-link-picker";
 import { CompositionChecklist, progressText } from "./composition-checklist";
-import {
-  COMPOSITIONS_HREF,
-  fill,
-  lifeStatusLabel,
-  stageLabel,
-  whenLabel,
-} from "./composition-format";
+import { COMPOSITIONS_HREF, lifeStatusLabel, stageLabel, whenLabel } from "./composition-format";
 import {
   AddItemSheet,
   CompositionMenuSheet,
@@ -329,7 +323,7 @@ function CompositionPage({
       return;
     }
     if (value === stage) return;
-    void change(fill(t("musicPractice.stage.changed"), { stage: stageLabel(value) }), (uc) =>
+    void change(t("musicPractice.stage.changed", { stage: stageLabel(value) }), (uc) =>
       uc.setStage(id, value),
     );
   }
@@ -354,21 +348,21 @@ function CompositionPage({
       case "unpin":
         return change(t("musicPractice.composition.toast.unpinned"), (uc) => uc.unpin(id));
       case "pause":
-        return change(fill(t("musicPractice.composition.toast.paused"), { title }), (uc) =>
+        return change(t("musicPractice.composition.toast.paused", { title }), (uc) =>
           uc.setStatus(id, "paused"),
         );
       case "resume":
       case "reopen":
       case "unarchive":
-        return change(fill(t("musicPractice.composition.toast.resumed"), { title }), (uc) =>
+        return change(t("musicPractice.composition.toast.resumed", { title }), (uc) =>
           uc.setStatus(id, "in_progress"),
         );
       case "finish":
-        return change(fill(t("musicPractice.composition.toast.finished"), { title }), (uc) =>
+        return change(t("musicPractice.composition.toast.finished", { title }), (uc) =>
           uc.setStatus(id, "finished"),
         );
       case "archive":
-        return change(fill(t("musicPractice.composition.toast.archived"), { title }), (uc) =>
+        return change(t("musicPractice.composition.toast.archived", { title }), (uc) =>
           uc.setStatus(id, "archived"),
         );
       case "rename":
@@ -378,7 +372,7 @@ function CompositionPage({
         const uc = await getMusicCompositionUseCases();
         await uc.deleteComposition(id);
         showUndo({
-          message: fill(t("musicPractice.composition.toast.deleted"), { title }),
+          message: t("musicPractice.composition.toast.deleted", { title }),
           actionLabel: t("action.cancel"),
           onUndo: async () => {
             await uc.restoreComposition(id);
@@ -392,20 +386,18 @@ function CompositionPage({
 
   let statusLine: string;
   if (status === "finished" && stage === "released" && current.releasedOn !== null) {
-    statusLine = fill(
-      t(
-        isReleasePlanned(current.releasedOn, today)
-          ? "musicPractice.release.planned"
-          : "musicPractice.release.meta",
-      ),
+    statusLine = t(
+      isReleasePlanned(current.releasedOn, today)
+        ? "musicPractice.release.planned"
+        : "musicPractice.release.meta",
       { date: formatCalendarDateFr(current.releasedOn, today) },
     );
   } else if (status === "finished" && current.finishedAt !== null) {
-    statusLine = fill(t("musicPractice.finished.meta"), {
+    statusLine = t("musicPractice.finished.meta", {
       date: formatCalendarDateFr(current.finishedAt, today),
     });
   } else if (lastSession !== null) {
-    statusLine = fill(t("musicPractice.composition.headerMeta"), {
+    statusLine = t("musicPractice.composition.headerMeta", {
       status: lifeStatusLabel(status),
       when: whenLabel(lastSession, today),
     });
@@ -481,7 +473,7 @@ function CompositionPage({
           >
             {stage === null
               ? t("musicPractice.stage.startAtIdea")
-              : fill(t("musicPractice.stage.next"), { stage: stageLabel(following!) })}
+              : t("musicPractice.stage.next", { stage: stageLabel(following!) })}
           </Button>
         ) : null}
       </section>
@@ -536,9 +528,8 @@ function CompositionPage({
           onClose={() => setSheet(null)}
           onSave={(releasedOn) => {
             setSheet(null);
-            void change(
-              fill(t("musicPractice.stage.changed"), { stage: stageLabel("released") }),
-              (uc) => uc.release(id, { releasedOn }),
+            void change(t("musicPractice.stage.changed", { stage: stageLabel("released") }), (uc) =>
+              uc.release(id, { releasedOn }),
             );
           }}
         />

@@ -12,14 +12,6 @@ export function compositionHref(id: string, session?: "start" | "end"): string {
   return session === undefined ? base : `${base}?session=${session}`;
 }
 
-/** `{name}` placeholders filled in order of the given params. */
-export function fill(template: string, params: Record<string, string | number>): string {
-  return Object.entries(params).reduce(
-    (text, [key, value]) => text.replaceAll(`{${key}}`, String(value)),
-    template,
-  );
-}
-
 export function capitalize(text: string): string {
   return text.charAt(0).toLocaleUpperCase("fr") + text.slice(1);
 }
@@ -72,21 +64,21 @@ export function whenLabel(day: string, today: string): string {
 export function rowMetaText(meta: CompositionRowMeta, today: string): string {
   switch (meta.kind) {
     case "lastSession":
-      return fill(t("musicPractice.composition.lastSession"), {
+      return t("musicPractice.composition.lastSession", {
         when: whenLabel(meta.day, today),
       });
     case "added":
       return meta.day === null
         ? ""
-        : fill(t("musicPractice.composition.addedMeta"), { when: whenLabel(meta.day, today) });
+        : t("musicPractice.composition.addedMeta", { when: whenLabel(meta.day, today) });
     case "released":
-      return fill(t("musicPractice.release.meta"), {
+      return t("musicPractice.release.meta", {
         date: formatCalendarDateFr(meta.date, today),
       });
     case "finished":
       return meta.date === null
         ? lifeStatusLabel("finished")
-        : fill(t("musicPractice.finished.meta"), {
+        : t("musicPractice.finished.meta", {
             date: formatCalendarDateFr(meta.date, today),
           });
   }

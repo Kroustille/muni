@@ -7,7 +7,6 @@ import type { CompositionFocusCard } from "@/application/music-practice/composit
 import { CompositionIconTile } from "@/components/music-practice/composition-icon-tile";
 import {
   compositionHref,
-  fill,
   stageLabel,
   whenLabel,
 } from "@/components/music-practice/composition-format";
@@ -31,16 +30,16 @@ export function CompositionFocusTile({
   const now = useElapsedNow(running?.startedAt ?? null);
   const line =
     card.nextObjective !== null
-      ? fill(t("today.composition.nextObjective"), { objective: card.nextObjective })
+      ? t("today.composition.nextObjective", { objective: card.nextObjective })
       : card.lastSessionDay !== null
-        ? fill(t("musicPractice.composition.lastSession"), {
+        ? t("musicPractice.composition.lastSession", {
             when: whenLabel(card.lastSessionDay, today),
           })
         : null;
   return (
     <div
       data-testid="today-composition-focus"
-      aria-label={fill(t("today.composition.focusAria"), { title: card.title })}
+      aria-label={t("today.composition.focusAria", { title: card.title })}
       role="group"
       className="flex gap-2.5 rounded-card border border-trait bg-carte p-2.5"
     >
@@ -74,7 +73,7 @@ export function CompositionFocusTile({
             </span>
             {running.objective !== null ? (
               <span className="truncate text-xs text-sourdine">
-                {fill(t("musicPractice.session.objectiveLine"), { objective: running.objective })}
+                {t("musicPractice.session.objectiveLine", { objective: running.objective })}
               </span>
             ) : null}
           </>
