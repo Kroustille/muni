@@ -554,6 +554,8 @@ function buildClientContext(): Promise<ClientContext> {
       completedGoals: (range) => goals.goalUseCases.listCompleted(range),
       // 020: « Premier projet de code noté ».
       codeProjects: { listProjects: () => codeProjects.codeProjectUseCases.listProjects() },
+      // 022: « Premier morceau sorti ».
+      compositions: { listCompositions: () => musicCompositionUseCases.listAllCompositions() },
     });
     achievementTriggers = achievements.triggers;
     void achievementTriggers.appStarted();

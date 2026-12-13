@@ -55,6 +55,8 @@ export function wireClientAchievements(deps: {
   completedGoals?: (range: { startDate: string; endDate: string }) => Promise<CompletedGoal[]>;
   /** Projets de code (020 FR-028): « Premier projet de code noté ». */
   codeProjects?: EvaluateAchievementsDeps["codeProjects"];
+  /** 022: « Premier morceau sorti ». */
+  compositions?: EvaluateAchievementsDeps["compositions"];
 }): ClientAchievementsBundle {
   const achievementUseCases = wrapUseCasesAfterLocalWrite(
     createAchievementUseCases({
@@ -78,6 +80,7 @@ export function wireClientAchievements(deps: {
         souvenirs: deps.stores.souvenirs,
         completedGoals: deps.completedGoals,
         codeProjects: deps.codeProjects,
+        compositions: deps.compositions,
         formatTitle: achievementTitle,
         now: deps.now,
       });

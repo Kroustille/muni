@@ -150,6 +150,9 @@ describe("achievement rules v1 (research R7)", () => {
       ["ideas_realized", 1, "ideas_realized", [1, 10, 25, 50, 100]],
       ["code_projects_added", 1, "code_projects", [1]],
       ["code_progress_days", 1, "code_progress", [10, 50, 100, 250, 500]],
+      ["composition_sessions", 1, "music_practice", [1, 10, 50, 100, 250]],
+      ["compositions_finished", 1, "music_practice", [1, 5, 10, 25, 50]],
+      ["compositions_released", 1, "music_practice", [1, 5, 10, 25]],
     ]);
     for (const r of ACHIEVEMENT_RULES) {
       expect(r.titleKey).toBe(`progression.achievement.rule.${r.ruleId}`);

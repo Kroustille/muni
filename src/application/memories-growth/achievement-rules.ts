@@ -30,6 +30,10 @@ export const ACHIEVEMENT_RULE_IDS = [
   // 020 FR-028.
   "code_projects_added",
   "code_progress_days",
+  // 022 FR-079.
+  "composition_sessions",
+  "compositions_finished",
+  "compositions_released",
 ] as const;
 export type AchievementRuleId = (typeof ACHIEVEMENT_RULE_IDS)[number];
 
@@ -56,6 +60,8 @@ export type AchievementRuleInputs = {
   realizedIdeas: readonly Item[];
   /** Projets de code (020 FR-028): deleted ones included or not, they are filtered here. */
   codeProjects?: readonly { id: string; createdAt: string; deletedAt: string | null }[];
+  /** 022: compositions with their release day; deleted ones and those without are filtered here. */
+  releasedCompositions?: readonly { id: string; releasedOn?: string | null; deletedAt: string | null }[];
   timeZone: string;
 };
 
@@ -94,6 +100,8 @@ function sourceId(event: RecapAchievement): string {
     event.sourceItemId ??
     event.sourceWorkoutId ??
     event.sourcePracticeLogId ??
+    // A session line names its composition too: the session is the source (022).
+    event.sourceCompositionSessionId ??
     event.sourceCompositionId ??
     event.sourceDjSetId ??
     event.sourceCodeProgressId ??
@@ -141,6 +149,17 @@ function firstPerSource(
 }
 
 const PRACTICE_KINDS = new Set(["practice_session", "improvisation"]);
+
+/** 022: each live composition with a release day, on that day, oldest first. No link. */
+function releasedCompositionEvents(inputs: AchievementRuleInputs): AchievementEvent[] {
+  return (inputs.releasedCompositions ?? [])
+    .filter((row) => row.deletedAt === null && row.releasedOn != null)
+    .map((row) => ({ occurredOn: row.releasedOn!, sortKey: `${row.releasedOn}|${row.id}` }))
+    .sort(compareEvents);
+}
+
+const isMusicLine = (event: RecapAchievement, kind: string): boolean =>
+  event.domainId === "music_track" && event.musicLineKind === kind;
 
 /**
  * 021: each live réalisée idea on the Europe/Paris day of its last state change (the status
@@ -294,5 +313,31 @@ export const ACHIEVEMENT_RULES: readonly AchievementRule[] = [
         },
       );
     },
+  },
+  {
+    ruleId: "composition_sessions",
+    version: 1,
+    metric: "music_practice",
+    thresholds: [1, 10, 50, 100, 250],
+    titleKey: "progression.achievement.rule.composition_sessions",
+    countEvents: (inputs) =>
+      firstPerSource(inputs, (event) => isMusicLine(event, "composition_session"), noLink),
+  },
+  {
+    ruleId: "compositions_finished",
+    version: 1,
+    metric: "music_practice",
+    thresholds: [1, 5, 10, 25, 50],
+    titleKey: "progression.achievement.rule.compositions_finished",
+    countEvents: (inputs) =>
+      firstPerSource(inputs, (event) => isMusicLine(event, "composition_finished"), noLink),
+  },
+  {
+    ruleId: "compositions_released",
+    version: 1,
+    metric: "music_practice",
+    thresholds: [1, 5, 10, 25],
+    titleKey: "progression.achievement.rule.compositions_released",
+    countEvents: releasedCompositionEvents,
   },
 ];

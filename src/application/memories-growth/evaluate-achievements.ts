@@ -40,6 +40,12 @@ export type EvaluateAchievementsDeps = {
   codeProjects?: {
     listProjects(): Promise<readonly { id: string; createdAt: string; deletedAt: string | null }[]>;
   };
+  /** 022: compositions, for « Premier morceau sorti »; without it that rule earns nothing. */
+  compositions?: {
+    listCompositions(): Promise<
+      readonly { id: string; releasedOn?: string | null; deletedAt: string | null }[]
+    >;
+  };
   /** Renders a rule's title for one threshold: « Premier livre lu », « 10 livres lus ». */
   formatTitle: (rule: AchievementRule, threshold: number) => string;
   now: () => number;
@@ -59,8 +65,15 @@ async function loadInputs(
   timeZone: string,
 ): Promise<AchievementRuleInputs> {
   const range = { startDate: BEGINNING, endDate: today };
-  const [domainEvents, movies, realizedIdeas, souvenirs, completedGoals, codeProjects] =
-    await Promise.all([
+  const [
+    domainEvents,
+    movies,
+    realizedIdeas,
+    souvenirs,
+    completedGoals,
+    codeProjects,
+    releasedCompositions,
+  ] = await Promise.all([
       deps.domainEvents.list({ ...range, timeZone }, ACHIEVEMENT_EVENT_DOMAINS),
       deps.items.query({ type: "movie" }),
       deps.items.query({ type: "idea", status: "realized" }),
@@ -68,6 +81,7 @@ async function loadInputs(
       // Goal progress belongs to another story: if it fails, the other rules still count.
       deps.completedGoals ? deps.completedGoals(range).catch(() => []) : Promise.resolve([]),
       deps.codeProjects ? deps.codeProjects.listProjects() : Promise.resolve([]),
+      deps.compositions ? deps.compositions.listCompositions() : Promise.resolve([]),
     ]);
   return {
     domainEvents,
@@ -76,6 +90,7 @@ async function loadInputs(
     completedGoals,
     realizedIdeas,
     codeProjects,
+    releasedCompositions,
     timeZone,
   };
 }
