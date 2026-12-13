@@ -285,8 +285,8 @@
 
 **Goal**: FR-061, FR-063, FR-064, FR-060 (Prévu). **Independent test**: spec US6.
 
-- [ ] T1963 [P] [US6] Unit tests `tests/unit/fitness/week-days.test.ts`: fait / prévu / passé per day, including free workouts; deleted rows excluded; Monday start; the count for tPlural
-- [ ] T1964 [US6] Implement `weekDays()` in `src/domain/fitness/adherence.ts` (depends on T1963)
+- [x] T1963 [P] [US6] Unit tests `tests/unit/fitness/week-days.test.ts`: fait / prévu / passé per day, including free workouts; deleted rows excluded; Monday start; the count for tPlural
+- [x] T1964 [US6] Implement `weekDays()` in `src/domain/fitness/adherence.ts` (depends on T1963)
 - [ ] T1965 [P] [US6] E2E `tests/e2e/fitness-planning.spec.ts`:
   - **Planifier** tomorrow and Saturday from the séance page; the « Prévu » section;
   - **Passer** today; **Retirer du planning** with undo;

@@ -5,8 +5,10 @@
  */
 import type { ExerciseCatalogEntry } from "@/domain/fitness/catalog";
 import type { ExerciseTarget, TemplateTargetFields } from "@/domain/fitness/exercise-target";
+import type { FitnessScheduledSession } from "@/domain/fitness/scheduled-session";
 import type { FitnessSessionTemplate, TemplateExercise } from "@/domain/fitness/session-template";
 import type {
+  FitnessSkipRecord,
   FitnessUserSettings,
   FitnessWorkoutLog,
   LoggedExercise,
@@ -193,6 +195,45 @@ export function workoutLog(
     fieldsUpdatedAt: { status: STAMP, loggedExercises: STAMP, title: STAMP },
     ...overrides,
   } as FitnessWorkoutLog;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Planning: planned séances and « Passer »
+// ---------------------------------------------------------------------------------------------
+
+/** A séance planned on `calendarDate` (default 2026-12-09) from `sessionTemplateId`. */
+export function scheduledSession(
+  overrides: Partial<FitnessScheduledSession> = {},
+): FitnessScheduledSession {
+  return {
+    id: uuid(),
+    calendarDate: "2026-12-09",
+    sessionTemplateId: uuid(),
+    sortOrder: 0,
+    titleSnapshot: null,
+    templateExercisesSnapshot: null,
+    deletedAt: null,
+    fieldsUpdatedAt: { calendarDate: STAMP, sessionTemplateId: STAMP, sortOrder: STAMP },
+    ...overrides,
+  };
+}
+
+/** « Passer » on a planned séance, on its own day. */
+export function skipRecord(
+  planned: FitnessScheduledSession,
+  overrides: Partial<FitnessSkipRecord> = {},
+): FitnessSkipRecord {
+  return {
+    id: uuid(),
+    calendarDate: planned.calendarDate,
+    scheduledSessionId: planned.id,
+    sessionTemplateId: planned.sessionTemplateId,
+    titleSnapshot: "Haut du corps",
+    note: null,
+    deletedAt: null,
+    fieldsUpdatedAt: { scheduledSessionId: STAMP, calendarDate: STAMP, titleSnapshot: STAMP },
+    ...overrides,
+  };
 }
 
 /** One day after `date` (YYYY-MM-DD), `days` times. */
