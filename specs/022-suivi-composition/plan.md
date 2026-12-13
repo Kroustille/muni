@@ -27,8 +27,8 @@ Technically:
 **Primary Dependencies**: existing stack only: zod, Kysely, `idb`, `mergeLwwWire`, `pullCursor`, `knownFieldStamps`, `deterministicUuid`, the celebration queue, the réalisation engine, the récap builder, Lucide icons (`Guitar`, `Pin`, `LifeBuoy`, `Check`, `Timer`). **No new dependency.**
 
 **Storage**:
-- PostgreSQL: migration `0029_composition_tracking` (seven columns on `music_composition`, new table `music_composition_session`). The number is fixed at merge time.
-- IndexedDB: stores `musicPracticeCompositionSessions` and `musicPracticeCompositionSessionOutbox` in the next free version (after 017 and 020).
+- PostgreSQL: migration `0030_composition_tracking` (seven columns on `music_composition`, new table `music_composition_session`).
+- IndexedDB: stores `musicPracticeCompositionSessions` and `musicPracticeCompositionSessionOutbox` in version 13 (017 takes 12).
 - No `localStorage`.
 
 **Testing**: Vitest unit (stage and status reads and transitions, the release pair, checklist, session validation and timer math, midnight and DST, the stop-pair merge property test, old notes, focus and stall decision tables and the 365-day simulation, nudge cap, approach order, récap lines and summary, « Ta semaine », goals, réalisations, celebrations, wire tolerance, paging, the server's Paris day, i18n audit and tone); Vitest integration on PostgreSQL through `/api/sync/music-practice/push` and `/pull` ([18 cases](contracts/composition-sync-api.md#integration-tests-vitest-postgresql-through-the-routes)); Playwright e2e at 390 × 844 through `scripts/dev/e2e.sh` with `page.clock`.
@@ -88,7 +88,7 @@ src/application/ports/music-practice-remote-store.ts        # payload type gains
 src/app/api/sync/music-practice/push/route.ts               # z.strictObject body
 
 # Release 2 — data
-db/migrations/0029_composition_tracking.ts (+ index.ts)    (new)
+db/migrations/0030_composition_tracking.ts (+ index.ts)    (new)
 src/adapters/postgres/db-types.ts                           # regenerated
 src/adapters/postgres/music-practice-composition-repository.ts          # seven columns
 src/adapters/postgres/music-practice-composition-session-repository.ts  (new)
@@ -208,7 +208,7 @@ Batches 2 to 4 should reach `main` together (one deploy), so the first deploy th
 | OD-022-21 | `composition_session` récap lines + « Composition » summary; « Ta semaine » and the Musique goal count sessions | R15 |
 | OD-022-22 | Réalisations 1/10/50/100/250, 1/5/10/25/50, 1/5/10/25; celebrations finished and released | R16 |
 | OD-022-23 | Two releases; roll forward after release 2 | R17 |
-| OD-022-24 | Migration `0029_composition_tracking`, number fixed at merge time; IndexedDB version fixed at merge time | R19 |
+| OD-022-24 | Migration `0030_composition_tracking` and IndexedDB version 13 (017 took 0029 and 12, merged first) | R19 |
 
 ### Open questions
 

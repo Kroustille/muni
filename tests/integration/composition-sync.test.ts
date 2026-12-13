@@ -16,7 +16,7 @@ import {
   oldNotesAsSessions,
   type CompositionSession,
 } from "@/domain/music-practice/composition-session";
-import * as migration from "../../db/migrations/0029_composition_tracking";
+import * as migration from "../../db/migrations/0030_composition_tracking";
 import {
   MUSIC_PRACTICE_APP_URL,
   startMusicPracticeSyncServer,

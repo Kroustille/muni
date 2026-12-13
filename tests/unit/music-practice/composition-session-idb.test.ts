@@ -11,12 +11,12 @@ import { buildComposition, buildSession } from "./fixtures";
 let counter = 0;
 const freshName = (): string => `composition-session-idb-${(counter += 1)}`;
 
-describe("IndexedDB version 12 (022)", () => {
-  it("upgrading from 11 adds the session stores and index, and keeps the rows already there", async () => {
+describe("IndexedDB version 13 (022)", () => {
+  it("upgrading from 12 adds the session stores and index, and keeps the rows already there", async () => {
     const name = freshName();
     const legacy = buildComposition("legacy_idea") as Record<string, unknown>;
     for (const key of ["stage", "releasedOn", "checklist", "nextObjective"]) delete legacy[key];
-    const previous = await openDB(name, 11, {
+    const previous = await openDB(name, 12, {
       upgrade(db) {
         db.createObjectStore("musicPracticeCompositions", { keyPath: "id" });
         db.createObjectStore("musicPracticeCompositionOutbox", { keyPath: "id" });
@@ -26,7 +26,7 @@ describe("IndexedDB version 12 (022)", () => {
     previous.close();
 
     const db = await openMuniDb(name);
-    expect(db.version).toBe(12);
+    expect(db.version).toBe(13);
     expect([...db.objectStoreNames]).toEqual(
       expect.arrayContaining([
         "musicPracticeCompositions",

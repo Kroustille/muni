@@ -4,8 +4,8 @@
 
 022 extends the 012 **composition** and adds one synced entity, the **composition session**. Both follow the 012 conventions: composite key `(user_id, id)`, per-field LWW with HLC stamps in `fields_updated_at` (`mergeLwwWire`), soft delete through `deleted_at`, `server_updated_at` set by the server, snake_case on the wire and in columns, camelCase in the domain.
 
-- Migration: **`db/migrations/0029_composition_tracking.ts`** (number fixed at merge time, [research R19](research.md#r19--migration-0029-and-the-indexeddb-version)).
-- IndexedDB: two new stores in the **next free version** (fixed at merge time).
+- Migration: **`db/migrations/0030_composition_tracking.ts`** (017 took 0029, [research R19](research.md#r19--migration-0030-and-the-indexeddb-version)).
+- IndexedDB: two new stores in version **13** (017 took 12).
 - `localStorage`: nothing new.
 - Every day key is a Europe/Paris calendar day (`YYYY-MM-DD`) computed by `compositionDayKey(instant)` ([research R6](research.md#r6--days-midnight-and-the-servers-today)).
 
@@ -306,7 +306,7 @@ Retracted when the state is left or undone. Synced changes never celebrate. A ta
 
 ---
 
-## Postgres migration `0029_composition_tracking`
+## Postgres migration `0030_composition_tracking`
 
 ```text
 -- up
@@ -379,7 +379,7 @@ ALTER TABLE music_composition
 - `src/adapters/postgres/music-practice-composition-repository.ts` maps the seven columns in `toDomain`, `toRow` and `doUpdateSet` (dates as `YYYY-MM-DD`, the checklist through `toJsonColumn`).
 - New `src/adapters/postgres/music-practice-composition-session-repository.ts` (`findByIds … forUpdate`, `upsert`, `pullSince`, `transaction`), as the other music-practice repositories.
 
-**Safe while the previous release serves**: its `INSERT` leaves the new columns NULL or at the default; its upsert does not name them, so they keep their values; every row it writes passes the new checks (stage and release date null, the checklist default is an object); it never reads the new table ([research R19](research.md#r19--migration-0029-and-the-indexeddb-version)).
+**Safe while the previous release serves**: its `INSERT` leaves the new columns NULL or at the default; its upsert does not name them, so they keep their values; every row it writes passes the new checks (stage and release date null, the checklist default is an object); it never reads the new table ([research R19](research.md#r19--migration-0030-and-the-indexeddb-version)).
 
 ---
 
@@ -390,7 +390,7 @@ ALTER TABLE music_composition
 | `musicPracticeCompositionSessions` | `id` | `compositionId` | `CompositionSession` |
 | `musicPracticeCompositionSessionOutbox` | `id` | — | `{ id }` |
 
-Added in the next free `DB_VERSION` (after 017's 11 and 020's version; fixed at merge time). `OUTBOX_OF` in `src/adapters/indexeddb/remote-row.ts` gains the pair. The composition store is unchanged (its rows gain keys).
+Added in `DB_VERSION` 13 (after 017's 12). `OUTBOX_OF` in `src/adapters/indexeddb/remote-row.ts` gains the pair. The composition store is unchanged (its rows gain keys).
 
 ---
 

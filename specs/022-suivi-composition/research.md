@@ -374,7 +374,7 @@ The card offers **Reprendre**, **Mettre en pause** and **Plus tard**.
 | Release | Ships | Data |
 |---|---|---|
 | **1 — Tolerant** | (a) the pull readers of the seven music-practice entities drop unknown top-level keys **and their stamps** (019's `knownFieldStamps`, moved to `src/domain/wire-tolerance.ts`); (b) per-table paging of the music-practice pull with `hasMore` and a client loop (R18); (c) the server's Paris day with one day of tolerance (R6); (d) a strict push body (unknown top-level keys → 400) | none |
-| **2 — Writers** | migration 0029, the composition fields, the session table and store, every writer and screen | new |
+| **2 — Writers** | migration 0030, the composition fields, the session table and store, every writer and screen | new |
 
 - In release 2, new composition wire keys are **optional on push**: a release-1 client pushes rows without them, and the server's merge keeps its stored values (the incoming row has no stamp for them).
 - Pulled rows always carry the new keys. A release-1 tab drops them and their stamps, so its next push never claims a stamp for a value it does not hold (the stamp-without-value case would otherwise overwrite the server's value with nothing).
@@ -402,14 +402,14 @@ The card offers **Reprendre**, **Mettre en pause** and **Plus tard**.
 
 ---
 
-## R19 — Migration 0029 and the IndexedDB version
+## R19 — Migration 0030 and the IndexedDB version
 
 **Decision**:
-- `db/migrations/0029_composition_tracking.ts` (0025–0028 are reserved by 018–021; **the number is fixed at merge time**):
+- `db/migrations/0030_composition_tracking.ts` (0025–0028 went to 018–021 and 0029 to 017, which merged first):
   - `music_composition` gains `stage varchar(32)`, `released_on date`, `checklist jsonb NOT NULL DEFAULT '{"done":[],"own":[]}'`, `next_objective text`, `focus_pinned_at timestamptz`, `stall_reminded_on date`, `stall_snoozed_until date`, and checks (stage list, released pair, objective length, checklist is an object);
   - new table `music_composition_session` with its checks and the `(user_id, server_updated_at)` index;
   - `down` drops the table, the checks and the columns.
-- IndexedDB: the stores `musicPracticeCompositionSessions` (index `compositionId`) and `musicPracticeCompositionSessionOutbox` in the **next free version** (017 takes 11; 020 takes the next; 022 takes the one after, fixed at merge time).
+- IndexedDB: the stores `musicPracticeCompositionSessions` (index `compositionId`) and `musicPracticeCompositionSessionOutbox` in version **13** (017 takes 12, merged first).
 - `src/adapters/postgres/db-types.ts` is regenerated.
 
 **Rationale**:

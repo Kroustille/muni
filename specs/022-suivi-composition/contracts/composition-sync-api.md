@@ -11,7 +11,7 @@ The routes stay `POST /api/sync/music-practice/push` and `GET /api/sync/music-pr
 | Step | Release | Ships | Gate before the next step |
 |---|---|---|---|
 | 1 | **1 — Tolerant** | Tolerant client readers for the seven entities; per-table paging (`hasMore`) and the client loop; the server's Paris day + 1; a strict push body | Release 1 **live in production** (deployed after green CI on `main`) |
-| 2 | **2 — Writers** | Migration 0029; the composition fields; `compositionSessions`; every writer and screen | — |
+| 2 | **2 — Writers** | Migration 0030; the composition fields; `compositionSessions`; every writer and screen | — |
 
 After release 2 the service rolls forward only ([FR-098](../spec.md#functional-requirements)).
 
