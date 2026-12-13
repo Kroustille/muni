@@ -31,6 +31,7 @@ function emptyPayload(): MusicPracticeSyncPayload {
     plans: [],
     logs: [],
     learningPieces: [],
+    compositionSessions: [],
   };
 }
 
@@ -76,7 +77,7 @@ describe("POST /api/sync/music-practice/push body", () => {
   it("answers 400 to an unknown top-level key and pushes nothing", async () => {
     const response = await push({
       compositions: [musicCompositionToWire(buildMusicComposition())],
-      compositionSessions: [sessionFixtureToWire(buildSession("ended"))],
+      futureTable: [sessionFixtureToWire(buildSession("ended"))],
     });
     expect(response.status).toBe(400);
     expect(pushed).toEqual([]);

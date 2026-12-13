@@ -26,6 +26,7 @@ function setup(remote: MusicPracticeRemoteStore) {
     plans: memorySyncedStore() as never,
     logs: memorySyncedStore() as never,
     learningPieces: memorySyncedStore() as never,
+    compositionSessions: memorySyncedStore() as never,
   });
   const engine = createMusicPracticeSyncEngine({
     meta: new InMemoryItemRepository().meta,
@@ -45,6 +46,7 @@ const answer = (djSets: DjSetWire[] = []): MusicPracticePullResult => ({
   plans: [],
   logs: [],
   learningPieces: [],
+  compositionSessions: [],
   cursor: "",
 });
 

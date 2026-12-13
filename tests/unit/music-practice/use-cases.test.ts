@@ -29,6 +29,7 @@ function memoryRepo<T extends { id: string; deletedAt?: string | null; isActive?
   return {
     get: (id: string) => Promise.resolve(store.get(id)),
     list: () => Promise.resolve([...store.values()].filter((r) => r.deletedAt === null)),
+    listAll: () => Promise.resolve([...store.values()]),
     upsert: (row: T) => {
       store.set(row.id, row);
       return Promise.resolve(row);
@@ -80,7 +81,7 @@ describe("music practice use cases", () => {
     pieces = memoryRepo<LearningPiece>();
   });
 
-  it("creates and finishes a composition with session note", async () => {
+  it("creates and finishes a composition", async () => {
     const uc = createMusicCompositionUseCases({
       compositions: compositions as MusicPracticeCompositionRepository,
       meta,
@@ -88,8 +89,7 @@ describe("music practice use cases", () => {
       now,
     });
     const created = await uc.createComposition({ title: "  New idea  " });
-    expect(created.status).toBe("idea");
-    await uc.appendSessionNote(created.id, { text: "Worked on chorus" });
+    expect(created).toMatchObject({ status: "in_progress", stage: "idea" });
     const finished = await uc.updateComposition(created.id, {
       status: "finished",
       finishedAt: "2026-06-10",
@@ -188,7 +188,7 @@ describe("music practice use cases", () => {
       idGenerator,
       now,
     });
-    const row = await uc.createComposition({ title: "Track", status: "in_progress" });
+    const row = await uc.createComposition({ title: "Track" });
     const updated = await uc.updateComposition(row.id, {
       genreStyle: "Ambient",
       tempoBpm: 120,
@@ -316,7 +316,8 @@ describe("music practice use cases", () => {
       idGenerator,
       now,
     });
-    const row = await uc.createComposition({ title: "Loop", status: "finished" });
+    const created = await uc.createComposition({ title: "Loop" });
+    const row = await uc.updateComposition(created.id, { status: "finished" });
     expect(row.finishedAt).toBe("2026-06-15");
     const back = await uc.updateComposition(row.id, { status: "in_progress" });
     expect(back.finishedAt).toBeNull();

@@ -3,7 +3,12 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
-import { getItemUseCases, getMusicCompositionUseCases } from "@/composition/client";
+import {
+  getCompositionSessionUseCases,
+  getItemUseCases,
+  getMusicCompositionUseCases,
+} from "@/composition/client";
+import { compositionDayKey } from "@/domain/music-practice/composition-day";
 import type { Item } from "@/domain/item";
 import type { MusicComposition, MusicCompositionStatus } from "@/domain/music-composition";
 import { compositionStatusLabel } from "@/components/music-practice/status-labels";
@@ -60,12 +65,9 @@ export function CompositionDetail({ id }: { id: string }) {
 
   const appendNote = async () => {
     if (!noteText.trim()) return;
-    const uc = await getMusicCompositionUseCases();
-    const next = await uc.appendSessionNote(id, {
-      date: noteDate || undefined,
-      text: noteText,
-    });
-    setComposition(next);
+    const sessions = await getCompositionSessionUseCases();
+    await sessions.logSession(id, { date: noteDate || compositionDayKey(Date.now()), note: noteText });
+    setComposition(await (await getMusicCompositionUseCases()).getComposition(id));
     setNoteText("");
   };
 

@@ -7,6 +7,7 @@ import {
 } from "@/application/server/music-practice-sync-service";
 import { SyncValidationError } from "@/application/server/sync-service";
 import { djSetToWire, type DjSet } from "@/domain/dj-set";
+import type { CompositionSession } from "@/domain/music-practice/composition-session";
 import type { LearningPiece } from "@/domain/learning-piece";
 import { musicCompositionToWire, type MusicComposition } from "@/domain/music-composition";
 import type { PracticeExercise } from "@/domain/practice-exercise";
@@ -175,6 +176,7 @@ function fakeServer(now?: () => Date) {
     plans: fakeServerRepo<PracticePlan>(),
     logs: fakeServerRepo<PracticeLog>(),
     learningPieces: fakeServerRepo<LearningPiece>(),
+    compositionSessions: fakeServerRepo<CompositionSession>(),
   };
   const service = createMusicPracticeSyncService({ ...repos, now } as never);
   return { repos, service };

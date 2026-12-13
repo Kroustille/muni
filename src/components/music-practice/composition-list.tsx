@@ -59,7 +59,7 @@ export function CompositionList() {
     const trimmed = title.trim();
     if (!trimmed) return;
     const uc = await getMusicCompositionUseCases();
-    await uc.createComposition({ title: trimmed, status: quickStatus });
+    await uc.createComposition({ title: trimmed });
     setTitle("");
     await refresh();
   };

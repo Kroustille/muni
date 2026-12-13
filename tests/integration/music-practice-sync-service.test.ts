@@ -7,6 +7,7 @@ import { createPostgresMusicPracticeExerciseRepository } from "@/adapters/postgr
 import { createPostgresMusicPracticePlanRepository } from "@/adapters/postgres/music-practice-plan-repository";
 import { createPostgresMusicPracticeLogRepository } from "@/adapters/postgres/music-practice-log-repository";
 import { createPostgresMusicPracticeLearningPieceRepository } from "@/adapters/postgres/music-practice-learning-piece-repository";
+import { createPostgresMusicPracticeCompositionSessionRepository } from "@/adapters/postgres/music-practice-composition-session-repository";
 import { createPostgresUserRepository } from "@/adapters/postgres/user-repository";
 import {
   createMusicPracticeSyncService,
@@ -48,6 +49,7 @@ function service() {
     plans: createPostgresMusicPracticePlanRepository(testDb.db),
     logs: createPostgresMusicPracticeLogRepository(testDb.db),
     learningPieces: createPostgresMusicPracticeLearningPieceRepository(testDb.db),
+    compositionSessions: createPostgresMusicPracticeCompositionSessionRepository(testDb.db),
     now: () => NOW,
   });
 }

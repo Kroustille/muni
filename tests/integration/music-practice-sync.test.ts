@@ -7,10 +7,11 @@ import { createPostgresMusicPracticeExerciseRepository } from "@/adapters/postgr
 import { createPostgresMusicPracticePlanRepository } from "@/adapters/postgres/music-practice-plan-repository";
 import { createPostgresMusicPracticeLogRepository } from "@/adapters/postgres/music-practice-log-repository";
 import { createPostgresMusicPracticeLearningPieceRepository } from "@/adapters/postgres/music-practice-learning-piece-repository";
+import { createPostgresMusicPracticeCompositionSessionRepository } from "@/adapters/postgres/music-practice-composition-session-repository";
 import { createPostgresUserRepository } from "@/adapters/postgres/user-repository";
 import { mergeDjSet, djSetToWire, djSetWireSchema } from "@/domain/dj-set";
 import { createMusicPracticeSyncService } from "@/application/server/music-practice-sync-service";
-import { musicCompositionToWire } from "@/domain/music-composition";
+import { compositionTrackingDefaults, musicCompositionToWire } from "@/domain/music-composition";
 import { dayLogId } from "@/domain/music-practice/exercise-practice";
 import { exerciseStampKey, type PracticeLogWire } from "@/domain/practice-log";
 import { buildDjSet } from "../unit/music-practice/fixtures";
@@ -49,6 +50,7 @@ describe("music practice sync", () => {
       plans: createPostgresMusicPracticePlanRepository(testDb.db),
       logs: createPostgresMusicPracticeLogRepository(testDb.db),
       learningPieces: createPostgresMusicPracticeLearningPieceRepository(testDb.db),
+      compositionSessions: createPostgresMusicPracticeCompositionSessionRepository(testDb.db),
       now: () => NOW,
     });
 
@@ -67,6 +69,7 @@ describe("music practice sync", () => {
       sessionNotes: [],
       linkedTrackIds: null,
       deletedAt: null,
+      ...compositionTrackingDefaults(),
       fieldsUpdatedAt: { title: "2026-01-01T12:00:00.000Z-0-dev" },
     });
 
@@ -93,6 +96,7 @@ describe("music practice sync", () => {
       plans: createPostgresMusicPracticePlanRepository(testDb.db),
       logs: createPostgresMusicPracticeLogRepository(testDb.db),
       learningPieces: createPostgresMusicPracticeLearningPieceRepository(testDb.db),
+      compositionSessions: createPostgresMusicPracticeCompositionSessionRepository(testDb.db),
       now: () => NOW,
     });
 
@@ -167,6 +171,7 @@ describe("music practice sync", () => {
       plans: createPostgresMusicPracticePlanRepository(testDb.db),
       logs: createPostgresMusicPracticeLogRepository(testDb.db),
       learningPieces: createPostgresMusicPracticeLearningPieceRepository(testDb.db),
+      compositionSessions: createPostgresMusicPracticeCompositionSessionRepository(testDb.db),
       now: () => NOW,
     });
     const id = await dayLogId("2025-12-31", null);

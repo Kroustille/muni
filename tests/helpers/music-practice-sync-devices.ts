@@ -6,6 +6,7 @@ import { createPostgresMusicPracticeDjSetRepository } from "@/adapters/postgres/
 import { createPostgresMusicPracticeExerciseRepository } from "@/adapters/postgres/music-practice-exercise-repository";
 import { createPostgresMusicPracticeInstrumentRepository } from "@/adapters/postgres/music-practice-instrument-repository";
 import { createPostgresMusicPracticeLearningPieceRepository } from "@/adapters/postgres/music-practice-learning-piece-repository";
+import { createPostgresMusicPracticeCompositionSessionRepository } from "@/adapters/postgres/music-practice-composition-session-repository";
 import { createPostgresMusicPracticeLogRepository } from "@/adapters/postgres/music-practice-log-repository";
 import { createPostgresMusicPracticePlanRepository } from "@/adapters/postgres/music-practice-plan-repository";
 import { createPostgresSessionRepository } from "@/adapters/postgres/session-repository";
@@ -83,6 +84,7 @@ export async function startMusicPracticeSyncServer(
     plans: createPostgresMusicPracticePlanRepository(testDb.db),
     logs: createPostgresMusicPracticeLogRepository(testDb.db),
     learningPieces: createPostgresMusicPracticeLearningPieceRepository(testDb.db),
+    compositionSessions: createPostgresMusicPracticeCompositionSessionRepository(testDb.db),
     now: () => fixedNow ?? new Date(),
   });
   // The music-practice routes read only these three from the container.
@@ -151,6 +153,7 @@ export async function startMusicPracticeSyncServer(
       pulls.length = 0;
       fixedNow = null;
       for (const table of [
+        "music_composition_session",
         "music_composition",
         "dj_set",
         "practice_instrument",

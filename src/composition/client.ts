@@ -44,6 +44,7 @@ import type { FitnessSettingsPatch } from "../application/fitness/settings";
 import type { ExerciseCatalogUseCases } from "../application/fitness/exercise-catalog";
 import type { FitnessProgressionUseCases } from "../application/fitness/progression";
 import type { MusicCompositionUseCases } from "../application/music-practice/composition";
+import type { CompositionSessionUseCases } from "../application/music-practice/composition-session";
 import type { DjSetUseCases } from "../application/music-practice/dj-set";
 import type { PracticeInstrumentUseCases } from "../application/music-practice/instrument";
 import type { PracticeExerciseUseCases } from "../application/music-practice/exercise";
@@ -108,6 +109,7 @@ export type ClientContext = {
   upsertFitnessUserSettings(settings: FitnessUserSettings): Promise<FitnessUserSettings>;
   updateFitnessUserSettings(patch: FitnessSettingsPatch): Promise<FitnessUserSettings>;
   musicCompositionUseCases: MusicCompositionUseCases;
+  compositionSessionUseCases: CompositionSessionUseCases;
   djSetUseCases: DjSetUseCases;
   practiceInstrumentUseCases: PracticeInstrumentUseCases;
   practiceExerciseUseCases: PracticeExerciseUseCases;
@@ -465,6 +467,7 @@ function buildClientContext(): Promise<ClientContext> {
     } = fitnessSync;
     const {
       compositionUseCases: musicCompositionUseCases,
+      compositionSessionUseCases,
       djSetUseCases,
       instrumentUseCases: practiceInstrumentUseCases,
       exerciseUseCases: practiceExerciseUseCases,
@@ -584,6 +587,7 @@ function buildClientContext(): Promise<ClientContext> {
       upsertFitnessUserSettings: (settings) => fitnessSync.upsertUserSettings(settings),
       updateFitnessUserSettings: (patch) => fitnessSync.updateUserSettings(patch),
       musicCompositionUseCases,
+      compositionSessionUseCases,
       djSetUseCases,
       practiceInstrumentUseCases,
       practiceExerciseUseCases,
@@ -700,6 +704,11 @@ export function updateFitnessUserSettings(
 
 export function getMusicCompositionUseCases(): Promise<MusicCompositionUseCases> {
   return getClientContext().then((ctx) => ctx.musicCompositionUseCases);
+}
+
+/** 022: composition sessions (timer, history, old notes). */
+export function getCompositionSessionUseCases(): Promise<CompositionSessionUseCases> {
+  return getClientContext().then((ctx) => ctx.compositionSessionUseCases);
 }
 
 export function getDjSetUseCases(): Promise<DjSetUseCases> {

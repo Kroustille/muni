@@ -253,11 +253,38 @@ export const MERGED_COMPOSITION_FIELDS = [
   "stall_snoozed_until",
 ] as const satisfies readonly (keyof MusicCompositionWire)[];
 
+/** The 022 keys a release-1 tab never sends (contract § Release 2: absent = no value). */
+const TRACKING_WIRE_KEYS = [
+  "stage",
+  "released_on",
+  "checklist",
+  "next_objective",
+  "focus_pinned_at",
+  "stall_reminded_on",
+  "stall_snoozed_until",
+] as const;
+
+/** An absent 022 key takes the other side's value: it never wins, even against an unstamped value. */
+function withAbsentKeysFrom(
+  row: MusicCompositionWire,
+  other: MusicCompositionWire,
+): MusicCompositionWire {
+  const filled: Record<string, unknown> = { ...row };
+  for (const key of TRACKING_WIRE_KEYS) {
+    if (filled[key] === undefined && other[key] !== undefined) filled[key] = other[key];
+  }
+  return filled as MusicCompositionWire;
+}
+
 export function mergeMusicComposition(
   local: MusicCompositionWire,
   remote: MusicCompositionWire,
 ): MusicCompositionWire {
-  return mergeLwwWire(local, remote, MERGED_COMPOSITION_FIELDS);
+  return mergeLwwWire(
+    withAbsentKeysFrom(local, remote),
+    withAbsentKeysFrom(remote, local),
+    MERGED_COMPOSITION_FIELDS,
+  );
 }
 
 export function sortSessionNotesChronologically(notes: SessionNote[]): SessionNote[] {

@@ -18,6 +18,11 @@ import {
   buildPracticePlan,
 } from "./fixtures";
 import { memorySyncedStore } from "../../helpers/memory-synced-store";
+import {
+  compositionSessionToWire,
+  type CompositionSession,
+} from "@/domain/music-practice/composition-session";
+import { buildSession, hlcAt } from "./fixtures";
 
 function memoryRepo<T extends { id: string }>() {
   return memorySyncedStore<T>();
@@ -41,6 +46,7 @@ describe("music practice sync apply", () => {
       plans: plans as never,
       logs: logs as never,
       learningPieces: learningPieces as never,
+      compositionSessions: memoryRepo() as never,
     });
 
     const row = buildMusicComposition({ id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa" });
@@ -68,6 +74,7 @@ describe("music practice sync apply", () => {
       learningPieces: [
         learningPieceToWire(buildLearningPiece({ id: "30303030-3030-4303-8303-030303030303" })),
       ],
+      compositionSessions: [],
     });
     expect((await compositions.get(row.id))?.title).toBe("Remote title");
     expect(await djSets.get("dddddddd-dddd-4ddd-8ddd-dddddddddddd")).toBeDefined();
@@ -86,11 +93,67 @@ describe("music practice sync apply", () => {
       plans: memoryRepo() as never,
       logs: memoryRepo() as never,
       learningPieces: memoryRepo() as never,
+      compositionSessions: memoryRepo() as never,
     });
     const row = buildMusicComposition({ id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb" });
     await compositions.upsert(row, { enqueue: true });
     compositions.get = async () => undefined;
     const payload = await sync.collectPushPayload();
     expect(payload.compositions).toEqual([]);
+  });
+
+  it("the eighth table: collected, applied from remote, acknowledged (022)", async () => {
+    const sessions = memoryRepo<CompositionSession>();
+    const sync = createMusicPracticeSyncApply({
+      compositions: memoryRepo() as never,
+      djSets: memoryRepo() as never,
+      instruments: memoryRepo() as never,
+      exercises: memoryRepo() as never,
+      plans: memoryRepo() as never,
+      logs: memoryRepo() as never,
+      learningPieces: memoryRepo() as never,
+      compositionSessions: sessions as never,
+    });
+    const local = buildSession("ended") as CompositionSession;
+    await sessions.upsert(local);
+    const payload = await sync.collectPushPayload();
+    expect(payload.compositionSessions.map((wire) => wire.id)).toEqual([local.id]);
+
+    // The server answers the row it stored: acknowledged, the outbox empties.
+    await sync.applyPushed(
+      { ...payload },
+      { ...payload, compositionSessions: [compositionSessionToWire(local, "2026-12-10T19:00:02.000Z")] },
+    );
+    expect(await sessions.outbox()).toEqual([]);
+
+    // A remote change of the note merges per field into the stored row.
+    const remote: CompositionSession = {
+      ...local,
+      note: "Écrit ailleurs",
+      fieldsUpdatedAt: { ...local.fieldsUpdatedAt, note: hlcAt("2026-12-11T08:00:00.000Z") },
+    };
+    await sync.applyRemote({
+      compositions: [],
+      djSets: [],
+      instruments: [],
+      exercises: [],
+      plans: [],
+      logs: [],
+      learningPieces: [],
+      compositionSessions: [compositionSessionToWire(remote, "2026-12-11T08:00:01.000Z")],
+    });
+    expect((await sessions.get(local.id))?.note).toBe("Écrit ailleurs");
+    expect(await sessions.outbox()).toEqual([]);
+
+    // A pre-022 server sends no sessions at all: nothing breaks.
+    await sync.applyRemote({
+      compositions: [],
+      djSets: [],
+      instruments: [],
+      exercises: [],
+      plans: [],
+      logs: [],
+      learningPieces: [],
+    } as never);
   });
 });

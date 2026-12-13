@@ -6,6 +6,7 @@ import type {
 import { mergeDjSet } from "@/domain/dj-set";
 import { mergeLearningPiece } from "@/domain/learning-piece";
 import { mergeMusicComposition } from "@/domain/music-composition";
+import { mergeCompositionSession } from "@/domain/music-practice/composition-session";
 import { mergePracticeExercise } from "@/domain/practice-exercise";
 import { mergePracticeInstrument } from "@/domain/practice-instrument";
 import { mergePracticeLog } from "@/domain/practice-log";
@@ -40,6 +41,11 @@ function mergePayload(
       incoming.learningPieces,
       mergeLearningPiece,
     ),
+    compositionSessions: mergeList(
+      existing.compositionSessions ?? [],
+      incoming.compositionSessions ?? [],
+      mergeCompositionSession,
+    ),
   };
 }
 
@@ -51,6 +57,7 @@ const emptyPayload = (): MusicPracticeSyncPayload => ({
   plans: [],
   logs: [],
   learningPieces: [],
+  compositionSessions: [],
 });
 
 export class InMemoryMusicPracticeRemoteStore implements MusicPracticeRemoteStore {

@@ -12,6 +12,11 @@ export function memorySyncedStore<T extends { id: string }>() {
     queued,
     get: async (id: string) => rows.get(id),
     list: async () => [...rows.values()],
+    listAll: async () => [...rows.values()],
+    listByComposition: async (compositionId: string) =>
+      [...rows.values()].filter(
+        (row) => (row as { compositionId?: string }).compositionId === compositionId,
+      ),
     upsert: async (row: T, options: { enqueue?: boolean } = {}) => {
       rows.set(row.id, structuredClone(row));
       if (options.enqueue !== false) queued.add(row.id);

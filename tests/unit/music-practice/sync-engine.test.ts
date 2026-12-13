@@ -26,6 +26,7 @@ function emptyPayload(): MusicPracticeSyncPayload {
     plans: [],
     logs: [],
     learningPieces: [],
+    compositionSessions: [],
   };
 }
 
@@ -52,6 +53,7 @@ describe("music practice sync engine", () => {
       plans: memoryRepo() as never,
       logs: memoryRepo() as never,
       learningPieces: memoryRepo() as never,
+      compositionSessions: memoryRepo() as never,
     });
     return {
       compositions,
@@ -100,6 +102,7 @@ describe("music practice sync engine", () => {
       plans: memoryRepo() as never,
       logs: memoryRepo() as never,
       learningPieces: memoryRepo() as never,
+      compositionSessions: memoryRepo() as never,
     });
     const eng = createMusicPracticeSyncEngine({
       meta: metaRepo.meta,
@@ -131,6 +134,7 @@ describe("music practice sync engine", () => {
       plans: memoryRepo() as never,
       logs: memoryRepo() as never,
       learningPieces: memoryRepo() as never,
+      compositionSessions: memoryRepo() as never,
     });
     const validatingRemote: MusicPracticeRemoteStore = {
       push: async () => {
@@ -268,6 +272,7 @@ describe("music practice sync engine", () => {
       plans: memoryRepo() as never,
       logs: memoryRepo() as never,
       learningPieces: memoryRepo() as never,
+      compositionSessions: memoryRepo() as never,
     });
     let pushes = 0;
     const http = createHttpMusicPracticeRemoteStore({

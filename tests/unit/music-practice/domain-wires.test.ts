@@ -182,6 +182,23 @@ describe("022: the seven composition fields (FR-090, data-model § New fields)",
     }
   });
 
+  it("an absent key never wins the merge over a stored value, stamped or not", () => {
+    const stored = musicCompositionToWire(
+      buildComposition("stage_mixing", { nextObjective: "Basse", stallSnoozedUntil: "2027-01-09" }),
+    );
+    const pushed = Object.fromEntries(
+      Object.entries(stored).filter(([key]) => !Object.values(TRACKING).includes(key as never)),
+    ) as typeof stored;
+    pushed.fields_updated_at = { title: hlcAt("2026-12-11T10:00:00.000Z") };
+    for (const merged of [mergeMusicComposition(stored, pushed), mergeMusicComposition(pushed, stored)]) {
+      expect(merged).toMatchObject({
+        stage: "mixing",
+        next_objective: "Basse",
+        stall_snoozed_until: "2027-01-09",
+      });
+    }
+  });
+
   it("stored rows without the keys read as null and the empty checklist", () => {
     const legacy = buildComposition("legacy_idea") as Record<string, unknown>;
     for (const camel of Object.keys(TRACKING)) delete legacy[camel];

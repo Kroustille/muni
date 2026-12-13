@@ -8,6 +8,7 @@ import { createIndexedDbMusicPracticeExerciseRepository } from "../adapters/inde
 import { createIndexedDbMusicPracticePlanRepository } from "../adapters/indexeddb/music-practice-plan-repository";
 import { createIndexedDbMusicPracticeLogRepository } from "../adapters/indexeddb/music-practice-log-repository";
 import { createIndexedDbMusicPracticeLearningPieceRepository } from "../adapters/indexeddb/music-practice-learning-piece-repository";
+import { createIndexedDbMusicPracticeCompositionSessionRepository } from "../adapters/indexeddb/music-practice-composition-session-repository";
 import { createMusicPracticeSyncApply } from "../application/music-practice-sync";
 import { createMusicPracticeSyncEngine } from "../application/sync/music-practice-sync-engine";
 import type { ItemRepository } from "../application/ports/item-repository";
@@ -16,6 +17,10 @@ import {
   createMusicCompositionUseCases,
   type MusicCompositionUseCases,
 } from "../application/music-practice/composition";
+import {
+  createCompositionSessionUseCases,
+  type CompositionSessionUseCases,
+} from "../application/music-practice/composition-session";
 import { createDjSetUseCases, type DjSetUseCases } from "../application/music-practice/dj-set";
 import {
   createPracticeInstrumentUseCases,
@@ -41,6 +46,8 @@ import {
 export type ClientMusicPracticeBundle = {
   musicPracticeEngine: PausableSyncEngine;
   compositionUseCases: MusicCompositionUseCases;
+  /** 022: composition sessions. */
+  compositionSessionUseCases: CompositionSessionUseCases;
   djSetUseCases: DjSetUseCases;
   instrumentUseCases: PracticeInstrumentUseCases;
   exerciseUseCases: PracticeExerciseUseCases;
@@ -54,8 +61,33 @@ const MUTATION_METHODS = [
   "deleteComposition",
   "createComposition",
   "updateComposition",
-  "appendSessionNote",
   "restoreComposition",
+  // 022 Suivi de composition.
+  "setStage",
+  "release",
+  "setStatus",
+  "setFinishedAt",
+  "pin",
+  "unpin",
+  "restorePins",
+  "setNextObjective",
+  "toggleChecklistItem",
+  "addOwnItem",
+  "removeOwnItem",
+  "claimStallReminder",
+  "snoozeStall",
+  "recordSessionWork",
+  "replaceSessionNotes",
+  "restoreFields",
+  "startSession",
+  "undoStart",
+  "endSession",
+  "logSession",
+  "updateSession",
+  "recordApproach",
+  "deleteSession",
+  "restoreSession",
+  "convertOldNote",
   "upsertDjSet",
   "deleteDjSet",
   "createDjSet",
@@ -106,6 +138,7 @@ export function wireClientMusicPracticeSync(deps: {
   const plans = createIndexedDbMusicPracticePlanRepository(deps.db);
   const logs = createIndexedDbMusicPracticeLogRepository(deps.db);
   const learningPieces = createIndexedDbMusicPracticeLearningPieceRepository(deps.db);
+  const compositionSessions = createIndexedDbMusicPracticeCompositionSessionRepository(deps.db);
   const remote = createHttpMusicPracticeRemoteStore({ fetch: fetchFn, baseUrl });
   const idGenerator = createUuidIdGenerator();
   const now = () => Date.now();
@@ -118,6 +151,7 @@ export function wireClientMusicPracticeSync(deps: {
     plans,
     logs,
     learningPieces,
+    compositionSessions,
   });
 
   const useCaseDeps = {
@@ -127,6 +161,11 @@ export function wireClientMusicPracticeSync(deps: {
   };
 
   const baseComposition = createMusicCompositionUseCases({ compositions, ...useCaseDeps });
+  const baseCompositionSession = createCompositionSessionUseCases({
+    sessions: compositionSessions,
+    compositions: baseComposition,
+    ...useCaseDeps,
+  });
   const baseDjSet = createDjSetUseCases({ djSets, ...useCaseDeps });
   const baseInstrument = createPracticeInstrumentUseCases({ instruments, ...useCaseDeps });
   const baseExercise = createPracticeExerciseUseCases({ exercises, ...useCaseDeps });
@@ -145,6 +184,7 @@ export function wireClientMusicPracticeSync(deps: {
   const wrapWrites = <
     T extends
       | MusicCompositionUseCases
+      | CompositionSessionUseCases
       | DjSetUseCases
       | PracticeInstrumentUseCases
       | PracticeExerciseUseCases
@@ -170,6 +210,7 @@ export function wireClientMusicPracticeSync(deps: {
   return {
     musicPracticeEngine,
     compositionUseCases: wrapWrites(baseComposition),
+    compositionSessionUseCases: wrapWrites(baseCompositionSession),
     djSetUseCases: wrapWrites(baseDjSet),
     instrumentUseCases: wrapWrites(baseInstrument),
     exerciseUseCases: wrapWrites(baseExercise),

@@ -42,6 +42,7 @@ function device(remote: InMemoryMusicPracticeRemoteStore, deviceId: string) {
       plans: store(),
       logs: logs as never,
       learningPieces: store(),
+      compositionSessions: store(),
     }),
     pullLimit: 50,
     sleep: async () => {},

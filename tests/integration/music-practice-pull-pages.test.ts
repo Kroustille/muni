@@ -13,7 +13,6 @@ import {
   SERVER_DAY_CASE,
   buildComposition,
   buildSession,
-  compositionFixtureToWire,
   hlcAt,
   sessionFixtureToWire,
 } from "../unit/music-practice/fixtures";
@@ -65,39 +64,14 @@ function composition(index: number, overrides: Partial<MusicComposition> = {}): 
   };
 }
 
-const TRACKING_KEYS = [
-  "stage",
-  "released_on",
-  "checklist",
-  "next_objective",
-  "focus_pinned_at",
-  "stall_reminded_on",
-  "stall_snoozed_until",
-];
-
-/** Plays a release-2 server: every composition carries the seven new keys and their stamps. */
-function asReleaseTwo(answer: Record<string, unknown>): Record<string, unknown> {
-  const compositions = (answer.compositions as Record<string, unknown>[]).map((wire) => {
-    const fixture = buildComposition("stage_arrangement");
-    const releaseTwo = compositionFixtureToWire(fixture, null);
-    const extra = Object.fromEntries(TRACKING_KEYS.map((key) => [key, releaseTwo[key]]));
-    const stamps = Object.fromEntries(
-      TRACKING_KEYS.flatMap((key) => {
-        const stamp = releaseTwo.fields_updated_at[key];
-        return stamp === undefined ? [] : [[key, stamp]];
-      }),
-    );
-    return {
-      ...wire,
-      ...extra,
-      fields_updated_at: { ...(wire.fields_updated_at as object), ...stamps },
-    };
-  });
-  return {
-    ...answer,
-    compositions,
-    compositionSessions: [sessionFixtureToWire(buildSession("running"))],
-  };
+/** Plays a later server: an unknown composition key with its stamp, and an unknown table. */
+function asLaterServer(answer: Record<string, unknown>): Record<string, unknown> {
+  const compositions = (answer.compositions as Record<string, unknown>[]).map((wire) => ({
+    ...wire,
+    future_field: "plus tard",
+    fields_updated_at: { ...(wire.fields_updated_at as object), future_field: STAMP },
+  }));
+  return { ...answer, compositions, futureTable: [{ id: "x" }] };
 }
 
 async function pushRaw(body: unknown): Promise<Response> {
@@ -119,8 +93,8 @@ async function pullRaw(since: string | null): Promise<Record<string, unknown>> {
 
 const ids = (rows: unknown) => (rows as { id: string }[]).map((row) => row.id);
 
-describe("1. a release-1 tab reads what a release-2 server sends (SC-007, release-1 part)", () => {
-  it("stores compositions without the new keys and stamps, keeps nested entries, and syncs on", async () => {
+describe("1. a tab reads what a later server sends (SC-007, tolerant read)", () => {
+  it("stores compositions without the unknown keys and stamps, keeps nested entries, and syncs on", async () => {
     const a = await server.device("device-a");
     const noted = composition(1, {
       sessionNotes: [{ date: "2026-11-02", text: "Boucle de basse", mood: "calme" } as never],
@@ -129,24 +103,21 @@ describe("1. a release-1 tab reads what a release-2 server sends (SC-007, releas
     await createIndexedDbMusicPracticeCompositionRepository(a.db).upsert(noted, { enqueue: true });
     expect((await a.sync()).quarantined).toEqual([]);
 
-    const b = await server.device("device-b", { pullAnswer: asReleaseTwo });
+    const b = await server.device("device-b", { pullAnswer: asLaterServer });
     expect((await b.sync()).quarantined).toEqual([]);
 
     const stored = await createIndexedDbMusicPracticeCompositionRepository(b.db).get(noted.id);
     expect(stored).toBeDefined();
-    for (const key of [...TRACKING_KEYS, "releasedOn", "nextObjective", "focusPinnedAt"]) {
-      expect(stored).not.toHaveProperty(key);
-      expect(stored!.fieldsUpdatedAt).not.toHaveProperty(key);
-    }
-    expect(stored!.fieldsUpdatedAt).toEqual(noted.fieldsUpdatedAt);
+    expect(stored).not.toHaveProperty("future_field");
+    expect(stored).not.toHaveProperty("futureField");
+    expect(stored!.fieldsUpdatedAt).not.toHaveProperty("future_field");
     // The nested entry is kept, with what the later version wrote in it (loose, as 019).
     expect(stored!.sessionNotes).toEqual([
       { date: "2026-11-02", text: "Boucle de basse", mood: "calme" },
     ]);
-    // The pull went through: its cursor is stored.
     expect(await b.musicPractice.compositionUseCases.listCompositions()).toHaveLength(1);
 
-    // B renames it and pushes to the strict release-1 route: accepted, no stamp it cannot hold.
+    // B renames it and pushes to the strict route: accepted, no stamp it cannot hold.
     await b.musicPractice.compositionUseCases.updateComposition(noted.id, { title: "Nuit claire" });
     expect((await b.sync()).quarantined).toEqual([]);
     const row = await server.testDb.db
@@ -155,7 +126,11 @@ describe("1. a release-1 tab reads what a release-2 server sends (SC-007, releas
       .where("id", "=", noted.id)
       .executeTakeFirstOrThrow();
     expect(row.title).toBe("Nuit claire");
-    expect(Object.keys(row.fields_updated_at).sort()).toEqual(["session_notes", "status", "title"]);
+    expect(Object.keys(row.fields_updated_at as object).sort()).toEqual([
+      "session_notes",
+      "status",
+      "title",
+    ]);
     expect(row.session_notes).toEqual([
       { date: "2026-11-02", text: "Boucle de basse", mood: "calme" },
     ]);
@@ -274,18 +249,18 @@ describe("4. a strict push body (§ 1d)", () => {
   it("answers 400 to an unknown top-level key, and stores nothing of the batch", async () => {
     const response = await pushRaw({
       compositions: [musicCompositionToWire(composition(1))],
-      compositionSessions: [sessionFixtureToWire(buildSession("ended"))],
+      futureTable: [sessionFixtureToWire(buildSession("ended"))],
     });
     expect(response.status).toBe(400);
     const stored = await server.testDb.db.selectFrom("music_composition").select("id").execute();
     expect(stored).toEqual([]);
   });
 
-  it("a later client pushing sessions to this server keeps its outbox", async () => {
+  it("a later client pushing an unknown table to this server keeps its outbox", async () => {
     const later = await server.device("device-later", {
       pushBody: (body) => ({
         ...body,
-        compositionSessions: [sessionFixtureToWire(buildSession("ended"))],
+        futureTable: [sessionFixtureToWire(buildSession("ended"))],
       }),
     });
     const queued = composition(4);
