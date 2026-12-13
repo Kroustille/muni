@@ -327,6 +327,7 @@
   "links.filter.person": "Personnes",
   "links.filter.place": "Lieux",
   "links.filter.code_project": "Projets",
+  "links.filter.achievement": "Réalisations",
   "links.filters": "Types",
   "links.picker.max": "{count} liens au maximum.",
   "links.picker.error": "Impossible d'enregistrer les liens pour l'instant.",

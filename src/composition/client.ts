@@ -21,6 +21,9 @@ import { wireClientMusicPracticeSync } from "./client-music-practice-sync";
 import { wireClientPlantsGardenSync } from "./client-plants-garden-sync";
 import { wireClientMemoriesGrowthSync } from "./client-memories-growth-sync";
 import { wireClientCodeProjects } from "./client-code-projects";
+import { wireClientPeoplePlaces } from "./client-people-places";
+import type { PeoplePlacesUseCases } from "../application/people-places/people-places-use-cases";
+import type { PeopleLinkActions } from "../application/people-places/link-actions";
 import type { CodeProjectUseCases } from "../application/code-projects/project-use-cases";
 import type { CodeProgressUseCases } from "../application/code-projects/progress-use-cases";
 import { wireClientMemoriesResurfacing } from "./client-memories-resurfacing";
@@ -142,6 +145,10 @@ export type ClientContext = {
   /** Projets de code (020): projects and their one-per-day progress. */
   codeProjectUseCases: CodeProjectUseCases;
   codeProgressUseCases: CodeProgressUseCases;
+  /** Personnes & lieux (017): writes sync in the background. */
+  peoplePlacesUseCases: PeoplePlacesUseCases;
+  /** 017: links written on their owner (items, souvenirs) from either side of the picker. */
+  peopleLinkActions: PeopleLinkActions;
   /** Livres envies (018): the share link (online, nothing stored) and its offline preview. */
   wishlistShareClient: WishlistShareClient;
 };
@@ -159,6 +166,7 @@ let musicPracticeSyncEngine: PausableSyncEngine | undefined;
 let plantsGardenSyncEngine: PausableSyncEngine | undefined;
 let memoriesGrowthSyncEngine: PausableSyncEngine | undefined;
 let codeProjectsSyncEngine: PausableSyncEngine | undefined;
+let peoplePlacesSyncEngine: PausableSyncEngine | undefined;
 let syncStarted = false;
 
 function publishSyncStatus(next: SyncStatusState): void {
@@ -330,6 +338,9 @@ function buildClientContext(): Promise<ClientContext> {
         getPlant: (id) => plantsGardenSync.plantUseCases.getPlant(id),
         // 020: called after the code projects are wired below.
         getCodeProject: (id) => codeProjects.codeProjectUseCases.getProject(id),
+        // 017: people and places (wired below), merges followed, tombstones named.
+        getPerson: (id) => peoplePlaces.peoplePlacesUseCases.people.resolve(id),
+        getPlace: (id) => peoplePlaces.peoplePlacesUseCases.places.resolve(id),
       },
     });
     memoriesGrowthSyncEngine = memoriesGrowthSync.memoriesGrowthEngine;
@@ -343,6 +354,26 @@ function buildClientContext(): Promise<ClientContext> {
       now: nowMs,
     });
     codeProjectsSyncEngine = codeProjects.codeProjectsEngine;
+
+    const peoplePlaces = wireClientPeoplePlaces({
+      db,
+      items: repository,
+      pullLimit: SYNC_PULL_LIMIT,
+      onLocalWrite: notifyLocalWrite,
+      idGenerator,
+      now: nowMs,
+      // Picker writes go through the composed item use cases (wired below).
+      itemUseCases: () => itemUseCases,
+      souvenirLinks: () => souvenirLinkActionsFrom(memoriesGrowthSync.souvenirUseCases),
+      // The reconcile's own writes: raw, so they never celebrate (FR-018).
+      reconcileItems: () => ({
+        list: () => repository.query(),
+        update: (id, patch) => itemUseCasesWithCookbooks.updateItem(id, patch),
+      }),
+      souvenirs: memoriesGrowthSync.memoriesGrowthStores.souvenirs,
+      scheduleSync,
+    });
+    peoplePlacesSyncEngine = peoplePlaces.peoplePlacesEngine;
 
     const goals = wireClientGoals({
       db,
@@ -387,6 +418,7 @@ function buildClientContext(): Promise<ClientContext> {
           plantsEngine,
           memoriesEngine,
           ...(codeProjectsSyncEngine ? [codeProjectsSyncEngine] : []),
+          ...(peoplePlacesSyncEngine ? [peoplePlacesSyncEngine] : []),
         ],
         connectivity,
         onStatus: publishSyncStatus,
@@ -394,6 +426,8 @@ function buildClientContext(): Promise<ClientContext> {
       });
       // Pulled rows may cross thresholds: evaluate silently (received ones never celebrate).
       if (connectivity.isOnline()) void achievementTriggers?.syncPulled();
+      // 017: legacy text pulled from older app versions becomes people and places.
+      void peoplePlaces.maintain();
     }
 
     // Scheduler triggers join a run in progress; sign-out flushes through the same runs.
@@ -470,6 +504,11 @@ function buildClientContext(): Promise<ClientContext> {
         projects: codeProjects.codeProjectUseCases,
         progress: codeProjects.codeProgressUseCases,
       },
+      peoplePlaces: {
+        stores: peoplePlaces.peoplePlacesStores,
+        achievements: memoriesGrowthSync.memoriesGrowthStores.achievements,
+        linkActions: peoplePlaces.peopleLinkActions,
+      },
     });
 
     const { suggestionsUseCases } = wireClientSuggestions({
@@ -510,6 +549,8 @@ function buildClientContext(): Promise<ClientContext> {
     });
     achievementTriggers = achievements.triggers;
     void achievementTriggers.appStarted();
+    // 017: convert legacy text already on this device, offline included (FR-018).
+    void peoplePlaces.maintain();
 
     const ideaUseCases = createIdeaUseCases({ items: itemUseCases });
 
@@ -570,6 +611,8 @@ function buildClientContext(): Promise<ClientContext> {
       links,
       codeProjectUseCases: codeProjects.codeProjectUseCases,
       codeProgressUseCases: codeProjects.codeProgressUseCases,
+      peoplePlacesUseCases: peoplePlaces.peoplePlacesUseCases,
+      peopleLinkActions: peoplePlaces.peopleLinkActions,
       wishlistShareClient: createWishlistShareClient({
         gateway: createHttpWishlistShareGateway({
           fetch: globalThis.fetch.bind(globalThis),
@@ -757,6 +800,15 @@ export function getCodeProgressUseCases(): Promise<CodeProgressUseCases> {
   return getClientContext().then((ctx) => ctx.codeProgressUseCases);
 }
 
+/** Personnes & lieux (017): create, find by name, rename, note, delete with undo. */
+export function getPeoplePlacesUseCases(): Promise<PeoplePlacesUseCases> {
+  return getClientContext().then((ctx) => ctx.peoplePlacesUseCases);
+}
+
+export function getPeopleLinkActions(): Promise<PeopleLinkActions> {
+  return getClientContext().then((ctx) => ctx.peopleLinkActions);
+}
+
 export function getWishlistShareClient(): Promise<WishlistShareClient> {
   return getClientContext().then((ctx) => ctx.wishlistShareClient);
 }
@@ -805,6 +857,7 @@ export function startClientSync(): Promise<void> {
     plantsGardenSyncEngine?.resume();
     memoriesGrowthSyncEngine?.resume();
     codeProjectsSyncEngine?.resume();
+    peoplePlacesSyncEngine?.resume();
     syncScheduler?.resume();
     if (!syncStarted) {
       syncStarted = true;

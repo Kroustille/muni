@@ -3,9 +3,12 @@ import type { Item } from "@/domain/item";
 import type { Plant } from "@/domain/plant";
 import type { Souvenir } from "@/domain/souvenir";
 import type { CodeProject } from "@/domain/code-project";
+import type { NamedEntity } from "@/domain/named-entity";
 import { normalizeText } from "@/domain/text";
 import type { ItemRepository } from "@/application/ports/item-repository";
 import type { SouvenirStore } from "@/application/ports/memories-growth-repositories";
+import { entitySummary } from "@/application/people-places/item-edges";
+import { rankByName } from "@/application/people-places/people-search";
 import {
   itemSummary,
   plantSummary,
@@ -29,6 +32,9 @@ export type LinkSearchDeps = {
   codeProjects?: {
     list(): Promise<{ project: CodeProject; lastProgressOn: string | null }[]>;
   };
+  /** Personnes and Lieux (017); deleted ones are left out here. */
+  people?: { list(): Promise<NamedEntity[]> };
+  places?: { list(): Promise<NamedEntity[]> };
 };
 
 export type LinkSearchOptions = {
@@ -71,6 +77,20 @@ function compareNewest(a: LinkCandidate, b: LinkCandidate): number {
   const [da, db] = [a.summary.date ?? "", b.summary.date ?? ""];
   if (da !== db) return da < db ? 1 : -1;
   return a.summary.title.localeCompare(b.summary.title, "fr");
+}
+
+/** People and places: names only, the exact name first, then French order (FR-022). */
+async function namedCandidates(
+  kind: "person" | "place",
+  store: { list(): Promise<NamedEntity[]> } | undefined,
+  query: string,
+): Promise<LinkCandidate[]> {
+  if (store === undefined) return [];
+  const live = (await store.list()).filter((row) => row.deletedAt === null);
+  return rankByName(live, query).map((row) => ({
+    ref: { kind, id: row.id },
+    summary: entitySummary(row),
+  }));
 }
 
 export function createLinkSearch(deps: LinkSearchDeps): LinkSearch {
@@ -119,15 +139,25 @@ export function createLinkSearch(deps: LinkSearchDeps): LinkSearch {
     async search(query, kinds, options = {}) {
       const needle = normalizeText(query.trim());
       const limit = options.limit ?? (needle === "" ? 20 : 50);
-      const all = (await Promise.all([...new Set(kinds)].map(candidates))).flat();
-      return all
+      const unique = [...new Set(kinds)];
+      const all = (
+        await Promise.all(
+          unique.filter((kind) => kind !== "person" && kind !== "place").map(candidates),
+        )
+      ).flat();
+      const dated = all
         .filter(
           (entry) =>
             needle === "" || entry.haystack.some((field) => normalizeText(field).includes(needle)),
         )
         .sort(compareNewest)
-        .slice(0, limit)
         .map(({ ref, summary }) => ({ ref, summary }));
+      // 017: people and places come after the dated library, ranked by name.
+      const named = [
+        ...(unique.includes("person") ? await namedCandidates("person", deps.people, query) : []),
+        ...(unique.includes("place") ? await namedCandidates("place", deps.places, query) : []),
+      ];
+      return [...dated, ...named].slice(0, limit);
     },
   };
 }

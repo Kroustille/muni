@@ -12,7 +12,15 @@ import type { SouvenirStore, Unsubscribe } from "@/application/ports/memories-gr
  * new resolver (and, for 017, a new edge source) — nothing here changes.
  */
 export type LinkedKind =
-  "souvenir" | "item" | "fitness_workout" | "plant" | "code_project" | "person" | "place";
+  | "souvenir"
+  | "item"
+  | "fitness_workout"
+  | "plant"
+  | "code_project"
+  | "person"
+  | "place"
+  /** 017: a réalisation, only as the source of its people and places links. */
+  | "achievement";
 
 /** Display order of the Liés groups. */
 export const LINKED_KINDS: readonly LinkedKind[] = [
@@ -23,12 +31,25 @@ export const LINKED_KINDS: readonly LinkedKind[] = [
   "code_project",
   "person",
   "place",
+  "achievement",
 ];
 
 export type EntityRef = { kind: LinkedKind; id: string };
 
+/**
+ * What a link means (017 FR-007): a simple link, or an item's « Conseillé par » / « Prêté à »
+ * person. Edges without a role are simple links.
+ */
+export type LinkRole = "linked" | "recommended_by" | "loaned_to";
+
 /** One stored link, from the entity that owns it to its target. */
-export type LinkEdge = { from: EntityRef; to: EntityRef };
+export type LinkEdge = {
+  from: EntityRef;
+  to: EntityRef;
+  role?: LinkRole;
+  /** `loaned_to`: the loan day (`loanedAt`), shown « depuis le 8 nov. ». */
+  since?: string | null;
+};
 
 export type LinkDirection = "incoming" | "outgoing";
 
@@ -42,6 +63,8 @@ export type LinkedSummary = {
   itemType: ItemType | null;
   /** An archived project (020): its row says « Archivé ». */
   archived?: boolean;
+  /** A deleted person or place (017 FR-017): « Camille · supprimé », still removable. */
+  deleted?: true;
 };
 
 export type LinkedEntry = {
@@ -49,6 +72,8 @@ export type LinkedEntry = {
   direction: LinkDirection;
   /** null when the target no longer exists: rendered « Élément supprimé » (015 edge case). */
   summary: LinkedSummary | null;
+  role?: LinkRole;
+  since?: string | null;
 };
 
 export type LinkedGroup = { kind: LinkedKind; entries: LinkedEntry[] };
@@ -75,22 +100,30 @@ export function souvenirLinkEdges(souvenirs: readonly Souvenir[]): LinkEdge[] {
     );
 }
 
-/** Entities linked to `target`, in edge order, each once (an edge in both directions counts once). */
-export function linkedNeighbours(
-  target: EntityRef,
-  edges: readonly LinkEdge[],
-): { ref: EntityRef; direction: LinkDirection }[] {
-  const seen = new Set<string>([refKey(target)]);
-  const result: { ref: EntityRef; direction: LinkDirection }[] = [];
+type Neighbour = Pick<LinkedEntry, "ref" | "direction" | "role" | "since">;
+
+/**
+ * Entities linked to `target`, in edge order, each once per role (an edge in both directions
+ * counts once): Camille can be an item's recommender and, separately, a simple link.
+ */
+export function linkedNeighbours(target: EntityRef, edges: readonly LinkEdge[]): Neighbour[] {
+  const seen = new Set<string>();
+  const result: Neighbour[] = [];
   for (const edge of edges) {
-    const neighbour: { ref: EntityRef; direction: LinkDirection } | null = sameRef(edge.to, target)
+    const base: Pick<Neighbour, "ref" | "direction"> | null = sameRef(edge.to, target)
       ? { ref: edge.from, direction: "incoming" }
       : sameRef(edge.from, target)
         ? { ref: edge.to, direction: "outgoing" }
         : null;
-    if (neighbour === null || seen.has(refKey(neighbour.ref))) continue;
-    seen.add(refKey(neighbour.ref));
-    result.push(neighbour);
+    if (base === null || sameRef(base.ref, target)) continue;
+    const key = `${refKey(base.ref)}|${edge.role ?? "linked"}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    result.push({
+      ...base,
+      ...(edge.role !== undefined ? { role: edge.role } : {}),
+      ...(edge.since !== undefined ? { since: edge.since } : {}),
+    });
   }
   return result;
 }
@@ -207,6 +240,11 @@ export type LinkViewDeps = {
   resolvers: Partial<Record<LinkedKind, LinkResolver>>;
   /** Extra stores whose changes can alter a summary (titles, deletions). */
   watch?: readonly ((listener: () => void) => Unsubscribe)[];
+  /**
+   * 017: maps a reference to the entity it shows (a merged person to its survivor), read once
+   * per query; edges and the target go through it before matching.
+   */
+  canonical?: () => Promise<(ref: EntityRef) => EntityRef>;
 };
 
 export type LinkView = {
@@ -216,18 +254,29 @@ export type LinkView = {
   subscribe(listener: () => void): Unsubscribe;
 };
 
-export function createLinkView({ sources, resolvers, watch = [] }: LinkViewDeps): LinkView {
+export function createLinkView({
+  sources,
+  resolvers,
+  watch = [],
+  canonical,
+}: LinkViewDeps): LinkView {
   return {
     async linkedTo(target) {
-      const edges = (await Promise.all(sources.map((source) => source.edges()))).flat();
-      const neighbours = linkedNeighbours(target, edges).filter(
+      const [edgeLists, canon] = await Promise.all([
+        Promise.all(sources.map((source) => source.edges())),
+        canonical?.(),
+      ]);
+      const raw = edgeLists.flat();
+      const edges = canon
+        ? raw.map((edge) => ({ ...edge, from: canon(edge.from), to: canon(edge.to) }))
+        : raw;
+      const neighbours = linkedNeighbours(canon ? canon(target) : target, edges).filter(
         ({ ref }) => resolvers[ref.kind] !== undefined,
       );
       const entries = await Promise.all(
-        neighbours.map(async ({ ref, direction }): Promise<LinkedEntry> => ({
-          ref,
-          direction,
-          summary: (await resolvers[ref.kind]!(ref.id)) ?? null,
+        neighbours.map(async (neighbour): Promise<LinkedEntry> => ({
+          ...neighbour,
+          summary: (await resolvers[neighbour.ref.kind]!(neighbour.ref.id)) ?? null,
         })),
       );
       return groupLinkedEntries(entries);

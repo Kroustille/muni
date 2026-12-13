@@ -1,4 +1,4 @@
-import { MapPin, User, type LucideIcon } from "lucide-react";
+import { MapPin, Sprout, User, type LucideIcon } from "lucide-react";
 import type { EntityRef, LinkedKind, LinkedSummary } from "@/application/links/link-view";
 import {
   FEATURE_VISUAL,
@@ -25,6 +25,8 @@ export function hrefForRef(ref: EntityRef): string {
       return `/people/${ref.id}`;
     case "place":
       return `/places/${ref.id}`;
+    case "achievement":
+      return `/progression/realisations/${ref.id}`;
   }
 }
 
@@ -54,6 +56,8 @@ export function linkTileVisual(kind: LinkedKind, summary: LinkedSummary | null):
       return { icon: User, ...PLUME };
     case "place":
       return { icon: MapPin, ...PLUME };
+    case "achievement":
+      return tile(FEATURE_VISUAL.souvenirs.domain, Sprout);
   }
 }
 
@@ -70,4 +74,5 @@ export const LINKED_KIND_LABEL: Record<LinkedKind, MessageKey> = {
   code_project: "links.filter.code_project",
   person: "links.filter.person",
   place: "links.filter.place",
+  achievement: "links.filter.achievement",
 };
