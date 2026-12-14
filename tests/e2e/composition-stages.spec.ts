@@ -45,8 +45,13 @@ test("stages, checklist, own item and release offline; a second device after syn
   // whole story runs offline on it.
   await quickAddComposition(page, "Nuit claire");
   await openComposition(page, "Nuit claire");
+  // The offline reload below needs this page in the service worker's cache: wait until the
+  // worker controls the page, reload through it, then until the page is stored (a busy CI
+  // runner could go offline before either, and the reload failed with net::ERR_FAILED).
+  await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
   await page.reload();
   await expect(page.getByTestId("composition-title")).toHaveText("Nuit claire");
+  await page.waitForFunction(async () => (await caches.match(location.href)) !== undefined);
 
   await context.setOffline(true);
   try {
