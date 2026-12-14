@@ -186,7 +186,7 @@
 - [x] T1687 [P] axe pass on the 8 key screens in light and dark; fix findings (SC-005, SC-006) (done 2026-12-13: `aube-identity.spec.ts` adds Bibliothèque, Pratiques, Fil de vie, Réglages and quick add with catalog results to axe (light and dark), with the SC-006 target and focus checks on all 8 screens; no finding left)
 - [x] T1688 [P] 320 px, 200 % text and reduced-motion passes (edge cases, FR-049) (done 2026-12-13: 320 px: bar slots at least as wide as their label (they overlapped by 3 px), tabs that scroll keep the selection whole (`revealScrollLeft`), both in `navigation.spec.ts`; 200 % text: the pages stepper wraps, rows grow without clipping (`ui-foundations.spec.ts`); reduced motion: sheets fade, swipes act without a slide)
 - [x] T1689 [P] Docs: mark [005](../005-design-system/spec.md) superseded, update 001 and 015 ui-routes cross-references, tick the design-spec rollout checklist, set this spec's Status to « Implemented » (done 2026-12-13: 001 ui-routes shell paragraph marked superseded by 016, design-spec § 12 rollout boxes ticked, Status « Implemented »)
-- [ ] T1690 Run `yarn verify:ci` locally and confirm full CI (including e2e) green on `main` — _audit 2026-12-13: CI green on `main` at bcef668, but this gate closes the spec, after T1687–T1689_
+- [x] T1690 Run `yarn verify:ci` locally and confirm full CI (including e2e) green on `main` — _audit 2026-12-13: CI green on `main` at bcef668, but this gate closes the spec, after T1687–T1689_ — **CI green on `main` at e8c780a (2026-12-14), deployed**
 
 ---
 

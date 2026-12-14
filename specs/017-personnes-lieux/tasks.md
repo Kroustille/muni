@@ -109,7 +109,7 @@
 - [x] T1744 [P] Privacy: e2e request guard over all people/places flows (no third-party host; catalog and cover requests carry no person/place data); review isolation coverage (SC-005)
 - [x] T1745 [P] Accessibility: PersonField combobox semantics, labelled chip remove buttons, merge sheet focus order; axe on person and place pages (both themes)
 - [x] T1746 [P] Docs: add « Amended by 017 » lines to 002/003/004 specs once the concurrent 002 work has landed; set this spec's Status to « Implemented »; tick tasks
-- [ ] T1747 Run `yarn verify:ci` locally and confirm full CI (including e2e) green on `main` — locally (2026-12-13), its steps without touching the shared `muni` database: typecheck, lint, tracking lint, build, 4 716 tests with coverage (90.9 % lines), the 017 and neighbouring e2e specs; CI on `main` follows the merge
+- [x] T1747 Run `yarn verify:ci` locally and confirm full CI (including e2e) green on `main` — locally (2026-12-13), its steps without touching the shared `muni` database: typecheck, lint, tracking lint, build, 4 716 tests with coverage (90.9 % lines), the 017 and neighbouring e2e specs; CI on `main` follows the merge — **CI green on `main` at e8c780a (2026-12-14), deployed**
 
 ---
 
