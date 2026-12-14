@@ -22,8 +22,12 @@ export async function pickEntity(
   await expect(create.or(existing).first()).toBeVisible();
   if (await create.isVisible()) await create.click();
   else await existing.first().click();
+  // Exact text: « Cam » must not also match a « Camille » picked before it (the substring
+  // match let the check pass before the click landed, then fail once both were selected).
   await expect(
-    picker(page).getByTestId("link-picker-selected").filter({ hasText: name }),
+    picker(page)
+      .getByTestId("link-picker-selected")
+      .filter({ has: page.getByText(name, { exact: true }) }),
   ).toHaveCount(1);
   await picker(page).getByTestId("link-picker-done").click();
   await expect(picker(page)).toHaveCount(0);
