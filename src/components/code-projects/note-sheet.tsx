@@ -13,7 +13,16 @@ import { FIELD_INPUT, Field, fieldBorder } from "./project-sheet";
 /** The counter shows from 240 characters (ui-routes § Sheets). */
 const COUNTER_FROM = 240;
 
-export type NoteTarget = { projectId: string; day: string; note: string | null };
+export type NoteTarget = {
+  projectId: string;
+  day: string;
+  note: string | null;
+  /**
+   * 024 FR-014: false for a day held only by realized ideas (no progress row yet). Saving a note
+   * there records the day first; a blank note writes nothing.
+   */
+  recorded?: boolean;
+};
 
 export type NoteFieldProps = {
   id: string;
@@ -53,6 +62,11 @@ export function NoteField({ id, value, onChange, invalid = false, fieldRef }: No
 /** Saves `note` on the day; a blank note clears it. */
 export async function saveDayNote(target: NoteTarget, note: string): Promise<void> {
   const useCases = await getCodeProgressUseCases();
+  if (target.recorded === false) {
+    if (note.trim() === "") return;
+    // A day held only by ideas: the note records it, so it holds once its ideas leave (FR-014).
+    await useCases.recordProgress(target.projectId, target.day);
+  }
   await useCases.setNote(target.projectId, target.day, note);
 }
 

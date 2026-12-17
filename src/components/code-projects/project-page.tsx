@@ -3,9 +3,10 @@
 import { ArrowUpRight, CircleCheck, Ellipsis } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 
 import { HISTORY_PAGE, progressSummary, projectHistory } from "@/application/code-projects/history";
+import { ideasOfProject, projectDays } from "@/application/code-projects/project-days";
 import { getCodeProgressUseCases } from "@/composition/client";
 import { DetailBackLink } from "@/components/DetailBackLink";
 import { LinkedSection } from "@/components/links/linked-section";
@@ -14,7 +15,8 @@ import { useUndoDelete } from "@/components/UndoToast";
 import { buttonClasses } from "@/components/ui/button-styles";
 import { Chip } from "@/components/ui/Chip";
 import { IconButton } from "@/components/ui/IconButton";
-import type { CodeProgress } from "@/domain/code-progress";
+import { ideaDisplayTitle } from "@/domain/ideas/idea-text";
+import type { Item } from "@/domain/item";
 import { safeExternalUrl } from "@/domain/external-url";
 import { t } from "@/i18n";
 import { formatCalendarDateFr } from "@/i18n/format";
@@ -92,19 +94,23 @@ export function ProjectPage({ projectId }: { projectId: string }) {
   }
 
   const days = progress.filter((row) => row.projectId === projectId);
+  // 024 FR-013: a day counts when it was recorded or when an idea of the project was realized on it.
+  const ownIdeas = ideasOfProject(ideas, projectId);
+  const allDays = projectDays(days, ownIdeas);
   const byDay = new Map(days.map((row) => [row.progressOn, row]));
   const yesterday = shiftDay(today, -1);
   const todayRow = byDay.get(today);
-  const yesterdayRow = byDay.get(yesterday);
+  const todayCounts = allDays.has(today);
+  const yesterdayCounts = allDays.has(yesterday);
   const link = project.url === null ? null : safeExternalUrl(project.url);
-  const history = projectHistory(days, visible);
-  const summary = progressSummary(days, today);
+  const history = projectHistory(days, visible, ownIdeas);
+  const summary = progressSummary(days, today, ownIdeas);
 
-  const target = (row: Pick<CodeProgress, "progressOn" | "note">): NoteTarget => ({
-    projectId,
-    day: row.progressOn,
-    note: row.note,
-  });
+  /** The note of `day`; a day held only by ideas is recorded by its first note (FR-014). */
+  const target = (day: string): NoteTarget => {
+    const row = byDay.get(day);
+    return { projectId, day, note: row?.note ?? null, recorded: row !== undefined };
+  };
 
   async function removeDay(day: string) {
     const useCases = await getCodeProgressUseCases();
@@ -162,22 +168,22 @@ export function ProjectPage({ projectId }: { projectId: string }) {
 
       <section className="flex flex-col gap-2" data-testid="project-progress">
         <DoneTodayButton
-          pressed={todayRow !== undefined}
+          pressed={todayCounts}
           label={t("codeProjects.page.today")}
           onPress={() => {
-            if (todayRow !== undefined) setSheet({ kind: "note", target: target(todayRow) });
+            if (todayCounts) setSheet({ kind: "note", target: target(today) });
             else void record(project);
           }}
           fullWidth
           testId="project-today"
         />
-        {todayRow !== undefined ? (
-          todayRow.note === null ? (
+        {todayCounts ? (
+          (todayRow?.note ?? null) === null ? (
             <button
               type="button"
               className={`${QUIET_LINK} -ml-2 w-fit`}
               aria-label={t("codeProjects.page.addNoteFor", { date: dayDate(today) })}
-              onClick={() => setSheet({ kind: "note", target: target(todayRow) })}
+              onClick={() => setSheet({ kind: "note", target: target(today) })}
               data-testid="project-today-note"
             >
               {t("codeProjects.page.addNote")}
@@ -187,26 +193,26 @@ export function ProjectPage({ projectId }: { projectId: string }) {
               type="button"
               className={`-ml-2 min-h-11 rounded-control px-2 text-left hover:bg-brume ${NOTE_TEXT}`}
               title={t("codeProjects.page.editNoteFor", { date: dayDate(today) })}
-              onClick={() => setSheet({ kind: "note", target: target(todayRow) })}
+              onClick={() => setSheet({ kind: "note", target: target(today) })}
               data-testid="project-today-note"
             >
-              {todayRow.note}
+              {todayRow?.note}
             </button>
           )
         ) : null}
         <div className="-ml-2 flex flex-wrap items-center gap-1">
           <button
             type="button"
-            aria-pressed={yesterdayRow !== undefined}
+            aria-pressed={yesterdayCounts}
             className={QUIET_LINK}
             onClick={() => {
-              if (yesterdayRow !== undefined) {
-                setSheet({ kind: "day", target: target(yesterdayRow) });
+              if (yesterdayCounts) {
+                setSheet({ kind: "day", target: target(yesterday) });
               } else void record(project, yesterday);
             }}
             data-testid="project-yesterday"
           >
-            {yesterdayRow !== undefined ? (
+            {yesterdayCounts ? (
               <CircleCheck className="size-4" strokeWidth={2.25} aria-hidden />
             ) : null}
             {t("codeProjects.page.yesterday")}
@@ -248,11 +254,16 @@ export function ProjectPage({ projectId }: { projectId: string }) {
                 <p className="surtitre mb-1 text-sourdine">{historyMonthLabel(month.month)}</p>
                 <ul className="flex flex-col">
                   {month.days.map((row) => (
-                    <li key={row.id} className="border-b border-trait last:border-b-0">
+                    <li
+                      key={row.id}
+                      className="border-b border-trait last:border-b-0"
+                      data-testid="project-day"
+                      data-day={row.progressOn}
+                    >
                       <button
                         type="button"
                         className="-mx-2 flex min-h-12 w-[calc(100%+1rem)] flex-col items-start justify-center gap-0.5 rounded-control px-2 py-1.5 text-left hover:bg-brume"
-                        onClick={() => setSheet({ kind: "day", target: target(row) })}
+                        onClick={() => setSheet({ kind: "day", target: target(row.progressOn) })}
                         data-testid="project-day-row"
                         data-day={row.progressOn}
                       >
@@ -263,10 +274,13 @@ export function ProjectPage({ projectId }: { projectId: string }) {
                           <span className={NOTE_TEXT}>{row.note}</span>
                         ) : (
                           <span className="text-sm font-semibold text-plume">
-                            {t("codeProjects.page.addNote")}
+                            {row.progress === null
+                              ? t("projectIdeas.history.addNote")
+                              : t("codeProjects.page.addNote")}
                           </span>
                         )}
                       </button>
+                      {row.ideas.length > 0 ? <DayIdeas ideas={row.ideas} /> : null}
                     </li>
                   ))}
                 </ul>
@@ -306,7 +320,7 @@ export function ProjectPage({ projectId }: { projectId: string }) {
         testId="project-day-sheet"
         onClose={() => setSheet(null)}
         extra={
-          sheet?.kind === "day" ? (
+          sheet?.kind === "day" && sheet.target.recorded !== false ? (
             <button
               type="button"
               className="-ml-2 min-h-11 w-fit rounded-control px-2 font-semibold text-sourdine hover:bg-brume hover:text-encre"
@@ -341,17 +355,49 @@ export function ProjectPage({ projectId }: { projectId: string }) {
       <DayPickerSheet
         open={sheet?.kind === "picker"}
         today={today}
-        recordedDays={new Set(byDay.keys())}
+        recordedDays={new Set(allDays.keys())}
         onClose={() => setSheet(null)}
         onRecord={async (day) => {
           await record(project, day);
         }}
         onOpenDay={(day) => {
-          const row = byDay.get(day);
-          if (row !== undefined) setSheet({ kind: "day", target: target(row) });
+          if (allDays.has(day)) setSheet({ kind: "day", target: target(day) });
         }}
       />
     </main>
+  );
+}
+
+const TITLES_SLOT = "\u0000";
+
+/**
+ * « Réalisé : Export CSV, Tri par date » under a day (024 FR-016): each title opens its idea. The
+ * line is cut with « … » when it is too long.
+ */
+function DayIdeas({ ideas }: { ideas: readonly Item[] }) {
+  const [before, after = ""] = t("projectIdeas.history.realized", { titles: TITLES_SLOT }).split(
+    TITLES_SLOT,
+  );
+  return (
+    <p
+      className="-mt-1 truncate pb-2 text-sm leading-6 text-sourdine"
+      data-testid="project-day-ideas"
+    >
+      {before}
+      {ideas.map((idea, index) => (
+        <Fragment key={idea.id}>
+          {index > 0 ? ", " : null}
+          <Link
+            href={`/items/${idea.id}`}
+            className="font-semibold text-plume hover:underline"
+            data-testid="project-day-idea"
+          >
+            {ideaDisplayTitle(idea)}
+          </Link>
+        </Fragment>
+      ))}
+      {after}
+    </p>
   );
 }
 
