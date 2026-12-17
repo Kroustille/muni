@@ -200,16 +200,88 @@ jobs:
       - name: End-to-end tests (shard)
         run: yarn playwright test --project=chromium --shard=${{ matrix.shard }}/${{ matrix.total }}
 
-      # Wall-clock budgets (SC-010) once the shard is done, so no second worker shares the 4 vCPUs.
-      - name: Performance budgets (runner to itself)
-        if: matrix.shard == 1
+      - name: Upload Playwright traces
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-results-${{ matrix.shard }}
+          path: test-results/
+          retention-days: 7
+
+  # Wall-clock budgets (`@perf`, SC-010) on a runner of their own, so no other worker shares its
+  # vCPUs. Advisory: a budget miss fails this job (red mark and annotations on the run) but CI
+  # still concludes success, so a noisy runner never blocks the deploy. Kept out of `docker`'s
+  # needs on purpose.
+  perf:
+    name: Performance budgets (advisory)
+    runs-on: ubuntu-24.04
+    needs: build
+    continue-on-error: true
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: muni
+          POSTGRES_PASSWORD: muni
+          POSTGRES_DB: muni
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U muni -d muni"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      mailpit:
+        image: axllent/mailpit
+        ports:
+          - 1025:1025
+          - 8025:8025
+    env:
+      DATABASE_URL: postgres://muni:muni@localhost:5432/muni
+      TEST_DATABASE_URL: postgres://muni:muni@localhost:5432/muni_test
+      APP_URL: http://localhost:3000
+      SMTP_HOST: localhost
+      SMTP_PORT: 1025
+      SMTP_FROM: Muni <ci@example.com>
+      CI: true
+      PLAYWRIGHT_SKIP_WEBSERVER_BUILD: "1"
+      COVER_FETCHER: fixture
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: yarn
+
+      - name: Enable Corepack
+        run: corepack enable
+
+      - name: Install dependencies
+        run: yarn install --frozen-lockfile
+
+      - name: Download Next.js build
+        uses: actions/download-artifact@v8
+        with:
+          name: next-build
+
+      - name: Verify Next.js build artifact
+        run: test -f .next/BUILD_ID
+
+      - name: Build and run migrations
+        run: yarn migrate:up
+
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps chromium
+
+      - name: Performance budgets
         run: yarn playwright test --project=perf
 
       - name: Upload Playwright traces
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: playwright-results-${{ matrix.shard }}
+          name: playwright-results-perf
           path: test-results/
           retention-days: 7
 
