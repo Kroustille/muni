@@ -4,7 +4,8 @@ import { Archive, CheckCircle2, Circle, type LucideIcon } from "lucide-react";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 
 import { statusLabelKey } from "@/components/lists/list-config";
-import { IdeaProjectLine } from "@/components/ideas/idea-project-line";
+import { IdeaProjectLine, showsRealizedDay } from "@/components/ideas/idea-project-line";
+import { useProjectIdeaActions } from "@/components/ideas/use-project-idea-actions";
 import { useHideBottomNav } from "@/components/nav-visibility";
 import { localTodayKey } from "@/components/rows/row-parts";
 import { useUndoDelete } from "@/components/UndoToast";
@@ -46,6 +47,7 @@ export function IdeaReadView({
   onDelete: () => void;
 }) {
   const { showUndo } = useUndoDelete();
+  const projectIdea = useProjectIdeaActions();
   const [busy, setBusy] = useState(false);
   const [timeZone] = useState(deviceTimeZone);
   const state = ideaState(item);
@@ -57,6 +59,14 @@ export function IdeaReadView({
     if (busy || to === state) return;
     setBusy(true);
     try {
+      if ((item.projectId ?? null) !== null) {
+        // 024: a project idea's day and rank are written, and « Annuler » puts back its exact
+        // status, day and place (FR-017).
+        if (to === "realized") await projectIdea.realize(item);
+        else if (to === "archived") await projectIdea.archive(item);
+        else await projectIdea.reopen(item);
+        return;
+      }
       const ideas = await getIdeaUseCases();
       await ideas.setIdeaStatus(item.id, to);
       showUndo({
@@ -91,7 +101,10 @@ export function IdeaReadView({
         {item.notes ?? item.title}
       </p>
       <p data-testid="idea-dates" className="text-[0.8125rem] text-sourdine">
-        {ideaPageDates(item, timeZone, localTodayKey()).join(" · ")}
+        {ideaPageDates(item, timeZone, localTodayKey())
+          // 024: a project idea's « Réalisée le … » reads under its project.
+          .slice(0, showsRealizedDay(item) ? 1 : undefined)
+          .join(" · ")}
       </p>
       <IdeaProjectLine item={item} />
       <div className="flex flex-wrap items-center gap-2">
