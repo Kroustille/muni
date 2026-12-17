@@ -19,7 +19,8 @@ import { searchFor } from "./search-helpers";
  * 024 US4: the récap's code line counts realized project ideas while « Idées » counts free ones
  * (FR-021); one celebration per realization (FR-022); search names the project (FR-023);
  * deleting a project takes its ideas, and « Annuler » brings them back (FR-020); an archived
- * project's ideas show nowhere but its page and search (US4-5).
+ * project's ideas show nowhere but its page and search (US4-5): not on Aujourd'hui, never
+ * resurfaced, not in the Idées list.
  */
 
 test.use(PHONE);
@@ -298,9 +299,21 @@ test("an archived project's ideas show only on its page and in search", async ({
     { name: "Muni", days: [localDay(-1)] },
     { name: "Vieux site", archived: true, days: [localDay(-2)] },
   ]);
+  // Six weeks old: free ideas that age would be resurfacing candidates (021).
+  const sixWeeksAgo = new Date(Date.now() - 42 * 86_400_000).toISOString();
   const seeded = await pushIdeas(page, [
-    { text: "Export CSV des lectures", projectId: ids.Muni!, projectRank: "a0" },
-    { text: "Refaire le pied de page", projectId: ids["Vieux site"]!, projectRank: "a0" },
+    {
+      text: "Export CSV des lectures",
+      projectId: ids.Muni!,
+      projectRank: "a0",
+      createdAt: sixWeeksAgo,
+    },
+    {
+      text: "Refaire le pied de page",
+      projectId: ids["Vieux site"]!,
+      projectRank: "a0",
+      createdAt: sixWeeksAgo,
+    },
   ]);
   await page.goto("/projects");
   await page.reload();
@@ -319,6 +332,14 @@ test("an archived project's ideas show only on its page and in search", async ({
     t("projectIdeas.glance.next").replace("{title}", "Export CSV des lectures"),
   ]);
   await expect(page.getByText("Refaire le pied de page")).toHaveCount(0);
+  // Neither idea resurfaces: a project's ideas, archived or not, are never candidates (FR-011).
+  await expect(page.getByTestId("today-idea-resurfacing")).toHaveCount(0);
+
+  // The Idées list leaves both out.
+  await page.goto("/lists/ideas");
+  await expect(page.getByRole("heading", { level: 1, name: t("list.ideas") })).toBeVisible();
+  await expect(page.getByText("Refaire le pied de page")).toHaveCount(0);
+  await expect(page.getByText("Export CSV des lectures")).toHaveCount(0);
 
   await page.goto("/search");
   await searchFor(page, "pied de page");
