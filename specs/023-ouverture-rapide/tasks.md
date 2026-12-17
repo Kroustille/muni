@@ -60,7 +60,7 @@
   - on `needs-server`, show the waiting screen (D5, 300 ms, `role="status"`, reduced motion).
 
   Remove `open()` once nothing calls it, and add a component test. Depends on T2306, T2307, T2309, T2310.
-- [ ] T2312 [US1] Rerun the neighbouring specs: auth, sign-out-wipe, sync, sync-status, app-update, and the `*-two-devices` specs. Fix any test that relied on the blank screen so that it waits for the state it checks (FR-014). Then run `integrate-branch`; **US1 merges alone**.
+- [x] T2312 [US1] Rerun the neighbouring specs: auth, sign-out-wipe, sync, sync-status, app-update, and the `*-two-devices` specs. Fix any test that relied on the blank screen so that it waits for the state it checks (FR-014). Then run `integrate-branch`; **US1 merges alone**.
 
 ---
 
