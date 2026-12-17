@@ -6,7 +6,7 @@
 
 **Created**: 2026-12-17
 
-**Status**: Specified. The owner locked every product decision on **2026-12-17** ([Clarifications](#clarifications)). No open question is left. The plan and tasks (T2401–) come next.
+**Status**: Specified. The owner locked every product decision on **2026-12-17** ([Clarifications](#clarifications)). No open question is left. See the [plan](plan.md) and the [tasks](tasks.md) (T2401–T2439, in two releases: a tolerant item reader first, then the feature after its gate).
 
 The schema change takes the **next free migration number at merge time**. That is **0031** while no other spec lands a migration first; 023 has none. If an IndexedDB index is needed, it takes the next IndexedDB version (14).
 
@@ -21,12 +21,12 @@ The schema change takes the **next free migration number at merge time**. That i
 | 021 Clarification 6 (« Links: None ») | An idea can **belong to one code project**. This is a home, not a « Liés » link: ideas still have no LinkPicker (FR-001). |
 | 021 Clarification 5, FR on the Idées list | The Idées list in Bibliothèque shows **only ideas without a project** (FR-010). |
 | 021 resurfacing rule | Project ideas are **never** resurfaced on Aujourd'hui (FR-011). |
-| 021 récap « Idées » section and `ideas_realized` rule | Both count **free ideas only**. Project ideas count in the « Code » part (FR-020). |
+| 021 récap « Idées » section and `ideas_realized` rule | Both count **free ideas only**. Project ideas count in the « Code » part (FR-021). |
 | 021 quick add « Idée » chip | Gains an optional **« Projet »** field (FR-003). |
-| 020 data model (`code_progress`) | A day's progress can come from realized ideas. It lists them, and it goes away with them when nothing else holds it (FR-013 to FR-016). |
-| 020 FR-012 (projects list), FR-024 (Aujourd'hui « Projets » block) | Rows show « {n} idées · Prochaine : {titre} » (FR-017, FR-018). |
-| 020 FR-017 (deleting a project) | The project's ideas are soft-deleted with it and restored with it (FR-019). |
-| 020 récap line, celebrations | « 12 jours de code, 5 idées réalisées » and one celebration per gesture at most (FR-020, FR-021). |
+| 020 « a day of progress » (history, last progress, « ✓ Aujourd'hui », counts, récap, « Ta semaine », fil de vie, réalisations) | A day counts when the owner recorded it (020's `code_progress` row) **or** when at least one of the project's ideas is realized on it. The `code_progress` table is unchanged (FR-013 to FR-016). |
+| 020 FR-012 (projects list), FR-024 (Aujourd'hui « Projets » block) | Rows show « {n} idées · Prochaine : {titre} » (FR-018, FR-019). |
+| 020 FR-017 (deleting a project) | The project's ideas are soft-deleted with it and restored with it (FR-020). |
+| 020 récap line, celebrations | « 12 jours de code, 5 idées réalisées » and one celebration per gesture at most (FR-021, FR-022). |
 
 ## Clarifications
 
@@ -48,8 +48,8 @@ The schema change takes the **next free migration number at merge time**. That i
 
 ### Interpretation (follows from the answers; the owner can veto any line)
 
-- **The link is the idea's day.** A realized project idea carries the day it was realized (`realizedOn`). The project's progress for that day lists every idea of the project realized on it. No separate link record exists, so correcting the day moves the idea from one day to the other in one write. The plan will detail the storage.
-- **« Nothing else » on a day** means three things: no note, no other realized idea of the project on that day, and the owner never recorded the day themselves (a tap on « Avancé aujourd'hui », « Hier » or the date picker). A day the owner recorded by hand is never removed by an idea's correction.
+- **The link is the idea's day.** A realized project idea carries the day it was realized (`realizedOn`). A project's day of progress is the union of two things: the days the owner recorded (020's progress rows) and the days its ideas were realized on. That day's history row lists every idea realized on it. No link record and no extra progress row exist, so correcting the day moves the idea from one day to the other in one write. A day held only by ideas stops counting by itself once no realized idea remains on it.
+- **« Nothing else » on a day** means three things: no note, no other realized idea of the project on that day, and the owner never recorded the day themselves (a tap on « Avancé aujourd'hui », « Hier » or the date picker). A day the owner recorded is a 020 progress row, so an idea's correction never removes it. Writing a note on a day held only by ideas records the day (020's note creates the row).
 - **A new idea goes at the end** of the project's open ideas, the end of the queue. « Mettre en haut » makes it the next.
 - **Realized and archived ideas** of a project sit below the open ones, in two collapsed sections: « Réalisées · {n} », newest day first, each with « le 12 déc. », and « Archivées · {n} ». They have no manual order. Reopening an idea puts it back at the end of the open ones.
 - **Attaching an existing idea** puts it at the end of the project's open ideas. If the idea is already realized, it keeps its realization: its day is the day its status was last set (from the status stamp), and that day counts as a progress on the project. **Detaching** an idea, or moving it to another project, takes its link away from the old project's day, under the rule of answer 7.
@@ -162,9 +162,9 @@ The month's récap says « 12 jours de code, 5 idées réalisées ». Realizing 
 **Realization and days**
 
 - **FR-012**: A realized project idea MUST carry its day (`realizedOn`, a local calendar day, never in the future). Realizing on today or a picked past day MUST set it in the same write as the status.
-- **FR-013**: For each realized project idea, the project MUST have a live progress on that idea's day. Realizing creates or restores the progress (020 recording rules), and marks it as held by ideas when the owner had not recorded it by hand.
-- **FR-014**: A progress MUST record whether the owner recorded it themselves. A tap on « Avancé aujourd'hui », « Hier », the date picker, or writing its note, all mark it as recorded by hand.
-- **FR-015**: When an idea leaves a day (it is reopened, archived, deleted, detached, moved to another project, or its day is changed), that day's progress MUST be removed if and only if it is not recorded by hand, has no note, and no other realized idea of the project remains on that day.
+- **FR-013**: A project's day MUST count as a progress, everywhere 020 counts one (history, last progress, « ✓ Aujourd'hui », day counts, « Ta semaine », récap, fil de vie, heatmap, réalisations, the Pratiques line), when the owner recorded it (a 020 progress row) **or** when at least one of the project's ideas is realized on it. The day counts once.
+- **FR-014**: Realizing an idea MUST NOT write a 020 progress row. A day held only by ideas shows « ✓ Aujourd'hui » and counts as in FR-013. Tapping « Avancé aujourd'hui » on it opens the note sheet, as a second tap does in 020. Saving a note records the day.
+- **FR-015**: When an idea leaves a day (it is reopened, archived, deleted, detached, moved to another project, or its day is changed), that day MUST stop counting if and only if the owner never recorded it and no other realized idea of the project remains on it. A recorded day is never removed by an idea.
 - **FR-016**: The project's history row for a day MUST list the titles of the ideas realized on it (each opens the idea), under the day's note if any.
 - **FR-017**: Undoing a realization (toast « Annuler ») MUST restore the idea's status and day and the day's progress exactly as before the gesture.
 
@@ -182,20 +182,20 @@ The month's récap says « 12 jours de code, 5 idées réalisées ». Realizing 
 
 **Sync and compatibility**
 
-- **FR-024**: The new idea fields and the progress flag MUST sync with per-field LWW (HLC), as every field does. Older app versions MUST keep parsing rows. The new keys are omitted from the wire while null, as 017 did, so a tab from before 024 still reads and writes ideas without loss.
+- **FR-024**: The new idea fields MUST sync with per-field LWW (HLC), as every field does. A realization gesture writes `status` and `realizedOn` together with one stamp, so the later choice wins as one unit. Older app versions MUST keep parsing rows. The new keys are omitted from the wire while null, as 017 did, so a tab from before 024 still reads and writes ideas without loss. An idea an older tab realizes has no `realizedOn`: its day is the day of its status stamp.
 - **FR-025**: Everything in this spec MUST work offline, and converge after sync on every device.
 
 ### Key entities
 
 - **Idea (021 `idea` item)**: gains `projectId` (code project or null), `projectRank` (its place among the project's open ideas) and `realizedOn` (its realization day, for project ideas).
-- **Code progress (020)**: gains whether the owner **recorded it by hand**. Its ideas are not stored on it: they are the project's ideas realized on its day.
+- **Code progress (020)**: unchanged. A day of progress is a progress row **or** a day with realized ideas of the project (FR-013).
 
 ## Success Criteria
 
 - **SC-001**: Adding an idea on the project page takes **one field and one confirm**, and works offline. A second idea can be typed right after without a tap.
 - **SC-002**: Making an idea the next takes **one drag or two taps** (menu → « Mettre en haut »).
 - **SC-003**: Realizing an idea on today takes **one tap** and records the day's progress in the same gesture. « Annuler » restores the exact previous state.
-- **SC-004**: In a property test over every interleaving of realize, reopen, change day, detach, delete, note and manual record across two devices, every live progress after convergence is either recorded by hand, holds a note, or has at least one realized idea on its day. No day that one of those holds is ever removed.
+- **SC-004**: In a property test over every interleaving of realize, reopen, change day, detach, delete, note and manual record across two devices, the days that count after convergence are exactly the recorded days plus the realization days of the project's realized ideas. No recorded day is ever removed by an idea gesture.
 - **SC-005**: The Idées list, resurfacing and the « Idées » récap never include an idea of a live project. Search always finds it.
 - **SC-006**: Reordering 200 open ideas writes one row per move. The project page stays within the 016 performance budgets at 390 px (4× CPU).
 - **SC-007**: An app tab from before 024 keeps reading and writing ideas and progress without errors or lost fields while a 024 device edits the same rows.
