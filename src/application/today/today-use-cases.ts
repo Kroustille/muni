@@ -34,6 +34,7 @@ import type { Item } from "@/domain/item";
 import type { CodeProgress } from "@/domain/code-progress";
 import type { CodeProject } from "@/domain/code-project";
 import type { ProjectSummary } from "@/application/code-projects/derived";
+import { projectIdeaGlances, type ProjectIdeaGlance } from "@/domain/ideas/project-ideas";
 import {
   hasLiveProject,
   selectTodayProjects,
@@ -67,12 +68,15 @@ export type TodayDeps = {
   compositions?: CompositionTodaySource;
 };
 
+/** A project of the « Projets » block, with its next idea when it has open ideas (024 FR-019). */
+export type TodayProject = ProjectSummary & { ideas?: ProjectIdeaGlance };
+
 /** Everything Aujourd'hui shows from local data; each block is null/empty when it has nothing to say. */
 export type TodaySnapshot = {
   greeting: TodayGreeting;
   inProgress: InProgressCard[];
   /** « Projets » (020 FR-024): up to 3 recent live projects. */
-  projects: ProjectSummary[];
+  projects: TodayProject[];
   week: WeekSentence | null;
   quote: DailyQuote | null;
   /** No item and no souvenir yet: the welcome card replaces the empty blocks (FR-044). */
@@ -92,6 +96,16 @@ export type TodaySnapshot = {
 export type TodayUseCases = {
   load(): Promise<TodaySnapshot>;
 };
+
+/** 024 FR-019: each listed project with open ideas carries its glance (« Prochaine : … »). */
+function withNextIdeas(projects: ProjectSummary[], items: readonly Item[]): TodayProject[] {
+  if (projects.length === 0) return projects;
+  const glances = projectIdeaGlances(items);
+  return projects.map((summary) => {
+    const ideas = glances.get(summary.project.id);
+    return ideas === undefined ? summary : { ...summary, ideas };
+  });
+}
 
 /** Answers `query` from items already in memory, so the récap contributors cost no extra read. */
 export function snapshotItemQuery(items: readonly Item[]): Pick<ItemRepository, "query"> {
@@ -319,7 +333,10 @@ export function createTodayUseCases(deps: TodayDeps): TodayUseCases {
           workout === null ? IN_PROGRESS_LIMIT : IN_PROGRESS_LIMIT - 1,
         ),
         // 024: a project idea realized on a day counts as a progress of its project.
-        projects: selectTodayProjects(code.projects, code.progress, greeting.dateKey, items),
+        projects: withNextIdeas(
+          selectTodayProjects(code.projects, code.progress, greeting.dateKey, items),
+          items,
+        ),
         week,
         quote,
         newAccount: !hasContent,

@@ -5,8 +5,9 @@ import { CircleCheck, Trash2 } from "lucide-react";
 import type { ProjectSummary } from "@/application/code-projects/derived";
 import { FEATURE_VISUAL, domainColor, domainTint } from "@/components/list-type-visual";
 import { ListRow, type RowSwipeAction } from "@/components/rows/ListRow";
+import type { ProjectIdeaGlance } from "@/domain/ideas/project-ideas";
 import { t } from "@/i18n";
-import { projectHref, projectRowMeta } from "./code-projects-format";
+import { projectHref, projectIdeaGlanceText, projectRowMeta } from "./code-projects-format";
 
 const CODE = FEATURE_VISUAL.code;
 
@@ -35,6 +36,8 @@ export type ProjectRowProps = {
   onDelete?: () => Promise<unknown>;
   /** Long-press and the focus-revealed « Actions » button. */
   onActions?: () => void;
+  /** 024 FR-018: its open ideas and the next one; no line without open ideas. */
+  glance?: ProjectIdeaGlance | null;
 };
 
 /** One project in « Projets » (020 ui-routes): tile, name, last progress, « Aujourd'hui ». */
@@ -44,8 +47,11 @@ export function ProjectRow({
   onRecordToday,
   onDelete,
   onActions,
+  glance = null,
 }: ProjectRowProps) {
   const { project, recordedToday } = summary;
+  const meta = projectRowMeta(summary, today);
+  const ideas = projectIdeaGlanceText(glance);
   const swipeRight: RowSwipeAction = {
     label: recordedToday ? t("codeProjects.row.alreadyToday") : t("codeProjects.action.today"),
     icon: <CircleCheck className="size-5" strokeWidth={2} aria-hidden />,
@@ -57,7 +63,19 @@ export function ProjectRow({
       href={projectHref(project.id)}
       testId="project-row"
       title={project.name}
-      meta={projectRowMeta(summary, today)}
+      meta={
+        ideas === null ? (
+          meta
+        ) : (
+          // Two lines, each cut with « … » on its own (FR-018).
+          <>
+            <span className="block truncate">{meta}</span>
+            <span className="block truncate" data-testid="project-row-ideas">
+              {ideas}
+            </span>
+          </>
+        )
+      }
       leading={<ProjectIconTile />}
       trailing={
         recordedToday ? (

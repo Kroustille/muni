@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/Button";
 import { IconButton } from "@/components/ui/IconButton";
 import { Toast } from "@/components/ui/Toast";
 import type { CodeProject } from "@/domain/code-project";
+import { projectIdeaGlances } from "@/domain/ideas/project-ideas";
 import { t, tPlural } from "@/i18n";
 import { projectHref, shiftDay } from "./code-projects-format";
 import { ProjectActionsSheet, type ProjectAction } from "./project-actions-sheet";
@@ -28,7 +29,9 @@ const NOTICE_MS = 3_000;
  */
 export function ProjectList() {
   const router = useRouter();
-  const { ready, today, summaries, progress } = useCodeProjects();
+  const { ready, today, summaries, progress, ideas } = useCodeProjects();
+  // 024 FR-018: « 4 idées · Prochaine : … » under each live project.
+  const glances = useMemo(() => projectIdeaGlances(ideas), [ideas]);
   const record = useRecordProgress();
   const tidy = useProjectTidy();
   const { toastVisible } = useUndoDelete();
@@ -91,6 +94,8 @@ export function ProjectList() {
       onRecordToday={() => recordToday(summary.project)}
       onDelete={() => tidy.remove(summary.project)}
       onActions={() => setActionsFor(summary)}
+      // An archived project's ideas show only on its page and in search (024 US4-5).
+      glance={summary.project.archivedAt === null ? glances.get(summary.project.id) : null}
     />
   );
 

@@ -4,11 +4,12 @@ import Link from "next/link";
 import { useState } from "react";
 
 import type { ProjectSummary } from "@/application/code-projects/derived";
+import type { TodayProject } from "@/application/today/today-use-cases";
 import { getCodeProgressUseCases } from "@/composition/client";
 import { DoneTodayButton } from "@/components/progress/done-today-button";
 import { t } from "@/i18n";
 import { formatCalendarDateFr } from "@/i18n/format";
-import { projectHref, projectRowMeta } from "./code-projects-format";
+import { projectHref, projectIdeaNextText, projectRowMeta } from "./code-projects-format";
 import { NoteSheet, type NoteTarget } from "./note-sheet";
 import { ProjectIconTile } from "./project-row";
 import { useRecordProgress } from "./use-code-projects";
@@ -21,7 +22,7 @@ export function TodayProjectsBlock({
   projects,
   today,
 }: {
-  projects: readonly ProjectSummary[];
+  projects: readonly TodayProject[];
   today: string;
 }) {
   const record = useRecordProgress();
@@ -64,6 +65,7 @@ export function TodayProjectsBlock({
               <span className="truncate text-[0.8125rem] text-sourdine">
                 {projectRowMeta(summary, today)}
               </span>
+              <NextIdeaLine text={projectIdeaNextText(summary.ideas)} />
             </Link>
             <DoneTodayButton
               pressed={summary.recordedToday}
@@ -86,5 +88,15 @@ export function TodayProjectsBlock({
         onClose={() => setNote(null)}
       />
     </section>
+  );
+}
+
+/** 024 FR-019: « Prochaine : {titre} », one line cut with « … »; nothing without open ideas. */
+function NextIdeaLine({ text }: { text: string | null }) {
+  if (text === null) return null;
+  return (
+    <span className="truncate text-[0.8125rem] text-encre" data-testid="today-project-next">
+      {text}
+    </span>
   );
 }

@@ -128,8 +128,8 @@
 
 ## Release 2 — Phase 5: User Story 3 — The next idea at a glance (P2)
 
-- [ ] T2427 [US3] Write e2e `tests/e2e/project-ideas-glance.spec.ts` (failing first), covering US3 scenarios 1–3: the list rows, the Aujourd'hui block, and how reordering updates both.
-- [ ] T2428 [US3] Add the glance lines to `project-row.tsx` and `today-projects-block.tsx` through `projectIdeaGlance`: one line, cut with « … », real plurals. Depends on T2417 and T2427.
+- [x] T2427 [US3] Write e2e `tests/e2e/project-ideas-glance.spec.ts` (failing first), covering US3 scenarios 1–3: the list rows, the Aujourd'hui block, and how reordering updates both.
+- [x] T2428 [US3] Add the glance lines to `project-row.tsx` and `today-projects-block.tsx` through `projectIdeaGlance`: one line, cut with « … », real plurals. Depends on T2417 and T2427.
 
 ---
 

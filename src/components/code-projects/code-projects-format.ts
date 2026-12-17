@@ -2,6 +2,8 @@ import type { ProjectSummary } from "@/application/code-projects/derived";
 import { dayLabelKind, type ProgressSummary } from "@/application/code-projects/history";
 import type { CodeProjectErrorCode } from "@/domain/code-project";
 import type { CodeProgressErrorCode } from "@/domain/code-progress";
+import { ideaDisplayTitle } from "@/domain/ideas/idea-text";
+import type { ProjectIdeaGlance } from "@/domain/ideas/project-ideas";
 import { t, tPlural } from "@/i18n";
 import {
   formatCalendarDateFr,
@@ -24,6 +26,20 @@ export function projectRowMeta(summary: ProjectSummary, today: string): string {
     });
   }
   return t("codeProjects.row.added", { when: formatDaysAgoFr(summary.createdOn, today) });
+}
+
+/** 024 FR-018: « 4 idées · Prochaine : Export CSV », or null without open ideas. */
+export function projectIdeaGlanceText(glance: ProjectIdeaGlance | null | undefined): string | null {
+  if (glance == null || glance.next === null || glance.openCount === 0) return null;
+  return tPlural("projectIdeas.glance.countNext", glance.openCount, {
+    title: ideaDisplayTitle(glance.next),
+  });
+}
+
+/** 024 FR-019: « Prochaine : Export CSV » (Aujourd'hui), or null without open ideas. */
+export function projectIdeaNextText(glance: ProjectIdeaGlance | null | undefined): string | null {
+  if (glance == null || glance.next === null) return null;
+  return t("projectIdeas.glance.next", { title: ideaDisplayTitle(glance.next) });
 }
 
 const LINK_MAX = 42;

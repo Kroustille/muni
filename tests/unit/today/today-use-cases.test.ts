@@ -244,6 +244,45 @@ describe("createTodayUseCases().load: Projets (020 FR-024)", () => {
     expect(snapshot.newAccount).toBe(false);
   });
 
+  it("carries each listed project's next idea (024 FR-019), and none without open ideas", async () => {
+    const projects = [
+      buildProject({ id: ID(1), name: "Carnet" }),
+      buildProject({ id: ID(2), name: "Muni" }),
+    ];
+    const progress = [
+      ...(await buildHistory(ID(1), ["2026-12-01"])),
+      ...(await buildHistory(ID(2), ["2026-12-08"])),
+    ];
+    const idea = (title: string, projectRank: string, status: "open" | "realized" = "open") =>
+      makeItem({ type: "idea", title, notes: title, status, projectId: ID(2), projectRank });
+    const items = new InMemoryItemRepository();
+    for (const item of [
+      idea("Mode sombre", "a1"),
+      idea("Export CSV", "a0"),
+      idea("Recherche", "Zz", "realized"),
+    ]) {
+      await items.put(item, { enqueue: false });
+    }
+    const snapshot = await createTodayUseCases({
+      items,
+      recap: {
+        fitnessWorkouts: new InMemoryFitnessWorkoutRepository(),
+        musicPractice: emptyMusicPracticeRecapRepository,
+        plants: emptyPlantsRecapRepository,
+      },
+      bookQuotes: new InMemoryBookQuoteRepository(),
+      movieQuotes: new InMemoryMovieQuoteRepository(),
+      souvenirs: { list: async () => [] },
+      codeProjects: { listProjects: async () => projects, listProgress: async () => progress },
+      now: () => NOW,
+    }).load();
+    const [muni, carnet] = snapshot.projects;
+    expect(muni?.project.name).toBe("Muni");
+    expect(muni?.ideas?.openCount).toBe(2);
+    expect(muni?.ideas?.next?.title).toBe("Export CSV");
+    expect(carnet?.ideas).toBeUndefined();
+  });
+
   it("has no projects for an account without any", async () => {
     const snapshot = await withCodeProjects([], []);
     expect(snapshot.projects).toEqual([]);
