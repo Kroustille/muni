@@ -232,7 +232,7 @@ export function ProjectIdeasSection({
           {archived.map((idea) => (
             <li key={idea.id} className="border-b border-trait last:border-b-0">
               <div className={ROW} data-testid="project-idea-archived-row">
-                <div className="flex min-w-0 flex-1 flex-col pl-2">
+                <div className="flex min-w-0 flex-1 flex-col pl-12">
                   <Link href={ideaHref(idea)} className={`${TITLE_LINK} text-sourdine`}>
                     {ideaDisplayTitle(idea)}
                   </Link>

@@ -86,15 +86,15 @@
 
 **Independent test**: `project-ideas.spec.ts`.
 
-- [ ] T2418 [US1] Write e2e `tests/e2e/project-ideas.spec.ts` (failing first), covering US1 scenarios 1–6:
+- [x] T2418 [US1] Write e2e `tests/e2e/project-ideas.spec.ts` (failing first), covering US1 scenarios 1–6:
   - add two ideas on the page, the second typed without a tap;
   - « Mettre en haut », « Monter » and « Descendre », with the order kept after a reload;
   - quick add with a project, the preset on `/projects/{id}`, cleared → a free idea;
   - attach, move and detach from the read view;
   - the Idées list and its count show only free ideas;
   - two devices reordering offline converge.
-- [ ] T2419 [US1] Build the project page's « Idées » section (`src/components/code-projects/project-ideas-section.tsx`): the add field, the ordered open ideas with « Prochaine », the row menu's order and project actions, and the collapsed « Réalisées » and « Archivées ». Depends on T2417 and T2418.
-- [ ] T2420 [P] [US1] Build the drag reorder in `src/components/ui/`:
+- [x] T2419 [US1] Build the project page's « Idées » section (`src/components/code-projects/project-ideas-section.tsx`): the add field, the ordered open ideas with « Prochaine », the row menu's order and project actions, and the collapsed « Réalisées » and « Archivées ». Depends on T2417 and T2418.
+- [x] T2420 [P] [US1] Build the drag reorder in `src/components/ui/`:
   - pointer events, a long-press on touch and the handle with a mouse;
   - auto-scroll near the edges;
   - `role="status"` announcements;
@@ -102,8 +102,8 @@
   - no new dependency.
 
   Add a component test, then use it in the section.
-- [ ] T2421 [US1] Add quick add's « Projet » field on the « Idée » chip (017's « Avec qui ? » style), with the preset on `/projects/{id}` and clearing. Saving with the text alone stays one gesture.
-- [ ] T2422 [US1] Change three things:
+- [x] T2421 [US1] Add quick add's « Projet » field on the « Idée » chip (017's « Avec qui ? » style), with the preset on `/projects/{id}` and clearing. Saving with the text alone stays one gesture.
+- [x] T2422 [US1] Change three things:
   - the idea's read view: « Projet : {nom} », plus « Rattacher à un projet », « Changer de projet » and « Détacher du projet »;
   - the Idées list and its Bibliothèque count, filtered with `isFreeIdea`;
   - resurfacing, which excludes project ideas.
@@ -114,15 +114,15 @@
 
 **Independent test**: `project-ideas-realize.spec.ts`.
 
-- [ ] T2423 [US2] Write e2e `tests/e2e/project-ideas-realize.spec.ts` (failing first), covering US2 scenarios 1–6:
+- [x] T2423 [US2] Write e2e `tests/e2e/project-ideas-realize.spec.ts` (failing first), covering US2 scenarios 1–6:
   - the check realizes today, with « ✓ Avancé aujourd'hui », the history row listing the idea, and the undo restoring all of it;
   - two ideas on one day count once;
   - « Réalisée un autre jour » → « Hier »;
   - change the day and reopen: an idea-only day disappears, a hand-recorded day stays;
   - a note on an idea-only day keeps it.
-- [ ] T2424 [US2] Add to the section the realize check with its undo toast, « Réalisée un autre jour » (reusing `day-picker-sheet.tsx`, no future day) and reopening. Add « Réalisée le {jour} » with « Changer la date » to the read view. Depends on T2419 and T2423.
-- [ ] T2425 [US2] History rows list « Réalisé : {titres} », each opening its idea. On an idea-only day, the row offers « Ajouter une note », and « Avancé aujourd'hui » opens the note sheet (FR-014).
-- [ ] T2426 [US2] Write e2e `tests/e2e/project-ideas-two-devices.spec.ts`: realize on one device and change the day on the other while offline; both converge on the later choice, and the days match.
+- [x] T2424 [US2] Add to the section the realize check with its undo toast, « Réalisée un autre jour » (reusing `day-picker-sheet.tsx`, no future day) and reopening. Add « Réalisée le {jour} » with « Changer la date » to the read view. Depends on T2419 and T2423.
+- [x] T2425 [US2] History rows list « Réalisé : {titres} », each opening its idea. On an idea-only day, the row offers « Ajouter une note », and « Avancé aujourd'hui » opens the note sheet (FR-014).
+- [x] T2426 [US2] Write e2e `tests/e2e/project-ideas-two-devices.spec.ts`: realize on one device and change the day on the other while offline; both converge on the later choice, and the days match.
 
 ---
 
