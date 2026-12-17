@@ -46,23 +46,26 @@ export function SessionGate({ children }: { children: ReactNode }) {
     return () => clearTimeout(timer);
   }, [opening]);
 
-  if (state.phase === "opening") {
-    return slow ? <OpeningScreen /> : null;
-  }
-
+  const reauthRequired = state.phase === "ready" && state.reauthRequired;
   return (
     <>
-      {state.reauthRequired ? (
-        <div className="border-b border-trait bg-carte px-4 py-2 text-sm" role="status">
-          <p className="mx-auto flex max-w-xl flex-wrap items-center gap-x-2 gap-y-1">
-            <span>{t("session.reauthMessage")}</span>
-            <Link href="/sign-in" className="font-medium underline">
-              {t("session.reauthLink")}
-            </Link>
-          </p>
-        </div>
-      ) : null}
-      {children}
+      {/* One polite live region, on the page before its message: the waiting line, then the
+          re-auth banner that now arrives over a page already on screen (T2327). */}
+      <div role="status" data-testid="session-status">
+        {opening && slow ? <p className="sr-only">{t("session.opening")}</p> : null}
+        {reauthRequired ? (
+          <div className="border-b border-trait bg-carte px-4 py-2 text-sm">
+            <p className="mx-auto flex max-w-xl flex-wrap items-center gap-x-2 gap-y-1">
+              <span>{t("session.reauthMessage")}</span>
+              <Link href="/sign-in" className="font-medium underline">
+                {t("session.reauthLink")}
+              </Link>
+            </p>
+          </div>
+        ) : null}
+      </div>
+      {opening ? null : children}
+      {opening && slow ? <OpeningScreen /> : null}
     </>
   );
 }
@@ -75,9 +78,6 @@ function OpeningScreen() {
       data-testid="session-opening"
     >
       <Image src={BRAND_MARK_SRC} alt="" width={64} height={64} unoptimized loading="eager" />
-      <p role="status" className="sr-only">
-        {t("session.opening")}
-      </p>
     </div>
   );
 }
