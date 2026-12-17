@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useIdeaProject } from "@/components/ideas/use-idea-project";
 import { useUndoDelete } from "@/components/UndoToast";
 import { buttonClasses } from "@/components/ui/button-styles";
 import { t } from "@/i18n";
@@ -21,6 +22,7 @@ export function ItemDetailPanel({ itemId, onUpdated, onDeleted }: ItemDetailPane
   const { deleteWithUndo } = useUndoDelete();
   const { item, save, reload } = useItem(itemId, onUpdated);
   const router = useRouter();
+  const ideaProject = useIdeaProject(item?.projectId ?? null, item?.type === "idea");
   const editHref = `/items/${itemId}?edit=1`;
 
   if (item === undefined) {
@@ -50,6 +52,7 @@ export function ItemDetailPanel({ itemId, onUpdated, onDeleted }: ItemDetailPane
         <IdeaReadView
           key={item.id}
           item={item}
+          ideaProject={ideaProject}
           headingLevel={2}
           onDelete={() => void deleteWithUndo(itemId).then(() => onDeleted?.())}
         />

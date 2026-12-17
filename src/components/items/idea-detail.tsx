@@ -5,6 +5,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 
 import { statusLabelKey } from "@/components/lists/list-config";
 import { IdeaProjectLine, showsRealizedDay } from "@/components/ideas/idea-project-line";
+import type { IdeaProjectState } from "@/components/ideas/use-idea-project";
 import { useProjectIdeaActions } from "@/components/ideas/use-project-idea-actions";
 import { useHideBottomNav } from "@/components/nav-visibility";
 import { localTodayKey } from "@/components/rows/row-parts";
@@ -39,10 +40,13 @@ function deviceTimeZone(): string {
  */
 export function IdeaReadView({
   item,
+  ideaProject,
   headingLevel = 1,
   onDelete,
 }: {
   item: Item;
+  /** The idea's project, read by the screen (`useIdeaProject`). */
+  ideaProject: IdeaProjectState;
   headingLevel?: 1 | 2;
   onDelete: () => void;
 }) {
@@ -106,7 +110,7 @@ export function IdeaReadView({
           .slice(0, showsRealizedDay(item) ? 1 : undefined)
           .join(" · ")}
       </p>
-      <IdeaProjectLine item={item} />
+      <IdeaProjectLine item={item} ideaProject={ideaProject} />
       <div className="flex flex-wrap items-center gap-2">
         {ideaActions(item.status).map((action) => (
           <Button

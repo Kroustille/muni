@@ -4,11 +4,13 @@ import { notFound, usePathname, useRouter, useSearchParams } from "next/navigati
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import type { Item, ItemPatch } from "@/domain/item";
 import { DetailBackLink } from "@/components/DetailBackLink";
+import { useIdeaProject } from "@/components/ideas/use-idea-project";
 import { libraryEntryForItemType } from "@/components/nav-config";
 import { useHideBottomNav } from "@/components/nav-visibility";
 import { useUndoDelete } from "@/components/UndoToast";
 import { Button } from "@/components/ui/Button";
 import { t } from "@/i18n";
+import { detailBackTarget } from "./detail-back-target";
 import { DiscardSheet } from "./discard-sheet";
 import { IdeaEditMode, IdeaReadView } from "./idea-detail";
 import { ItemDetailForm } from "./ItemDetailForm";
@@ -90,11 +92,15 @@ export function ItemDetailScreen({ id }: { id: string }) {
   const { mode, enter, leave, guardOpen, setGuardOpen } = useEditMode(dirty);
   const { deleteWithUndo } = useUndoDelete();
   const router = useRouter();
+  // 024: a project idea goes back to its project; read once, shared with its project line.
+  const ideaProject = useIdeaProject(item?.projectId ?? null, item?.type === "idea");
 
   if (item === undefined) return <main className="p-4" aria-busy="true" />;
   if (item === null) notFound();
 
-  const list = libraryEntryForItemType(item.type);
+  const back = detailBackTarget(item, ideaProject);
+  // After « Supprimer »: where the back link goes (a project idea's project), else the typed list.
+  const afterDeleteHref = back?.href ?? libraryEntryForItemType(item.type).href;
 
   if (mode === "edit" && item.type === "idea") {
     // 021 FR-027: an idea is edited as one text area.
@@ -146,7 +152,12 @@ export function ItemDetailScreen({ id }: { id: string }) {
     <main className="mx-auto w-full max-w-2xl px-4 pt-2 pb-8">
       {/* Wraps at 200 % text on a narrow screen (021 T2153) instead of pushing « Modifier » off. */}
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-        <DetailBackLink href={list.href} label={t(list.labelKey)} />
+        {back !== null ? (
+          <DetailBackLink href={back.href} label={back.label} />
+        ) : (
+          // The project is still being read: hold the link's place rather than flash « Idées ».
+          <span aria-hidden className="min-h-11" data-testid="detail-back-pending" />
+        )}
         <Button
           variant="quiet"
           size="sm"
@@ -169,8 +180,9 @@ export function ItemDetailScreen({ id }: { id: string }) {
       {item.type === "idea" ? (
         <IdeaReadView
           item={item}
+          ideaProject={ideaProject}
           onDelete={() => {
-            void deleteWithUndo(item.id).then(() => router.push(list.href));
+            void deleteWithUndo(item.id).then(() => router.push(afterDeleteHref));
           }}
         />
       ) : (
@@ -180,7 +192,7 @@ export function ItemDetailScreen({ id }: { id: string }) {
           onEdit={enter}
           onReload={() => void reload()}
           onDelete={() => {
-            void deleteWithUndo(item.id).then(() => router.push(list.href));
+            void deleteWithUndo(item.id).then(() => router.push(afterDeleteHref));
           }}
         />
       )}

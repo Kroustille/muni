@@ -2,59 +2,20 @@
 
 import { CalendarCheck, FolderCode, FolderInput, FolderMinus, FolderPlus } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
-import { getCodeProjectUseCases } from "@/composition/client";
 import { projectHref } from "@/components/code-projects/code-projects-format";
 import { DayPickerSheet } from "@/components/code-projects/day-picker-sheet";
 import { localTodayKey } from "@/components/rows/row-parts";
 import { effectiveRealizedOn, type Item } from "@/domain/item";
 import { t } from "@/i18n";
 import { formatCalendarDateFr } from "@/i18n/format";
-import { ProjectPickerSheet, pickableProjects, type PickedProject } from "./project-picker-sheet";
+import { ProjectPickerSheet } from "./project-picker-sheet";
+import type { IdeaProjectState } from "./use-idea-project";
 import { useProjectIdeaActions } from "./use-project-idea-actions";
 
 const QUIET =
   "-ml-2 inline-flex min-h-11 w-fit items-center gap-1.5 rounded-control px-2 text-sm font-semibold text-sourdine hover:bg-brume hover:text-encre";
-
-/** The idea's live project (archived included), or null; whether any project can be picked. */
-function useIdeaProject(projectId: string | null): {
-  project: PickedProject | null;
-  canPick: boolean;
-} {
-  const [state, setState] = useState<{ project: PickedProject | null; canPick: boolean }>({
-    project: null,
-    canPick: false,
-  });
-
-  useEffect(() => {
-    let cancelled = false;
-    let stop: (() => void) | undefined;
-    const refresh = async () => {
-      const useCases = await getCodeProjectUseCases();
-      const [project, pickable] = await Promise.all([
-        projectId === null ? Promise.resolve(undefined) : useCases.getProject(projectId),
-        pickableProjects(),
-      ]);
-      if (cancelled) return;
-      setState({
-        project: project === undefined ? null : { id: project.id, name: project.name },
-        canPick: pickable.some((row) => row.id !== projectId),
-      });
-    };
-    void refresh();
-    void getCodeProjectUseCases().then((useCases) => {
-      if (cancelled) return;
-      stop = useCases.subscribe(() => void refresh());
-    });
-    return () => {
-      cancelled = true;
-      stop?.();
-    };
-  }, [projectId]);
-
-  return state;
-}
 
 /** A project idea's realization reads « Réalisée le 16 déc. » here, not in the dates line. */
 export function showsRealizedDay(item: Item): boolean {
@@ -65,10 +26,17 @@ export function showsRealizedDay(item: Item): boolean {
  * The idea's project on its read view (024 FR-004, FR-023): « Projet : Muni », a link to the
  * project; a realized one's « Réalisée le {jour} » with « Changer la date » (US2); « Changer de
  * projet » and « Détacher du projet ». A free idea offers « Rattacher à un projet ». An idea whose
- * project is gone here reads as a free idea (orphan rule).
+ * project is gone here reads as a free idea (orphan rule). The project is read by the screen
+ * (`useIdeaProject`), which also names it in the back link.
  */
-export function IdeaProjectLine({ item }: { item: Item }) {
-  const { project, canPick } = useIdeaProject(item.projectId ?? null);
+export function IdeaProjectLine({
+  item,
+  ideaProject,
+}: {
+  item: Item;
+  ideaProject: IdeaProjectState;
+}) {
+  const { project, canPick } = ideaProject;
   const actions = useProjectIdeaActions();
   const [picking, setPicking] = useState(false);
   const [changingDay, setChangingDay] = useState(false);

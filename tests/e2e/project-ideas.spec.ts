@@ -177,6 +177,10 @@ test("the read view: attach a free idea, change its project, detach it", async (
   await closeQuickAdd(page);
   await openIdea(page, TRI);
   await expect(page.getByTestId("idea-project")).toHaveCount(0);
+  // A free idea goes back to « Idées ».
+  const back = page.getByTestId("detail-back");
+  await expect(back).toHaveText(t("list.ideas"));
+  await expect(back).toHaveAttribute("href", "/lists/ideas");
 
   // Scenario 4: « Rattacher à un projet » › Muni: at the end of its open ideas.
   await page.getByTestId("idea-attach").click();
@@ -184,6 +188,9 @@ test("the read view: attach a free idea, change its project, detach it", async (
   const projectLink = page.getByTestId("idea-project");
   await expect(projectLink).toHaveText(t("projectIdeas.detail.project").replace("{name}", "Muni"));
   await expect(projectLink).toHaveAttribute("href", new URL(muniUrl).pathname);
+  // A project idea goes back to its project, named.
+  await expect(back).toHaveText("Muni");
+  await expect(back).toHaveAttribute("href", new URL(muniUrl).pathname);
   await page.goto("/lists/ideas");
   await expect(page.getByRole("heading", { level: 1, name: t("list.ideas") })).toBeVisible();
   await expect(page.getByRole("link", { name: TRI })).toHaveCount(0);
@@ -197,7 +204,9 @@ test("the read view: attach a free idea, change its project, detach it", async (
   await expect(projectLink).toHaveText(
     t("projectIdeas.detail.project").replace("{name}", "Carnet"),
   );
-  await page.goto(carnetUrl);
+  await expect(back).toHaveText("Carnet");
+  await back.click();
+  await expect(page).toHaveURL(carnetUrl);
   await expect.poll(() => openIdeaTitles(page)).toEqual([TRI]);
   await page.goto(muniUrl);
   await expect.poll(() => openIdeaTitles(page)).toEqual([CSV]);
@@ -208,7 +217,10 @@ test("the read view: attach a free idea, change its project, detach it", async (
   await page.getByTestId("idea-detach").click();
   await expect(projectLink).toHaveCount(0);
   await expect(page.getByTestId("idea-attach")).toBeVisible();
-  await page.goto("/lists/ideas");
+  // Free again: back to « Idées ».
+  await expect(back).toHaveText(t("list.ideas"));
+  await back.click();
+  await expect(page).toHaveURL(/\/lists\/ideas$/);
   await expect(page.getByRole("link", { name: TRI })).toBeVisible();
   await expect(page.getByTestId("list-count")).toHaveText("1 idée");
 
@@ -222,6 +234,15 @@ test("the read view: attach a free idea, change its project, detach it", async (
   await expect(openIdeaRows(page)).toHaveCount(0);
   await page.goto("/lists/ideas");
   await expect(page.getByTestId("list-count")).toHaveText("2 idées");
+
+  // « Supprimer » on a project idea's read view goes back to its project.
+  await page.goto(muniUrl);
+  await addIdeaOnPage(page, RECHERCHE);
+  await openIdea(page, RECHERCHE);
+  await expect(back).toHaveText("Muni");
+  await page.getByTestId("detail-delete").click();
+  await expect(page).toHaveURL(muniUrl);
+  await expect(openIdeaRows(page)).toHaveCount(0);
 });
 
 test("two devices reorder the same project's ideas offline: one order everywhere (scenario 6)", async ({

@@ -161,6 +161,7 @@ projectDays(progress: readonly CodeProgress[], ideas: readonly Item[]): Map<stri
 - **Projects list rows and the Aujourd'hui « Projets » block**: « {n} idée(s) · Prochaine : {titre} » and « Prochaine : {titre} », one line, cut with « … ».
 - **Quick add**: the « Idée » chip gains an optional « Projet » choice, styled as 017's « Avec qui ? ». It lists live, non-archived projects, and is preset on `/projects/{id}` (a path rule, as `item-type-from-path.ts` does). It can be cleared.
 - **The idea's read view** (`item-detail-screen.tsx` / `idea-detail-model.ts`): « Projet : {nom} » linking to the project; « Réalisée le {jour} » with « Changer la date »; the project actions.
+  - *As built (owner follow-up, 2026-12-17)*: the back link goes to the project, named, archived included, and so does « Supprimer »; a free or orphan idea keeps « Idées » (`detailBackTarget`; the screen reads the project once with `useIdeaProject` and passes it to the project line).
 - **Search**: ideas with a project show its name in their subtitle.
 - **Récap**: `code-recap-summary-line.tsx` shows « {n} jours de code, {m} idées réalisées »; `m` counts project ideas by effective day in the period, archived projects included.
 
