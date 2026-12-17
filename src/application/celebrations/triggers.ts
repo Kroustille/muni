@@ -207,6 +207,10 @@ export function createCelebrationTriggers({
           title: ideaDisplayTitle(change.item),
           target: { kind: "item", id: change.item.id },
           line,
+          // 024 FR-022: a project idea's day may reach a code milestone, which then wins.
+          ...(change.kind === "idea_realized" && (change.item.projectId ?? null) !== null
+            ? { yieldToAchievement: true }
+            : {}),
         });
       });
     },

@@ -144,7 +144,7 @@
 - [x] T2430 [US4] Récap and rules:
   - the code summary line « {n} jours de code, {m} idées réalisées » (`code-recap-summary-line.tsx` and the contributor);
   - the Idées récap and the `ideas_realized` rule count free ideas only (FR-021).
-- [ ] T2431 [US4] Write unit tests, then the de-duplication: one celebration per realization gesture, the milestone winning over « Idée réalisée » (FR-022).
+- [x] T2431 [US4] Write unit tests, then the de-duplication: one celebration per realization gesture, the milestone winning over « Idée réalisée » (FR-022).
 - [ ] T2432 [P] [US4] In search, ideas with a project show its name in their subtitle (FR-023).
 - [ ] T2433 [US4] Project deletion and undo go through `deleteProjectWithIdeas` and `restoreProjectWithIdeas`. Archived projects' ideas stay off the list, Aujourd'hui and resurfacing (FR-020, US4-5).
 

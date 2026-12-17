@@ -36,4 +36,9 @@ export type Celebration = {
   /** What a tap on the toast opens. */
   target: CelebrationTarget;
   line: CelebrationLine | null;
+  /**
+   * 024 FR-022: a project idea's « Idée réalisée » gives way to a réalisation its write earns
+   * (« 10 jours de code »): it waits a short hold, and a réalisation queued meanwhile replaces it.
+   */
+  yieldToAchievement?: boolean;
 };

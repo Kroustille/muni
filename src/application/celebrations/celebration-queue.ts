@@ -17,6 +17,12 @@ export const CELEBRATION_GAP_MS = 300;
 export const CELEBRATION_SETTLE_MS = 300;
 /** Interrupted sooner than this by an undo toast or a sheet, a celebration comes back later. */
 export const CELEBRATION_REQUEUE_WITHIN_MS = 1_000;
+/**
+ * 024 FR-022: how long a celebration that yields to a réalisation waits before it may show. The
+ * réalisations are evaluated 2 s after the last local write (`achievement-triggers.ts`); the rest
+ * leaves time for that evaluation to read the stores.
+ */
+export const CELEBRATION_YIELD_HOLD_MS = 3_500;
 
 export type CelebrationQueue = {
   /** Queues a celebration; false (and nothing shown) when its key was seen this session. */
@@ -47,6 +53,7 @@ export type CelebrationQueueDeps = {
   visibleMs?: number;
   gapMs?: number;
   settleMs?: number;
+  yieldHoldMs?: number;
 };
 
 /** Session queue of discreet celebrations (016 FR-045, research R14). */
@@ -56,6 +63,7 @@ export function createCelebrationQueue({
   visibleMs = CELEBRATION_VISIBLE_MS,
   gapMs = CELEBRATION_GAP_MS,
   settleMs = CELEBRATION_SETTLE_MS,
+  yieldHoldMs = CELEBRATION_YIELD_HOLD_MS,
 }: CelebrationQueueDeps): CelebrationQueue {
   const listeners = new Set<() => void>();
   let pending: Celebration[] = [];
@@ -66,6 +74,10 @@ export function createCelebrationQueue({
   let timer: unknown = null;
   /** The breath after a celebration, or the beat before a new one: nothing starts meanwhile. */
   let waitTimer: unknown = null;
+  /** Until when each yielding celebration is held (024 FR-022), by key. */
+  const heldUntil = new Map<string, number>();
+  /** Wakes the queue when the first hold ends. */
+  let holdTimer: unknown = null;
   let blocked = false;
   let paused = false;
 
@@ -88,8 +100,14 @@ export function createCelebrationQueue({
 
   function showNext(): void {
     if (visible !== null || blocked || waitTimer !== null) return;
-    const next = pending.shift();
-    if (next === undefined) return;
+    const now = clock.now();
+    const index = pending.findIndex((celebration) => (heldUntil.get(celebration.key) ?? 0) <= now);
+    if (index < 0) {
+      wakeAfterHold(now);
+      return;
+    }
+    const [next] = pending.splice(index, 1) as [Celebration];
+    heldUntil.delete(next.key);
     visible = next;
     shownAt = clock.now();
     remaining = visibleMs;
@@ -108,6 +126,27 @@ export function createCelebrationQueue({
     wait(gapMs);
   }
 
+  function wakeAfterHold(now: number): void {
+    if (holdTimer !== null || pending.length === 0) return;
+    const until = Math.min(...pending.map((celebration) => heldUntil.get(celebration.key) ?? now));
+    holdTimer = clock.setTimeout(
+      () => {
+        holdTimer = null;
+        showNext();
+      },
+      Math.max(0, until - now),
+    );
+  }
+
+  /** A réalisation was queued: what yields to it gives way (one celebration per gesture). */
+  function giveWay(): void {
+    pending = pending.filter((celebration) => {
+      if (celebration.yieldToAchievement !== true) return true;
+      heldUntil.delete(celebration.key);
+      return false;
+    });
+  }
+
   function wait(ms: number): void {
     waitTimer = clock.setTimeout(() => {
       waitTimer = null;
@@ -119,6 +158,10 @@ export function createCelebrationQueue({
     push(celebration) {
       if (seen.has(celebration.key)) return false;
       seen.add(celebration.key);
+      if (celebration.kind === "achievement_earned") giveWay();
+      if (celebration.yieldToAchievement === true) {
+        heldUntil.set(celebration.key, clock.now() + yieldHoldMs);
+      }
       pending.push(celebration);
       if (settleMs <= 0) showNext();
       else if (visible === null && waitTimer === null) wait(settleMs);
@@ -132,6 +175,7 @@ export function createCelebrationQueue({
       }
       const before = pending.length;
       pending = pending.filter((celebration) => celebration.key !== key);
+      heldUntil.delete(key);
       if (pending.length !== before) seen.delete(key);
     },
 
