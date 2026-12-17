@@ -28,7 +28,7 @@
   - `holdRequests(context, { match, delayMs | forever })` holds the matched requests;
   - `recordRequests(context, match)` returns each request's start and end times relative to a mark;
   - a short doc comment covers the navigation-preload caveat ([plan § Testing](plan.md#testing-strategy)).
-- [ ] T2303 Timing checks, tagged `@perf` so they run in the `perf` project, which CI runs on every push: each story adds its own file **once it passes**, never a failing one. US1 adds `tests/e2e/launch-perf.spec.ts` (SC-001: local content under 1 s with requests held 5 s); US2 adds `tests/e2e/sync-perf.spec.ts` (SC-002: sync under 1.5 s at 400 ms, under 0.8 s at 150 ms); US3 adds `tests/e2e/pages-perf.spec.ts` (SC-004: cold launch and the four tabs under 1 s with page requests held 5 s). Each records the before and after numbers in its commit message (baseline in spec.md). Depends on T2302.
+- [x] T2303 Timing checks, tagged `@perf` so they run in the `perf` project, which CI runs on every push: each story adds its own file **once it passes**, never a failing one. US1 adds `tests/e2e/launch-perf.spec.ts` (SC-001: local content under 1 s with requests held 5 s); US2 adds `tests/e2e/sync-perf.spec.ts` (SC-002: sync under 1.5 s at 400 ms, under 0.8 s at 150 ms); US3 adds `tests/e2e/pages-perf.spec.ts` (SC-004: cold launch and the four tabs under 1 s with page requests held 5 s). Each records the before and after numbers in its commit message (baseline in spec.md). Depends on T2302.
   - US1 done: `launch-perf.spec.ts`, 5 087 ms before, 90 ms after (best of 3, local production build).
 
 ---
@@ -119,7 +119,7 @@
   - decide on navigation preload (off unless a measurement favours it).
 
   Depends on T2320, T2322 and T2323.
-- [ ] T2325 [US3] Rerun the neighbouring specs: app-update, covers, wishlist-share-leak, sign-out-wipe, auth, composition-stages, and every spec that reloads offline. Then run `integrate-branch`; **US3 merges alone**.
+- [x] T2325 [US3] Rerun the neighbouring specs: app-update, covers, wishlist-share-leak, sign-out-wipe, auth, composition-stages, and every spec that reloads offline. Then run `integrate-branch`; **US3 merges alone**. (2026-12-17: neighbours and the 43 offline specs green on Serwist 9.6.0, retries 0; merged at 74c22a5.)
 
 ---
 
