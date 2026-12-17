@@ -92,6 +92,10 @@ import {
 import type { SouvenirLink } from "../domain/souvenir";
 import { createQuickAdd, type QuickAddUseCases } from "../application/quick-add/quick-add";
 import { createIdeaUseCases, type IdeaUseCases } from "../application/ideas/idea-use-cases";
+import {
+  createProjectIdeaUseCases,
+  type ProjectIdeaUseCases,
+} from "../application/project-ideas/project-idea-use-cases";
 import { createHttpQuickAddCatalog } from "../application/quick-add/quick-add-catalog";
 import { THEME_STORAGE_KEY } from "../components/theme/theme-preference";
 import { createHttpWishlistShareGateway } from "../adapters/http/wishlist-share-gateway";
@@ -150,6 +154,8 @@ export type ClientContext = {
   quickAddUseCases: QuickAddUseCases;
   /** Idées (021): capture, text, state and resurfacing writes, through the UI item use cases. */
   ideaUseCases: IdeaUseCases;
+  /** Idées de projet (024): a code project's ordered ideas, their realization and their days. */
+  projectIdeaUseCases: ProjectIdeaUseCases;
   authGateway: AuthGateway;
   subscribeSyncStatus(listener: (state: SyncStatusState) => void): Unsubscribe;
   /** Liés (016 US6): link view, LinkPicker search and the souvenir link write port. */
@@ -582,7 +588,20 @@ function buildClientContext(): Promise<ClientContext> {
     // 017: convert legacy text already on this device, offline included (FR-018).
     void peoplePlaces.maintain();
 
-    const ideaUseCases = createIdeaUseCases({ items: itemUseCases });
+    const freeIdeaUseCases = createIdeaUseCases({ items: itemUseCases });
+    // 024: project ideas, on the same item and project writes (each schedules a sync).
+    const projectIdeaUseCases = createProjectIdeaUseCases({
+      items: itemUseCases,
+      ideas: freeIdeaUseCases,
+      projects: codeProjects.codeProjectUseCases,
+      today: () => codeProjects.codeProgressUseCases.today(),
+    });
+    // 021's status actions (read view, resurfacing) on a project idea write its day and its rank
+    // through the 024 use cases; a free idea keeps 021's plain status write.
+    const ideaUseCases: IdeaUseCases = {
+      ...freeIdeaUseCases,
+      setIdeaStatus: projectIdeaUseCases.setIdeaStatus,
+    };
 
     const quickAddUseCases = createQuickAdd({
       items: { ...itemUseCases, listItems: () => repository.query() },
@@ -645,6 +664,7 @@ function buildClientContext(): Promise<ClientContext> {
       }),
       quickAddUseCases,
       ideaUseCases,
+      projectIdeaUseCases,
       authGateway,
       links,
       codeProjectUseCases: codeProjects.codeProjectUseCases,
@@ -871,6 +891,10 @@ export function getQuickAddUseCases(): Promise<QuickAddUseCases> {
 
 export function getIdeaUseCases(): Promise<IdeaUseCases> {
   return getClientContext().then((ctx) => ctx.ideaUseCases);
+}
+
+export function getProjectIdeaUseCases(): Promise<ProjectIdeaUseCases> {
+  return getClientContext().then((ctx) => ctx.projectIdeaUseCases);
 }
 
 export { getCelebrationQueue } from "./client-celebrations";

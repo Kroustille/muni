@@ -19,8 +19,15 @@ export class IdeaTextError extends Error {
 }
 
 export type IdeaUseCases = {
-  /** Saves the raw capture: the text is normalised here, never while the owner types. */
-  createIdea(input: { text: string }): Promise<Item>;
+  /**
+   * Saves the raw capture: the text is normalised here, never while the owner types. A project
+   * idea (024) is created with its project and its order key in the same write.
+   */
+  createIdea(input: {
+    text: string;
+    projectId?: string | null;
+    projectRank?: string | null;
+  }): Promise<Item>;
   updateIdeaText(id: string, text: string): Promise<Item>;
   setIdeaStatus(id: string, status: IdeaStatus): Promise<Item>;
   /** Aujourd'hui shows this idea today (the resurfacing claim). */
@@ -55,9 +62,13 @@ export function createIdeaUseCases({ items }: IdeaUseCasesDeps): IdeaUseCases {
   }
 
   return {
-    async createIdea({ text }) {
+    async createIdea({ text, projectId = null, projectRank = null }) {
       const notes = checkedText(text);
-      return items.createItem("idea", ideaTitleFromText(notes), { notes, status: "open" });
+      return items.createItem("idea", ideaTitleFromText(notes), {
+        notes,
+        status: "open",
+        ...(projectId === null ? {} : { projectId, projectRank }),
+      });
     },
 
     async updateIdeaText(id, text) {

@@ -7,11 +7,14 @@ import type { RecordResult } from "@/application/code-projects/progress-use-case
 import {
   getCodeProgressUseCases,
   getCodeProjectUseCases,
+  getItemUseCases,
+  getProjectIdeaUseCases,
   subscribeSyncStatus,
 } from "@/composition/client";
 import { useUndoDelete } from "@/components/UndoToast";
 import type { CodeProgress } from "@/domain/code-progress";
 import type { CodeProject } from "@/domain/code-project";
+import type { Item } from "@/domain/item";
 import { t } from "@/i18n";
 import { recordedToast } from "./code-projects-format";
 import { markCodeProjectsLoad, markCodeWriteStart, markCodeWritten } from "./code-projects-marks";
@@ -25,6 +28,8 @@ export type CodeProjectsState = {
   projects: readonly CodeProject[];
   /** Live progress of live projects. */
   progress: readonly CodeProgress[];
+  /** Live ideas that belong to a project (024): their realization days are days of progress. */
+  ideas: readonly Item[];
   /** Live projects (archived included), sorted (FR-012). */
   summaries: readonly ProjectSummary[];
 };
@@ -40,7 +45,8 @@ export function useCodeProjects(): CodeProjectsState {
     today: string;
     projects: CodeProject[];
     progress: CodeProgress[];
-  }>({ ready: false, today: "", projects: [], progress: [] });
+    ideas: Item[];
+  }>({ ready: false, today: "", projects: [], progress: [], ideas: [] });
 
   useEffect(() => {
     let cancelled = false;
@@ -49,22 +55,28 @@ export function useCodeProjects(): CodeProjectsState {
     markCodeProjectsLoad();
 
     const refresh = async () => {
-      const [projectsUc, progressUc] = await Promise.all([
+      const [projectsUc, progressUc, projectIdeasUc] = await Promise.all([
         getCodeProjectUseCases(),
         getCodeProgressUseCases(),
+        getProjectIdeaUseCases(),
       ]);
-      const [projects, progress] = await Promise.all([
+      const [projects, progress, ideas] = await Promise.all([
         projectsUc.listProjects({ includeDeleted: true }),
         progressUc.listProgress(),
+        projectIdeasUc.listIdeasWithProject(),
       ]);
-      if (!cancelled) setData({ ready: true, today: progressUc.today(), projects, progress });
+      if (!cancelled) {
+        setData({ ready: true, today: progressUc.today(), projects, progress, ideas });
+      }
     };
 
-    void Promise.all([getCodeProjectUseCases(), getCodeProgressUseCases()]).then(
-      ([projectsUc, progressUc]) => {
+    void Promise.all([getCodeProjectUseCases(), getCodeProgressUseCases(), getItemUseCases()]).then(
+      ([projectsUc, progressUc, itemsUc]) => {
         if (cancelled) return;
         stops.push(projectsUc.subscribe(() => void refresh()));
         stops.push(progressUc.subscribe(() => void refresh()));
+        // 024: an idea realized, reopened or moved changes the days of its project.
+        stops.push(itemsUc.subscribe(() => void refresh()));
         void refresh();
       },
     );
@@ -90,8 +102,8 @@ export function useCodeProjects(): CodeProjectsState {
   }, []);
 
   const summaries = useMemo(
-    () => summarizeProjects(data.projects, data.progress, data.today),
-    [data.projects, data.progress, data.today],
+    () => summarizeProjects(data.projects, data.progress, data.today, data.ideas),
+    [data.projects, data.progress, data.today, data.ideas],
   );
 
   return { ...data, summaries };
