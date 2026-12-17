@@ -26,14 +26,14 @@
 
 ## Release 1 — tolerant item reader
 
-- [ ] T2401 [P] Write unit tests in `tests/unit/item-wire-tolerance.test.ts` (failing first):
+- [x] T2401 [P] Write unit tests in `tests/unit/item-wire-tolerance.test.ts` (failing first):
   - `wireToItem` applies a row with an unknown key and an unknown `fields_updated_at` stamp, dropping both;
   - known fields still merge as before;
   - every item type's wire round trip is unchanged;
   - local writes (`newItem`, `applyItemPatch`) still refuse unknown keys;
   - `applyRemoteRows` with such a row doesn't throw.
-- [ ] T2402 Read item rows tolerantly in `src/domain/item.ts`: drop unknown keys and `knownFieldStamps` (`src/domain/wire-tolerance.ts`) before the strict schema, in `wireToItem` only ([plan § Release 1](plan.md#release-1--tolerant-item-reader)). Depends on T2401.
-- [ ] T2403 Write an integration test in `tests/integration/items-sync.test.ts` (extend): a push that lacks a field's key and stamp keeps the server's value for it. Use 017's `links` on a book today; release 2 adds the same case for `project_id`.
+- [x] T2402 Read item rows tolerantly in `src/domain/item.ts`: drop unknown keys and `knownFieldStamps` (`src/domain/wire-tolerance.ts`) before the strict schema, in `wireToItem` only ([plan § Release 1](plan.md#release-1--tolerant-item-reader)). Depends on T2401.
+- [x] T2403 Write an integration test in `tests/integration/items-sync.test.ts` (new file): a push that lacks a field's key and stamp keeps the server's value for it. Use 017's `links` on a book today; release 2 adds the same case for `project_id`.
 - [ ] T2404 Run `scripts/integrate-branch.sh`, then confirm CI is green on `main` and the deploy done. **Release 1 is live.**
 - [ ] T2405 **Release gate** (owner or orchestrator): release 1 is deployed and serving, and the owner has reloaded Muni once on each device. Record the date here before any release 2 task merges.
 
