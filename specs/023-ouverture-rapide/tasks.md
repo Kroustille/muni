@@ -69,28 +69,28 @@
 
 **Independent test**: `sync-parallel.spec.ts`.
 
-- [ ] T2313 [P] [US2] Write unit tests for `runSyncEngines` (failing first), with deferred fake engines:
+- [x] T2313 [P] [US2] Write unit tests for `runSyncEngines` (failing first), with deferred fake engines:
   - every engine starts before any ends;
   - one rejected engine leaves the others to finish, and the status ends `idle` or `offline`;
   - every engine paused → one scheduler pause and `paused`;
   - the status sequence is unchanged;
   - `createSyncRunner` still joins and flushes as before.
-- [ ] T2314 [P] [US2] Write unit tests for the sync request time limit (failing first). In `remote-store.ts` and in any other sync `fetch` under `src/adapters/http/`, a request that never answers ends after 20 s as a network error, and the caller's signal still aborts.
-- [ ] T2315 [US2] Write e2e `tests/e2e/sync-parallel.spec.ts` (failing first), covering US2 scenarios 1–5:
+- [x] T2314 [P] [US2] Write unit tests for the sync request time limit (failing first). In `remote-store.ts` and in any other sync `fetch` under `src/adapters/http/`, a request that never answers ends after 20 s as a network error, and the caller's signal still aborts.
+- [x] T2315 [US2] Write e2e `tests/e2e/sync-parallel.spec.ts` (failing first), covering US2 scenarios 1–5:
   - with 400 ms per request, every group's pull starts before the first one ends;
   - writes waiting in three groups all reach the server, and a second device sees them;
   - one group held forever → the others finish, the status leaves « Synchronisation… », and the write arrives once the hold is lifted, exactly once;
   - 401 everywhere → one « Synchronisation en pause »;
   - sign-out with pending writes still counts right.
-- [ ] T2316 [US2] Audit shared state between engines per [plan § Parallel groups](plan.md#parallel-groups):
+- [x] T2316 [US2] Audit shared state between engines per [plan § Parallel groups](plan.md#parallel-groups):
   - pull cursors and meta keys;
   - stores written by two engines;
   - the HLC clock, quarantine and the status publisher.
 
   Record the findings in the plan, add a unit test for each shared record found, and make it safe.
-- [ ] T2317 [US2] Run the engines with `Promise.allSettled` in `src/composition/sync-run.ts`. Keep `peoplePlaces.idle()` before and the achievement and `maintain()` calls after in `src/composition/client.ts` (FR-010). Depends on T2313 and T2316.
-- [ ] T2318 [US2] Add `SYNC_REQUEST_TIMEOUT_MS = 20_000` to every sync request, merged with any caller's signal (FR-011). Depends on T2314.
-- [ ] T2319 [US2] Rerun the neighbouring specs: sync, sync-status, every `*-two-devices` spec, sign-out-wipe, composition-stages, people-tidy and the 019/020/021/022 sync specs. Fix any test that waited for `data-state="syncing"` so that it waits for its real outcome. Then run `integrate-branch`; **US2 merges alone**.
+- [x] T2317 [US2] Run the engines with `Promise.allSettled` in `src/composition/sync-run.ts`. Keep `peoplePlaces.idle()` before and the achievement and `maintain()` calls after in `src/composition/client.ts` (FR-010). Depends on T2313 and T2316.
+- [x] T2318 [US2] Add `SYNC_REQUEST_TIMEOUT_MS = 20_000` to every sync request, merged with any caller's signal (FR-011). Depends on T2314.
+- [x] T2319 [US2] Rerun the neighbouring specs: sync, sync-status, every `*-two-devices` spec, sign-out-wipe, composition-stages, people-tidy and the 019/020/021/022 sync specs. Fix any test that waited for `data-state="syncing"` so that it waits for its real outcome. Then run `integrate-branch`; **US2 merges alone**.
 
 ---
 
