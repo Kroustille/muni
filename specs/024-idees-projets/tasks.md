@@ -41,7 +41,7 @@
 
 ## Release 2 — Phase 1: Setup
 
-- [ ] T2406 [P] Add the i18n keys in `src/i18n/fr.json` (additive, « tu », real plurals):
+- [x] T2406 [P] Add the i18n keys in `src/i18n/fr.json` (additive, « tu », real plurals):
   - the « Idées » section, « Ajouter une idée », « Prochaine »;
   - the menu labels: « Réalisée un autre jour », « Mettre en haut », « Monter », « Descendre », « Changer de projet », « Détacher du projet », « Rattacher à un projet »;
   - « Réalisées · {n} », « Archivées · {n} », « Réalisé : {titres} »;
@@ -49,28 +49,28 @@
   - the glance lines « {n} idée(s) · Prochaine : {titre} » and « Prochaine : {titre} »;
   - the récap « {n} idée(s) réalisée(s) »;
   - the drag announcements.
-- [ ] T2407 [P] Write the fixtures `tests/unit/project-ideas/fixtures.ts`: projects (live, archived, deleted); ideas in every state with and without a project; realized with and without `realizedOn` (an older tab's); progress rows with and without notes; a fixed clock.
+- [x] T2407 [P] Write the fixtures `tests/unit/project-ideas/fixtures.ts`: projects (live, archived, deleted); ideas in every state with and without a project; realized with and without `realizedOn` (an older tab's); progress rows with and without notes; a fixed clock.
 
 ---
 
 ## Release 2 — Phase 2: Foundational (blocks every story)
 
-- [ ] T2408 [P] Write unit tests for the item fields (failing first):
+- [x] T2408 [P] Write unit tests for the item fields (failing first):
   - `projectId`, `projectRank` and `realizedOn` are accepted on ideas and refused on every other type (loop over `TYPE_SPECIFIC_FIELDS`);
   - a bad rank or a bad date is refused;
   - the keys are omitted from the wire while null;
   - a stored pre-024 row reads them as null;
   - the effective realization day falls back to the status stamp's local day.
-- [ ] T2409 Implement the fields in `src/domain/item.ts` per [plan § Item fields](plan.md#item-fields-ideas-only): `FIELDS_BY_TYPE.idea`, `TYPE_SPECIFIC_FIELDS`, `SNAKE`, `OMITTED_WHILE_NULL`, defaults, the wire keys and `effectiveRealizedOn`. Depends on T2408.
-- [ ] T2410 [P] Write the tests (failing first):
+- [x] T2409 Implement the fields in `src/domain/item.ts` per [plan § Item fields](plan.md#item-fields-ideas-only): `FIELDS_BY_TYPE.idea`, `TYPE_SPECIFIC_FIELDS`, `SNAKE`, `OMITTED_WHILE_NULL`, defaults, the wire keys and `effectiveRealizedOn`. Depends on T2408.
+- [x] T2410 [P] Write the tests (failing first):
   - extend `tests/unit/migration-item-type-fields-check.test.ts` to read `NNNN_project_ideas.ts` as the latest items check;
   - `tests/integration/project-ideas-sync.test.ts` per [plan § Testing](plan.md#testing-strategy): a two-device round trip, concurrent reorders, concurrent realize and change-day as one unit, an old-tab push keeping `project_id`, the server refusing the fields on other types or a bad rank, and the migration `up` / `down` / `up`.
-- [ ] T2411 Write migration `db/migrations/NNNN_project_ideas.ts`, numbered with the next free number at merge, plus `db/migrations/index.ts`. Then regenerate `src/adapters/postgres/db-types.ts` and map the three columns in `src/adapters/postgres/item-repository.ts` (`toWire`, `toRow`, `doUpdateSet`). Depends on T2409 and T2410.
-- [ ] T2412 [P] Write property tests for `src/domain/ideas/project-rank.ts` (failing first): `rankBetween` stays strictly between its bounds; 10 000 random insertions keep a strict order; key length stays bounded; `compareProjectIdeas` breaks ties by id.
-- [ ] T2413 Implement `src/domain/ideas/project-rank.ts`. Depends on T2412.
-- [ ] T2414 [P] Write unit tests for `projectDays` and every reader switched to it (failing first): `lastProgressOn`, `summarizeProjects`, `projectHistory` (rows with `ideas`), `selectTodayProjects`, `codeProjectsActivity` and `createCodeProjectsRecapQuery`. Cover a day counted once when it has a row and ideas, the deterministic id for idea-only days, and a deleted project's days.
-- [ ] T2415 Implement `src/application/code-projects/project-days.ts` and switch the readers ([plan § Days of progress](plan.md#release-2--days-of-progress)). The récap query reads the ideas from the items store. Depends on T2409 and T2414.
-- [ ] T2416 [P] Write unit tests for `src/application/project-ideas/project-idea-use-cases.ts` (failing first):
+- [x] T2411 Write migration `db/migrations/NNNN_project_ideas.ts`, numbered with the next free number at merge, plus `db/migrations/index.ts`. Then regenerate `src/adapters/postgres/db-types.ts` and map the three columns in `src/adapters/postgres/item-repository.ts` (`toWire`, `toRow`, `doUpdateSet`). Depends on T2409 and T2410.
+- [x] T2412 [P] Write property tests for `src/domain/ideas/project-rank.ts` (failing first): `rankBetween` stays strictly between its bounds; 10 000 random insertions keep a strict order; key length stays bounded; `compareProjectIdeas` breaks ties by id.
+- [x] T2413 Implement `src/domain/ideas/project-rank.ts`. Depends on T2412.
+- [x] T2414 [P] Write unit tests for `projectDays` and every reader switched to it (failing first): `lastProgressOn`, `summarizeProjects`, `projectHistory` (rows with `ideas`), `selectTodayProjects`, `codeProjectsActivity` and `createCodeProjectsRecapQuery`. Cover a day counted once when it has a row and ideas, the deterministic id for idea-only days, and a deleted project's days.
+- [x] T2415 Implement `src/application/code-projects/project-days.ts` and switch the readers ([plan § Days of progress](plan.md#release-2--days-of-progress)). The récap query reads the ideas from the items store. Depends on T2409 and T2414.
+- [x] T2416 [P] Write unit tests for `src/application/project-ideas/project-idea-use-cases.ts` (failing first):
   - every use case in the plan's table;
   - one stamp on `status` and `realizedOn`;
   - undo restores status, day and rank exactly;
@@ -78,7 +78,7 @@
   - `isFreeIdea`, orphans included;
   - delete and restore of a project with its ideas;
   - the **SC-004 property test** over two merged replicas.
-- [ ] T2417 Implement the use cases and wire them in `src/composition/client.ts` (a small additive edit). Route 021's status actions on project ideas through them. Depends on T2409, T2413, T2415 and T2416.
+- [x] T2417 Implement the use cases and wire them in `src/composition/client.ts` (a small additive edit). Route 021's status actions on project ideas through them. Depends on T2409, T2413, T2415 and T2416.
 
 ---
 
