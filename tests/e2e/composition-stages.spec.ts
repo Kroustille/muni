@@ -28,6 +28,9 @@ test("stages, checklist, own item and release offline; a second device after syn
   browser,
 }) => {
   await signInToCompositions(page);
+  // The worker's first install fails if the network goes while it stores the app (no worker
+  // then until the next load), and the offline reload below needs it: let it finish first.
+  await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
 
   // Quick add offline: a title only, « Idée », « En cours ».
   await context.setOffline(true);
