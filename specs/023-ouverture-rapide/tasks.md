@@ -125,7 +125,7 @@
 
 ## Phase 5: Polish and rollout
 
-- [ ] T2326 [P] Add amendment notes to `specs/001-typed-lists-companion/contracts/auth-api.md` (§ Session and token rules: « 023: local data shows before this answer ») and to 001 FR-015 (« 023: groups in parallel, time-limited requests »). Update the 023 spec status.
+- [x] T2326 [P] Add amendment notes to `specs/001-typed-lists-companion/contracts/auth-api.md` (§ Session and token rules: « 023: local data shows before this answer ») and to 001 FR-015 (« 023: groups in parallel, time-limited requests »). Update the 023 spec status.
 - [ ] T2327 [P] Check the waiting screen for a11y: axe on the waiting screen and on the re-auth banner shown over a page, plus reduced motion.
 - [ ] T2328 Run `launch-perf.spec.ts` (SC-001, SC-002, SC-004) and the SC-010 Aujourd'hui budget (< 1 000 ms at 4× CPU) in the `perf` project, alone. Record the numbers in the spec's Clarifications table next to the baseline.
 - [ ] T2329 Run `scripts/integrate-branch.sh --checks-only --base main` and the full e2e suite, then confirm full CI (including e2e) is green on `main`.

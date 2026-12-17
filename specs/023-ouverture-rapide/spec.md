@@ -6,7 +6,7 @@
 
 **Created**: 2026-12-17
 
-**Status**: Specified. The owner asked for these three fixes on **2026-12-17** ([Clarifications](#clarifications)). No open question is left. See the [plan](plan.md) and the [tasks](tasks.md) (T2301–T2330). There is no migration and no IndexedDB version change.
+**Status**: Implemented and live (2026-12-17). The three stories were built and deployed on 2026-12-17, each merged alone with green CI: US1 (local data first), US2 (a parallel, time-limited sync) and US3 (pages from the device, merged at 74c22a5). The owner's rollout check is T2330. The owner asked for these three fixes on **2026-12-17** ([Clarifications](#clarifications)). No open question is left. See the [plan](plan.md) and the [tasks](tasks.md) (T2301–T2330). There is no migration and no IndexedDB version change.
 
 **Input**: The owner, in their words: « J'ai un souci sur la PWA mobile : si je suis en 4G, la synchro initiale au lancement est très longue et j'ai l'impression que l'appli est bugguée. Je pense qu'il faut déjà afficher les données locales avant de faire la synchro, et potentiellement faire en sorte que la synchro soit moins longue si possible. » They then asked to add the three proposed fixes to the specs first.
 
