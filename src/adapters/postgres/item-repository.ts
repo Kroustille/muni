@@ -83,6 +83,10 @@ function toWire(row: Selectable<Items>): ItemWire {
       : { recommended_by_person_id: row.recommended_by_person_id }),
     ...(row.loaned_to_person_id === null ? {} : { loaned_to_person_id: row.loaned_to_person_id }),
     ...(row.links === null ? {} : { links: row.links as ItemWire["links"] }),
+    // 024: the same for an idea's project, rank and realization day.
+    ...(row.project_id === null ? {} : { project_id: row.project_id }),
+    ...(row.project_rank === null ? {} : { project_rank: row.project_rank }),
+    ...(row.realized_on === null ? {} : { realized_on: row.realized_on }),
     server_updated_at: toIso(row.server_updated_at),
   };
 }
@@ -156,6 +160,9 @@ function toRow(userId: string, wire: ItemWire): Insertable<Items> {
     recommended_by_person_id: wire.recommended_by_person_id ?? null,
     loaned_to_person_id: wire.loaned_to_person_id ?? null,
     links: toJsonColumn(wire.links ?? null),
+    project_id: wire.project_id ?? null,
+    project_rank: wire.project_rank ?? null,
+    realized_on: wire.realized_on ?? null,
     server_updated_at: wire.server_updated_at,
   };
 }
@@ -254,6 +261,9 @@ function createRepo(db: DbOrTrx, inTransaction: boolean): ServerItemRepository {
               recommended_by_person_id: values.recommended_by_person_id,
               loaned_to_person_id: values.loaned_to_person_id,
               links: values.links,
+              project_id: values.project_id,
+              project_rank: values.project_rank,
+              realized_on: values.realized_on,
               server_updated_at: values.server_updated_at,
             }),
           )

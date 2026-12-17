@@ -47,11 +47,17 @@ function formatZodIssues(error: { issues: { message: string }[] }): string {
   return messages.length > 0 ? messages.join("; ") : "validation failed";
 }
 
-/** A book's finish day may not be after tomorrow in UTC (item-finish.ts). */
+/**
+ * A book's finish day and an idea's realization day (024) may not be after tomorrow in UTC
+ * (item-finish.ts): a device in any zone up to UTC+14 still passes.
+ */
 function finishDateIssue(wire: ItemWire, now: Date): string | null {
-  const day = wire.finished_on;
-  if (day == null || !finishDateIsAfter(day, latestServerFinishDate(now))) return null;
-  return "finished_on must not be in the future";
+  const latest = latestServerFinishDate(now);
+  for (const field of ["finished_on", "realized_on"] as const) {
+    const day = wire[field];
+    if (day != null && finishDateIsAfter(day, latest)) return `${field} must not be in the future`;
+  }
+  return null;
 }
 
 export function validatePushItems(items: unknown[], now: Date = new Date()): ItemWire[] {

@@ -269,10 +269,13 @@ export interface Items {
   pace: string | null;
   page_count: number | null;
   pages_read: number | null;
+  project_id: string | null;
+  project_rank: string | null;
   publication_year: number | null;
   publisher: string | null;
   quantity: string | null;
   rating: number | null;
+  realized_on: string | null;
   recommended_by: string | null;
   recommended_by_person_id: string | null;
   release_year: number | null;

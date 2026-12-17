@@ -19,6 +19,12 @@ const migrationsDir = join(dirname(fileURLToPath(import.meta.url)), "../../db/mi
 const latestItemsMigration = readFileSync(join(migrationsDir, "0029_people_places.ts"), "utf8");
 /** 021: the migration that adds the idea branch and `items_idea_fields`. */
 const ideaMigration = readFileSync(join(migrationsDir, "0027_idea_items.ts"), "utf8");
+/**
+ * 024: the latest items check, `items_project_idea_fields`. It sits beside 0029's
+ * `items_type_fields` (as 0027's `items_idea_fields` and 0029's `items_people_fields` do), so
+ * the big check stays 0029's.
+ */
+const projectIdeasMigration = readFileSync(join(migrationsDir, "0031_project_ideas.ts"), "utf8");
 
 /** The `WHEN 'idea' THEN …` branch of the latest check, up to the next WHEN or ELSE. */
 function ideaBranch(sql: string): string {
@@ -84,8 +90,11 @@ describe("ITEM_TYPE_FIELDS_CHECK status enums", () => {
     expect(branch).toMatch(/status IS NULL OR status IN \('open', 'realized', 'archived'\)/u);
     const ideaColumns = ["notes", "status", "resurfaced_on", "snoozed_until"];
     // Kept off ideas by their own checks: items_recipe_source_fields (0015), items_finish_date
-    // (0024), items_people_fields (0029).
+    // (0024), items_people_fields (0029); allowed on ideas only by items_project_idea_fields (0031).
     const ownCheck = [
+      "project_id",
+      "project_rank",
+      "realized_on",
       "cookbook_id",
       "source_page",
       "finished_on",
@@ -117,6 +126,20 @@ describe("ITEM_TYPE_FIELDS_CHECK status enums", () => {
     expect(latestItemsMigration).toContain(
       "(loaned_at IS NULL OR loaned_to IS NOT NULL OR loaned_to_person_id IS NOT NULL)",
     );
+  });
+
+  it("keeps the project idea fields on ideas, with a valid rank (024 items_project_idea_fields)", () => {
+    expect(projectIdeasMigration).toContain("items_project_idea_fields");
+    for (const column of ["project_id", "project_rank", "realized_on"]) {
+      expect(projectIdeasMigration).toContain(`(${column} IS NULL OR type::text = 'idea')`);
+    }
+    expect(projectIdeasMigration).toContain(
+      "(project_rank IS NULL OR project_rank ~ '^[0-9A-Za-z]{1,64}$')",
+    );
+    for (const field of ["projectId", "projectRank", "realizedOn"] as const) {
+      expect(TYPE_SPECIFIC_FIELDS).toContain(field);
+      expect(projectIdeasMigration).toContain(itemFieldWireName(field));
+    }
   });
 
   it("quotes reserved column name cast in CHECK SQL", () => {
