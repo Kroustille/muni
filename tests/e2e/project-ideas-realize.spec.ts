@@ -66,7 +66,9 @@ test("the check realizes today in one tap, the day counts once, and « Annuler �
   await expect(dayIdeas(historyDay(page, TODAY))).toHaveText([TRI]);
   await expect(page.getByTestId("project-summary")).toHaveText(/^1 jour d'avancée/);
   // « Annuler »: the idea is open again at its exact place, and today no longer counts.
-  await undoToast(page).getByRole("button", { name: t("action.cancel") }).click();
+  await undoToast(page)
+    .getByRole("button", { name: t("action.cancel") })
+    .click();
   await expect.poll(() => openIdeaTitles(page)).toEqual([CSV, TRI, RECHERCHE]);
   await expect(todayButton(page)).toHaveAttribute("aria-pressed", "false");
   await expect(historyDays(page)).toHaveCount(0);
@@ -151,7 +153,10 @@ test("a day recorded by hand, or holding a note, stays when its idea is reopened
 
   // Scenario 6: yesterday held by an idea only, then a note on it, then the idea reopened.
   await ideaMenuAction(page, TRI, "realizedOtherDay");
-  await page.getByTestId("project-idea-day-picker").getByTestId("project-day-picker-confirm").click();
+  await page
+    .getByTestId("project-idea-day-picker")
+    .getByTestId("project-day-picker-confirm")
+    .click();
   const yesterday = historyDay(page, YESTERDAY);
   await expect(dayIdeas(yesterday)).toHaveText([TRI]);
   // An idea-only day offers a note, and no « Retirer cette avancée ».
@@ -188,7 +193,9 @@ test("on a day held only by ideas, « Avancé aujourd'hui » opens the note, and
   await page.getByRole("link", { name: CSV, exact: true }).first().click();
   await page.getByTestId("idea-realize").click();
   await expect(page.getByTestId("idea-state")).toHaveAttribute("data-state", "realized");
-  await undoToast(page).getByRole("button", { name: t("action.cancel") }).click();
+  await undoToast(page)
+    .getByRole("button", { name: t("action.cancel") })
+    .click();
   await expect(page.getByTestId("idea-state")).toHaveAttribute("data-state", "open");
   await page.goto(projectUrl);
   await expect.poll(() => openIdeaTitles(page)).toEqual([CSV, TRI]);
