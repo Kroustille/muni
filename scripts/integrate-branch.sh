@@ -218,6 +218,10 @@ run_checks() { # base label
   export TEST_DATABASE_URL
   echo "checks running (logs: $log_dir)…" >&2
 
+  # Route types a previous build generated can name pages the merge removed (`.next/types` is in
+  # tsconfig's include): drop them so typecheck sees what CI's fresh checkout sees. The build
+  # below writes them again.
+  rm -rf "$root/.next/types" "$root/.next/dev/types"
   # Cheap static checks in parallel (exit codes via files), then the suites one at a time
   # (shared CPU, fewer timing flakes).
   bg_check typecheck yarn -s typecheck &
