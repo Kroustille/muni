@@ -382,9 +382,15 @@ test("while a newer build waits, a page opens it from the network, or from the d
   });
   const network = seenBy(pageTraffic(baseURL));
   const seen = await holdRequests(context, { match: network.match, delayMs: 0 });
+  // The worker in control is answering a request: the newer one installs, then waits. Awaited
+  // after its release below, so it never outlives the test (a pending `evaluate` fails it).
+  const busyFetch = page.evaluate(() =>
+    fetch("/e2e-busy").then(
+      () => undefined,
+      () => undefined,
+    ),
+  );
   try {
-    // The worker in control is answering a request: the newer one installs, then waits.
-    void page.evaluate(() => fetch("/e2e-busy").catch(() => undefined));
     await expect.poll(() => busy.count()).toBe(1);
     await page.evaluate(() => {
       sessionStorage.setItem("e2e-deployed", "next");
@@ -416,5 +422,6 @@ test("while a newer build waits, a page opens it from the network, or from the d
     await context.setOffline(false);
     await seen.release();
     await busy.release();
+    await busyFetch.catch(() => undefined);
   }
 });
