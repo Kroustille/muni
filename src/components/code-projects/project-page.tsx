@@ -29,6 +29,7 @@ import {
 import { DayPickerSheet } from "./day-picker-sheet";
 import { NoteSheet, type NoteTarget } from "./note-sheet";
 import { ProjectActionsSheet, type ProjectAction } from "./project-actions-sheet";
+import { ProjectIdeasSection } from "./project-ideas-section";
 import { ProjectSheet } from "./project-sheet";
 import { useCodeProjects, useProjectTidy, useRecordProgress } from "./use-code-projects";
 import { markCodeProjectsRendered } from "./code-projects-marks";
@@ -52,7 +53,7 @@ type OpenSheet =
  * Everything reads and writes on the device.
  */
 export function ProjectPage({ projectId }: { projectId: string }) {
-  const { ready, today, projects, progress } = useCodeProjects();
+  const { ready, today, projects, progress, ideas } = useCodeProjects();
   const record = useRecordProgress();
   const { showUndo } = useUndoDelete();
   const [sheet, setSheet] = useState<OpenSheet>(null);
@@ -229,6 +230,8 @@ export function ProjectPage({ projectId }: { projectId: string }) {
           {progressSummaryText(summary)}
         </p>
       ) : null}
+
+      <ProjectIdeasSection projectId={projectId} ideas={ideas} today={today} />
 
       <section aria-labelledby="project-history" className="flex flex-col gap-3">
         <h2 id="project-history" className="text-base">

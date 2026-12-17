@@ -1,12 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import {
-  PHONE,
-  createProject,
-  openSecondDevice,
-  signInReady,
-  t,
-} from "./code-projects-helpers";
+import { PHONE, createProject, openSecondDevice, signInReady, t } from "./code-projects-helpers";
 import { closeQuickAdd, locators, quickAdd } from "./list-helpers";
 import {
   SYNC_WITHIN_MS,
@@ -37,7 +31,10 @@ async function newProject(page: Page, name: string): Promise<string> {
 
 /** The idea's read view, from a link on the current page. */
 async function openIdea(page: Page, title: string): Promise<void> {
-  const href = await page.getByRole("link", { name: title, exact: true }).first().getAttribute("href");
+  const href = await page
+    .getByRole("link", { name: title, exact: true })
+    .first()
+    .getAttribute("href");
   expect(href).toMatch(/^\/items\//);
   await page.goto(href!);
   await expect(page.getByTestId("idea-text")).toContainText(title);
@@ -55,8 +52,15 @@ test("ideas on the page: add without a tap, « Prochaine », reorder from the me
 }) => {
   await signInReady(page);
   const projectUrl = await newProject(page, "Muni");
-  await expect(ideaSection(page).getByRole("heading", { name: t("projectIdeas.section.title") })).toBeVisible();
-  await expect(ideaSection(page).getByTestId("project-ideas-empty")).toHaveText(t("projectIdeas.empty"));
+  await expect(
+    ideaSection(page).getByRole("heading", { name: t("projectIdeas.section.title") }),
+  ).toBeVisible();
+  await expect(ideaSection(page).getByTestId("project-ideas-empty")).toHaveText(
+    t("projectIdeas.empty"),
+  );
+  // Load the page itself once online, so the offline reload finds it in the cache.
+  await page.reload();
+  await expect(ideaSection(page)).toBeVisible();
 
   await page.context().setOffline(true);
   // Scenario 1: the field clears and keeps focus, so the next one is typed right away.
@@ -69,10 +73,14 @@ test("ideas on the page: add without a tap, « Prochaine », reorder from the me
   await page.keyboard.press("Enter");
   await expect(openIdeaRows(page)).toHaveCount(3);
   expect(await openIdeaTitles(page)).toEqual([CSV, TRI, RECHERCHE]);
-  await expect(openIdeaRow(page, CSV).getByTestId("project-idea-next")).toHaveText(t("projectIdeas.next"));
+  await expect(openIdeaRow(page, CSV).getByTestId("project-idea-next")).toHaveText(
+    t("projectIdeas.next"),
+  );
   await expect(page.getByTestId("project-idea-next")).toHaveCount(1);
   // A drag handle per row (the drag itself has a component test).
-  await expect(openIdeaRow(page, CSV).getByRole("button", { name: `Déplacer « ${CSV} »` })).toBeVisible();
+  await expect(
+    openIdeaRow(page, CSV).getByRole("button", { name: `Déplacer « ${CSV} »` }),
+  ).toBeVisible();
 
   // Scenario 2: « Mettre en haut », « Descendre », « Monter ».
   await ideaMenuAction(page, RECHERCHE, "moveToTop");
@@ -186,7 +194,9 @@ test("the read view: attach a free idea, change its project, detach it", async (
   await openIdea(page, TRI);
   await page.getByTestId("idea-change-project").click();
   await pickProject(page, "Carnet");
-  await expect(projectLink).toHaveText(t("projectIdeas.detail.project").replace("{name}", "Carnet"));
+  await expect(projectLink).toHaveText(
+    t("projectIdeas.detail.project").replace("{name}", "Carnet"),
+  );
   await page.goto(carnetUrl);
   await expect.poll(() => openIdeaTitles(page)).toEqual([TRI]);
   await page.goto(muniUrl);

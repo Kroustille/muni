@@ -12,13 +12,21 @@ export type DayPickerSheetProps = {
   open: boolean;
   today: string;
   /** Days already recorded on this project: picking one offers « Voir la note » instead. */
-  recordedDays: ReadonlySet<string>;
+  recordedDays?: ReadonlySet<string>;
   onClose: () => void;
   /** « Noter cette avancée » on a day not recorded yet. */
   onRecord: (day: string) => Promise<void>;
   /** « Voir la note » on a recorded day. */
-  onOpenDay: (day: string) => void;
+  onOpenDay?: (day: string) => void;
+  /** The day shown first (yesterday by default). */
+  initialDay?: string;
+  /** 024 « Réalisée un autre jour » / « Changer la date »: the sheet's own title and confirm. */
+  title?: string;
+  confirmLabel?: string;
+  testId?: string;
 };
+
+const NO_DAYS: ReadonlySet<string> = new Set();
 
 /**
  * « Autre jour… » (020 FR-008): a native date field, yesterday by default, never after today.
@@ -28,14 +36,24 @@ export function DayPickerSheet(props: DayPickerSheetProps) {
   return <DayPickerForm {...props} />;
 }
 
-function DayPickerForm({ today, recordedDays, onClose, onRecord, onOpenDay }: DayPickerSheetProps) {
+function DayPickerForm({
+  today,
+  recordedDays = NO_DAYS,
+  onClose,
+  onRecord,
+  onOpenDay,
+  initialDay,
+  title,
+  confirmLabel,
+  testId = "project-day-picker",
+}: DayPickerSheetProps) {
   const id = useId();
   const formId = `${id}-form`;
   const fieldRef = useRef<HTMLInputElement>(null);
-  const [day, setDay] = useState(() => shiftDay(today, -1));
+  const [day, setDay] = useState(() => initialDay ?? shiftDay(today, -1));
   const [invalid, setInvalid] = useState(false);
   const [saving, setSaving] = useState(false);
-  const recorded = recordedDays.has(day);
+  const recorded = onOpenDay !== undefined && recordedDays.has(day);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -46,7 +64,7 @@ function DayPickerForm({ today, recordedDays, onClose, onRecord, onOpenDay }: Da
       return;
     }
     if (recorded) {
-      onOpenDay(day);
+      onOpenDay?.(day);
       return;
     }
     setSaving(true);
@@ -63,8 +81,8 @@ function DayPickerForm({ today, recordedDays, onClose, onRecord, onOpenDay }: Da
     <Sheet
       open
       onClose={onClose}
-      title={t("codeProjects.dayPicker.title")}
-      testId="project-day-picker"
+      title={title ?? t("codeProjects.dayPicker.title")}
+      testId={testId}
       initialFocusRef={fieldRef}
       footer={
         <div className="flex items-center justify-end gap-2">
@@ -78,7 +96,9 @@ function DayPickerForm({ today, recordedDays, onClose, onRecord, onOpenDay }: Da
             variant={recorded ? "secondary" : "primary"}
             data-testid="project-day-picker-confirm"
           >
-            {recorded ? t("codeProjects.dayPicker.seeNote") : t("codeProjects.dayPicker.confirm")}
+            {recorded
+              ? t("codeProjects.dayPicker.seeNote")
+              : (confirmLabel ?? t("codeProjects.dayPicker.confirm"))}
           </Button>
         </div>
       }

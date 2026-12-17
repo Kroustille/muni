@@ -552,6 +552,7 @@
   "projectIdeas.drag.moved": "Position {position} sur {total}.",
   "projectIdeas.drag.dropped": "« {title} » posée en position {position} sur {total}.",
   "projectIdeas.drag.cancelled": "Déplacement annulé : « {title} » reste en position {position}.",
+  "projectIdeas.drag.instructions": "Espace pour saisir l'idée, flèches pour la déplacer, Espace pour la poser, Échap pour annuler.",
   "lookBack.title": "Regarder en arrière",
   "lookBack.booksInsights": "Statistiques de lecture",
   "lookBack.booksInsights.short": "Lecture",
