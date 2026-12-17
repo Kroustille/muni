@@ -6,9 +6,11 @@ lines, not five hundred. All of them answer `--help`.
 
 | Task | Command | yarn alias |
 | --- | --- | --- |
-| Merge an agent branch into main, check, push | `scripts/integrate-branch.sh <branch>` | `yarn integrate <branch>` |
+| Merge agent branches into main, check once, push once | `scripts/integrate-branch.sh <branch> [<branch>…]` | `yarn integrate <branch>…` |
+| Agent inner loop: fast checks of a worktree | `scripts/integrate-branch.sh --checks-only --quick` | |
 | Run the app on a port | `scripts/dev/serve.sh start <port>` | `yarn serve start <port>` |
 | Run e2e specs | `scripts/dev/e2e.sh <port> <spec…>` | `yarn e2e <port> <spec…>` |
+| Run only the e2e specs a change impacts | `scripts/dev/e2e.sh <port> --affected` | `yarn e2e <port> --affected` |
 | Screenshot routes | `node scripts/dev/shoot.mjs --port <p> --out <dir> <route…>` | `yarn shoot …` |
 | Own test database | `eval "$(scripts/dev/test-db.sh <name>)"` | |
 | Chromium without sudo | `source scripts/dev/pw-env.sh` | |
@@ -42,27 +44,32 @@ lines, not five hundred. All of them answer `--help`.
 ## integrate-branch.sh
 
 ```
-scripts/integrate-branch.sh <branch> [--no-push] [--keep-worktree]
+scripts/integrate-branch.sh <branch> [<branch>…] [--no-push] [--keep-worktree]
 scripts/integrate-branch.sh --continue
-scripts/integrate-branch.sh --checks-only [--base <rev>]
+scripts/integrate-branch.sh --checks-only [--quick] [--base <rev>]
 ```
 
 Run from the main checkout on `main` with no tracked changes (untracked `AGENTS.md`,
-`.claude/` are fine).
+`.claude/` are fine). Several branches are merged in the order given, then checked once and
+pushed once: integrating three agents costs one round of checks, not three.
 
-1. **Merge.** Fast-forward when main is an ancestor of the branch, otherwise cherry-pick the
-   branch's own commits (`merge-base..branch`, skipping commits main already has). On a
-   conflict it stops, leaves the repo conflicted and lists the files: resolve, `git add`,
-   then `--continue` (it runs `git cherry-pick --continue` for you, as often as needed).
-   Before merging it fetches origin and refuses when local main is behind `origin/main`.
-2. **Checks**, each in its own log under `${TMPDIR:-/tmp}/muni-integrate-<branch>-<time>/`:
+1. **Merge**, branch after branch. Fast-forward when main is an ancestor of the branch,
+   otherwise cherry-pick the branch's own commits (`merge-base..branch`, skipping commits
+   main already has). On a conflict it stops, leaves the repo conflicted and lists the files
+   (and the branches still waiting): resolve, `git add`, then `--continue` (it runs
+   `git cherry-pick --continue` for you, as often as needed, then merges the remaining
+   branches). The state file (`.git/muni-integrate.state`) remembers the branches merged and
+   still to merge. Before merging it fetches origin and refuses when local main is behind
+   `origin/main`.
+2. **Checks**, once on the result, each in its own log under
+   `${TMPDIR:-/tmp}/muni-integrate-<branch>-<time>/` (`batch-<n>-<first branch>` for several):
    `typecheck` and `yarn lint` (`eslint . --max-warnings 0`, the CI command: a warning fails it) (in parallel), `prettier
    --check` on the files the merge changed, `vitest run` (host zone Pacific/Auckland) and
    `TZ=UTC vitest run` against `muni_test_integrate_<checkout>` (one database per checkout, so parallel worktrees never share it), then `yarn build`. A failing test file
    is rerun alone up to twice: if it then passes it is reported **FLAKY** (not a failure).
-3. **Green:** `git fetch origin`, `git push origin main` (never forced), then
-   `git worktree remove --force` on the branch's worktree and `git branch -D` (skip both with
-   `--keep-worktree`; `--no-push` stops after the checks).
+3. **Green:** `git fetch origin`, one `git push origin main` (never forced), then
+   `git worktree remove --force` on every integrated branch's worktree and `git branch -D`
+   (skip both with `--keep-worktree`; `--no-push` stops after the checks).
 
 Red: main keeps the merged commits locally (not pushed). Commit a fix on main and run
 `--continue` (it reruns the checks, then pushes and cleans up), or undo with the printed
@@ -71,8 +78,8 @@ what gets pushed. Exit codes: 0 green, 1 check failed, 2 usage/precondition, 3 c
 4 push rejected (`git pull --rebase origin main`, then `--continue`).
 
 ```
-integrate: agent-red → main (fast-forward, 1 new commit(s) on main)
-checks running (logs: /tmp/muni-integrate-agent-red-20261209-223611)…
+integrate: agent-red (fast-forward), agent-blue (cherry-pick) → main (3 new commit(s) on main)
+checks running (logs: /tmp/muni-integrate-batch-2-agent-red-20261209-223611)…
   typecheck   OK      (…/typecheck.log)
   eslint      OK      (…/eslint.log)
   prettier    OK    (2 changed files)  (…/prettier.log)
@@ -83,6 +90,12 @@ verdict: RED — main has the merged commits locally (not pushed).
 ```
 
 A full green run takes about 45 s on the dev machine.
+
+**`--checks-only`** runs the same checks on the current tree, in any worktree, without
+merging or pushing: an agent's finish line. **`--checks-only --quick`** is the inner loop:
+typecheck and eslint, prettier on the files changed since `--base`, and `vitest related --run`
+on those files (the tests that import them, plus changed tests; host zone only), with no UTC
+run and no build. Integration always runs the full checks.
 
 ## serve.sh
 
@@ -117,8 +130,8 @@ serves from the same `.next`.
 ## e2e.sh
 
 ```
-scripts/dev/e2e.sh <port> <spec…|--all> [--workers N] [--retries N] [--grep RE]
-                   [--shared-db] [--real-covers] [--stop] [-- <extra playwright args>]
+scripts/dev/e2e.sh <port> <spec…|--all|--affected [--base <rev>]> [--workers N] [--retries N]
+                   [--grep RE] [--shared-db] [--real-covers] [--stop] [-- <extra playwright args>]
 ```
 
 Sets up Chromium (`pw-env.sh`), rebuilds when the sources changed since this tree's last
@@ -138,6 +151,48 @@ report: /tmp/muni-e2e-3501/html/index.html  (log: /tmp/muni-e2e-3501/run.log, se
 
 Output lives in `${TMPDIR:-/tmp}/muni-e2e-<port>/` (`run.log`, `report.json`, `html/`,
 `test-results/` with traces), so two runs in one tree never clobber each other.
+
+### --affected: only what the change impacts
+
+Locally, run only the specs a change impacts; CI runs the whole suite (and the `@perf`
+budgets in their own advisory `perf` job: a budget miss shows red on the run but never fails
+CI nor blocks the deploy). `--affected` compares
+the working tree (uncommitted and untracked files included) with `--base` (default: the
+merge-base of HEAD with main), prints each selected spec with its strongest reason, then runs
+them; it combines with named specs. The selection lives in `scripts/dev/affected-specs.mjs`
+(unit-tested in `tests/unit/dev-tooling/`) and errs on the side of running more:
+
+- **Changed specs** run, and so does **every spec that imports a changed file**: helpers in
+  `tests/e2e` (followed through helpers that import helpers) and app files imported directly
+  (`../../src/domain/item`, …).
+- **App code maps to areas**: every path segment (directories and file name, kebab-cased,
+  wiring words like `client-`/`use-` and layer folders dropped) is matched against spec name
+  prefixes, longest run of words first, singular or plural: `src/components/code-projects/…`
+  → `code-projects-*`, `music-practice-log-repository.ts` → `music-practice-*`,
+  `movie-quote-repository.ts` → `movies-quotes`, `0031_project_ideas.ts` → `project-ideas*`.
+  Aliases in the map cover names that differ (`souvenirs` → `memories-*` and `*-souvenirs`,
+  `projects` → code projects and project ideas, `item` → item detail, lists and library, …).
+- **`tests/e2e/affected-map.json`** maps cross-cutting code (globs → spec patterns, `@smoke`
+  for the smoke set): service worker, build id and `next.config.ts` → app-update,
+  launch-pages-from-device, pages-perf, navigation; the sync engine → `sync*`; `db/**` and
+  `src/adapters/postgres/**` → sync (plus the area); the session gate and auth → auth,
+  `launch-*`, sign-in/out; the UI kit, `client.ts`, `fr.json`, layouts, `globals.css`,
+  `package.json`/`yarn.lock` → the **smoke set** (auth, navigation, ui-foundations, today)
+  only, not every spec that imports them. Edit the map rather than the script.
+- **App code that maps to nothing runs the smoke set**, never zero specs.
+- **Docs, specs, unit and integration tests, scripts and CI files run nothing**, and it says
+  so (`e2e: nothing to run`, exit 0, no server started).
+
+```
+affected: 4 spec(s) from 18 changed file(s) since 0d6316ad1 (merge-base with main)
+  tests/e2e/app-update.spec.ts                ← changed spec (+7 more)
+  tests/e2e/launch-pages-from-device.spec.ts  ← changed spec (+7 more)
+  tests/e2e/navigation.spec.ts                ← service worker, build id and static routes: next.config.ts (+5 more)
+  tests/e2e/pages-perf.spec.ts                ← changed spec (+7 more)
+```
+
+To see why a file selected what it did, or to replay a range of main:
+`node scripts/dev/affected-specs.mjs --base <rev> [--head <rev>] --files`.
 
 ## shoot.mjs
 

@@ -1,56 +1,64 @@
 #!/usr/bin/env bash
-# Integrates an agent's worktree branch into main (fast-forward, else cherry-pick its own
-# commits), runs the checks with short verdicts, then pushes main and removes the worktree.
+# Integrates agents' worktree branches into main (each fast-forward, else cherry-pick of its own
+# commits, in the order given), runs the checks once with short verdicts, then pushes main once
+# and removes the integrated worktrees and branches.
 set -euo pipefail
 
 usage() {
-  cat <<'EOF'
+  cat <<'USAGE'
 Usage:
-  scripts/integrate-branch.sh <branch> [--no-push] [--keep-worktree]
+  scripts/integrate-branch.sh <branch> [<branch>…] [--no-push] [--keep-worktree]
   scripts/integrate-branch.sh --continue
-  scripts/integrate-branch.sh --checks-only [--base <rev>]
+  scripts/integrate-branch.sh --checks-only [--quick] [--base <rev>]
 
 Run from the main checkout, on main, with no tracked changes (untracked files are fine).
-1. merge: `git merge --ff-only` when main is an ancestor of <branch>, else cherry-pick the
-   branch's own commits (merge-base..branch, skipping ones main already has). On a conflict
-   it stops and leaves the repo conflicted: resolve, `git add`, then run --continue.
-2. checks, one log each: typecheck, eslint (`yarn lint`, as CI: a warning fails it), prettier
-   (files the merge changed), vitest (host zone forced to Pacific/Auckland) and TZ=UTC vitest
-   with a dedicated database (muni_test_integrate_<checkout>); a failing test file is rerun
-   alone up to twice (passes → FLAKY, not a failure); yarn build.
-3. all green: git fetch origin, git push origin main (never forced), then remove the branch's
-   worktree and delete the branch (unless --keep-worktree).
+1. merge, one branch after the other in the order given: `git merge --ff-only` when main is
+   an ancestor of the branch, else cherry-pick the branch's own commits (merge-base..branch,
+   skipping ones main already has). On a conflict it stops and leaves the repo conflicted:
+   resolve, `git add`, then run --continue (it then merges the remaining branches).
+2. checks, once on the result, one log each: typecheck, eslint (`yarn lint`, as CI: a warning
+   fails it), prettier (files the merge changed), vitest (host zone forced to Pacific/Auckland)
+   and TZ=UTC vitest with a dedicated database (muni_test_integrate_<checkout>); a failing test
+   file is rerun alone up to twice (passes → FLAKY, not a failure); yarn build.
+3. all green: git fetch origin, git push origin main once (never forced), then remove every
+   integrated branch's worktree and delete the branch (unless --keep-worktree).
 
   --no-push        stop after the checks (no push, no cleanup)
-  --keep-worktree  push but keep the branch and its worktree
+  --keep-worktree  push but keep the branches and their worktrees
   --continue       resume after a conflict (runs `git cherry-pick --continue` once the files
-                   are resolved and added) or after fixing a failed check on main
+                   are resolved and added, then merges the branches still waiting) or after
+                   fixing a failed check on main
   --checks-only    only run the checks on the current tree (no merge/push); prettier checks
                    files changed since --base (default: merge-base with origin/main or main)
+  --quick          with --checks-only, the agents' inner loop: typecheck, eslint, prettier and
+                   `vitest related` on the files changed since --base (host zone only), no
+                   build, no UTC run. Integration always runs the full checks.
 
 Exit: 0 green, 1 a check failed, 2 usage/precondition, 3 conflict, 4 push rejected.
 Logs: ${TMPDIR:-/tmp}/muni-integrate-<branch>-<time>/
-EOF
+USAGE
 }
 
 # shellcheck source=scripts/dev/lib.sh
 source "$(dirname "${BASH_SOURCE[0]}")/dev/lib.sh"
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-branch="" no_push=0 keep_worktree=0 checks_only=0 continue_run=0 base_opt=""
+branches=() no_push=0 keep_worktree=0 checks_only=0 quick=0 continue_run=0 base_opt=""
 while (($#)); do
   case "$1" in
     -h | --help) usage; exit 0 ;;
     --no-push) no_push=1 ;;
     --keep-worktree) keep_worktree=1 ;;
     --checks-only) checks_only=1 ;;
+    --quick) quick=1 ;;
     --continue) continue_run=1 ;;
     --base) base_opt="${2:?--base needs a revision}"; shift ;;
     -*) muni_die "unknown option: $1 (see --help)" ;;
-    *) [[ -z "$branch" ]] || muni_die "one branch only"; branch="$1" ;;
+    *) branches+=("$1") ;;
   esac
   shift
 done
+((!quick || checks_only)) || muni_die "--quick only goes with --checks-only"
 
 root="$(muni_repo_root)"
 cd "$root"
@@ -59,6 +67,19 @@ state_file="$git_dir/muni-integrate.state"
 
 state_get() { if [[ -f "$state_file" ]]; then sed -n "s/^$1=//p" "$state_file" | head -n1; fi; }
 
+# State: branches (all, in order), done (merged so far, "<branch>:<how>" each), pending (still
+# to merge, the current one first while it conflicts), orig_head, no_push, keep_worktree.
+write_state() {
+  {
+    echo "branches=${branches[*]}"
+    echo "done=${done_list[*]}"
+    echo "pending=${pending[*]}"
+    echo "orig_head=$orig_head"
+    echo "no_push=$no_push"
+    echo "keep_worktree=$keep_worktree"
+  } >"$state_file"
+}
+
 cherry_pick_in_progress() {
   [[ -f "$git_dir/CHERRY_PICK_HEAD" || -d "$git_dir/sequencer" ]]
 }
@@ -66,11 +87,12 @@ cherry_pick_in_progress() {
 report_conflict() {
   local current
   current="$(git log -1 --format='%h %s' CHERRY_PICK_HEAD 2>/dev/null || echo '?')"
-  echo "CONFLICT while cherry-picking $(state_get branch): $current"
+  echo "CONFLICT while cherry-picking ${pending[0]:-?}: $current"
   echo "conflicting files:"
   git diff --name-only --diff-filter=U | sed 's/^/  /'
+  if ((${#pending[@]} > 1)); then echo "still to merge after it: ${pending[*]:1}"; fi
   echo "resolve them, \`git add\` them, then: scripts/integrate-branch.sh --continue"
-  echo "(give up: git cherry-pick --abort && git reset --hard $(state_get orig_head))"
+  echo "(give up: git cherry-pick --abort && git reset --hard $orig_head)"
   exit 3
 }
 
@@ -146,9 +168,12 @@ for (const t of r.testResults) if (t.status !== "passed") console.log(path.relat
 EOF
 }
 
-check_vitest() { # name tz
+check_vitest() { # name tz [related source files…: `vitest related` instead of the whole suite]
   local name="$1" tz="$2" json="$log_dir/$1.json" rc=0
-  env ${tz:+TZ="$tz"} yarn -s vitest run --reporter=default --reporter=json \
+  shift 2
+  local run=(run)
+  (($#)) && run=(related --run "$@")
+  env ${tz:+TZ="$tz"} yarn -s vitest "${run[@]}" --reporter=default --reporter=json \
     --outputFile.json="$json" >"$log_dir/$name.log" 2>&1 || rc=$?
   local lines=()
   if ! mapfile -t lines < <(vitest_report "$json") || ((${#lines[@]} == 0)); then
@@ -215,6 +240,18 @@ run_checks() { # base label
     fi
   done
   check_prettier "$base"
+  if ((quick)); then
+    # Inner loop: the tests that import a changed source file (and changed tests), host zone.
+    local sources=()
+    mapfile -t sources < <(changed_files "$base" | grep -E '\.(ts|tsx|mts|mjs|js|json)$' || true)
+    if ((${#sources[@]} == 0)); then
+      record vitest OK "(no changed source files)" ""
+    else
+      check_vitest vitest "" "${sources[@]}"
+    fi
+    printf '%s\n' "${summary[@]}"
+    return
+  fi
   check_vitest vitest ""
   check_vitest vitest-utc UTC
   if MUNI_FORCE_BUILD=1 muni_build "$root" "$log_dir/build.log"; then
@@ -228,15 +265,17 @@ run_checks() { # base label
 # --- modes --------------------------------------------------------------------------------
 
 if ((checks_only)); then
-  [[ -z "$branch" ]] || muni_die "--checks-only takes no branch"
+  ((${#branches[@]} == 0)) || muni_die "--checks-only takes no branch"
   base="$base_opt"
   if [[ -z "$base" ]]; then
     upstream="main"
     git rev-parse -q --verify origin/main >/dev/null && upstream="origin/main"
     base="$(git merge-base HEAD "$upstream")"
   fi
-  echo "integrate: checks only on $(git rev-parse --abbrev-ref HEAD) @ $(git rev-parse --short HEAD) (prettier base $(git rev-parse --short "$base"))"
-  run_checks "$base" "checks-$(git rev-parse --abbrev-ref HEAD)"
+  kind="checks"
+  ((quick)) && kind="quick checks"
+  echo "integrate: $kind only on $(git rev-parse --abbrev-ref HEAD) @ $(git rev-parse --short HEAD) (changed files since $(git rev-parse --short "$base"))"
+  run_checks "$base" "${kind// /-}-$(git rev-parse --abbrev-ref HEAD)"
   if ((failed)); then echo "verdict: RED"; exit 1; fi
   echo "verdict: GREEN"
   exit 0
@@ -244,12 +283,50 @@ fi
 
 [[ "$(git rev-parse --abbrev-ref HEAD)" == main ]] || muni_die "run from the main checkout with main checked out"
 
+# Merges ${pending[@]} one by one. Each branch goes into done before its merge starts, so after
+# a conflict --continue knows the first pending branch is the one in flight.
+merge_pending() {
+  local branch how commits empty_opt
+  while ((${#pending[@]})); do
+    branch="${pending[0]}"
+    how="cherry-pick"
+    git merge-base --is-ancestor main "$branch" && how="fast-forward"
+    done_list+=("$branch:$how")
+    write_state
+    if [[ "$how" == fast-forward ]]; then
+      git merge -q --ff-only "$branch"
+    else
+      mapfile -t commits < <(git rev-list --reverse --no-merges --cherry-pick --right-only "main...$branch")
+      if ((${#commits[@]} == 0)); then
+        echo "integrate: main already contains every commit of $branch; nothing to merge"
+      else
+        empty_opt=()
+        grep -q -- '--empty' <<<"$(git cherry-pick -h 2>&1 || true)" && empty_opt=(--empty=drop)
+        if ! git cherry-pick "${empty_opt[@]}" "${commits[@]}" >/dev/null 2>&1; then
+          report_conflict
+        fi
+      fi
+    fi
+    pending=("${pending[@]:1}")
+    write_state
+  done
+}
+
+done_list=()
+pending=()
 if ((continue_run)); then
-  [[ -z "$branch" ]] || muni_die "--continue takes no branch"
+  ((${#branches[@]} == 0)) || muni_die "--continue takes no branch"
   [[ -f "$state_file" ]] || muni_die "nothing to continue ($state_file missing)"
-  branch="$(state_get branch)"
+  read -r -a branches <<<"$(state_get branches)"
+  read -r -a done_list <<<"$(state_get "done")"
+  read -r -a pending <<<"$(state_get pending)"
+  orig_head="$(state_get orig_head)"
   no_push="$(state_get no_push)"
   keep_worktree="$(state_get keep_worktree)"
+  if ((${#branches[@]} == 0)); then # state written by the single-branch version of this script
+    branches=("$(state_get branch)")
+    done_list=("${branches[0]}:$(state_get how)")
+  fi
   while cherry_pick_in_progress; do
     if [[ -n "$(git diff --name-only --diff-filter=U)" ]]; then report_conflict; fi
     if ! GIT_EDITOR=true git cherry-pick --continue >/dev/null 2>&1; then
@@ -265,11 +342,21 @@ if ((continue_run)); then
   if [[ -n "$(git status --porcelain --untracked-files=no)" ]]; then
     muni_die "main has uncommitted tracked changes; commit the fix first (the checks must see what gets pushed)"
   fi
-  how="$(state_get how)"
+  # The branch that conflicted is merged now (merge_pending put it in done before merging).
+  if ((${#pending[@]})) && [[ " ${done_list[*]} " == *" ${pending[0]}:"* ]]; then
+    pending=("${pending[@]:1}")
+    write_state
+  fi
+  merge_pending
 else
-  [[ -n "$branch" ]] || { usage >&2; exit 2; }
-  [[ "$branch" != main ]] || muni_die "cannot integrate main into itself"
-  git rev-parse -q --verify "refs/heads/$branch" >/dev/null || muni_die "no local branch $branch"
+  ((${#branches[@]})) || { usage >&2; exit 2; }
+  declare -A seen=()
+  for branch in "${branches[@]}"; do
+    [[ "$branch" != main ]] || muni_die "cannot integrate main into itself"
+    [[ -z "${seen[$branch]:-}" ]] || muni_die "$branch is listed twice"
+    seen[$branch]=1
+    git rev-parse -q --verify "refs/heads/$branch" >/dev/null || muni_die "no local branch $branch"
+  done
   if cherry_pick_in_progress; then muni_die "a cherry-pick is in progress; finish it with --continue or abort it"; fi
   if [[ -n "$(git status --porcelain --untracked-files=no)" ]]; then
     muni_die "main has tracked changes; commit or discard them first"
@@ -281,38 +368,18 @@ else
     fi
   fi
   orig_head="$(git rev-parse HEAD)"
-  if git merge-base --is-ancestor main "$branch"; then
-    how="fast-forward"
-  else
-    how="cherry-pick"
-  fi
-  {
-    echo "branch=$branch"
-    echo "orig_head=$orig_head"
-    echo "how=$how"
-    echo "no_push=$no_push"
-    echo "keep_worktree=$keep_worktree"
-  } >"$state_file"
-  if [[ "$how" == fast-forward ]]; then
-    git merge -q --ff-only "$branch"
-  else
-    mapfile -t commits < <(git rev-list --reverse --no-merges --cherry-pick --right-only "main...$branch")
-    if ((${#commits[@]} == 0)); then
-      echo "integrate: main already contains every commit of $branch; nothing to merge"
-    else
-      empty_opt=()
-      git cherry-pick -h 2>&1 | grep -q -- '--empty' && empty_opt=(--empty=drop)
-      if ! git cherry-pick "${empty_opt[@]}" "${commits[@]}" >/dev/null 2>&1; then
-        report_conflict
-      fi
-    fi
-  fi
+  pending=("${branches[@]}")
+  write_state
+  merge_pending
 fi
 
-orig_head="$(state_get orig_head)"
 picked="$(git rev-list --count "$orig_head..HEAD")"
-echo "integrate: $branch → main ($how, $picked new commit(s) on main)"
-run_checks "$orig_head" "$branch"
+merged_desc=""
+for entry in "${done_list[@]}"; do merged_desc+="${merged_desc:+, }${entry%%:*} (${entry#*:})"; done
+echo "integrate: $merged_desc → main ($picked new commit(s) on main)"
+label="${branches[0]}"
+((${#branches[@]} == 1)) || label="batch-${#branches[@]}-${branches[0]}"
+run_checks "$orig_head" "$label"
 if ((failed)); then
   echo "verdict: RED — main has the merged commits locally (not pushed)."
   echo "fix on main and rerun: scripts/integrate-branch.sh --continue   (undo: git reset --hard ${orig_head:0:12})"
@@ -335,11 +402,13 @@ rm -f "$state_file"
 done_msg="pushed main $(git rev-parse --short HEAD) to origin"
 
 if ((!keep_worktree)); then
-  wt="$(git worktree list --porcelain | awk -v ref="refs/heads/$branch" '
-    /^worktree / { path = substr($0, 10) } $0 == "branch " ref { print path }')"
-  if [[ -n "$wt" ]]; then
-    git worktree remove --force "$wt" && done_msg+="; removed worktree $wt"
-  fi
-  git branch -D -q "$branch" && done_msg+="; deleted branch $branch"
+  for branch in "${branches[@]}"; do
+    wt="$(git worktree list --porcelain | awk -v ref="refs/heads/$branch" '
+      /^worktree / { path = substr($0, 10) } $0 == "branch " ref { print path }')"
+    if [[ -n "$wt" ]]; then
+      git worktree remove --force "$wt" && done_msg+="; removed worktree $wt"
+    fi
+    git branch -D -q "$branch" && done_msg+="; deleted branch $branch"
+  done
 fi
 echo "verdict: GREEN — $done_msg"
