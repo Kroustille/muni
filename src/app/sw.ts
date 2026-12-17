@@ -2,7 +2,7 @@ import { defaultCache } from "@serwist/next/worker";
 import type { PrecacheEntry, SerwistGlobalConfig } from "serwist";
 import { Serwist } from "serwist";
 
-import { buildRuntimeCaching } from "./sw-runtime-caching";
+import { buildRuntimeCaching, deleteOtherBuildPageCaches } from "./sw-runtime-caching";
 
 declare global {
   interface WorkerGlobalScope extends SerwistGlobalConfig {
@@ -12,13 +12,33 @@ declare global {
 
 declare const self: ServiceWorkerGlobalScope;
 
-const serwist = new Serwist({
+/** This worker's build (`next.config.ts` inlines it): its stored pages and page caches. */
+const BUILD_ID = process.env.MUNI_BUILD_ID ?? "development";
+
+const serwist: Serwist = new Serwist({
+  // The build's chunks, `public/` files and static pages (023 US3): the pages open from here.
   precacheEntries: self.__SW_MANIFEST,
   skipWaiting: true,
   clientsClaim: true,
-  navigationPreload: true,
-  // Covers cache-first, sync/auth network-only, then Serwist's defaults.
-  runtimeCaching: buildRuntimeCaching(defaultCache),
+  // Off (023 US3): Serwist answers a stored page with the preload response when there is one,
+  // which waits for the network; and every navigation would send a request for nothing.
+  navigationPreload: false,
+  // Covers cache-first, sync/auth network-only, the build's pages, then Serwist's defaults.
+  runtimeCaching: buildRuntimeCaching(defaultCache, {
+    buildId: BUILD_ID,
+    isStoredPage: (url): boolean => serwist.getPrecacheKeyForUrl(url.href) !== undefined,
+  }),
+});
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    Promise.all([
+      // One build at a time (FR-008): the previous builds' stored pages go.
+      deleteOtherBuildPageCaches(self.caches, BUILD_ID),
+      // A worker from before 023 turned navigation preload on: it outlives that worker.
+      self.registration.navigationPreload?.disable(),
+    ]),
+  );
 });
 
 serwist.addEventListeners();

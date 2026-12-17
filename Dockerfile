@@ -9,6 +9,9 @@ COPY package.json yarn.lock ./
 RUN corepack enable && yarn install --frozen-lockfile
 
 FROM base AS builder
+# One id per build (023): Next's build id and the revision of the pages the service worker
+# stores. CI passes the commit it tested; without it, the build picks a random id.
+ARG MUNI_BUILD_ID
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 RUN corepack enable \

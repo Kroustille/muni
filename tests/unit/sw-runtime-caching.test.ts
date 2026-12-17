@@ -1,17 +1,37 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 // Serwist's dev logger binds to the worker's `self` when its module loads.
 vi.hoisted(() => {
   (globalThis as { self?: unknown }).self ??= globalThis;
 });
 
-import { CacheFirst, NetworkFirst, NetworkOnly, type RuntimeCaching } from "serwist";
+import {
+  CacheFirst,
+  NetworkFirst,
+  NetworkOnly,
+  type RuntimeCaching,
+  type StrategyHandler,
+} from "serwist";
 
-import { buildRuntimeCaching, isPrivateApiRequest } from "@/app/sw-runtime-caching";
+import {
+  buildRuntimeCaching,
+  deleteOtherBuildPageCaches,
+  isOtherBuildPageCache,
+  isPrivateApiRequest,
+  NetworkFirstWithin,
+  PAGE_NETWORK_TIMEOUT_MS,
+  pageCacheNames,
+  pageUrlOfRscRequest,
+  sameBuildOnly,
+} from "@/app/sw-runtime-caching";
+import { BUILD_HEADER } from "@/composition/build-id";
+import { COVER_CLIENT_CACHE_NAME } from "@/domain/cover-key";
 
 const ORIGIN = "https://muni.example";
+const BUILD = "build-b";
+const STORED = new Set(["/", "/library", "/souvenirs", "/pratiques"]);
 
-/** The production `defaultCache` "apis" rule: NetworkFirst, 24 h, every same-origin /api/ GET. */
+/** The production `defaultCache` rules that matter here: "apis", its page rules, "others". */
 const defaultCacheLike: RuntimeCaching[] = [
   {
     matcher: /\/api\/auth\/.*/,
@@ -22,13 +42,43 @@ const defaultCacheLike: RuntimeCaching[] = [
     method: "GET",
     handler: new NetworkFirst({ cacheName: "apis" }),
   },
+  {
+    matcher: ({ request }) => request.headers.get("RSC") === "1",
+    handler: new NetworkFirst({ cacheName: "pages-rsc-prefetch" }),
+  },
+  {
+    matcher: ({ request }) => request.headers.get("RSC") === "1",
+    handler: new NetworkFirst({ cacheName: "pages-rsc" }),
+  },
+  {
+    matcher: ({ request }) => request.headers.get("Content-Type")?.includes("text/html") ?? false,
+    handler: new NetworkFirst({ cacheName: "pages" }),
+  },
+  {
+    matcher: ({ sameOrigin, url: { pathname } }) => sameOrigin && !pathname.startsWith("/api/"),
+    handler: new NetworkFirst({ cacheName: "others" }),
+  },
 ];
 
-function firstMatch(rules: RuntimeCaching[], path: string, sameOrigin = true) {
+const rules = () =>
+  buildRuntimeCaching(defaultCacheLike, {
+    buildId: BUILD,
+    isStoredPage: (url) => url.origin === ORIGIN && url.search === "" && STORED.has(url.pathname),
+  });
+
+type RequestShape = { headers?: Record<string, string>; mode?: RequestMode; method?: string };
+
+function firstMatch(
+  list: RuntimeCaching[],
+  path: string,
+  { headers = {}, mode = "cors", method = "GET" }: RequestShape = {},
+  sameOrigin = true,
+) {
   const url = new URL(path, sameOrigin ? ORIGIN : "https://elsewhere.example");
-  const request = new Request(url, { method: "GET" });
-  return rules.find((rule) => {
-    if ((rule.method ?? "GET") !== "GET") return false;
+  // `mode: "navigate"` cannot be built with `new Request`: the matchers read these fields only.
+  const request = { url: url.href, method, mode, headers: new Headers(headers) } as Request;
+  return list.find((rule) => {
+    if ((rule.method ?? "GET") !== method) return false;
     const { matcher } = rule;
     if (matcher instanceof RegExp) return matcher.test(url.href);
     if (typeof matcher === "function") {
@@ -42,9 +92,17 @@ function firstMatch(rules: RuntimeCaching[], path: string, sameOrigin = true) {
   });
 }
 
+const cacheNameOf = (rule: RuntimeCaching | undefined) =>
+  (rule?.handler as { cacheName?: string } | undefined)?.cacheName;
+
+const navigate: RequestShape = { mode: "navigate", headers: { Accept: "text/html" } };
+const prefetch: RequestShape = {
+  headers: { RSC: "1", "Next-Router-Prefetch": "1", "Next-Router-Segment-Prefetch": "/_tree" },
+};
+const rscNavigation: RequestShape = { headers: { RSC: "1", "Next-Router-State-Tree": "%5B%5D" } };
+
 describe("service worker runtime caching", () => {
   it("never caches sync pulls or the auth session (private, per-account answers)", () => {
-    const rules = buildRuntimeCaching(defaultCacheLike);
     for (const path of [
       "/api/sync/pull?since=&limit=100",
       "/api/sync/quotes/pull?limit=100",
@@ -54,18 +112,21 @@ describe("service worker runtime caching", () => {
       "/auth/verify?token=abc",
       "/auth/callback?code=xyz&state=s",
     ]) {
-      expect(firstMatch(rules, path)?.handler, path).toBeInstanceOf(NetworkOnly);
+      expect(firstMatch(rules(), path)?.handler, path).toBeInstanceOf(NetworkOnly);
+      expect(firstMatch(rules(), path, navigate)?.handler, path).toBeInstanceOf(NetworkOnly);
+      expect(firstMatch(rules(), path, rscNavigation)?.handler, path).toBeInstanceOf(NetworkOnly);
     }
   });
 
   it("keeps covers cache-first", () => {
-    const rules = buildRuntimeCaching(defaultCacheLike);
-    expect(firstMatch(rules, "/api/covers/book?ol=1&size=s")?.handler).toBeInstanceOf(CacheFirst);
+    const rule = firstMatch(rules(), "/api/covers/book?ol=1&size=s");
+    expect(rule?.handler).toBeInstanceOf(CacheFirst);
+    expect(cacheNameOf(rule)).toBe(COVER_CLIENT_CACHE_NAME);
   });
 
   it("leaves other API answers to the default rules", () => {
-    const rules = buildRuntimeCaching(defaultCacheLike);
-    expect(firstMatch(rules, "/api/books/search?q=dune")?.handler).toBeInstanceOf(NetworkFirst);
+    expect(firstMatch(rules(), "/api/books/search?q=dune")?.handler).toBeInstanceOf(NetworkFirst);
+    expect(cacheNameOf(firstMatch(rules(), "/api/books/search?q=dune"))).toBe("apis");
   });
 
   it("matches only same-origin sync and auth paths", () => {
@@ -93,13 +154,242 @@ describe("service worker runtime caching", () => {
     expect(isPrivateApiRequest(at("/api/wishlist-share"))).toBe(true);
     expect(isPrivateApiRequest(at("/enviesx"))).toBe(false);
 
-    const rules = buildRuntimeCaching(defaultCacheLike);
     for (const path of [
       `/envies/${token}`,
       `/envies/${token}/cover?isbn=9782070612758&size=s`,
       "/api/wishlist-share",
     ]) {
-      expect(firstMatch(rules, path)?.handler, path).toBeInstanceOf(NetworkOnly);
+      expect(firstMatch(rules(), path)?.handler, path).toBeInstanceOf(NetworkOnly);
+      expect(firstMatch(rules(), path, navigate)?.handler, path).toBeInstanceOf(NetworkOnly);
     }
+  });
+});
+
+describe("pages from the device, one build at a time (023 US3)", () => {
+  const names = pageCacheNames(BUILD);
+
+  it("names every page cache after the build", () => {
+    expect(names).toEqual({
+      html: "pages-build-b",
+      rsc: "pages-rsc-build-b",
+      rscPrefetch: "pages-rsc-prefetch-build-b",
+    });
+  });
+
+  it("orders covers, private APIs, the build's page rules, then the defaults", () => {
+    const list = rules();
+    const index = (path: string, shape?: RequestShape) => list.indexOf(firstMatch(list, path, shape)!);
+    expect(index("/api/covers/book?ol=1")).toBe(0);
+    expect(index("/api/sync/pull")).toBe(1);
+    expect(index("/library?_rsc=a", prefetch)).toBe(2);
+    expect(index("/library?_rsc=b", rscNavigation)).toBe(3);
+    expect(index("/people/p1?_rsc=c", rscNavigation)).toBe(4);
+    expect(index("/people/p1", navigate)).toBe(5);
+    expect(index("/manifest.webmanifest")).toBeGreaterThan(5);
+  });
+
+  it("answers prefetches from the device once stored (the bottom bar's tabs)", () => {
+    for (const path of ["/library?_rsc=a", "/people/p1?_rsc=b", "/?_rsc=c"]) {
+      const rule = firstMatch(rules(), path, prefetch);
+      expect(rule?.handler, path).toBeInstanceOf(CacheFirst);
+      expect(cacheNameOf(rule), path).toBe(names.rscPrefetch);
+    }
+  });
+
+  it("waits D2 at most for an in-app navigation, then opens a stored page in full (option b)", () => {
+    const rule = firstMatch(rules(), "/souvenirs?_rsc=x", rscNavigation);
+    expect(rule?.handler).toBeInstanceOf(NetworkFirstWithin);
+    expect(cacheNameOf(rule)).toBe(names.rsc);
+    expect(rule?.handler).toMatchObject({ timeoutMs: 2_000, whenNothingStored: "fail" });
+  });
+
+  it("keeps waiting for a page the device never stored (a dynamic segment, a query)", () => {
+    for (const path of ["/people/p1?_rsc=x", "/souvenirs?month=2026-11&_rsc=y"]) {
+      const rule = firstMatch(rules(), path, rscNavigation);
+      expect(rule?.handler, path).toBeInstanceOf(NetworkFirstWithin);
+      expect(rule?.handler, path).toMatchObject({ timeoutMs: 2_000, whenNothingStored: "wait" });
+      expect(cacheNameOf(rule), path).toBe(names.rsc);
+    }
+    for (const path of ["/music-practice/compositions/c1", "/?from=sign-in", "/library"]) {
+      const rule = firstMatch(rules(), path, navigate);
+      expect(rule?.handler, path).toBeInstanceOf(NetworkFirst);
+      expect(cacheNameOf(rule), path).toBe(names.html);
+      expect(rule?.handler, path).toMatchObject({ _networkTimeoutSeconds: 2 });
+    }
+  });
+
+  it("drops the default page rules, which shared one cache between builds", () => {
+    const cacheNames = rules().map(cacheNameOf);
+    for (const legacy of ["pages-rsc-prefetch", "pages-rsc", "pages"]) {
+      expect(cacheNames).not.toContain(legacy);
+    }
+    expect(cacheNames).toContain("others");
+  });
+
+  it("reads the page of an RSC request without its cache-busting query", () => {
+    expect(pageUrlOfRscRequest(new URL("/library?_rsc=abc", ORIGIN)).href).toBe(
+      `${ORIGIN}/library`,
+    );
+    expect(pageUrlOfRscRequest(new URL("/souvenirs?month=2026-11&_rsc=a", ORIGIN)).href).toBe(
+      `${ORIGIN}/souvenirs?month=2026-11`,
+    );
+  });
+
+  it("stores only whole answers of its own build", async () => {
+    const plugin = sameBuildOnly(BUILD);
+    const answer = (status: number, build?: string, redirected = false) => {
+      const response = new Response("x", {
+        status,
+        headers: build === undefined ? {} : { [BUILD_HEADER]: build },
+      });
+      if (redirected) Object.defineProperty(response, "redirected", { value: true });
+      return response;
+    };
+    const check = (response: Response) =>
+      plugin.cacheWillUpdate!({
+        request: new Request(ORIGIN),
+        response,
+        event: {} as ExtendableEvent,
+        state: undefined,
+      });
+    const own = answer(200, BUILD);
+    expect(await check(own)).toBe(own);
+    expect(await check(answer(200, "build-c"))).toBeNull();
+    expect(await check(answer(200))).toBeNull();
+    expect(await check(answer(404, BUILD))).toBeNull();
+    expect(await check(answer(200, BUILD, true))).toBeNull();
+  });
+
+  it("deletes the page caches of other builds and of workers before 023, nothing else", async () => {
+    const present = [
+      "serwist-precache-v2-https://muni.example/",
+      COVER_CLIENT_CACHE_NAME,
+      "apis",
+      "others",
+      "next-static-js-assets",
+      "pages",
+      "pages-rsc",
+      "pages-rsc-prefetch",
+      "pages-build-a",
+      "pages-rsc-build-a",
+      "pages-rsc-prefetch-build-a",
+      names.html,
+      names.rsc,
+      names.rscPrefetch,
+    ];
+    const deleted: string[] = [];
+    const caches = {
+      keys: async () => [...present],
+      delete: async (name: string) => {
+        deleted.push(name);
+        return true;
+      },
+    };
+    expect(await deleteOtherBuildPageCaches(caches, BUILD)).toEqual([
+      "pages",
+      "pages-rsc",
+      "pages-rsc-prefetch",
+      "pages-build-a",
+      "pages-rsc-build-a",
+      "pages-rsc-prefetch-build-a",
+    ]);
+    expect(deleted.sort()).toEqual(
+      [
+        "pages",
+        "pages-build-a",
+        "pages-rsc",
+        "pages-rsc-build-a",
+        "pages-rsc-prefetch",
+        "pages-rsc-prefetch-build-a",
+      ].sort(),
+    );
+    // A build id that looks like another cache kind never deletes its own caches.
+    const odd = "rsc-1";
+    for (const name of Object.values(pageCacheNames(odd))) {
+      expect(isOtherBuildPageCache(name, odd), name).toBe(false);
+    }
+  });
+});
+
+describe("NetworkFirstWithin", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  /** A strategy handler whose network answers when the test says so. */
+  function fakeHandler(stored?: Response) {
+    let answer: (response: Response | Error) => void = () => undefined;
+    const network = new Promise<Response>((resolve, reject) => {
+      answer = (response) => (response instanceof Error ? reject(response) : resolve(response));
+    });
+    const waited: Promise<unknown>[] = [];
+    const handler = {
+      fetchAndCachePut: vi.fn(() => network),
+      cacheMatch: vi.fn(async () => stored),
+      waitUntil: vi.fn((promise: Promise<unknown>) => {
+        waited.push(promise);
+        return promise;
+      }),
+    } as unknown as StrategyHandler;
+    return { handler, answer, waited };
+  }
+
+  const request = new Request(`${ORIGIN}/library?_rsc=a`);
+  const strategy = (whenNothingStored: "wait" | "fail") =>
+    new NetworkFirstWithin({ cacheName: "c", timeoutMs: PAGE_NETWORK_TIMEOUT_MS, whenNothingStored });
+
+  it("answers from the network when it is in time", async () => {
+    const { handler, answer } = fakeHandler(new Response("stored"));
+    const handled = strategy("fail")._handle(request, handler);
+    const fresh = new Response("fresh");
+    answer(fresh);
+    expect(await handled).toBe(fresh);
+    expect(handler.cacheMatch).not.toHaveBeenCalled();
+  });
+
+  it("answers the stored copy after D2", async () => {
+    vi.useFakeTimers();
+    const stored = new Response("stored");
+    const { handler, waited } = fakeHandler(stored);
+    const handled = strategy("wait")._handle(request, handler);
+    await vi.advanceTimersByTimeAsync(PAGE_NETWORK_TIMEOUT_MS - 1);
+    expect(handler.cacheMatch).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(await handled).toBe(stored);
+    // The late answer is still stored for next time.
+    expect(waited).toHaveLength(1);
+  });
+
+  it("fails after D2 with nothing stored, so the router opens the stored page in full", async () => {
+    vi.useFakeTimers();
+    const { handler } = fakeHandler(undefined);
+    const handled = strategy("fail")._handle(request, handler);
+    await vi.advanceTimersByTimeAsync(PAGE_NETWORK_TIMEOUT_MS);
+    expect(await handled).toBeUndefined();
+  });
+
+  it("keeps waiting for the network with nothing stored when told to", async () => {
+    vi.useFakeTimers();
+    const { handler, answer } = fakeHandler(undefined);
+    const handled = strategy("wait")._handle(request, handler);
+    await vi.advanceTimersByTimeAsync(5_000);
+    const late = new Response("late");
+    answer(late);
+    expect(await handled).toBe(late);
+  });
+
+  it("falls back to the stored copy at once when the network fails (offline)", async () => {
+    const stored = new Response("stored");
+    const { handler, answer } = fakeHandler(stored);
+    const handled = strategy("fail")._handle(request, handler);
+    answer(new TypeError("Failed to fetch"));
+    expect(await handled).toBe(stored);
+  });
+
+  it("fails at once offline with nothing stored", async () => {
+    const { handler, answer } = fakeHandler(undefined);
+    const handled = strategy("wait")._handle(request, handler);
+    answer(new TypeError("Failed to fetch"));
+    expect(await handled).toBeUndefined();
   });
 });

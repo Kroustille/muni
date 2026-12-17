@@ -246,3 +246,6 @@ jobs:
           push: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
+          # 023: the image's build id is the commit CI tested (Next's build id and the revision
+          # of the pages the service worker stores). The `build` job reads GITHUB_SHA itself.
+          build-args: MUNI_BUILD_ID=${{ github.sha }}

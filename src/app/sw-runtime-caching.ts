@@ -1,6 +1,14 @@
-import type { RuntimeCaching } from "serwist";
-import { CacheableResponsePlugin, CacheFirst, ExpirationPlugin, NetworkOnly } from "serwist";
+import type { RuntimeCaching, SerwistPlugin, StrategyHandler, StrategyOptions } from "serwist";
+import {
+  CacheableResponsePlugin,
+  CacheFirst,
+  ExpirationPlugin,
+  NetworkFirst,
+  NetworkOnly,
+  Strategy,
+} from "serwist";
 
+import { BUILD_HEADER } from "@/composition/build-id";
 import { COVER_CLIENT_CACHE_NAME, COVER_ROUTE_PREFIX } from "@/domain/cover-key";
 
 /**
@@ -59,7 +67,204 @@ const privateApiNetworkOnly: RuntimeCaching = {
   handler: new NetworkOnly(),
 };
 
-/** Muni's rules first, then Serwist's `defaultCache` for the app shell and other assets. */
-export function buildRuntimeCaching(defaultCache: readonly RuntimeCaching[]): RuntimeCaching[] {
-  return [coverCaching, privateApiNetworkOnly, ...defaultCache];
+// ---------------------------------------------------------------------------------------------
+// 023 US3: pages from the device, one build at a time.
+//
+// The worker stores the build's static pages on install (precache, answered before any rule
+// below). The rules below cover what it cannot store in advance: pages with a dynamic segment
+// and the router's RSC payloads. Their caches carry the build id in their name, and only
+// answers of that same build go in (`x-muni-build`), so a stored page never meets another
+// build's code. A new worker deletes the previous builds' page caches when it activates.
+// ---------------------------------------------------------------------------------------------
+
+/** D2: how long a page the device lacks waits for the network before a stored copy is used. */
+export const PAGE_NETWORK_TIMEOUT_MS = 2_000;
+
+/** Page caches before 023 (Serwist's `defaultCache` names): one shared by every build. */
+const LEGACY_PAGE_CACHES = ["pages-rsc-prefetch", "pages-rsc", "pages"] as const;
+
+/** This build's page caches: documents, RSC navigations and RSC prefetches. */
+export function pageCacheNames(buildId: string) {
+  return {
+    html: `pages-${buildId}`,
+    rsc: `pages-rsc-${buildId}`,
+    rscPrefetch: `pages-rsc-prefetch-${buildId}`,
+  } as const;
+}
+
+/** A page cache of another build, or of a worker from before 023. Covers and precache are not. */
+export function isOtherBuildPageCache(name: string, buildId: string): boolean {
+  if ((Object.values(pageCacheNames(buildId)) as string[]).includes(name)) return false;
+  return name === "pages" || name.startsWith("pages-");
+}
+
+/** On activate: the stored pages of other builds go (FR-008). Returns the deleted names. */
+export async function deleteOtherBuildPageCaches(
+  caches: Pick<CacheStorage, "keys" | "delete">,
+  buildId: string,
+): Promise<string[]> {
+  const stale = (await caches.keys()).filter((name) => isOtherBuildPageCache(name, buildId));
+  await Promise.all(stale.map((name) => caches.delete(name)));
+  return stale;
+}
+
+/**
+ * Only a whole answer (200, never a redirect) of this very build is stored: during a deploy the
+ * server may already run the next build while this worker still serves the previous one.
+ */
+export function sameBuildOnly(buildId: string): SerwistPlugin {
+  return {
+    cacheWillUpdate: async ({ response }) =>
+      response.status === 200 &&
+      !response.redirected &&
+      response.headers.get(BUILD_HEADER) === buildId
+        ? response
+        : null,
+  };
+}
+
+/** Same-origin page traffic: not an API, not a build asset, not a private page. */
+function isPageTraffic({ sameOrigin, url }: { sameOrigin: boolean; url: URL }): boolean {
+  return (
+    sameOrigin &&
+    !url.pathname.startsWith("/api/") &&
+    !url.pathname.startsWith("/_next/") &&
+    !isPrivateApiRequest({ sameOrigin, url })
+  );
+}
+
+const isRsc = (request: Request) => request.headers.get("RSC") === "1";
+const isPrefetch = (request: Request) => request.headers.get("Next-Router-Prefetch") === "1";
+
+/** Next's RSC requests carry a cache-busting `_rsc` query; the page itself is the URL without. */
+export function pageUrlOfRscRequest(url: URL): URL {
+  const page = new URL(url.href);
+  page.searchParams.delete("_rsc");
+  return page;
+}
+
+/**
+ * Network first, for at most `timeoutMs`; then the stored copy of this build, if any. With
+ * nothing stored, `whenNothingStored: "wait"` keeps waiting for the network, while `"fail"`
+ * fails at once: the router then opens the page with a full navigation, which the worker answers
+ * from the pages it stored on install. The network answer is still stored when it comes.
+ */
+export class NetworkFirstWithin extends Strategy {
+  private readonly timeoutMs: number;
+  private readonly whenNothingStored: "wait" | "fail";
+
+  constructor(
+    options: StrategyOptions & { timeoutMs: number; whenNothingStored: "wait" | "fail" },
+  ) {
+    const { timeoutMs, whenNothingStored, ...strategyOptions } = options;
+    super(strategyOptions);
+    this.timeoutMs = timeoutMs;
+    this.whenNothingStored = whenNothingStored;
+  }
+
+  async _handle(request: Request, handler: StrategyHandler): Promise<Response | undefined> {
+    const network = handler.fetchAndCachePut(request).then(
+      (response) => response,
+      () => undefined,
+    );
+    void handler.waitUntil(network);
+    const timedOut = Symbol("timed out");
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const first = await Promise.race([
+      network,
+      new Promise<typeof timedOut>((resolve) => {
+        timer = setTimeout(() => resolve(timedOut), this.timeoutMs);
+      }),
+    ]);
+    clearTimeout(timer);
+    if (first !== timedOut && first !== undefined) return first;
+    const stored = await handler.cacheMatch(request);
+    if (stored !== undefined) return stored;
+    if (first === timedOut && this.whenNothingStored === "wait") return network;
+    return undefined;
+  }
+}
+
+export type PageCachingOptions = {
+  buildId: string;
+  /** Whether this worker stored the page on install (one of its build's static pages). */
+  isStoredPage: (url: URL) => boolean;
+};
+
+function pageRules({ buildId, isStoredPage }: PageCachingOptions): RuntimeCaching[] {
+  const names = pageCacheNames(buildId);
+  const sameBuild = sameBuildOnly(buildId);
+  return [
+    // Prefetches (the bottom bar's tabs, every link in view): the same for every account and
+    // fixed within a build, so stored once and answered from the device from then on.
+    {
+      matcher: ({ request, sameOrigin, url }) =>
+        isPageTraffic({ sameOrigin, url }) && isRsc(request) && isPrefetch(request),
+      handler: new CacheFirst({
+        cacheName: names.rscPrefetch,
+        plugins: [sameBuild, new ExpirationPlugin({ maxEntries: 512, purgeOnQuotaError: true })],
+      }),
+    },
+    // An in-app navigation to a stored page: at most D2 on the network, then a full navigation
+    // that opens the stored page.
+    {
+      matcher: ({ request, sameOrigin, url }) =>
+        isPageTraffic({ sameOrigin, url }) &&
+        isRsc(request) &&
+        !isPrefetch(request) &&
+        isStoredPage(pageUrlOfRscRequest(url)),
+      handler: new NetworkFirstWithin({
+        cacheName: names.rsc,
+        timeoutMs: PAGE_NETWORK_TIMEOUT_MS,
+        whenNothingStored: "fail",
+        plugins: [sameBuild, new ExpirationPlugin({ maxEntries: 128, purgeOnQuotaError: true })],
+      }),
+    },
+    // Any other in-app navigation (a composition, a person…): at most D2, then the copy kept
+    // from an earlier visit, else the network whenever it answers.
+    {
+      matcher: ({ request, sameOrigin, url }) =>
+        isPageTraffic({ sameOrigin, url }) && isRsc(request) && !isPrefetch(request),
+      handler: new NetworkFirstWithin({
+        cacheName: names.rsc,
+        timeoutMs: PAGE_NETWORK_TIMEOUT_MS,
+        whenNothingStored: "wait",
+        plugins: [sameBuild, new ExpirationPlugin({ maxEntries: 128, purgeOnQuotaError: true })],
+      }),
+    },
+    // Opening a page the worker did not store (a dynamic segment, a query): the same.
+    {
+      matcher: ({ request, sameOrigin, url }) =>
+        isPageTraffic({ sameOrigin, url }) && request.mode === "navigate",
+      handler: new NetworkFirst({
+        cacheName: names.html,
+        networkTimeoutSeconds: PAGE_NETWORK_TIMEOUT_MS / 1000,
+        plugins: [sameBuild, new ExpirationPlugin({ maxEntries: 64, purgeOnQuotaError: true })],
+      }),
+    },
+  ];
+}
+
+/** `defaultCache` without its page rules, which wrote every build's pages to shared caches. */
+function withoutLegacyPageRules(defaultCache: readonly RuntimeCaching[]): RuntimeCaching[] {
+  return defaultCache.filter((rule) => {
+    const cacheName = (rule.handler as { cacheName?: unknown }).cacheName;
+    return !(LEGACY_PAGE_CACHES as readonly unknown[]).includes(cacheName);
+  });
+}
+
+/**
+ * Muni's rules first: covers, private APIs, then the build's pages (023); then Serwist's
+ * `defaultCache` for the other assets, without its page rules.
+ */
+export function buildRuntimeCaching(
+  defaultCache: readonly RuntimeCaching[],
+  pages: PageCachingOptions,
+): RuntimeCaching[] {
+  return [
+    coverCaching,
+    privateApiNetworkOnly,
+    ...pageRules(pages),
+    ...withoutLegacyPageRules(defaultCache),
+  ];
 }
