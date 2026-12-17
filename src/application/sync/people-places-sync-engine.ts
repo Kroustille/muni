@@ -5,7 +5,7 @@ import type {
   PeoplePlacesSyncStores,
 } from "@/application/ports/people-places-repositories";
 import type { RemoteRowStore } from "@/application/ports/remote-row-store";
-import { RemoteStoreError } from "@/application/ports/remote-store";
+import { RemoteStoreError, RequestTimeoutError } from "@/application/ports/remote-store";
 import {
   applyPushedRows,
   applyRemoteRows,
@@ -110,6 +110,8 @@ export function createPeoplePlacesSyncEngine(deps: {
               await sync.applyPushed(payload, await deps.remote.push(payload));
               break;
             } catch (error) {
+              // 023 FR-011: out of time, the connection stalled; the next run retries.
+              if (error instanceof RequestTimeoutError) throw error;
               if (unauthenticated(error)) {
                 paused = true;
                 return { quarantined, pulled: pulledRows };

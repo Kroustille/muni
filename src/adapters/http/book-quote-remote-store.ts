@@ -1,12 +1,10 @@
 import type { BookQuoteWire } from "@/domain/book-quote";
-import {
-  RemoteStoreError,
-  type RowError,
-} from "@/application/ports/remote-store";
+import { RemoteStoreError, type RowError } from "@/application/ports/remote-store";
 import type {
   BookQuotePullResult,
   BookQuoteRemoteStore,
 } from "@/application/ports/book-quote-remote-store";
+import { noAnswerError, withTimeLimit } from "./network-failure";
 
 export type HttpBookQuoteRemoteStoreDeps = {
   fetch: typeof globalThis.fetch;
@@ -15,10 +13,6 @@ export type HttpBookQuoteRemoteStoreDeps = {
 
 function joinUrl(baseUrl: string, path: string): string {
   return `${baseUrl.replace(/\/$/, "")}${path}`;
-}
-
-function isNetworkFailure(error: unknown): boolean {
-  return error instanceof TypeError;
 }
 
 async function readJson(response: Response): Promise<unknown> {
@@ -39,7 +33,9 @@ function validationError(body: unknown): RemoteStoreError {
 export function createHttpBookQuoteRemoteStore(
   deps: HttpBookQuoteRemoteStoreDeps,
 ): BookQuoteRemoteStore {
-  const { fetch, baseUrl } = deps;
+  const { baseUrl } = deps;
+  // 023 FR-011: each request (a push, or one pull page) gives up after 20 s.
+  const fetch = withTimeLimit(deps.fetch);
 
   async function request(url: string, init: RequestInit): Promise<unknown> {
     try {
@@ -57,8 +53,7 @@ export function createHttpBookQuoteRemoteStore(
       return body;
     } catch (error) {
       if (error instanceof RemoteStoreError) throw error;
-      if (isNetworkFailure(error)) throw new RemoteStoreError("network");
-      throw error;
+      throw noAnswerError(error) ?? error;
     }
   }
 

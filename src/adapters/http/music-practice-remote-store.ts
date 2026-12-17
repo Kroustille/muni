@@ -4,6 +4,7 @@ import {
   type MusicPracticeSyncPayload,
 } from "@/application/ports/music-practice-remote-store";
 import { RemoteStoreError, type RowError } from "@/application/ports/remote-store";
+import { noAnswerError, withTimeLimit } from "./network-failure";
 
 export type { MusicPracticePullResult, MusicPracticeRemoteStore, MusicPracticeSyncPayload };
 
@@ -11,11 +12,13 @@ export function createHttpMusicPracticeRemoteStore(deps: {
   fetch: typeof globalThis.fetch;
   baseUrl: string;
 }): MusicPracticeRemoteStore {
+  // 023 FR-011: each request (a push, or one pull page) gives up after 20 s.
+  const fetch = withTimeLimit(deps.fetch);
   const joinUrl = (path: string) => `${deps.baseUrl.replace(/\/$/, "")}${path}`;
 
   async function request(url: string, init?: RequestInit): Promise<unknown> {
     try {
-      const response = await deps.fetch(url, { credentials: "include", ...init });
+      const response = await fetch(url, { credentials: "include", ...init });
       if (response.status === 401) throw new RemoteStoreError("unauthenticated");
       const text = await response.text();
       const body = text ? JSON.parse(text) : undefined;
@@ -26,8 +29,7 @@ export function createHttpMusicPracticeRemoteStore(deps: {
       return body;
     } catch (error) {
       if (error instanceof RemoteStoreError) throw error;
-      if (error instanceof TypeError) throw new RemoteStoreError("network");
-      throw error;
+      throw noAnswerError(error) ?? error;
     }
   }
 
@@ -46,7 +48,9 @@ export function createHttpMusicPracticeRemoteStore(deps: {
       if (since !== null) params.set("since", since);
       params.set("limit", String(limit));
       const query = params.toString();
-      const path = query ? `/api/sync/music-practice/pull?${query}` : "/api/sync/music-practice/pull";
+      const path = query
+        ? `/api/sync/music-practice/pull?${query}`
+        : "/api/sync/music-practice/pull";
       const result = await request(joinUrl(path));
       return result as MusicPracticePullResult;
     },

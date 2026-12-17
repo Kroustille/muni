@@ -17,6 +17,18 @@ export class RemoteStoreError extends Error {
   }
 }
 
+/**
+ * A sync request that ran out of time (023 FR-011): a network error, so every outbox keeps its
+ * rows, that also ends its group's run. The connection stalled, so no retry happens in this run;
+ * the next trigger tries again.
+ */
+export class RequestTimeoutError extends RemoteStoreError {
+  constructor() {
+    super("network", [], "request timed out");
+    this.name = "RequestTimeoutError";
+  }
+}
+
 export type PullResult = { items: ItemWire[]; cursor: string };
 
 export interface RemoteStore {

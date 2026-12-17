@@ -3,7 +3,7 @@ import type {
   CodeProjectsSyncStores,
 } from "@/application/ports/code-projects-repositories";
 import type { ItemRepository } from "@/application/ports/item-repository";
-import { RemoteStoreError } from "@/application/ports/remote-store";
+import { RemoteStoreError, RequestTimeoutError } from "@/application/ports/remote-store";
 import { createCodeProjectsSyncApply } from "./sync-apply";
 
 const PUSH_ATTEMPTS = 2;
@@ -57,6 +57,8 @@ export function createCodeProjectsSyncEngine(deps: {
               await sync.applyPushed(payload, await deps.remote.push(payload));
               break;
             } catch (error) {
+              // 023 FR-011: out of time, the connection stalled; the next run retries.
+              if (error instanceof RequestTimeoutError) throw error;
               if (unauthenticated(error)) {
                 paused = true;
                 return { quarantined };

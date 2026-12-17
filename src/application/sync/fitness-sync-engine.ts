@@ -1,5 +1,5 @@
 import type { ItemRepository, MetaKey } from "../ports/item-repository";
-import { RemoteStoreError } from "../ports/remote-store";
+import { RemoteStoreError, RequestTimeoutError } from "../ports/remote-store";
 import type { FitnessSyncApply } from "../fitness/sync-apply";
 import type { FitnessRemoteStore } from "../ports/fitness-remote-store";
 
@@ -54,6 +54,8 @@ export function createFitnessSyncEngine(deps: {
               await deps.sync.applyPushed(payload, merged);
               break;
             } catch (error) {
+              // 023 FR-011: out of time, the connection stalled; the next run retries.
+              if (error instanceof RequestTimeoutError) throw error;
               if (error instanceof RemoteStoreError && error.kind === "validation") {
                 for (const row of error.rowErrors) {
                   quarantined.push({ id: row.id ?? String(row.index), message: row.message });

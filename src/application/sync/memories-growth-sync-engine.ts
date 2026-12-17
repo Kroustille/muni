@@ -4,7 +4,7 @@ import type {
   MemoriesGrowthRemoteStore,
   MemoriesGrowthSyncStores,
 } from "../ports/memories-growth-repositories";
-import { RemoteStoreError } from "../ports/remote-store";
+import { RemoteStoreError, RequestTimeoutError } from "../ports/remote-store";
 import type { RemoteRowStore } from "../ports/remote-row-store";
 import {
   applyPushedRows,
@@ -153,6 +153,8 @@ export function createMemoriesGrowthSyncEngine(deps: {
               await applyPushed(payload, merged);
               break;
             } catch (error) {
+              // 023 FR-011: out of time, the connection stalled; the next run retries.
+              if (error instanceof RequestTimeoutError) throw error;
               if (error instanceof RemoteStoreError && error.kind === "unauthenticated") {
                 paused = true;
                 return { quarantined };

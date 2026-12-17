@@ -38,7 +38,8 @@ function json(body: unknown, status = 200): Response {
 function setup(response: Response | Error) {
   const fetch = vi.fn(async (_url: string, _init?: RequestInit) => {
     if (response instanceof Error) throw response;
-    return response;
+    // A fresh answer per request, as a real network gives (the store reads every body).
+    return response.clone();
   });
   const store = createHttpRemoteStore({
     fetch: fetch as unknown as typeof globalThis.fetch,
@@ -59,7 +60,9 @@ describe("HTTP RemoteStore adapter", () => {
   });
 
   it("pulls with since and limit query parameters", async () => {
-    const { fetch, store } = setup(json({ items: [sampleItem], cursor: "2026-01-02T00:00:00.000Z" }));
+    const { fetch, store } = setup(
+      json({ items: [sampleItem], cursor: "2026-01-02T00:00:00.000Z" }),
+    );
     await expect(store.pull("2026-01-01T00:00:00.000Z", 50)).resolves.toEqual({
       items: [sampleItem],
       cursor: "2026-01-02T00:00:00.000Z",

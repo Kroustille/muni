@@ -1,5 +1,5 @@
 import type { ItemRepository, MetaKey } from "../ports/item-repository";
-import { RemoteStoreError, type RowError } from "../ports/remote-store";
+import { RemoteStoreError, RequestTimeoutError, type RowError } from "../ports/remote-store";
 
 const PUSH_ATTEMPTS_PER_RUN = 2;
 const INITIAL_BACKOFF_MS = 1_000;
@@ -152,6 +152,8 @@ export function createQuoteSyncEngine<TQuote, TWire extends QuoteWireBase>({
         try {
           return await remote.push(pending);
         } catch (error) {
+          // 023 FR-011: out of time, the connection stalled; the next run retries.
+          if (error instanceof RequestTimeoutError) throw error;
           lastError = error;
           if (error instanceof RemoteStoreError) {
             if (error.kind === "unauthenticated") {

@@ -3,6 +3,7 @@ import {
   type FitnessRemoteStore,
 } from "@/application/ports/fitness-remote-store";
 import { RemoteStoreError, type RowError } from "@/application/ports/remote-store";
+import { noAnswerError, withTimeLimit } from "./network-failure";
 
 export type { FitnessPullResult, FitnessRemoteStore };
 
@@ -10,11 +11,13 @@ export function createHttpFitnessRemoteStore(deps: {
   fetch: typeof globalThis.fetch;
   baseUrl: string;
 }): FitnessRemoteStore {
+  // 023 FR-011: each request (a push, or one pull page) gives up after 20 s.
+  const fetch = withTimeLimit(deps.fetch);
   const joinUrl = (path: string) => `${deps.baseUrl.replace(/\/$/, "")}${path}`;
 
   async function request(url: string, init?: RequestInit): Promise<unknown> {
     try {
-      const response = await deps.fetch(url, { credentials: "include", ...init });
+      const response = await fetch(url, { credentials: "include", ...init });
       if (response.status === 401) throw new RemoteStoreError("unauthenticated");
       const text = await response.text();
       const body = text ? JSON.parse(text) : undefined;
@@ -25,8 +28,7 @@ export function createHttpFitnessRemoteStore(deps: {
       return body;
     } catch (error) {
       if (error instanceof RemoteStoreError) throw error;
-      if (error instanceof TypeError) throw new RemoteStoreError("network");
-      throw error;
+      throw noAnswerError(error) ?? error;
     }
   }
 
