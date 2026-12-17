@@ -79,13 +79,26 @@ export function ProjectRow({
       leading={<ProjectIconTile />}
       trailing={
         recordedToday ? (
-          <span
-            className="inline-flex items-center gap-1 rounded-full bg-plume-pale px-2 py-0.5 text-xs font-bold whitespace-nowrap text-plume"
-            data-testid="project-row-today"
-          >
-            <CircleCheck className="size-3.5" strokeWidth={2.25} aria-hidden />
-            {t("codeProjects.row.today")}
-          </span>
+          ideas === null ? (
+            <span
+              className="inline-flex items-center gap-1 rounded-full bg-plume-pale px-2 py-0.5 text-xs font-bold whitespace-nowrap text-plume"
+              data-testid="project-row-today"
+            >
+              <CircleCheck className="size-3.5" strokeWidth={2.25} aria-hidden />
+              {t("codeProjects.row.today")}
+            </span>
+          ) : (
+            // With the ideas line (024 T2437), the check alone leaves « Prochaine » room at 390 px;
+            // « Dernière avancée : aujourd'hui » already says it in words.
+            <span
+              className="inline-flex size-6 items-center justify-center rounded-full bg-plume-pale text-plume"
+              title={t("codeProjects.row.today")}
+              data-testid="project-row-today"
+            >
+              <CircleCheck className="size-3.5" strokeWidth={2.25} aria-hidden />
+              <span className="sr-only">{t("codeProjects.row.today")}</span>
+            </span>
+          )
         ) : null
       }
       swipeRight={swipeRight}
