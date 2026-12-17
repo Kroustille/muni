@@ -88,31 +88,31 @@ describe("client session use cases", () => {
   describe("first use (no stored user)", () => {
     it("requires sign-in when online and unauthenticated", async () => {
       const { useCases } = setup();
-      expect(await useCases.open()).toEqual({ status: "sign-in-required", offline: false });
+      expect(await useCases.confirm()).toEqual({ status: "sign-in-required", offline: false });
     });
 
     it("requires sign-in with a connection when offline", async () => {
       const { useCases, gateway } = setup({ online: false });
-      expect(await useCases.open()).toEqual({ status: "sign-in-required", offline: true });
+      expect(await useCases.confirm()).toEqual({ status: "sign-in-required", offline: true });
       expect(gateway.magicLinkRequests).toEqual([]);
     });
 
     it("requires sign-in when the server cannot be reached", async () => {
       const { useCases, gateway } = setup();
       gateway.unreachable = true;
-      expect(await useCases.open()).toEqual({ status: "sign-in-required", offline: true });
+      expect(await useCases.confirm()).toEqual({ status: "sign-in-required", offline: true });
     });
 
     it("requires sign-in when the only session is expired", async () => {
       const { useCases, gateway } = setup();
       gateway.state = { status: "expired" };
-      expect(await useCases.open()).toEqual({ status: "sign-in-required", offline: false });
+      expect(await useCases.confirm()).toEqual({ status: "sign-in-required", offline: false });
     });
 
     it("opens and stores the userId in meta after a successful sign-in", async () => {
       const { useCases, gateway, meta } = setup();
       gateway.state = { status: "authenticated", session: ALICE };
-      expect(await useCases.open()).toEqual({
+      expect(await useCases.confirm()).toEqual({
         status: "ready",
         userId: ALICE.userId,
         reauthRequired: false,
@@ -127,7 +127,7 @@ describe("client session use cases", () => {
       await meta.set("userId", ALICE.userId);
       connectivity.online = false;
       gateway.unreachable = true;
-      expect(await useCases.open()).toEqual({
+      expect(await useCases.confirm()).toEqual({
         status: "ready",
         userId: ALICE.userId,
         reauthRequired: false,
@@ -138,7 +138,7 @@ describe("client session use cases", () => {
       const { useCases, gateway, meta } = setup();
       await meta.set("userId", ALICE.userId);
       gateway.unreachable = true;
-      expect(await useCases.open()).toEqual({
+      expect(await useCases.confirm()).toEqual({
         status: "ready",
         userId: ALICE.userId,
         reauthRequired: false,
@@ -149,7 +149,7 @@ describe("client session use cases", () => {
       const { useCases, gateway, meta } = setup();
       await meta.set("userId", ALICE.userId);
       gateway.state = { status: "expired" };
-      expect(await useCases.open()).toEqual({
+      expect(await useCases.confirm()).toEqual({
         status: "ready",
         userId: ALICE.userId,
         reauthRequired: true,
@@ -160,7 +160,7 @@ describe("client session use cases", () => {
     it("flags re-auth when the server no longer knows the session", async () => {
       const { useCases, meta } = setup();
       await meta.set("userId", ALICE.userId);
-      expect(await useCases.open()).toEqual({
+      expect(await useCases.confirm()).toEqual({
         status: "ready",
         userId: ALICE.userId,
         reauthRequired: true,
@@ -171,7 +171,7 @@ describe("client session use cases", () => {
       const { useCases, gateway, meta } = setup();
       await meta.set("userId", ALICE.userId);
       gateway.state = { status: "authenticated", session: ALICE };
-      expect(await useCases.open()).toEqual({
+      expect(await useCases.confirm()).toEqual({
         status: "ready",
         userId: ALICE.userId,
         reauthRequired: false,
@@ -185,7 +185,7 @@ describe("client session use cases", () => {
       await meta.set("userId", ALICE.userId);
       gateway.state = { status: "authenticated", session: BOB };
 
-      expect(await useCases.open()).toEqual({ status: "restarting" });
+      expect(await useCases.confirm()).toEqual({ status: "restarting" });
       expect(localData.wipes).toEqual(["reload"]);
       // Never adopted: Alice's pending edits must not be pushed into Bob's account.
       expect(await meta.get("userId")).not.toBe(BOB.userId);
@@ -196,7 +196,7 @@ describe("client session use cases", () => {
       await meta.set("userId", "");
       gateway.state = { status: "authenticated", session: BOB };
 
-      expect(await useCases.open()).toEqual({ status: "restarting" });
+      expect(await useCases.confirm()).toEqual({ status: "restarting" });
       expect(localData.wipes).toEqual(["reload"]);
     });
 
@@ -205,7 +205,7 @@ describe("client session use cases", () => {
       await meta.set("userId", ALICE.userId);
       gateway.state = { status: "authenticated", session: ALICE };
 
-      expect(await useCases.open()).toMatchObject({ status: "ready", userId: ALICE.userId });
+      expect(await useCases.confirm()).toMatchObject({ status: "ready", userId: ALICE.userId });
       expect(localData.wipes).toEqual([]);
     });
 
@@ -213,19 +213,19 @@ describe("client session use cases", () => {
       const { useCases, gateway, localData } = setup();
       gateway.state = { status: "authenticated", session: BOB };
 
-      expect(await useCases.open()).toMatchObject({ status: "ready", userId: BOB.userId });
+      expect(await useCases.confirm()).toMatchObject({ status: "ready", userId: BOB.userId });
       expect(localData.wipes).toEqual([]);
     });
 
     it("keeps local data while offline or expired: no other account is known", async () => {
       const offline = setup({ online: false });
       await offline.meta.set("userId", ALICE.userId);
-      expect(await offline.useCases.open()).toMatchObject({ status: "ready" });
+      expect(await offline.useCases.confirm()).toMatchObject({ status: "ready" });
 
       const expired = setup();
       await expired.meta.set("userId", ALICE.userId);
       expired.gateway.state = { status: "expired" };
-      expect(await expired.useCases.open()).toMatchObject({ status: "ready" });
+      expect(await expired.useCases.confirm()).toMatchObject({ status: "ready" });
 
       expect([...offline.localData.wipes, ...expired.localData.wipes]).toEqual([]);
     });
@@ -234,7 +234,7 @@ describe("client session use cases", () => {
       const { useCases, meta, localData } = setup();
       await meta.set("userId", "");
 
-      expect(await useCases.open()).toEqual({ status: "sign-in-required", offline: false });
+      expect(await useCases.confirm()).toEqual({ status: "sign-in-required", offline: false });
       expect(localData.wipes).toEqual([]);
     });
   });
@@ -247,14 +247,14 @@ describe("client session use cases", () => {
     it("ends the server session, forgets the user and wipes local data", async () => {
       const { useCases, gateway, meta, localData } = setup();
       gateway.state = { status: "authenticated", session: ALICE };
-      await useCases.open();
+      await useCases.confirm();
 
       expect(await useCases.signOut()).toEqual({ status: "signed-out" });
 
       expect(gateway.signOuts).toBe(1);
       expect(localData.wipes).toEqual(["sign-in"]);
       expect(await meta.get("userId")).toBeFalsy();
-      expect(await useCases.open()).toEqual({ status: "sign-in-required", offline: false });
+      expect(await useCases.confirm()).toEqual({ status: "sign-in-required", offline: false });
     });
 
     it("pushes the pending writes first, then counts, then ends the session and wipes", async () => {

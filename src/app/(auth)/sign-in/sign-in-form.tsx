@@ -4,7 +4,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { RemoteStoreError } from "@/application/ports/remote-store";
 import { Button } from "@/components/ui/Button";
 import { TextField } from "@/components/ui/TextField";
-import { getAuthGateway } from "@/composition/client";
+import { getAuthGateway, getSessionUseCases } from "@/composition/client";
 import {
   SIGN_IN_CODE_LENGTH,
   SIGN_IN_CODE_MAX_ATTEMPTS,
@@ -12,6 +12,7 @@ import {
 } from "@/domain/sign-in-code";
 import { t } from "@/i18n";
 import { clearPendingCode, loadPendingCode, savePendingCode } from "./pending-code";
+import { signInWithCodeThenOpenApp, startGoogleSignIn } from "./sign-in-mark";
 
 /** Why the user landed back here: used link, email not invited yet, or a failed sign-in. */
 export type SignInNotice = "linkExpired" | "notAllowed" | "failed";
@@ -46,6 +47,9 @@ function useOffline() {
   }, []);
   return [offline, setOffline] as const;
 }
+
+/** 023: the app's next open waits for the server (another account may be signing in). */
+const markSignIn = () => getSessionUseCases().then((session) => session.noteSignIn());
 
 const isNetworkError = (error: unknown) =>
   error instanceof RemoteStoreError && error.kind === "network";
@@ -184,7 +188,12 @@ export function SignInForm({ notice, googleSignInEnabled }: SignInFormProps) {
           type="button"
           variant="secondary"
           disabled={offline || submitting}
-          onClick={() => void getAuthGateway().then((gateway) => gateway.startGoogleSignIn())}
+          onClick={() =>
+            void startGoogleSignIn({
+              mark: markSignIn,
+              start: () => void getAuthGateway().then((gateway) => gateway.startGoogleSignIn()),
+            })
+          }
         >
           {t("signIn.google")}
         </Button>
@@ -220,13 +229,21 @@ function CodeStep({ email, offline, onOffline, onResend, onOtherAddress }: CodeS
     setVerifying(true);
     setProblem(null);
     try {
-      const result = await (await getAuthGateway()).signInWithCode(email, code);
-      if (result === "signed_in") {
-        clearPendingCode();
-        // A full load, like the link's redirect: the app starts with the new session.
-        window.location.replace("/");
-        return;
-      }
+      const result = await signInWithCodeThenOpenApp(
+        {
+          mark: markSignIn,
+          signInWithCode: async (address, value) =>
+            (await getAuthGateway()).signInWithCode(address, value),
+          openApp: () => {
+            clearPendingCode();
+            // A full load, like the link's redirect: the app starts with the new session.
+            window.location.replace("/");
+          },
+        },
+        email,
+        code,
+      );
+      if (result === "signed_in") return;
       if (result === "invalid") {
         const count = failures + 1;
         setFailures(count);

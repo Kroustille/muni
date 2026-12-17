@@ -30,8 +30,17 @@ function joinUrl(baseUrl: string, path: string): string {
   return `${baseUrl.replace(/\/$/, "")}${path}`;
 }
 
+/**
+ * 023 D1: past this, the session check counts as « server unreachable » (offline behaviour), so a
+ * stalled network never holds the app's first sync.
+ */
+export const SESSION_CHECK_TIMEOUT_MS = 10_000;
+
+/** No answer from the server: offline, a refused connection, or a request stopped by a time limit. */
 function isNetworkFailure(error: unknown): boolean {
-  return error instanceof TypeError;
+  if (error instanceof TypeError) return true;
+  const name = typeof error === "object" && error !== null ? (error as { name?: unknown }).name : "";
+  return name === "TimeoutError" || name === "AbortError";
 }
 
 async function readJson(response: Response): Promise<unknown> {
@@ -95,9 +104,16 @@ export function createHttpAuthGateway(deps: HttpAuthGatewayDeps): AuthGateway {
     },
 
     async currentSession(): Promise<SessionState> {
+      // A timer of our own rather than AbortSignal.timeout: the same clock as every other timer.
+      const limit = new AbortController();
+      const timer = setTimeout(
+        () => limit.abort(new DOMException("Session check timed out", "TimeoutError")),
+        SESSION_CHECK_TIMEOUT_MS,
+      );
       try {
         const response = await fetch(joinUrl(baseUrl, "/api/auth/session"), {
           credentials: "include",
+          signal: limit.signal,
         });
         if (response.status === 401) {
           return { status: "expired" };
@@ -115,6 +131,8 @@ export function createHttpAuthGateway(deps: HttpAuthGatewayDeps): AuthGateway {
         if (error instanceof RemoteStoreError) throw error;
         if (isNetworkFailure(error)) throw new RemoteStoreError("network");
         throw error;
+      } finally {
+        clearTimeout(timer);
       }
     },
 

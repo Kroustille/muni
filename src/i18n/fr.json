@@ -591,6 +591,7 @@
   "appUpdate.dismiss": "Plus tard",
   "session.reauthMessage": "Ta session a expiré. Reconnecte-toi pour synchroniser tes données.",
   "session.reauthLink": "Se reconnecter",
+  "session.opening": "Ouverture de Muni…",
   "signIn.title": "Connexion",
   "signIn.email": "Adresse e-mail",
   "signIn.sendLink": "Recevoir un lien de connexion",

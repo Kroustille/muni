@@ -27,6 +27,11 @@ export type MetaValues = {
   watchGoals: import("@/domain/watch-goal").WatchGoal[];
   /** 022 FR-007a: compositions released ahead on this device, celebrated on their day. */
   scheduledReleases: string[];
+  /**
+   * 023 sign-in mark: "1" from a sign-in until a session check answers (then ""), so the open
+   * right after a sign-in waits for the server instead of showing the device's data. Not synced.
+   */
+  signInPending: "1" | "";
 };
 
 export type MetaKey = keyof MetaValues;

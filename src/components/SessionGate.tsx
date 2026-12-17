@@ -1,38 +1,53 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
+import { BRAND_MARK_SRC } from "@/app/app-icons";
+import { OPENING_SCREEN_DELAY_MS, openSession } from "@/components/session-gate-flow";
 import { getSessionUseCases, startClientSync } from "@/composition/client";
 import { t } from "@/i18n";
 
-type GateState = { phase: "loading" } | { phase: "ready"; reauthRequired: boolean };
+type GateState = { phase: "opening" } | { phase: "ready"; reauthRequired: boolean };
 
+/**
+ * 023 US1: a device that holds the account shows its pages at once and checks the session in
+ * the background; sync starts once the check answered or failed. A first sign-in, or the open
+ * right after one, waits for the server behind the waiting screen (D5).
+ */
 export function SessionGate({ children }: { children: ReactNode }) {
   const router = useRouter();
-  const [state, setState] = useState<GateState>({ phase: "loading" });
+  const [state, setState] = useState<GateState>({ phase: "opening" });
+  const [slow, setSlow] = useState(false);
 
   useEffect(() => {
-    let cancelled = false;
-    void getSessionUseCases().then(async (session) => {
-      const result = await session.open();
-      if (cancelled) return;
-      if (result.status === "sign-in-required") {
-        router.replace("/sign-in");
-        return;
-      }
-      // Another account signed in: local data is wiped and the page reloads, never synced.
-      if (result.status === "restarting") return;
-      await startClientSync();
-      setState({ phase: "ready", reauthRequired: result.reauthRequired });
-    });
+    let stopped = false;
+    void getSessionUseCases().then((session) =>
+      openSession({
+        openLocal: () => session.openLocal(),
+        confirm: () => session.confirm(),
+        startSync: startClientSync,
+        show: (reauthRequired) => setState({ phase: "ready", reauthRequired }),
+        toSignIn: () => router.replace("/sign-in"),
+        stopped: () => stopped,
+      }),
+    );
     return () => {
-      cancelled = true;
+      stopped = true;
     };
   }, [router]);
 
-  if (state.phase === "loading") {
-    return null;
+  const opening = state.phase === "opening";
+  useEffect(() => {
+    if (!opening) return;
+    // A quick answer shows nothing; a slow one, the waiting screen rather than a blank page.
+    const timer = setTimeout(() => setSlow(true), OPENING_SCREEN_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [opening]);
+
+  if (state.phase === "opening") {
+    return slow ? <OpeningScreen /> : null;
   }
 
   return (
@@ -49,5 +64,20 @@ export function SessionGate({ children }: { children: ReactNode }) {
       ) : null}
       {children}
     </>
+  );
+}
+
+/** D5: the calm app ground and Muni's mark while the server answers; a gentle fade at most. */
+function OpeningScreen() {
+  return (
+    <div
+      className="fixed inset-0 flex items-center justify-center bg-brume motion-safe:animate-[sheet-fade-in_var(--motion-duration-normal)_var(--motion-ease-out)]"
+      data-testid="session-opening"
+    >
+      <Image src={BRAND_MARK_SRC} alt="" width={64} height={64} unoptimized loading="eager" />
+      <p role="status" className="sr-only">
+        {t("session.opening")}
+      </p>
+    </div>
   );
 }

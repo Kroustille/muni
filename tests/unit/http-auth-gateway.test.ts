@@ -1,5 +1,5 @@
-import { describe, expect, it, vi } from "vitest";
-import { createHttpAuthGateway } from "@/adapters/http/auth-gateway";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { createHttpAuthGateway, SESSION_CHECK_TIMEOUT_MS } from "@/adapters/http/auth-gateway";
 import { RemoteStoreError } from "@/application/ports/remote-store";
 
 function json(body: unknown, status = 200): Response {
@@ -66,6 +66,64 @@ describe("HTTP AuthGateway", () => {
   it("rejects with a network error when the session cannot be read", async () => {
     const { gateway } = setup(new TypeError("offline"));
     await expect(gateway.currentSession()).rejects.toMatchObject({ kind: "network" });
+  });
+
+  describe("the session check's time limit (023 FR-004, D1)", () => {
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    /** A server that never answers: like a real fetch, only the request's signal ends it. */
+    function stalled() {
+      const fetch = vi.fn(
+        (_url: string, init?: RequestInit) =>
+          new Promise<Response>((_resolve, reject) => {
+            init?.signal?.addEventListener("abort", () => reject(init.signal?.reason));
+          }),
+      );
+      const gateway = createHttpAuthGateway({
+        fetch: fetch as unknown as typeof globalThis.fetch,
+        baseUrl: "https://muni.test",
+        navigate: vi.fn(),
+      });
+      return { fetch, gateway };
+    }
+
+    it("gives up after 10 s as a network error, the « unreachable » path", async () => {
+      vi.useFakeTimers();
+      const { gateway } = stalled();
+      let outcome: unknown;
+      const check = gateway.currentSession().then(
+        (value) => (outcome = value),
+        (error: unknown) => (outcome = error),
+      );
+
+      await vi.advanceTimersByTimeAsync(SESSION_CHECK_TIMEOUT_MS - 1);
+      expect(outcome).toBeUndefined();
+      await vi.advanceTimersByTimeAsync(1);
+      await check;
+
+      expect(outcome).toBeInstanceOf(RemoteStoreError);
+      expect(outcome).toMatchObject({ kind: "network" });
+    });
+
+    it("waits ten seconds", () => {
+      expect(SESSION_CHECK_TIMEOUT_MS).toBe(10_000);
+    });
+
+    it("leaves no timer behind once the server answered", async () => {
+      vi.useFakeTimers();
+      const { gateway } = setup(json({ userId: "u1", email: "a@b.co" }));
+      await gateway.currentSession();
+      expect(vi.getTimerCount()).toBe(0);
+    });
+
+    it.each(["TimeoutError", "AbortError"])("maps a %s to a network error", async (name) => {
+      const { gateway } = setup(new DOMException("stopped", name));
+      const error = await gateway.currentSession().catch((e: unknown) => e);
+      expect(error).toBeInstanceOf(RemoteStoreError);
+      expect(error).toMatchObject({ kind: "network" });
+    });
   });
 
   it("signs out with a POST", async () => {

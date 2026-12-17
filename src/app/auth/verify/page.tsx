@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getServerContainer } from "@/app/api/_lib/server-container";
-import { Button } from "@/components/ui/Button";
 import { buttonClasses } from "@/components/ui/button-styles";
 import { t } from "@/i18n";
+import { ConfirmForm } from "./confirm-form";
 
 export const metadata: Metadata = {
   title: `${t("signIn.title")} · ${t("app.name")}`,
@@ -18,7 +18,8 @@ type VerifyPageProps = {
 
 /**
  * Magic-link landing: a plain GET only looks the token up (mail scanners that open links
- * must not burn it or get the session). The button posts it to /auth/verify/confirm.
+ * must not burn it or get the session). The button posts it to /auth/verify/confirm, once the
+ * device holds the sign-in mark (023).
  */
 export default async function VerifyPage({ searchParams }: VerifyPageProps) {
   const { token } = await searchParams;
@@ -43,12 +44,7 @@ export default async function VerifyPage({ searchParams }: VerifyPageProps) {
           </p>
         </div>
         <div className="flex flex-col gap-2">
-          <form method="post" action="/auth/verify/confirm">
-            <input type="hidden" name="token" value={value} />
-            <Button type="submit" size="lg" fullWidth>
-              {t("verify.confirm")}
-            </Button>
-          </form>
+          <ConfirmForm token={value} />
           <Link href="/sign-in" className={buttonClasses({ variant: "quiet", fullWidth: true })}>
             {t("verify.otherAddress")}
           </Link>

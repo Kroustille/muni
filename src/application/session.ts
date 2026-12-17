@@ -13,6 +13,13 @@ export type OpenResult =
   /** Another account signed in on this device: local data was wiped, the app restarts. */
   | { status: "restarting" };
 
+/**
+ * 023 FR-001: what the device alone says at launch. `local`: it holds the account and no sign-in
+ * just happened, so the app shows its data at once. `needs-server`: a first sign-in, a sign-out
+ * left nobody, or a sign-in just happened (maybe with another account): wait for `confirm()`.
+ */
+export type LocalOpenResult = { status: "local"; userId: string } | { status: "needs-server" };
+
 export type SignOutOptions = {
   /** The person confirmed that the writes the server never received may be lost. */
   discardUnsynced?: boolean;
@@ -30,7 +37,15 @@ export type SignOutResult =
   | { status: "offline"; pending: number };
 
 export type SessionUseCases = {
-  open(): Promise<OpenResult>;
+  /** Reads the device only, never the network (023 FR-001). */
+  openLocal(): Promise<LocalOpenResult>;
+  /**
+   * The server's word on this device's account (`GET /api/auth/session`): same account, expired,
+   * another account (wipe and restart) or unreachable. Sync may start only after it (023 FR-003).
+   */
+  confirm(): Promise<OpenResult>;
+  /** A sign-in is under way: the next open waits for `confirm()` (023 sign-in mark). */
+  noteSignIn(): Promise<void>;
   signOut(options?: SignOutOptions): Promise<SignOutResult>;
 };
 
@@ -48,7 +63,7 @@ function isUnreachable(error: unknown): boolean {
 }
 
 /** Resolves when `task` settles or after `ms`, whichever comes first; never rejects. */
-function settledWithin(task: () => Promise<void>, ms: number): Promise<void> {
+export function settledWithin(task: () => Promise<unknown>, ms: number): Promise<void> {
   return new Promise((resolve) => {
     const timer = setTimeout(resolve, ms);
     const done = () => {
@@ -59,64 +74,102 @@ function settledWithin(task: () => Promise<void>, ms: number): Promise<void> {
   });
 }
 
+/** The check's outcome, and whether the server itself answered (offline and unreachable did not). */
+type Checked = { result: OpenResult; answered: boolean };
+
 export function createSessionUseCases(deps: SessionUseCasesDeps): SessionUseCases {
   const { gateway, meta, connectivity, localData, pendingWrites, sync } = deps;
+  /** The last `confirm()`: sign-out pushes nothing before it has said whose device this is. */
+  let confirming: Promise<OpenResult> | undefined;
 
   /**
    * The device holds another account's data (or data a former sign-out left behind): it must
    * be neither shown to nor pushed into the account that just signed in.
    */
-  async function restartClean(): Promise<OpenResult> {
+  async function restartClean(): Promise<Checked> {
     await localData.wipeLocalData("reload");
-    return { status: "restarting" };
+    return { result: { status: "restarting" }, answered: true };
   }
 
-  return {
-    async open(): Promise<OpenResult> {
-      const storedUserId = await meta.get("userId");
+  async function check(): Promise<Checked> {
+    const storedUserId = await meta.get("userId");
 
-      if (!storedUserId) {
-        if (!connectivity.isOnline()) {
-          return { status: "sign-in-required", offline: true };
-        }
-        try {
-          const session = await gateway.currentSession();
-          if (session.status === "authenticated") {
-            // A blank (not missing) userId is what sign-out used to leave next to the data.
-            if (storedUserId === "") return restartClean();
-            await meta.set("userId", session.session.userId);
-            return {
-              status: "ready",
-              userId: session.session.userId,
-              reauthRequired: false,
-            };
-          }
-          return { status: "sign-in-required", offline: false };
-        } catch (error) {
-          if (isUnreachable(error)) {
-            return { status: "sign-in-required", offline: true };
-          }
-          throw error;
-        }
-      }
-
+    if (!storedUserId) {
       if (!connectivity.isOnline()) {
-        return { status: "ready", userId: storedUserId, reauthRequired: false };
+        return { result: { status: "sign-in-required", offline: true }, answered: false };
       }
-
       try {
         const session = await gateway.currentSession();
         if (session.status === "authenticated") {
-          if (session.session.userId !== storedUserId) return restartClean();
-          return { status: "ready", userId: storedUserId, reauthRequired: false };
+          // A blank (not missing) userId is what sign-out used to leave next to the data.
+          if (storedUserId === "") return restartClean();
+          await meta.set("userId", session.session.userId);
+          return {
+            result: { status: "ready", userId: session.session.userId, reauthRequired: false },
+            answered: true,
+          };
         }
-        return { status: "ready", userId: storedUserId, reauthRequired: true };
+        return { result: { status: "sign-in-required", offline: false }, answered: true };
       } catch (error) {
         if (isUnreachable(error)) {
-          return { status: "ready", userId: storedUserId, reauthRequired: false };
+          return { result: { status: "sign-in-required", offline: true }, answered: false };
         }
         throw error;
       }
+    }
+
+    const offlineReady: Checked = {
+      result: { status: "ready", userId: storedUserId, reauthRequired: false },
+      answered: false,
+    };
+    if (!connectivity.isOnline()) return offlineReady;
+
+    try {
+      const session = await gateway.currentSession();
+      if (session.status === "authenticated") {
+        if (session.session.userId !== storedUserId) return restartClean();
+        return {
+          result: { status: "ready", userId: storedUserId, reauthRequired: false },
+          answered: true,
+        };
+      }
+      return {
+        result: { status: "ready", userId: storedUserId, reauthRequired: true },
+        answered: true,
+      };
+    } catch (error) {
+      if (isUnreachable(error)) return offlineReady;
+      throw error;
+    }
+  }
+
+  async function confirmOnce(): Promise<OpenResult> {
+    const { result, answered } = await check();
+    // The mark goes once the server answered; on a restart it leaves with the wiped database.
+    // Unanswered (offline, unreachable), it stays: the next open asks the server again.
+    if (answered && result.status !== "restarting") {
+      await meta.set("signInPending", "").catch(() => undefined);
+    }
+    return result;
+  }
+
+  return {
+    async openLocal(): Promise<LocalOpenResult> {
+      const [userId, signInPending] = await Promise.all([
+        meta.get("userId"),
+        meta.get("signInPending"),
+      ]);
+      if (!userId || signInPending === "1") return { status: "needs-server" };
+      return { status: "local", userId };
+    },
+
+    confirm(): Promise<OpenResult> {
+      confirming = confirmOnce();
+      return confirming;
+    },
+
+    async noteSignIn(): Promise<void> {
+      await meta.set("signInPending", "1");
     },
 
     /**
@@ -124,6 +177,11 @@ export function createSessionUseCases(deps: SessionUseCasesDeps): SessionUseCase
      * only runs once they all reached it or the person accepted losing them.
      */
     async signOut({ discardUnsynced = false }: SignOutOptions = {}): Promise<SignOutResult> {
+      // 023 FR-003: on a local open, the check may still be on its way. Another account found
+      // there restarts the device clean: nothing of this one may be pushed, nothing is left to do.
+      const opened = await confirming?.catch(() => undefined);
+      if (opened?.status === "restarting") return new Promise<never>(() => {});
+
       if (!connectivity.isOnline()) {
         return { status: "offline", pending: await pendingWrites.countPendingWrites() };
       }
