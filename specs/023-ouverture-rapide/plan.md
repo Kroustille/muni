@@ -80,6 +80,22 @@ In `client.ts`, `runSync` keeps `await peoplePlaces.idle()` before and the `achi
 
 On the server, foreign keys between synced tables stay inside one group (`code_progress` → `code_project` in code projects, `goal_checkin` → `goal` in memories growth). Each engine keeps its own push-then-pull order.
 
+#### Audit findings (T2316, 2026-12-17)
+
+The audit read every engine's `run()`, the stores and meta keys each one touches, and the server's push checks. Each finding has a unit test (`tests/unit/sync/parallel-groups-shared-state.test.ts`, the item repository contract, `tests/unit/sync-run.test.ts`).
+
+| Shared record | Finding | What makes it safe |
+|---|---|---|
+| **Pull cursors** | One meta key per group (`pullCursor`, `cookbookPullCursor`, `quotePullCursor`, `movieQuotePullCursor`, `fitnessPullCursor`, `musicPracticePullCursor`, `plantsGardenPullCursor`, `memoriesGrowthPullCursor`, `codeProjectsPullCursor`, `peoplePlacesPullCursor`). The meta store keeps one record per key. | Nothing to change. A test runs the ten groups at once on one database: each key holds its own group's cursor, written once. |
+| **Outboxes and data stores** | Each group pushes from, and pulls into, its own object stores (`outbox`/`items`, `cookbookOutbox`/`cookbooks`, `quoteOutbox`/`bookQuotes`…). People and places touch `items`, `souvenirs` and `achievements` only in `idle()` and `maintain()`, which stay before and after the run. | Nothing to change. |
+| **The HLC clock (`hlcState`)** | **Unsafe in parallel.** Four groups apply pulled rows through use cases that read the clock, apply their rows, then write the clock they computed (items, cookbooks, book quotes, movie quotes). Two of them at once: the one that ends last wrote over the other's advance. A later local edit could then get a stamp lower than a field it overwrites, and lose to it. Reproduced in a test before the fix. | The IndexedDB meta adapter writes `hlcState` in one transaction that keeps the later clock (`compareHlc`), so the clock never moves back, whoever writes last. |
+| **The device id (`deviceId`)** | Read-or-create by the same use cases. On a fresh device, two groups could each create one, the last write winning. Harmless (the id only breaks ties between HLC stamps), but unstable. | The adapter writes `deviceId` once: a later write keeps the stored id. |
+| **Quarantine lists** | Local to each engine's run; nothing reads them across groups. | Nothing to change. |
+| **Status publisher** | Only `runSyncEngines` publishes during a run: « syncing » once before the groups, one final state after them all. | Nothing to change (test: one `syncing`, one final state, one scheduler pause on 401). |
+| **Server references across groups** | **The assumption above is wrong.** Three server checks cross groups: a recipe's `cookbook_id` (items → cookbooks, `assertRecipeCookbookRefs`), a book quote's `book_item_id` and a movie quote's `movie_item_id` (→ items). A row whose parent the server lacks gets 422. In parallel, a recipe could leave before its new cookbook and be **quarantined** (dropped from the outbox), and a quote before its book made the quote engine **push again in a loop** (its row error names the book, not the quote). | `crossGroupReferences` in `sync-run.ts`: items after cookbooks, book and movie quotes after items. The child waits only when both groups have writes waiting, and runs only once the parent has none left (else it waits for the next run). With nothing to send, all ten groups start at once. The items and quote engines also stop for the run, rows kept, on a row error that names none of the rows sent (the loop above, which could already happen before 023 with a book deleted elsewhere). |
+
+Requests out of time: a push or pull page past 20 s is a `RequestTimeoutError` (a network error, so outboxes keep their rows). It ends its group's run without the in-run retry, so a stalled push shows « Synchronisation… » for 20 s, not 41 s (FR-011, SC-003).
+
 ### Time limits on sync requests
 
 In `remote-store.ts`, add `signal: AbortSignal.timeout(SYNC_REQUEST_TIMEOUT_MS)` (20 000 ms) to the shared request. Merge it with any caller's signal through `AbortSignal.any`. The abort maps to the existing network error, so the engine keeps its outbox, as it does for an offline failure today. Give the same limit to any sync `fetch` outside the shared helper.

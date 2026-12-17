@@ -150,19 +150,20 @@ export function createSyncEngine({
               return null;
             }
             if (error.kind === "validation") {
-              const rejected = new Set<string>();
+              const rejected = new Map<string, string>();
               for (const rowError of error.rowErrors) {
                 const index = rowError.index ?? -1;
                 const id = rowError.id ?? pending[index]?.id;
                 if (id === undefined) continue;
-                rejected.add(id);
-                quarantined.push({
-                  id,
-                  message: rowErrorMessage(error.rowErrors, index, id),
-                });
+                rejected.set(id, rowErrorMessage(error.rowErrors, index, id));
               }
+              // 023 T2316: an error naming none of the rows sent points at another group's row
+              // (a quote's book, a recipe's cookbook). Nothing to set aside: stop for this run,
+              // every row still queued, instead of sending the same rows again and again.
+              if (!pending.some((wire) => rejected.has(wire.id))) return null;
+              for (const [id, message] of rejected) quarantined.push({ id, message });
               const survivors = pending.filter((wire) => !rejected.has(wire.id));
-              await repository.clearOutbox([...rejected]);
+              await repository.clearOutbox([...rejected.keys()]);
               pending = survivors;
               if (pending.length === 0) return [];
               break;

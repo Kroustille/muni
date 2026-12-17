@@ -167,7 +167,7 @@ Opening the app and moving between Aujourd'hui, Bibliothèque, Souvenirs and Pra
 
 - The pages under `src/app/(app)` are prerendered and the same for every account. A build lists them as static. Any future page that reads cookies or the session on the server would leave the stored set (FR-006) automatically, because only prerendered routes are stored.
 - The browser can run 10 requests to one origin at once (HTTP/2 multiplexing, or six HTTP/1.1 connections in two waves). The server's load per device stays tiny (10 small reads per run).
-- No sync group depends on another group's rows on the server. The only foreign keys between synced tables stay inside one group (`code_progress` → `code_project`, `goal_checkin` → `goal`), checked on 2026-12-17.
+- Three server checks cross sync groups: a recipe's cookbook (items → cookbooks), and a book or movie quote's item (quotes → items). The first draft of this spec said none did; the T2316 audit corrected it on 2026-12-17. Those groups keep their order while both sides have writes waiting ([plan § Audit findings](plan.md#audit-findings-t2316-2026-12-17)). Every other foreign key stays inside one group (`code_progress` → `code_project`, `goal_checkin` → `goal`).
 
 ## Out of scope
 

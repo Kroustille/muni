@@ -39,7 +39,13 @@ import {
   wireCompositionCelebrations,
 } from "./client-celebrations";
 import type { CookbookUseCases } from "../application/cookbooks/cookbook-use-cases";
-import { createSyncRunner, runSyncEngines, type PausableSyncEngine } from "./sync-run";
+import {
+  createSyncRunner,
+  crossGroupReferences,
+  outboxHasWrites,
+  runSyncEngines,
+  type PausableSyncEngine,
+} from "./sync-run";
 import type { FitnessScheduleUseCases } from "../application/fitness/schedule";
 import type { FitnessSessionTemplateUseCases } from "../application/fitness/session-template";
 import type { FitnessWorkoutUseCases } from "../application/fitness/workout";
@@ -418,7 +424,17 @@ function buildClientContext(): Promise<ClientContext> {
       }
       // 017: the start pass's rewritten items and souvenirs leave with this push.
       await peoplePlaces.idle();
+      // 023: every group at once; a recipe and a quote still leave after the row they point at.
       await runSyncEngines({
+        dependencies: crossGroupReferences(
+          {
+            cookbooks: cookbookEngine,
+            items: engine,
+            bookQuotes: quoteEngine,
+            movieQuotes: movieQuoteEngine,
+          },
+          outboxHasWrites(db),
+        ),
         engines: [
           cookbookEngine,
           engine,

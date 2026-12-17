@@ -261,6 +261,20 @@ export function runItemRepositoryContract(
         expect(await repo.meta.get("pullCursor")).toBe("b");
       });
 
+      it("never moves the HLC clock back (023: sync groups write it at once)", async () => {
+        await repo.meta.set("hlcState", "1797494405000-3-device-1");
+        await repo.meta.set("hlcState", "1797494400000-9-device-1");
+        expect(await repo.meta.get("hlcState")).toBe("1797494405000-3-device-1");
+        await repo.meta.set("hlcState", "1797494405000-4-device-1");
+        expect(await repo.meta.get("hlcState")).toBe("1797494405000-4-device-1");
+      });
+
+      it("writes the device id once (023: sync groups may create it at once)", async () => {
+        await repo.meta.set("deviceId", "device-1");
+        await repo.meta.set("deviceId", "device-2");
+        expect(await repo.meta.get("deviceId")).toBe("device-1");
+      });
+
       it("keeps keys independent", async () => {
         await repo.meta.set("deviceId", "device-1");
         await repo.meta.set("userId", "user-1");

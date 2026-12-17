@@ -33,6 +33,10 @@ export type MetaKey = keyof MetaValues;
 
 export interface MetaStore {
   get<K extends MetaKey>(key: K): Promise<MetaValues[K] | undefined>;
+  /**
+   * Writes one key. The sync groups run at once (023) and each reads, advances and writes two
+   * keys: `hlcState` never moves back (the later clock is kept) and `deviceId` is written once.
+   */
   set<K extends MetaKey>(key: K, value: MetaValues[K]): Promise<void>;
 }
 

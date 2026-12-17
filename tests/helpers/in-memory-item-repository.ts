@@ -8,6 +8,16 @@ import type {
   Unsubscribe,
 } from "../../src/application/ports/item-repository";
 import type { RemoteRowResolution } from "../../src/application/ports/remote-row-store";
+import { compareHlc } from "../../src/domain/clock";
+
+/** `stored` is the same clock as `next` or a later one (a malformed one gives way). */
+function laterOrSame(stored: string, next: string): boolean {
+  try {
+    return compareHlc(stored, next) >= 0;
+  } catch {
+    return false;
+  }
+}
 
 export class InMemoryItemRepository implements ItemRepository {
   private readonly items = new Map<string, Item>();
@@ -18,6 +28,16 @@ export class InMemoryItemRepository implements ItemRepository {
   readonly meta: MetaStore = {
     get: async <K extends MetaKey>(key: K) => this.metaValues.get(key) as MetaValues[K] | undefined,
     set: async <K extends MetaKey>(key: K, value: MetaValues[K]) => {
+      // As the IndexedDB adapter (023): the clock never moves back, the device id is set once.
+      const stored = this.metaValues.get(key);
+      if (key === "deviceId" && stored !== undefined) return;
+      if (
+        key === "hlcState" &&
+        stored !== undefined &&
+        laterOrSame(stored as string, value as string)
+      ) {
+        return;
+      }
       this.metaValues.set(key, value);
     },
   };

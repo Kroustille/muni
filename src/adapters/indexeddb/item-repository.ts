@@ -2,6 +2,17 @@ import type { ItemQuery, ItemRepository, MetaStore } from "../../application/por
 import { withPeopleFieldDefaults, type Item } from "../../domain/item";
 import type { MuniDb } from "./db";
 import { resolveRemoteRow } from "./remote-row";
+import { compareHlc } from "../../domain/clock";
+
+/** The later of two HLC clocks; a malformed stored one gives way. */
+function laterClock(stored: string | undefined, next: string): string {
+  if (stored === undefined) return next;
+  try {
+    return compareHlc(next, stored) > 0 ? next : stored;
+  } catch {
+    return next;
+  }
+}
 
 /** Persists full domain `Item` documents; book catalog and library fields ride on the stored object. */
 export function createIndexedDbItemRepository(db: MuniDb): ItemRepository {
@@ -15,7 +26,17 @@ export function createIndexedDbItemRepository(db: MuniDb): ItemRepository {
       return (await db.get("meta", key)) as never;
     },
     async set(key, value) {
-      await db.put("meta", value, key);
+      if (key !== "hlcState" && key !== "deviceId") {
+        await db.put("meta", value, key);
+        return;
+      }
+      // 023 T2316: the sync groups run at once, and each reads, advances and writes these two.
+      // One transaction per write: the clock only moves forward, the device id is set once.
+      const tx = db.transaction("meta", "readwrite");
+      const stored = (await tx.store.get(key)) as string | undefined;
+      const next = key === "deviceId" ? (stored ?? value) : laterClock(stored, value as string);
+      if (next !== stored) await tx.store.put(next, key);
+      await tx.done;
     },
   };
 
