@@ -54,6 +54,27 @@ function createFakeDocument(initial: DocumentVisibilityState = "visible"): FakeD
   };
 }
 
+type FakeWindow = Pick<Window, "addEventListener" | "removeEventListener"> & {
+  focus(): void;
+};
+
+function createFakeWindow(): FakeWindow {
+  const listeners = new Set<EventListener>();
+  return {
+    addEventListener(type: string, listener: EventListener) {
+      if (type === "focus") listeners.add(listener);
+    },
+    removeEventListener(type: string, listener: EventListener) {
+      if (type === "focus") listeners.delete(listener);
+    },
+    focus() {
+      for (const listener of [...listeners]) listener(new Event("focus"));
+    },
+  };
+}
+
+const FOCUS_MIN_GAP_MS = 5_000;
+
 describe("sync scheduler", () => {
   beforeEach(() => {
     vi.useFakeTimers();
@@ -67,8 +88,9 @@ describe("sync scheduler", () => {
     const connectivity = createFakeConnectivity(options?.online ?? true);
     const document = createFakeDocument(options?.visibility ?? "visible");
     const runSync = vi.fn(async () => {});
-    const scheduler = createSyncScheduler({ connectivity, runSync, document });
-    return { connectivity, document, runSync, scheduler };
+    const win = createFakeWindow();
+    const scheduler = createSyncScheduler({ connectivity, runSync, document, window: win });
+    return { connectivity, document, runSync, scheduler, win };
   }
 
   it("runs sync on start when online", () => {
@@ -162,5 +184,79 @@ describe("sync scheduler", () => {
     scheduler.notifyLocalWrite();
     vi.advanceTimersByTime(LOCAL_WRITE_DEBOUNCE_MS + SYNC_INTERVAL_MS);
     expect(runSync).not.toHaveBeenCalled();
+  });
+
+  describe("window focus (desktop)", () => {
+    it("runs sync when the window gets focus back", async () => {
+      const { runSync, scheduler, win } = setup();
+      scheduler.start();
+      await vi.advanceTimersByTimeAsync(FOCUS_MIN_GAP_MS);
+      runSync.mockClear();
+      win.focus();
+      expect(runSync).toHaveBeenCalledTimes(1);
+    });
+
+    it("does not start a second run when focus follows a visibility change", async () => {
+      const { document, runSync, scheduler, win } = setup();
+      scheduler.start();
+      await vi.advanceTimersByTimeAsync(FOCUS_MIN_GAP_MS);
+      runSync.mockClear();
+      document.setVisibility("visible");
+      win.focus();
+      expect(runSync).toHaveBeenCalledTimes(1);
+    });
+
+    it("does not start a run while one is in flight", () => {
+      const connectivity = createFakeConnectivity(true);
+      const win = createFakeWindow();
+      const runSync = vi.fn(() => new Promise<void>(() => {}));
+      const scheduler = createSyncScheduler({
+        connectivity,
+        runSync,
+        document: createFakeDocument(),
+        window: win,
+      });
+      scheduler.start();
+      win.focus();
+      expect(runSync).toHaveBeenCalledTimes(1);
+    });
+
+    it("waits a short gap after the last completed run", async () => {
+      const { runSync, scheduler, win } = setup();
+      scheduler.start();
+      await vi.advanceTimersByTimeAsync(100);
+      runSync.mockClear();
+      win.focus();
+      expect(runSync).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(FOCUS_MIN_GAP_MS);
+      win.focus();
+      expect(runSync).toHaveBeenCalledTimes(1);
+    });
+
+    it("does not run while offline or paused", async () => {
+      const { connectivity, runSync, scheduler, win } = setup();
+      scheduler.start();
+      await vi.advanceTimersByTimeAsync(FOCUS_MIN_GAP_MS);
+      connectivity.setOnline(false);
+      runSync.mockClear();
+      win.focus();
+      expect(runSync).not.toHaveBeenCalled();
+      connectivity.setOnline(true);
+      await vi.advanceTimersByTimeAsync(FOCUS_MIN_GAP_MS);
+      scheduler.pause();
+      runSync.mockClear();
+      win.focus();
+      expect(runSync).not.toHaveBeenCalled();
+    });
+
+    it("stops listening on stop", async () => {
+      const { runSync, scheduler, win } = setup();
+      scheduler.start();
+      await vi.advanceTimersByTimeAsync(FOCUS_MIN_GAP_MS);
+      scheduler.stop();
+      runSync.mockClear();
+      win.focus();
+      expect(runSync).not.toHaveBeenCalled();
+    });
   });
 });

@@ -8,10 +8,17 @@ export type SyncSchedulerDocument = Pick<
   "visibilityState" | "addEventListener" | "removeEventListener"
 >;
 
+/** Minimum time between the end of a run and a run started by a window focus. */
+export const FOCUS_MIN_GAP_MS = 5_000;
+
+export type SyncSchedulerWindow = Pick<Window, "addEventListener" | "removeEventListener">;
+
 export type SyncSchedulerDeps = {
   connectivity: Connectivity;
   runSync: () => void | Promise<void>;
   document?: SyncSchedulerDocument;
+  window?: SyncSchedulerWindow;
+  now?: () => number;
 };
 
 export type SyncScheduler = {
@@ -26,6 +33,8 @@ export function createSyncScheduler({
   connectivity,
   runSync,
   document: documentRef,
+  window: windowRef,
+  now = Date.now,
 }: SyncSchedulerDeps): SyncScheduler {
   let started = false;
   let paused = false;
@@ -33,6 +42,9 @@ export function createSyncScheduler({
   let debounceId: ReturnType<typeof setTimeout> | undefined;
   let unsubscribeConnectivity: (() => void) | undefined;
   let visibilityHandler: (() => void) | undefined;
+  let focusHandler: (() => void) | undefined;
+  let running = false;
+  let lastRunEndedAt = Number.NEGATIVE_INFINITY;
 
   const doc =
     documentRef ??
@@ -40,9 +52,31 @@ export function createSyncScheduler({
       ? (document as SyncSchedulerDocument)
       : undefined);
 
+  const win =
+    windowRef ??
+    (typeof window !== "undefined" ? (window as SyncSchedulerWindow) : undefined);
+
   function triggerSync(): void {
     if (!started || paused || !connectivity.isOnline()) return;
-    void runSync();
+    running = true;
+    const end = () => {
+      running = false;
+      lastRunEndedAt = now();
+    };
+    let result: void | Promise<void>;
+    try {
+      result = runSync();
+    } catch (error) {
+      end();
+      throw error;
+    }
+    void Promise.resolve(result).then(end, end);
+  }
+
+  /** Focus often follows a visibility change: skip it while a run is in flight or just ended. */
+  function triggerSyncOnFocus(): void {
+    if (running || now() - lastRunEndedAt < FOCUS_MIN_GAP_MS) return;
+    triggerSync();
   }
 
   function scheduleDebouncedSync(): void {
@@ -80,6 +114,11 @@ export function createSyncScheduler({
         doc.addEventListener("visibilitychange", visibilityHandler);
       }
 
+      if (win !== undefined) {
+        focusHandler = triggerSyncOnFocus;
+        win.addEventListener("focus", focusHandler);
+      }
+
       intervalId = setInterval(() => triggerSync(), SYNC_INTERVAL_MS);
 
       if (connectivity.isOnline()) triggerSync();
@@ -95,6 +134,10 @@ export function createSyncScheduler({
       if (doc !== undefined && visibilityHandler !== undefined) {
         doc.removeEventListener("visibilitychange", visibilityHandler);
         visibilityHandler = undefined;
+      }
+      if (win !== undefined && focusHandler !== undefined) {
+        win.removeEventListener("focus", focusHandler);
+        focusHandler = undefined;
       }
     },
 

@@ -40,6 +40,11 @@ async function backToForeground(page: Page): Promise<void> {
   await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
 }
 
+/** A computer window clicked back into: `focus` on window, no visibilitychange. */
+async function windowFocus(page: Page): Promise<void> {
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+}
+
 /** Retries `check` until it passes, bringing the device back to the foreground before each try. */
 async function afterNextSync(page: Page, check: () => Promise<void>): Promise<void> {
   await expect(async () => {
@@ -130,5 +135,29 @@ test("ideas added, reordered and realized on one device show on the other one le
       { timeout: 1_000 },
     );
   });
+  await other.context().close();
+});
+
+test("an idea added on one device shows on the other one when its window gets focus back", async ({
+  page,
+  browser,
+}) => {
+  await signInReady(page);
+  await page.goto("/projects");
+  await createProject(page, { name: "Muni" });
+  await expect(page.getByRole("heading", { level: 1, name: "Muni" })).toBeVisible();
+  const projectUrl = page.url();
+  const other = await openSecondDevice(browser, page);
+  await other.goto(projectUrl);
+  await expect(other.getByRole("heading", { level: 1, name: "Muni" })).toBeVisible();
+
+  await addIdeaOnPage(page, CSV);
+  await expect(async () => {
+    expect((await pullIdeas(page)).map((idea) => idea.title)).toEqual([CSV]);
+  }).toPass({ timeout: SYNC_WITHIN_MS });
+  await expect(async () => {
+    await windowFocus(other);
+    expect(await openIdeaTitles(other)).toEqual([CSV]);
+  }).toPass({ timeout: SYNC_WITHIN_MS });
   await other.context().close();
 });

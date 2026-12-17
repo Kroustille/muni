@@ -125,7 +125,7 @@ Opening the app and moving between Aujourd'hui, Bibliothèque, Souvenirs and Pra
 
 - **The check answers after the owner has started typing**: an expired session only adds the banner. Another account found this way (a case only a sign-in can create, handled by scenario US1-4) still wipes and restarts. The writes on the device belonged to the previous account and must not reach the new one.
 - **The launch right after a sign-in**: the sign-in pages leave a mark on the device that makes the next open wait for the server (US1-4). The mark is cleared once the check answers, whatever it says.
-- **The app shown again after hours in the background**: the visibility trigger runs a sync, now parallel and time-limited. No session re-check is added.
+- **The app shown again after hours in the background**: the visibility trigger (and, since 2026-12-17, the window focus trigger on desktop) runs a sync, now parallel and time-limited. No session re-check is added.
 - **Pull with many pages (first sync on a new device)**: each group pulls its pages in order, and the groups pull in parallel. The time limit applies to each page, not to the whole group.
 - **Requests in flight when the sync scheduler stops (sign-out)**: as today, nothing new starts, and the runner waits for the run in progress.
 - **Older open tab during an update**: it keeps the old version's pages until it reloads, as the update flow does today.

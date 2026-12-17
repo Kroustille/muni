@@ -19,7 +19,7 @@ All Technical Context items are resolved; no NEEDS CLARIFICATION remain.
 - **Alternatives**: A PL/pgSQL `sync_push` function (duplicates the merge in a second language, hides business rules in the database); client-side merge with conditional upserts (race-prone).
 
 ## 4. Sync triggers
-- **Decision**: Run on app open, on `online` event, on visibility change to visible, and every 60 s while online; debounce after local writes (~2 s). Background Sync API is not relied on (unsupported on iOS).
+- **Decision**: Run on app open, on `online` event, on visibility change to visible, (2026-12-17) on window `focus` (desktop; skipped while a run is in flight or ended less than 5 s ago), and every 60 s while online; debounce after local writes (~2 s). Background Sync API is not relied on (unsupported on iOS).
 - **Rationale**: Satisfies the 10 s reconnect target and spec assumption (no live push).
 
 ## 5. Auth
