@@ -14,6 +14,8 @@ const eslintConfig = [
       "test-results/**",
       "playwright-report/**",
       "blob-report/**",
+      // Type declarations of the .mjs tooling scripts (tsc checks them; the JS parser cannot).
+      "scripts/**/*.d.mts",
     ],
   },
   ...nextConfig,

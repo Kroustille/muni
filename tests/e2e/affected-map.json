@@ -1,0 +1,168 @@
+{
+  "$comment": "Read by scripts/dev/affected-specs.mjs (e2e.sh --affected). Spec patterns are spec names without .spec.ts, `*` allowed; `@name` expands a set. See docs/dev-tooling.md (e2e.sh).",
+  "sets": {
+    "smoke": ["auth", "navigation", "ui-foundations", "today"]
+  },
+  "ignore": [
+    "docs/**",
+    "specs/**",
+    "**/*.md",
+    "scripts/**",
+    ".github/**",
+    ".claude/**",
+    "deploy/**",
+    "docker/**",
+    "assets/**",
+    "Dockerfile",
+    "docker-compose*.yml",
+    ".dockerignore",
+    ".gitignore",
+    ".prettierignore",
+    ".prettierrc*",
+    "eslint.config.mjs",
+    "vitest.config.ts",
+    "tests/unit/**",
+    "tests/integration/**",
+    "tests/e2e/affected-map.json",
+    "tests/e2e/.gitkeep",
+    "**/.gitkeep",
+    "src/adapters/postgres/db-types.ts"
+  ],
+  "aliases": {
+    "souvenir": ["memories-*", "*-souvenirs"],
+    "memories": ["memories-*", "*-souvenirs"],
+    "people-places": ["people-*", "places-*"],
+    "person": ["people-*"],
+    "place": ["places-*"],
+    "projects": ["code-projects-*", "project-ideas*"],
+    "ideas": ["ideas-*", "project-ideas*"],
+    "pratiques": ["music-practice-*"],
+    "practices": ["music-practice-*"],
+    "practice": ["music-practice-*"],
+    "progress": ["progression-*"],
+    "goal": ["progression-*"],
+    "achievement": ["progression-*"],
+    "search": ["search", "*-search", "*-search-*"],
+    "wishlist": ["books-wishlist*", "wishlist-share-*"],
+    "envies": ["books-wishlist-share", "wishlist-share-*"],
+    "cookbook": ["recipe-source*"],
+    "catalog": ["*-catalog-*", "catalog-*"],
+    "item": ["item-detail", "lists*", "library-*"],
+    "today": ["today", "*-today", "*-today-*"],
+    "recap": ["recap", "*-recap", "*-recap-*"],
+    "suggestions": ["activity-suggestions"],
+    "plants-garden": ["plants-garden"],
+    "vegetable": ["plants-garden"],
+    "manifest": ["app-icons", "home-pwa"]
+  },
+  "overrides": [
+    {
+      "why": "service worker, build id and static routes",
+      "files": [
+        "src/app/sw*.ts",
+        "next.config.ts",
+        "src/composition/build-id.ts",
+        "src/composition/service-worker-options.ts",
+        "src/composition/static-app-routes.ts",
+        "src/**/app-updates/**",
+        "src/components/AppUpdateBanner.tsx"
+      ],
+      "specs": ["app-update", "launch-pages-from-device", "pages-perf", "navigation"]
+    },
+    {
+      "why": "sync engine",
+      "files": [
+        "src/application/sync/**",
+        "src/composition/sync*",
+        "src/app/api/sync/**",
+        "src/components/SyncStatus.tsx",
+        "src/components/sync-status-display.ts"
+      ],
+      "specs": ["sync*"]
+    },
+    {
+      "why": "database schema and server repositories",
+      "files": ["db/**", "src/adapters/postgres/**"],
+      "specs": ["sync"]
+    },
+    {
+      "why": "sign-in and session",
+      "files": [
+        "src/components/SessionGate.tsx",
+        "src/components/session-gate-flow.ts",
+        "src/application/session.ts",
+        "src/application/auth/**",
+        "src/app/(auth)/**",
+        "src/app/api/auth/**",
+        "src/composition/http-auth-gateway.ts",
+        "src/adapters/google/**",
+        "src/adapters/mail/**"
+      ],
+      "specs": ["auth", "launch-*", "sign-in-code", "sign-out-*"]
+    },
+    {
+      "why": "shared UI, strings or shell (smoke set, CI runs the rest)",
+      "exclusive": true,
+      "files": [
+        "src/components/ui/**",
+        "src/components/rows/**",
+        "src/composition/client.ts",
+        "src/i18n/fr.json",
+        "src/app/layout*",
+        "src/app/(app)/layout*",
+        "src/app/globals.css",
+        "src/components/AppShell.tsx"
+      ],
+      "specs": ["@smoke"]
+    },
+    {
+      "why": "navigation shell",
+      "files": [
+        "src/components/BottomNav.tsx",
+        "src/components/SidebarNav.tsx",
+        "src/components/nav-*.ts",
+        "src/components/HubTabs.tsx",
+        "src/components/hub-tabs-config.ts",
+        "src/components/hub/**",
+        "src/app/(app)/more/**"
+      ],
+      "specs": ["navigation"]
+    },
+    {
+      "why": "safe area and viewport",
+      "files": [
+        "src/components/SafeAreaFrame.tsx",
+        "src/components/use-visual-viewport-variables.ts",
+        "src/composition/client-visual-viewport.ts"
+      ],
+      "specs": ["safe-area"]
+    },
+    {
+      "why": "PWA icons and manifest",
+      "files": [
+        "public/icons/**",
+        "public/*.png",
+        "public/*.ico",
+        "public/*.svg",
+        "src/app/app-icons.ts"
+      ],
+      "specs": ["app-icons", "home-pwa"]
+    },
+    {
+      "why": "fitness catalog",
+      "files": ["public/fitness/**"],
+      "specs": ["fitness-*"]
+    },
+    {
+      "why": "dependencies, build and Playwright config",
+      "files": [
+        "package.json",
+        "yarn.lock",
+        "tsconfig.json",
+        "postcss.config.mjs",
+        "playwright.config.ts"
+      ],
+      "specs": ["@smoke"]
+    }
+  ]
+}

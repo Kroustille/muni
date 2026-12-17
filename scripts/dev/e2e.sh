@@ -5,8 +5,9 @@ set -euo pipefail
 
 usage() {
   cat <<'EOF'
-Usage: scripts/dev/e2e.sh <port> <spec…|--all> [--workers N] [--retries N] [--grep RE]
-                          [--shared-db] [--real-covers] [--stop] [-- <extra playwright args>]
+Usage: scripts/dev/e2e.sh <port> <spec…|--all|--affected [--base <rev>]> [--workers N]
+                          [--retries N] [--grep RE] [--shared-db] [--real-covers] [--stop]
+                          [-- <extra playwright args>]
 
 <spec>: tests/e2e/navigation.spec.ts, navigation.spec.ts or navigation (file:line works too).
 Steps: Chromium env (pw-env.sh) → `yarn build` when sources changed since the last build of
@@ -14,6 +15,13 @@ this tree (tests/docs edits never rebuild) → prod server on <port> via serve.s
 identical, restarted when stale) with APP_URL=http://localhost:<port>, COVER_FETCHER=fixture
 and database muni_app_e2e_<port> → playwright test.
 
+  --affected    only the specs this change impacts (scripts/dev/affected-specs.mjs): changed
+                specs, specs importing a changed helper or app file, the area of changed app
+                code (path segments vs spec names) and tests/e2e/affected-map.json; app code
+                that maps to nothing runs the smoke set. Prints each spec and why; nothing to
+                run (docs/specs/unit tests only) exits 0 without starting a server. Combines
+                with named specs.
+  --base <rev>  what --affected compares the working tree with (default: merge-base with main)
   --workers N   Playwright workers (default 2: other agents share the machine)
   --retries N   retries per failing test (default 1); a test that passes on retry is FLAKY
   --grep RE     only tests whose title matches
@@ -34,12 +42,14 @@ EOF
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-port="" all=0 workers=2 retries=1 grep_re="" shared_db=0 stop_after=0 allow_3000=0 covers=fixture
+port="" all=0 affected=0 base_rev="" workers=2 retries=1 grep_re="" shared_db=0 stop_after=0 allow_3000=0 covers=fixture
 specs=() extra=()
 while (($#)); do
   case "$1" in
     -h | --help) usage; exit 0 ;;
     --all) all=1 ;;
+    --affected) affected=1 ;;
+    --base) base_rev="${2:?--base needs a revision}"; shift ;;
     --workers | -j) workers="${2:?--workers needs a number}"; shift ;;
     --retries) retries="${2:?--retries needs a number}"; shift ;;
     --grep | -g) grep_re="${2:?--grep needs a pattern}"; shift ;;
@@ -55,10 +65,25 @@ while (($#)); do
 done
 [[ -n "$port" ]] || { usage >&2; exit 2; }
 muni_check_port "$port" "$allow_3000"
-((${#specs[@]} > 0 || all)) || muni_die "name at least one spec (or --all for the whole suite)"
+((${#specs[@]} > 0 || all || affected)) || muni_die "name at least one spec (or --affected, or --all for the whole suite)"
+((all && affected)) && muni_die "--all and --affected exclude each other"
+[[ -z "$base_rev" ]] || ((affected)) || muni_die "--base only goes with --affected"
 
 root="$(muni_repo_root)"
 cd "$root"
+
+if ((affected)); then
+  affected_args=(--paths)
+  [[ -n "$base_rev" ]] && affected_args+=(--base "$base_rev")
+  affected_out="$(node "$script_dir/affected-specs.mjs" "${affected_args[@]}")" ||
+    muni_die "could not select the affected specs"
+  [[ -n "$affected_out" ]] && mapfile -t affected_specs <<<"$affected_out" && specs+=("${affected_specs[@]}")
+  if ((${#specs[@]} == 0)); then
+    echo "e2e: nothing to run"
+    if ((stop_after)); then "$script_dir/serve.sh" stop "$port" >&2 || true; fi
+    exit 0
+  fi
+fi
 
 resolved=()
 for spec in "${specs[@]}"; do
