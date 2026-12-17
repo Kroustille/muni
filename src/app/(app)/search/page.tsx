@@ -3,7 +3,7 @@
 import { ChevronRight, Search } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { searchMatchLine } from "@/application/search";
+import { searchIdeaProjectName, searchMatchLine } from "@/application/search";
 import {
   domainColor,
   domainTint,
@@ -51,6 +51,8 @@ export default function SearchPage() {
   const [souvenirs, setSouvenirs] = useState<Souvenir[]>([]);
   // 020 FR-032: projects match by name, in their own « Projets » group.
   const [projects, setProjects] = useState<CodeProject[]>([]);
+  // 024 FR-023: every project on the device, to name a project idea's project.
+  const [allProjects, setAllProjects] = useState<CodeProject[]>([]);
   // 017 FR-021: people and places match by name, in « Personnes » and « Lieux ».
   const [people, setPeople] = useState<Person[]>([]);
   const [places, setPlaces] = useState<Place[]>([]);
@@ -84,13 +86,12 @@ export default function SearchPage() {
       trimmed,
       found.places.map((place) => ({ kind: "place", id: place.id })),
     );
-    const nextProjects = searchCodeProjects(
-      await (await getCodeProjectUseCases()).listProjects(),
-      trimmed,
-    );
+    const everyProject = await (await getCodeProjectUseCases()).listProjects();
+    const nextProjects = searchCodeProjects(everyProject, trimmed);
     setResults(next);
     setSouvenirs(nextSouvenirs);
     setProjects(nextProjects);
+    setAllProjects(everyProject);
     setPeople(found.people);
     setPlaces(found.places);
     setSearched(true);
@@ -142,6 +143,7 @@ export default function SearchPage() {
           {results.map((item) => {
             const visual = LIST_TYPE_VISUAL[item.type];
             const title = ideaDisplayTitle(item);
+            const projectName = searchIdeaProjectName(item, allProjects);
             return (
               <SearchRow
                 key={item.id}
@@ -149,7 +151,11 @@ export default function SearchPage() {
                 title={title}
                 // 021 FR-025: an idea shows its display title, its tile, and the line that matched.
                 match={searchMatchLine(item, query)}
-                meta={t(TYPE_LABEL_KEY[item.type])}
+                meta={
+                  projectName === null
+                    ? t(TYPE_LABEL_KEY[item.type])
+                    : t("projectIdeas.search.meta", { name: projectName })
+                }
                 leading={
                   item.type === "book" || item.type === "movie" ? (
                     <Cover title={title} domain={visual.domain} src={rowCoverSrc(item)} size="s" />

@@ -57,6 +57,20 @@ export function searchMatchLine(item: Item, query: string): string | null {
   return line?.trim() || null;
 }
 
+/**
+ * 024 FR-023: the name of the project an idea belongs to, shown with the result (« Idée · Muni »);
+ * null for a free idea, an idea whose project is deleted or unknown here, and every other type.
+ */
+export function searchIdeaProjectName(
+  item: Item,
+  projects: readonly { id: string; name: string; deletedAt: string | null }[],
+): string | null {
+  const projectId = item.type === "idea" ? (item.projectId ?? null) : null;
+  if (projectId === null) return null;
+  const project = projects.find((candidate) => candidate.id === projectId);
+  return project === undefined || project.deletedAt !== null ? null : project.name;
+}
+
 export function createSearchUseCase({ repository, cookbooks }: SearchUseCaseDeps): SearchUseCase {
   let entries: IndexedItem[] = [];
   let loadPromise: Promise<void> = Promise.resolve();
