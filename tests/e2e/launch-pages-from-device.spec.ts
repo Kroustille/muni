@@ -11,6 +11,7 @@ import {
   seenBy,
   signInWithWorker,
   TABS,
+  visitOnline,
 } from "./pages-from-device-helpers";
 import { holdRequests, pathStartsWith } from "./slow-network-helpers";
 import { buildItem, seedLocal } from "./today-helpers";
@@ -81,7 +82,8 @@ test("Bibliothèque → Idées shows the device's free ideas while every page an
       buildItem({ type: "idea", title: ofProject, notes: ofProject, projectId }),
     ],
   });
-  await page.goto("/library");
+  // This build used once online, its prefetches stored: the phone before the tap.
+  await visitOnline(page, "/library");
   await expect(TABS[1].shown(page)).toBeVisible();
 
   // 4G that never answers: no page, no session check, no sync.

@@ -122,3 +122,13 @@ export async function deviceWithCurrentBuild(page: Page, request: APIRequestCont
   await waitForStoredTabs(page, buildId);
   return buildId;
 }
+
+/**
+ * Opens `path` online and waits until the router's prefetches of the links in view are done:
+ * the worker stored them (every segment), as on a phone that used this build once. Holding
+ * requests sooner leaves some unstored, and a tap then waits for them (first launch of a build).
+ */
+export async function visitOnline(page: Page, path: string): Promise<void> {
+  await page.goto(path);
+  await page.waitForLoadState("networkidle");
+}

@@ -6,6 +6,7 @@ import {
   deviceWithCurrentBuild,
   pageTraffic,
   TABS,
+  visitOnline,
 } from "./pages-from-device-helpers";
 import { holdRequests, pathStartsWith } from "./slow-network-helpers";
 import { buildItem, seedLocal } from "./today-helpers";
@@ -89,7 +90,7 @@ test(
     const idea = "Une lampe pour le balcon";
     await seedLocal(page, { items: [buildItem({ type: "idea", title: idea, notes: idea })] });
     // The build used once online: Bibliothèque's prefetch of Idées is stored, as on a phone.
-    await page.goto("/library");
+    await visitOnline(page, "/library");
     await expect(TABS[1].shown(page)).toBeVisible();
     await expect
       .poll(
