@@ -1,6 +1,13 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
-import { PHONE, localDay, projectRow, seedCodeProjects, signInReady, t } from "./code-projects-helpers";
+import {
+  PHONE,
+  localDay,
+  projectRow,
+  seedCodeProjects,
+  signInReady,
+  t,
+} from "./code-projects-helpers";
 import { pushIdeas } from "./project-ideas-seed";
 
 /**
@@ -73,9 +80,7 @@ test("the projects list and Aujourd'hui show the next idea, and follow its order
   await page.reload();
   const muniGlance = projectRow(page, "Muni").getByTestId("project-row-ideas");
   await expect(muniGlance).toHaveText(
-    t("projectIdeas.glance.countNext_other")
-      .replace("{count}", "3")
-      .replace("{title}", LONG_TITLE),
+    t("projectIdeas.glance.countNext_other").replace("{count}", "3").replace("{title}", LONG_TITLE),
   );
   expect(await cutOnOneLine(muniGlance)).toBe(true);
   await expect(projectRow(page, "Carnet").getByTestId("project-row-ideas")).toHaveText(
@@ -92,9 +97,7 @@ test("the projects list and Aujourd'hui show the next idea, and follow its order
   // Scenario 3: Aujourd'hui « Projets », « Prochaine : {titre} », and the row opens the project.
   await page.goto("/");
   const muniToday = todayRow(page, "Muni").getByTestId("today-project-next");
-  await expect(muniToday).toHaveText(
-    t("projectIdeas.glance.next").replace("{title}", LONG_TITLE),
-  );
+  await expect(muniToday).toHaveText(t("projectIdeas.glance.next").replace("{title}", LONG_TITLE));
   expect(await cutOnOneLine(muniToday)).toBe(true);
   await expect(todayRow(page, "Carnet").getByTestId("today-project-next")).toHaveText(
     t("projectIdeas.glance.next").replace("{title}", "Imprimer une recette"),

@@ -194,9 +194,9 @@ test("one celebration per realization: the milestone wins over « Idée réalis�
   await expect(page.getByTestId("idea-state")).toContainText(t("status.realized"));
   await page.waitForTimeout(9_000);
   const shown = await celebrations(page);
-  expect(shown.filter((sentence) => sentence === ideaRealized("Imprimer une recette"))).toHaveLength(
-    1,
-  );
+  expect(
+    shown.filter((sentence) => sentence === ideaRealized("Imprimer une recette")),
+  ).toHaveLength(1);
   expect(shown).not.toContain(earned(FIRST_IDEA));
 });
 

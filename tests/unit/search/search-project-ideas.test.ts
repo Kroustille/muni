@@ -16,9 +16,9 @@ describe("searchIdeaProjectName", () => {
   const projects = everyProject();
 
   it("names the live project of a project idea, archived ones included", () => {
-    expect(
-      searchIdeaProjectName(buildProjectIdea({ projectId: LIVE_PROJECT_ID }), projects),
-    ).toBe("Muni");
+    expect(searchIdeaProjectName(buildProjectIdea({ projectId: LIVE_PROJECT_ID }), projects)).toBe(
+      "Muni",
+    );
     expect(
       searchIdeaProjectName(buildProjectIdea({ projectId: ARCHIVED_PROJECT_ID }), projects),
     ).toBe("Vieux site");

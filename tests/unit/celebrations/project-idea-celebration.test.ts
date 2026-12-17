@@ -134,7 +134,10 @@ describe("a realization gesture through the item use cases", () => {
       now: () => NOW,
     });
     const time = createFakeClock(NOW);
-    const queue = createCelebrationQueue({ seen: createMemorySeenStore().store, clock: time.clock });
+    const queue = createCelebrationQueue({
+      seen: createMemorySeenStore().store,
+      clock: time.clock,
+    });
     const pushed: Celebration[] = [];
     const push = queue.push;
     queue.push = (celebration) => {

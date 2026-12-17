@@ -93,9 +93,11 @@ describe("the récap's code line (FR-021)", () => {
   });
 
   it("keeps the 020 line without ideas, and says the singular", () => {
-    expect(codeRecapSummaryText(codeRecapSummary([line("2026-11-03")], period("month", "2026-11-15"), TODAY)!)).toBe(
-      "1 jour de code",
-    );
+    expect(
+      codeRecapSummaryText(
+        codeRecapSummary([line("2026-11-03")], period("month", "2026-11-15"), TODAY)!,
+      ),
+    ).toBe("1 jour de code");
     expect(
       codeRecapSummaryText(
         codeRecapSummary([line("2026-11-03", 1)], period("month", "2026-11-15"), TODAY)!,

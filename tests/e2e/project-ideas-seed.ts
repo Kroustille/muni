@@ -80,25 +80,28 @@ export async function waitForSeedOnDevice(
   await expect
     .poll(
       () =>
-        page.evaluate(async ({ ideaIds, projectIds }) => {
-          const db = await new Promise<IDBDatabase>((resolve, reject) => {
-            const request = indexedDB.open("muni");
-            request.onerror = () => reject(request.error);
-            request.onsuccess = () => resolve(request.result);
-          });
-          const has = (store: string, id: string) =>
-            new Promise<boolean>((resolve, reject) => {
-              const request = db.transaction(store).objectStore(store).getKey(id);
+        page.evaluate(
+          async ({ ideaIds, projectIds }) => {
+            const db = await new Promise<IDBDatabase>((resolve, reject) => {
+              const request = indexedDB.open("muni");
               request.onerror = () => reject(request.error);
-              request.onsuccess = () => resolve(request.result !== undefined);
+              request.onsuccess = () => resolve(request.result);
             });
-          const found = await Promise.all([
-            ...ideaIds.map((id) => has("items", id)),
-            ...projectIds.map((id) => has("codeProjects", id)),
-          ]);
-          db.close();
-          return found.every(Boolean);
-        }, { ideaIds: [...(seed.ideaIds ?? [])], projectIds: [...(seed.projectIds ?? [])] }),
+            const has = (store: string, id: string) =>
+              new Promise<boolean>((resolve, reject) => {
+                const request = db.transaction(store).objectStore(store).getKey(id);
+                request.onerror = () => reject(request.error);
+                request.onsuccess = () => resolve(request.result !== undefined);
+              });
+            const found = await Promise.all([
+              ...ideaIds.map((id) => has("items", id)),
+              ...projectIds.map((id) => has("codeProjects", id)),
+            ]);
+            db.close();
+            return found.every(Boolean);
+          },
+          { ideaIds: [...(seed.ideaIds ?? [])], projectIds: [...(seed.projectIds ?? [])] },
+        ),
       { timeout: 20_000 },
     )
     .toBe(true);
