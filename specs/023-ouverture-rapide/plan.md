@@ -173,6 +173,7 @@ Deviations from the steps above:
 
 - **On activate**, the new worker deletes every cache named `pages-*` or `pages-rsc-*` whose suffix isn't its own `BUILD_ID`. Serwist's precache already removes the old build's precached entries.
 - **The existing « Recharger » flow** (`app-update-watcher.ts`, `src/adapters/browser/app-updates.ts`) stays as it is. An open tab keeps running the old build's code until it reloads. After the reload, every page comes from the new build's caches.
+- **As built: while a newer worker waits** (`newerBuildFirst`, a precache plugin). With `skipWaiting`, the new worker still waits while the old one has a fetch in progress (a slow sync pull, for instance), and the banner can already show. A page opened or reloaded then (« Recharger ») reaches the old worker, whose stored page is the old build. So, while `registration.waiting` is set, a navigation the precache would answer goes to the network instead, which gives the newer build as before 023. Offline, the old build's stored page answers (its own scripts are still in its precache). Scripts and other files are untouched, because the old build's open pages still need them. `app-update.spec.ts` checks both cases, and fails without the plugin.
 - **SC-005 check**: an e2e test serves build A, installs it, then serves build B. It accepts « Recharger », then opens each tab and checks that each page's chunk URLs belong to build B. Extend `app-update.spec.ts`, which already swaps service workers.
 
 ## Testing strategy
