@@ -10,13 +10,15 @@ export const ideaSection = (page: Page): Locator => page.getByTestId("project-id
 export const openIdeaRows = (page: Page): Locator => page.getByTestId("project-idea-row");
 
 export const openIdeaRow = (page: Page, title: string): Locator =>
-  openIdeaRows(page).filter({ has: page.getByTestId("project-idea-title").getByText(title, { exact: true }) });
+  openIdeaRows(page).filter({
+    has: page.getByTestId("project-idea-title").getByText(title, { exact: true }),
+  });
 
 /** Titles of the open ideas, top first. */
 export async function openIdeaTitles(page: Page): Promise<string[]> {
-  return page.getByTestId("project-idea-title").evaluateAll((nodes) =>
-    nodes.map((node) => node.textContent?.trim() ?? ""),
-  );
+  return page
+    .getByTestId("project-idea-title")
+    .evaluateAll((nodes) => nodes.map((node) => node.textContent?.trim() ?? ""));
 }
 
 /** « Ajouter une idée »: type, then Return (no tap). */
