@@ -24,11 +24,11 @@
 ## Phase 1: Setup
 
 - [ ] T2301 [P] Add the i18n key `session.opening` (« Ouverture de Muni… ») in `src/i18n/fr.json` (a small additive edit).
-- [ ] T2302 [P] Write the e2e helper `tests/e2e/slow-network-helpers.ts`:
+- [x] T2302 [P] Write the e2e helper `tests/e2e/slow-network-helpers.ts`:
   - `holdRequests(context, { match, delayMs | forever })` holds the matched requests;
   - `recordRequests(context, match)` returns each request's start and end times relative to a mark;
   - a short doc comment covers the navigation-preload caveat ([plan § Testing](plan.md#testing-strategy)).
-- [ ] T2303 Write the perf spec `tests/e2e/launch-perf.spec.ts`, its tests tagged `@perf` so they run in the `perf` project. It measures SC-001 (local content under 1 s with requests held 5 s), SC-002 (sync under 1.5 s at 400 ms, under 0.8 s at 150 ms) and SC-004 (cold launch and the four tabs under 1 s with page requests held 5 s). It fails against today's `main`; record the baseline numbers in the commit message. Depends on T2302.
+- [ ] T2303 Timing checks, tagged `@perf` so they run in the `perf` project, which CI runs on every push: each story adds its own file **once it passes**, never a failing one. US1 adds `tests/e2e/launch-perf.spec.ts` (SC-001: local content under 1 s with requests held 5 s); US2 adds `tests/e2e/sync-perf.spec.ts` (SC-002: sync under 1.5 s at 400 ms, under 0.8 s at 150 ms); US3 adds `tests/e2e/pages-perf.spec.ts` (SC-004: cold launch and the four tabs under 1 s with page requests held 5 s). Each records the before and after numbers in its commit message (baseline in spec.md). Depends on T2302.
 
 ---
 
