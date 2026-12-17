@@ -34,8 +34,8 @@
   - `applyRemoteRows` with such a row doesn't throw.
 - [x] T2402 Read item rows tolerantly in `src/domain/item.ts`: drop unknown keys and `knownFieldStamps` (`src/domain/wire-tolerance.ts`) before the strict schema, in `wireToItem` only ([plan § Release 1](plan.md#release-1--tolerant-item-reader)). Depends on T2401.
 - [x] T2403 Write an integration test in `tests/integration/items-sync.test.ts` (new file): a push that lacks a field's key and stamp keeps the server's value for it. Use 017's `links` on a book today; release 2 adds the same case for `project_id`.
-- [ ] T2404 Run `scripts/integrate-branch.sh`, then confirm CI is green on `main` and the deploy done. **Release 1 is live.**
-- [ ] T2405 **Release gate** (owner or orchestrator): release 1 is deployed and serving, and the owner has reloaded Muni once on each device. Record the date here before any release 2 task merges.
+- [x] T2404 Run `scripts/integrate-branch.sh`, then confirm CI is green on `main` and the deploy done. **Release 1 is live.** (CI and deploy green at abe46b4, 2026-12-17.)
+- [x] T2405 **Release gate** (owner or orchestrator): release 1 is deployed and serving, and the owner has reloaded Muni once on each device. Record the date here before any release 2 task merges. **Passed 2026-12-17**: the owner reloaded Muni on every device that day.
 
 ---
 
