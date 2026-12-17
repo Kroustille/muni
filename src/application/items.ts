@@ -17,7 +17,11 @@ import { DEFAULT_LIST_SORT, type ListSort, sortItemsForList } from "../domain/li
 import { localCalendarDate } from "../domain/music-practice-dates";
 import { holdsUnsyncedChanges, merge } from "../domain/merge";
 import { resolveRemoteWire } from "./sync/remote-rows";
-import { libraryOverview, type LibraryOverview } from "./library/library-overview";
+import {
+  libraryOverview,
+  type LibraryOverview,
+  type LibraryOverviewOptions,
+} from "./library/library-overview";
 import { normalizeText } from "../domain/text";
 import { readingActivityFieldStamps } from "./books/reading-activity";
 import { DEFAULT_ACTIVITY_TIMEZONE, toLocalDateKey } from "./shared/activity-days";
@@ -75,7 +79,7 @@ export type ItemUseCases = {
   listItems(type: ItemType, options?: { status?: ItemStatus; sort?: ListSort }): Promise<Item[]>;
   counts(): Promise<Record<ItemType, number>>;
   /** Per-list counts behind the Bibliothèque status lines (016). */
-  libraryOverview(): Promise<LibraryOverview>;
+  libraryOverview(options?: LibraryOverviewOptions): Promise<LibraryOverview>;
   recent(limit: number): Promise<Item[]>;
   subscribe(listener: () => void): Unsubscribe;
   applyRemote(rows: ItemWire[]): Promise<void>;
@@ -340,7 +344,7 @@ export function createItemUseCases({
       return result;
     },
 
-    libraryOverview: async () => libraryOverview(await repository.query()),
+    libraryOverview: async (options) => libraryOverview(await repository.query(), options),
 
     recent: async (limit) => (await repository.query()).sort(byNewest).slice(0, Math.max(0, limit)),
 

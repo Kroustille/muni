@@ -1,8 +1,21 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { getItemUseCases, subscribeSyncStatus } from "@/composition/client";
+import {
+  getCodeProjectUseCases,
+  getItemUseCases,
+  getProjectIdeaUseCases,
+  subscribeSyncStatus,
+} from "@/composition/client";
+import { isFreeIdea } from "@/domain/ideas/project-ideas";
 import type { Item, ItemPatch, ItemType } from "@/domain/item";
+
+/** 024 FR-010: the Idées list shows free ideas only; a live project's ideas live on its page. */
+async function listedItems(items: Item[], type: ItemType): Promise<Item[]> {
+  if (type !== "idea") return items;
+  const liveProjectIds = await (await getProjectIdeaUseCases()).liveProjectIds();
+  return items.filter((item) => isFreeIdea(item, liveProjectIds));
+}
 
 export type ListItemsState = {
   items: Item[];
@@ -31,6 +44,7 @@ export function useListItems(type: ItemType): ListItemsState {
   useEffect(() => {
     let cancelled = false;
     let unsubscribeItems: (() => void) | undefined;
+    let unsubscribeProjects: (() => void) | undefined;
     let unsubscribeSync: (() => void) | undefined;
     let previousSyncStatus: string | undefined;
     setItems([]);
@@ -38,7 +52,7 @@ export function useListItems(type: ItemType): ListItemsState {
 
     void getItemUseCases().then(async (useCases) => {
       const refresh = async () => {
-        const next = await useCases.listItems(type);
+        const next = await listedItems(await useCases.listItems(type), type);
         if (cancelled) return;
         setItems(next);
         setLoaded(true);
@@ -49,6 +63,12 @@ export function useListItems(type: ItemType): ListItemsState {
       unsubscribeItems = useCases.subscribe(() => {
         void refresh();
       });
+      if (type === "idea") {
+        // A project deleted here frees its ideas (orphan rule); a restored one takes them back.
+        const projects = await getCodeProjectUseCases();
+        if (cancelled) return;
+        unsubscribeProjects = projects.subscribe(() => void refresh());
+      }
     });
 
     void subscribeSyncStatus((state) => {
@@ -64,6 +84,7 @@ export function useListItems(type: ItemType): ListItemsState {
     return () => {
       cancelled = true;
       unsubscribeItems?.();
+      unsubscribeProjects?.();
       unsubscribeSync?.();
       refreshRef.current = null;
     };

@@ -4,6 +4,7 @@ import { Archive, CheckCircle2, Circle, type LucideIcon } from "lucide-react";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 
 import { statusLabelKey } from "@/components/lists/list-config";
+import { IdeaProjectLine } from "@/components/ideas/idea-project-line";
 import { useHideBottomNav } from "@/components/nav-visibility";
 import { localTodayKey } from "@/components/rows/row-parts";
 import { useUndoDelete } from "@/components/UndoToast";
@@ -92,6 +93,7 @@ export function IdeaReadView({
       <p data-testid="idea-dates" className="text-[0.8125rem] text-sourdine">
         {ideaPageDates(item, timeZone, localTodayKey()).join(" · ")}
       </p>
+      <IdeaProjectLine item={item} />
       <div className="flex flex-wrap items-center gap-2">
         {ideaActions(item.status).map((action) => (
           <Button

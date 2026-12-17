@@ -1,3 +1,4 @@
+import { isFreeIdea } from "@/domain/ideas/project-ideas";
 import { ITEM_TYPES, type Item, type ItemType } from "@/domain/item";
 
 /**
@@ -31,11 +32,26 @@ function isHighlighted(item: Item): boolean {
   }
 }
 
+export type LibraryOverviewOptions = {
+  /**
+   * 024 FR-010: the live code projects (archived included). « Idées » then counts free ideas
+   * only, as its list shows them; without it every idea counts (021).
+   */
+  liveProjectIds?: ReadonlySet<string>;
+};
+
 /** Per-list counts for the Bibliothèque, from the live (not deleted) items on the device. */
-export function libraryOverview(items: readonly Item[]): LibraryOverview {
+export function libraryOverview(
+  items: readonly Item[],
+  options: LibraryOverviewOptions = {},
+): LibraryOverview {
   const overview = emptyLibraryOverview();
+  const { liveProjectIds } = options;
   for (const item of items) {
     if (item.deletedAt !== null) continue;
+    if (item.type === "idea" && liveProjectIds !== undefined && !isFreeIdea(item, liveProjectIds)) {
+      continue;
+    }
     const list = overview[item.type];
     list.total += 1;
     if (isHighlighted(item)) list.highlight += 1;

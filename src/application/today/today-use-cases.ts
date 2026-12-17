@@ -29,6 +29,7 @@ import type { FitnessScheduledSession } from "@/domain/fitness/scheduled-session
 import type { FitnessSessionTemplate } from "@/domain/fitness/session-template";
 import type { FitnessSkipRecord, FitnessWorkoutLog } from "@/domain/fitness/workout-log";
 import { loadWeekSentence, type WeekSentence } from "@/application/today/week-sentence";
+import { isFreeIdea } from "@/domain/ideas/project-ideas";
 import type { Item } from "@/domain/item";
 import type { CodeProgress } from "@/domain/code-progress";
 import type { CodeProject } from "@/domain/code-project";
@@ -104,6 +105,17 @@ export function snapshotItemQuery(items: readonly Item[]): Pick<ItemRepository, 
       );
     },
   };
+}
+
+/**
+ * 024 FR-011: the rows resurfacing may pick from, without the ideas of a live project (archived
+ * included). An idea whose project is not live here is free (orphan rule).
+ */
+function withoutProjectIdeas(rows: readonly Item[], projects: readonly CodeProject[]): Item[] {
+  const live = new Set(
+    projects.filter((project) => project.deletedAt === null).map((project) => project.id),
+  );
+  return rows.filter((row) => row.type !== "idea" || isFreeIdea(row, live));
 }
 
 /** The repository with `list` answered by one read already under way (Aujourd'hui, SC-010). */
@@ -295,7 +307,8 @@ export function createTodayUseCases(deps: TodayDeps): TodayUseCases {
             compositionRows.then((read) =>
               read?.compositions.some((row) => row.deletedAt === null) ? true : hasSouvenirs(),
             ),
-        loadResurfacedIdea(rows, greeting.dateKey),
+        // 024 FR-011: a live project's ideas live on its page, never resurfaced.
+        loadResurfacedIdea(withoutProjectIdeas(rows, code.projects), greeting.dateKey),
         loadCompositionCards(compositionRows, greeting.dateKey),
       ]);
       return {
