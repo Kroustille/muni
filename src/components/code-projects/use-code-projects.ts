@@ -135,13 +135,14 @@ export function useProjectTidy() {
   }, []);
   const remove = useCallback(
     async (project: Pick<CodeProject, "id" | "name">) => {
-      const useCases = await getCodeProjectUseCases();
-      await useCases.deleteProject(project.id);
+      // 024 FR-020: the project's ideas go with it, and « Annuler » brings them back with it.
+      const useCases = await getProjectIdeaUseCases();
+      const deletion = await useCases.deleteProjectWithIdeas(project.id);
       showUndo({
         message: t("codeProjects.toast.deleted", { name: project.name }),
         actionLabel: t("action.cancel"),
         onUndo: async () => {
-          await useCases.restoreProject(project.id);
+          await useCases.restoreProjectWithIdeas(deletion);
         },
       });
     },
