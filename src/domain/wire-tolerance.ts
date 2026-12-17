@@ -10,3 +10,14 @@ export function knownFieldStamps(
 ): Record<string, string> {
   return Object.fromEntries(Object.entries(stamps).filter(([field]) => knownFields.has(field)));
 }
+
+/**
+ * The entries of a pulled row whose key this version knows (024 release 1): a key a later version
+ * added is dropped before the strict schema reads the row.
+ */
+export function knownKeys<T>(
+  row: Record<string, T>,
+  knownFields: ReadonlySet<string>,
+): Record<string, T> {
+  return Object.fromEntries(Object.entries(row).filter(([key]) => knownFields.has(key)));
+}

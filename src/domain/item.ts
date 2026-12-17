@@ -43,6 +43,7 @@ import {
 } from "./item-movie";
 import { WISHLIST_ITEM_TYPES } from "./wishlist";
 import { itemLinksSchema, type ItemEntityLink } from "./entity-link";
+import { knownFieldStamps, knownKeys } from "./wire-tolerance";
 
 export { ITEM_TEXT_MAX_LENGTH, ITEM_TITLE_MAX_LENGTH };
 export { BOOK_MOODS, BOOK_PACES, BOOK_STATUSES, type BookMood, type BookPace, type BookStatus };
@@ -897,11 +898,29 @@ function restWithoutCatalog(
   return rest as Record<string, unknown>;
 }
 
+/** Every field an item holds: a pulled row keeps these keys and drops the rest. */
+const ITEM_FIELDS: ReadonlySet<string> = new Set(Object.keys(itemShape));
+
+/**
+ * Stamps that are not fields: the moment a book was read, a film watched (`read` and `watched`,
+ * written by the reading and watch activity of `application/books` and `application/movies`).
+ */
+const ITEM_ACTIVITY_STAMPS = ["read", "watched"] as const;
+
+const KNOWN_ITEM_STAMPS: ReadonlySet<string> = new Set([...ITEM_FIELDS, ...ITEM_ACTIVITY_STAMPS]);
+
+/**
+ * Reads a pulled or merged row (024 release 1, as 019 R13 and 022 R17): the keys a later version
+ * added (024's `project_id` on ideas) are dropped with their stamps before the strict schema, so the
+ * row applies, and the next push claims no stamp for a value this device does not hold: the server
+ * keeps its own. A known field with a bad value still fails. Local writes (`newItem`,
+ * `updateItem`) and the server's push validation (`itemWireSchema`) stay strict.
+ */
 export function wireToItem(wire: ItemWire): Item {
   const { fields_updated_at, ...rest } = wire;
   delete (rest as Partial<ItemWire>).server_updated_at;
   return itemSchema.parse({
-    ...coalesceCatalogWireFields(rest),
-    fieldsUpdatedAt: mapKeys(fields_updated_at, camelOf),
+    ...knownKeys(coalesceCatalogWireFields(rest), ITEM_FIELDS),
+    fieldsUpdatedAt: knownFieldStamps(mapKeys(fields_updated_at, camelOf), KNOWN_ITEM_STAMPS),
   }) as Item;
 }

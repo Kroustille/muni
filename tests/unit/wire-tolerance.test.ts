@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { knownFieldStamps } from "@/domain/wire-tolerance";
+import { knownFieldStamps, knownKeys } from "@/domain/wire-tolerance";
 
 /**
  * Tolerant readers (019 R13, 022 R17): a row pulled from a later server keeps only the stamps of
@@ -29,5 +29,20 @@ describe("knownFieldStamps", () => {
 
   it("drops everything when no field is known", () => {
     expect(knownFieldStamps({ title: "1-0-a" }, new Set())).toEqual({});
+  });
+});
+
+describe("knownKeys", () => {
+  const known: ReadonlySet<string> = new Set(["title", "notes"]);
+
+  it("keeps the entries this version knows, with their values, and drops the rest", () => {
+    const row = { title: "Mode hors ligne", notes: null, projectId: "p", future: { nested: 1 } };
+    expect(knownKeys(row, known)).toEqual({ title: "Mode hors ligne", notes: null });
+  });
+
+  it("does not touch its input", () => {
+    const row = { title: "Mode hors ligne", projectId: "p" };
+    knownKeys(row, known);
+    expect(row).toEqual({ title: "Mode hors ligne", projectId: "p" });
   });
 });
