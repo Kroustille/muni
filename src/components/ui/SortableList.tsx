@@ -337,6 +337,14 @@ export function SortableList<T>({
     dispatchRef.current = dispatch;
   }, [dispatch]);
 
+  // A sync that changes the rows under a drag would mislead its measures: the drag lets go.
+  const dragItems = useRef(items);
+  useEffect(() => {
+    if (dragItems.current === items) return;
+    dragItems.current = items;
+    if (stateRef.current.kind !== "idle") dispatch({ type: "cancel" });
+  }, [items, dispatch]);
+
   // After a committed drop renders the new order: rows lose their offsets in the same frame, and
   // the dropped row glides from where the finger left it into its slot.
   useLayoutEffect(() => {
