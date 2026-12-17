@@ -148,8 +148,15 @@ test("an idea added on one device shows on the other one when its window gets fo
   await expect(page.getByRole("heading", { level: 1, name: "Muni" })).toBeVisible();
   const projectUrl = page.url();
   const other = await openSecondDevice(browser, page);
+  await other.goto("/projects");
+  await other.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
   await other.goto(projectUrl);
-  await expect(other.getByRole("heading", { level: 1, name: "Muni" })).toBeVisible();
+  await expect(async () => {
+    await other.reload();
+    await expect(other.getByRole("heading", { level: 1, name: "Muni" })).toBeVisible({
+      timeout: 1_000,
+    });
+  }).toPass({ timeout: SYNC_WITHIN_MS });
 
   await addIdeaOnPage(page, CSV);
   await expect(async () => {

@@ -27,7 +27,10 @@ function createFakeConnectivity(initialOnline = true): FakeConnectivity {
   };
 }
 
-type FakeDocument = Pick<Document, "visibilityState" | "addEventListener" | "removeEventListener"> & {
+type FakeDocument = Pick<
+  Document,
+  "visibilityState" | "addEventListener" | "removeEventListener"
+> & {
   setVisibility(state: DocumentVisibilityState): void;
 };
 

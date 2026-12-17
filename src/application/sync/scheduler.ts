@@ -48,13 +48,10 @@ export function createSyncScheduler({
 
   const doc =
     documentRef ??
-    (typeof document !== "undefined"
-      ? (document as SyncSchedulerDocument)
-      : undefined);
+    (typeof document !== "undefined" ? (document as SyncSchedulerDocument) : undefined);
 
   const win =
-    windowRef ??
-    (typeof window !== "undefined" ? (window as SyncSchedulerWindow) : undefined);
+    windowRef ?? (typeof window !== "undefined" ? (window as SyncSchedulerWindow) : undefined);
 
   function triggerSync(): void {
     if (!started || paused || !connectivity.isOnline()) return;
