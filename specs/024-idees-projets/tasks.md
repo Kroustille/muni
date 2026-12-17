@@ -135,7 +135,7 @@
 
 ## Release 2 — Phase 6: User Story 4 — Récap, celebration, search, deletion (P3)
 
-- [ ] T2429 [US4] Write e2e `tests/e2e/project-ideas-recap.spec.ts` (failing first), covering US4 scenarios 1–5:
+- [x] T2429 [US4] Write e2e `tests/e2e/project-ideas-recap.spec.ts` (failing first), covering US4 scenarios 1–5:
   - the récap's code line, with the Idées section counting free ideas only;
   - one celebration per gesture;
   - search shows the project's name;

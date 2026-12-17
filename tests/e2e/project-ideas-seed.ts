@@ -20,18 +20,20 @@ export type SeedIdea = {
   /** `YYYY-MM-DD`, for a realized project idea. */
   realizedOn?: string | null;
   createdAt?: string;
+  /** When its fields were written (epoch ms; now by default): a free idea is realized that day. */
+  stampAt?: number;
 };
 
 let counter = 0;
 
-/** A fresh HLC stamp from a device of its own (later than every earlier call). */
-function freshStamp(): string {
+/** An HLC stamp from a device of its own (later than every earlier call at the same instant). */
+function freshStamp(at = Date.now()): string {
   counter += 1;
-  return `${Date.now()}-${counter}-e2e00000-0000-4000-8000-000000000024`;
+  return `${at}-${counter}-e2e00000-0000-4000-8000-000000000024`;
 }
 
 export function buildIdea(seed: SeedIdea): Item {
-  const stamp = freshStamp();
+  const stamp = freshStamp(seed.stampAt);
   const item = newItem({
     id: seed.id ?? randomUUID(),
     type: "idea",
@@ -65,4 +67,39 @@ export async function pushIdeas(page: Page, seeds: readonly SeedIdea[]): Promise
   });
   expect(response.ok(), await response.text()).toBe(true);
   return ideas;
+}
+
+/**
+ * Waits until the device holds the seeded rows (a reload pulls them in the background): screens
+ * that read the store once (Récap, an idea's page) need them first.
+ */
+export async function waitForSeedOnDevice(
+  page: Page,
+  seed: { ideaIds?: readonly string[]; projectIds?: readonly string[] },
+): Promise<void> {
+  await expect
+    .poll(
+      () =>
+        page.evaluate(async ({ ideaIds, projectIds }) => {
+          const db = await new Promise<IDBDatabase>((resolve, reject) => {
+            const request = indexedDB.open("muni");
+            request.onerror = () => reject(request.error);
+            request.onsuccess = () => resolve(request.result);
+          });
+          const has = (store: string, id: string) =>
+            new Promise<boolean>((resolve, reject) => {
+              const request = db.transaction(store).objectStore(store).getKey(id);
+              request.onerror = () => reject(request.error);
+              request.onsuccess = () => resolve(request.result !== undefined);
+            });
+          const found = await Promise.all([
+            ...ideaIds.map((id) => has("items", id)),
+            ...projectIds.map((id) => has("codeProjects", id)),
+          ]);
+          db.close();
+          return found.every(Boolean);
+        }, { ideaIds: [...(seed.ideaIds ?? [])], projectIds: [...(seed.projectIds ?? [])] }),
+      { timeout: 20_000 },
+    )
+    .toBe(true);
 }

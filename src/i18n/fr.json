@@ -536,6 +536,7 @@
   "projectIdeas.glance.countNext_one": "{count} idée · Prochaine : {title}",
   "projectIdeas.glance.countNext_other": "{count} idées · Prochaine : {title}",
   "projectIdeas.glance.next": "Prochaine : {title}",
+  "projectIdeas.search.meta": "Idée · {name}",
   "projectIdeas.picker.title": "Quel projet ?",
   "projectIdeas.picker.empty": "Pas encore de projet : crées-en un dans Projets.",
   "projectIdeas.dayPicker.title": "Réalisée un autre jour",
