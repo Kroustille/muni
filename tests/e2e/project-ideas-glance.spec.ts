@@ -107,7 +107,9 @@ test("the projects list and Aujourd'hui show the next idea, and follow its order
   await expect(todayRow(page, "Muni").getByTestId("today-project-next")).toHaveText(
     t("projectIdeas.glance.next").replace("{title}", "Mode sombre des couvertures"),
   );
-  await todayRow(page, "Muni").getByTestId("today-project-next").click();
+  // A tap on the line opens the project (the row's link covers it).
+  const box = (await todayRow(page, "Muni").getByTestId("today-project-next").boundingBox())!;
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
   await expect(page).toHaveURL(new RegExp(`/projects/${ids.Muni}$`));
 
   await page.goto("/projects");

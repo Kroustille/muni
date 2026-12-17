@@ -47,40 +47,50 @@ export function TodayProjectsBlock({
         {t("codeProjects.today.title")}
       </h2>
       <ul className="flex flex-col rounded-card border border-trait bg-carte">
-        {projects.map((summary) => (
-          <li
-            key={summary.project.id}
-            data-testid="today-project-row"
-            className="flex items-center gap-3 border-b border-trait px-3 py-2 last:border-b-0"
-          >
-            <ProjectIconTile size="sm" />
-            <Link
-              href={projectHref(summary.project.id)}
-              className="flex min-h-11 min-w-0 flex-1 flex-col justify-center rounded-control"
+        {projects.map((summary) => {
+          const next = projectIdeaNextText(summary.ideas);
+          const nextId = `today-project-next-${summary.project.id}`;
+          return (
+            <li
+              key={summary.project.id}
+              data-testid="today-project-row"
+              className="relative flex flex-col border-b border-trait px-3 py-2 last:border-b-0"
             >
-              {/* Two lines before an ellipsis: the toggle leaves little room at 390 px. */}
-              <span className="line-clamp-2 font-semibold break-words text-encre">
-                {summary.project.name}
-              </span>
-              <span className="truncate text-[0.8125rem] text-sourdine">
-                {projectRowMeta(summary, today)}
-              </span>
-              <NextIdeaLine text={projectIdeaNextText(summary.ideas)} />
-            </Link>
-            <DoneTodayButton
-              pressed={summary.recordedToday}
-              label={t("codeProjects.today.toggle")}
-              doneLabel={t("codeProjects.today.toggleDone")}
-              ariaLabel={t("codeProjects.today.toggleA11y", { name: summary.project.name })}
-              onPress={() => {
-                if (summary.recordedToday) void openTodayNote(summary);
-                else void record(summary.project);
-              }}
-              size="sm"
-              testId="today-project-toggle"
-            />
-          </li>
-        ))}
+              <div className="flex items-center gap-3">
+                <ProjectIconTile size="sm" />
+                {/* The link covers the whole row, the « Prochaine » line included (FR-019). */}
+                <Link
+                  href={projectHref(summary.project.id)}
+                  aria-describedby={next === null ? undefined : nextId}
+                  className="flex min-h-11 min-w-0 flex-1 flex-col justify-center rounded-control after:absolute after:inset-0"
+                >
+                  {/* Two lines before an ellipsis: the toggle leaves little room at 390 px. */}
+                  <span className="line-clamp-2 font-semibold break-words text-encre">
+                    {summary.project.name}
+                  </span>
+                  <span className="truncate text-[0.8125rem] text-sourdine">
+                    {projectRowMeta(summary, today)}
+                  </span>
+                </Link>
+                <div className="relative z-10 shrink-0">
+                  <DoneTodayButton
+                    pressed={summary.recordedToday}
+                    label={t("codeProjects.today.toggle")}
+                    doneLabel={t("codeProjects.today.toggleDone")}
+                    ariaLabel={t("codeProjects.today.toggleA11y", { name: summary.project.name })}
+                    onPress={() => {
+                      if (summary.recordedToday) void openTodayNote(summary);
+                      else void record(summary.project);
+                    }}
+                    size="sm"
+                    testId="today-project-toggle"
+                  />
+                </div>
+              </div>
+              <NextIdeaLine id={nextId} text={next} />
+            </li>
+          );
+        })}
       </ul>
       <NoteSheet
         target={note}
@@ -91,12 +101,19 @@ export function TodayProjectsBlock({
   );
 }
 
-/** 024 FR-019: « Prochaine : {titre} », one line cut with « … »; nothing without open ideas. */
-function NextIdeaLine({ text }: { text: string | null }) {
+/**
+ * 024 FR-019: « Prochaine : {titre} » under the row, aligned with the name and as wide as the
+ * row (the toggle leaves little room beside the name at 390 px), one line cut with « … ».
+ */
+function NextIdeaLine({ id, text }: { id: string; text: string | null }) {
   if (text === null) return null;
   return (
-    <span className="truncate text-[0.8125rem] text-encre" data-testid="today-project-next">
+    <p
+      id={id}
+      className="truncate pb-0.5 pl-12 text-[0.8125rem] text-encre"
+      data-testid="today-project-next"
+    >
       {text}
-    </span>
+    </p>
   );
 }
