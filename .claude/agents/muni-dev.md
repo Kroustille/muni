@@ -39,7 +39,8 @@ You implement one task in **Muni**, a French-language, offline-first life-compan
   - Before running integration tests, run `eval "$(scripts/dev/test-db.sh <your-area>)"` to get your own test database.
   - Mailpit and the dev DB `muni` are shared. Never wipe Mailpit; the e2e helpers read magic links by recipient and time.
   - If an integration file fails once, rerun it alone before concluding anything.
-- **E2E:** run `scripts/dev/e2e.sh <port> <spec…>`. It provides Playwright's Chromium, a prod server on your port, its own database and fixture covers. It rebuilds only when sources changed. A test that passes only on retry is reported FLAKY: say so in your report. Run only the specs your task touches, and add `--stop` on your last run.
+- **E2E:** run `scripts/dev/e2e.sh <port> --affected` (the specs your change impacts, each with the reason it was picked) or `scripts/dev/e2e.sh <port> <spec…>` for the specs you are writing. It provides Playwright's Chromium, a prod server on your port, its own database and fixture covers. It rebuilds only when sources changed. A test that passes only on retry is reported FLAKY: say so in your report. **Never run `--all` and never sweep "neighbouring" specs: CI runs the full suite.** Add `--stop` on your last run.
+- **Inner loop:** `scripts/integrate-branch.sh --checks-only --quick --base main` (typecheck, lint, Prettier and only the unit tests related to your changes, ~20 s). Keep the full checks for the finish checklist.
 - **Screenshots:** run `node scripts/dev/shoot.mjs --port <port> --out <dir> <routes…>` against a `serve.sh` server started without `--isolated-db`, because the demo account lives in the shared dev database.
   - It produces mobile light, mobile dark and desktop shots.
   - Use `--steps <module.mjs>` to open sheets or type in fields.
@@ -61,7 +62,7 @@ Stay inside your area. When another agent's piece doesn't exist yet, code agains
 ## Finish checklist
 
 1. Run `scripts/integrate-branch.sh --checks-only --base main` from your worktree. It runs typecheck, lint, Prettier on your changed files, the tests in local time and in UTC with automatic reruns of flaky files, and the build, then prints one line per check. Every line must be OK or FLAKY.
-2. Your e2e specs pass through `scripts/dev/e2e.sh`, or you state exactly which didn't run and why.
+2. `scripts/dev/e2e.sh <port> --affected --stop` passes, or you state exactly which specs didn't run and why.
 3. Screenshots of every screen you changed are in the directory the orchestrator gave you, and you have looked at them.
 4. Run `git rebase main` from your worktree, resolve conflicts, and rerun step 1.
 5. Commit with Conventional Commits (`feat(016): …`, `fix(015): …`, `test(…)`, `docs(…)`). Each message ends with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`. Never push and never touch `main`.

@@ -18,7 +18,7 @@ lines, not five hundred. All of them answer `--help`.
 
 ## Rules for parallel agents
 
-- **Own port.** Each agent gets a port from the orchestrator (3501, 3502, …). **Never use
+- **Own port.** Each agent gets a port from the orchestrator (3401, 3402, …; `node scripts/dev/brief.mjs … --port auto` picks a free one). **Never use
   3000**: it is the owner's own dev server. The scripts refuse it unless `--allow-3000`.
 - **Own databases.** `e2e.sh` serves from `muni_app_e2e_<port>` (created and migrated on
   demand); unit/integration runs use `eval "$(scripts/dev/test-db.sh <agent>)"`
