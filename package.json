@@ -56,7 +56,7 @@
     }
   },
   "dependencies": {
-    "@serwist/next": "^9.5.13",
+    "@serwist/next": "^9.6.0",
     "@undecaf/zbar-wasm": "0.11.0",
     "idb": "^8.0.4",
     "jose": "^6.2.12",
@@ -89,7 +89,7 @@
     "prettier": "^3.9.10",
     "tailwindcss": "^4.3.3",
     "typescript": "^5.9.3",
-    "vite": "^8.3.4",
+    "vite": "^8.3.7",
     "vitest": "^5.0.5"
   }
 }
