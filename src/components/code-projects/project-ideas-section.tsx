@@ -36,8 +36,10 @@ import {
 } from "./project-idea-menu-sheet";
 
 const ROW = "flex min-h-14 items-center gap-1 py-1";
+/** The title column: as tall as its row, so the title link stretched over it is a 44 px target. */
+const TITLE_COLUMN = "relative flex min-w-0 flex-1 flex-col justify-center self-stretch";
 const TITLE_LINK =
-  "line-clamp-2 rounded-control font-semibold break-words text-encre [overflow-wrap:anywhere] hover:underline";
+  "line-clamp-2 rounded-control font-semibold break-words text-encre [overflow-wrap:anywhere] after:absolute after:inset-0 hover:underline";
 
 function ideaHref(idea: { id: string }): string {
   return `/items/${idea.id}`;
@@ -194,7 +196,7 @@ export function ProjectIdeasSection({
                   >
                     <CircleCheck className="size-5" strokeWidth={2} />
                   </span>
-                  <div className="flex min-w-0 flex-1 flex-col">
+                  <div className={TITLE_COLUMN}>
                     <Link
                       href={ideaHref(idea)}
                       className={TITLE_LINK}
@@ -232,7 +234,7 @@ export function ProjectIdeasSection({
           {archived.map((idea) => (
             <li key={idea.id} className="border-b border-trait last:border-b-0">
               <div className={ROW} data-testid="project-idea-archived-row">
-                <div className="flex min-w-0 flex-1 flex-col pl-12">
+                <div className={`${TITLE_COLUMN} pl-12`}>
                   <Link href={ideaHref(idea)} className={`${TITLE_LINK} text-sourdine`}>
                     {ideaDisplayTitle(idea)}
                   </Link>
@@ -311,7 +313,7 @@ function OpenIdeaRow({
         <Circle aria-hidden className="size-5 group-hover:hidden" strokeWidth={1.75} />
         <CircleCheck aria-hidden className="hidden size-5 group-hover:block" strokeWidth={2} />
       </button>
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className={TITLE_COLUMN}>
         {next ? (
           <span className="surtitre text-plume" data-testid="project-idea-next">
             {t("projectIdeas.next")}
