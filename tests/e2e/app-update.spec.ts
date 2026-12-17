@@ -1,5 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { signIn, t } from "./list-helpers";
+import { pageTraffic, seenBy, TABS } from "./pages-from-device-helpers";
+import { holdRequests, pathStartsWith } from "./slow-network-helpers";
 
 /**
  * « Une nouvelle version de Muni est prête. » An installed app left open keeps its old code until
@@ -237,4 +239,182 @@ test("a first visit stays quiet when the worker first takes control; a later dep
     .getByRole("button", { name: t("appUpdate.dismiss") })
     .click();
   await expect(banner(page)).toHaveCount(0);
+});
+
+/**
+ * 023 US3 (scenario 3, SC-005, FR-008): the worker of a new build stores that build's pages and
+ * deletes the previous build's when it activates, so after « Recharger » no page of the old build
+ * is ever served with the new code. In one test server both builds share their code, so the old
+ * build is what an older worker leaves behind: page caches named after it, its pages in the
+ * precache, the shared page caches and navigation preload of the workers before 023. (The real
+ * upgrades, the worker before 023 to this one and this one to a later build, were run by hand on
+ * two builds served in turn: specs/023-ouverture-rapide/plan.md § One build at a time.)
+ */
+const OLD_BUILD = "older-build";
+const OLD_PAGE = "<!doctype html><title>Muni</title><main>Ancienne version</main>";
+const OLD_CACHES = [
+  `pages-${OLD_BUILD}`,
+  `pages-rsc-${OLD_BUILD}`,
+  `pages-rsc-prefetch-${OLD_BUILD}`,
+  "pages",
+  "pages-rsc",
+  "pages-rsc-prefetch",
+];
+
+async function leaveOlderBuildBehind(page: Page): Promise<void> {
+  await page.evaluate(
+    async ({ old, html, names }) => {
+      const oldPage = () =>
+        new Response(html, { headers: { "content-type": "text/html", "x-muni-build": old } });
+      for (const name of names) {
+        const cache = await caches.open(name);
+        for (const path of ["/", "/library", "/souvenirs", "/pratiques"]) {
+          await cache.put(path, oldPage());
+        }
+      }
+      const precache = (await caches.keys()).find((name) => name.includes("-precache-"));
+      if (precache === undefined) throw new Error("no precache");
+      await (await caches.open(precache)).put(`/library?__WB_REVISION__=${old}`, oldPage());
+      const registration = await navigator.serviceWorker.ready;
+      await registration.navigationPreload.enable();
+    },
+    { old: OLD_BUILD, html: OLD_PAGE, names: OLD_CACHES },
+  );
+}
+
+/** Every build script of the page is listed by the worker that controls it: one build only. */
+async function scriptsOfActiveWorkerBuild(
+  page: Page,
+): Promise<{ scripts: number; foreign: string[] }> {
+  return page.evaluate(async () => {
+    const scriptURL = navigator.serviceWorker.controller?.scriptURL;
+    if (!scriptURL) throw new Error("no controller");
+    const url = new URL(scriptURL);
+    url.searchParams.set("muni-build-check", String(Date.now()));
+    const source = await (await fetch(url, { cache: "no-store" })).text();
+    const scripts = [...document.scripts]
+      .map((script) => script.src && new URL(script.src, location.origin))
+      .filter((src): src is URL => !!src && src.pathname.startsWith("/_next/static/"))
+      .map((src) => src.pathname);
+    const listed = (path: string) =>
+      [path, decodeURI(path), encodeURI(decodeURI(path))].some((s) => source.includes(s));
+    return { scripts: scripts.length, foreign: scripts.filter((path) => !listed(path)) };
+  });
+}
+
+test("after « Recharger », every tab runs the new build and the old build's pages are gone", async ({
+  page,
+}) => {
+  await controlWorkerApi(page, { blockWorker: false });
+  await signInControlled(page);
+  await leaveOlderBuildBehind(page);
+
+  // A new build is deployed while the app is open: its worker installs and takes over.
+  await deployWhileOpen(page);
+  await page.evaluate(async () => {
+    const registration = await navigator.serviceWorker.getRegistration();
+    await registration?.update();
+  });
+  await expect(banner(page)).toBeVisible({ timeout: 15_000 });
+  await expect.poll(() => controllerScript(page), { timeout: 15_000 }).toMatch(/deploy=next$/);
+
+  await Promise.all([
+    page.waitForEvent("load"),
+    banner(page)
+      .getByRole("button", { name: t("appUpdate.reload") })
+      .click(),
+  ]);
+  await expect(page.getByTestId("today-greeting")).toBeVisible();
+  await afterRender(page);
+  await expect(banner(page)).toHaveCount(0);
+
+  // The old build's stored pages went when the new worker activated; its own are there.
+  await expect
+    .poll(async () =>
+      (await page.evaluate(() => caches.keys())).filter((name) => OLD_CACHES.includes(name)),
+    )
+    .toEqual([]);
+  const precache = await page.evaluate(async () => {
+    const name = (await caches.keys()).find((key) => key.includes("-precache-"))!;
+    return (await (await caches.open(name)).keys()).map((request) => request.url);
+  });
+  expect(precache.filter((url) => url.includes(OLD_BUILD))).toEqual([]);
+  expect(precache.some((url) => new URL(url).pathname === "/library")).toBe(true);
+  expect(
+    await page.evaluate(() =>
+      navigator.serviceWorker.ready.then((r) => r.navigationPreload.getState()),
+    ),
+  ).toMatchObject({ enabled: false });
+
+  // Every tab, switched to and opened in full: the new build's page, with its code only.
+  for (const tab of [...TABS.slice(1), TABS[0]]) {
+    await page.getByTestId(`nav-slot-${tab.slot}`).click();
+    await expect(tab.shown(page)).toBeVisible();
+    await expect(page.getByText("Ancienne version")).toHaveCount(0);
+  }
+  for (const tab of TABS) {
+    await page.goto(tab.path);
+    await expect(tab.shown(page)).toBeVisible();
+    await expect(page.getByText("Ancienne version")).toHaveCount(0);
+    const { scripts, foreign } = await scriptsOfActiveWorkerBuild(page);
+    expect(scripts, tab.path).toBeGreaterThan(0);
+    expect(foreign, tab.path).toEqual([]);
+  }
+});
+
+/**
+ * The newer worker waits while the one in control still answers a request of an open page (the
+ * page, then, still runs the old build). Meanwhile that older worker may answer a page opened or
+ * reloaded (« Recharger »): it gets the newer build from the network, as before 023, and the
+ * stored page only when the network fails.
+ */
+test("while a newer build waits, a page opens it from the network, or from the device offline", async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  await controlWorkerApi(page, { blockWorker: false });
+  await signInControlled(page);
+
+  const busy = await holdRequests(context, {
+    match: pathStartsWith(baseURL ?? "", "/e2e-busy"),
+    forever: true,
+  });
+  const network = seenBy(pageTraffic(baseURL));
+  const seen = await holdRequests(context, { match: network.match, delayMs: 0 });
+  try {
+    // The worker in control is answering a request: the newer one installs, then waits.
+    void page.evaluate(() => fetch("/e2e-busy").catch(() => undefined));
+    await expect.poll(() => busy.count()).toBe(1);
+    await page.evaluate(() => {
+      sessionStorage.setItem("e2e-deployed", "next");
+      return navigator.serviceWorker.register("/sw.js", { scope: "/" }).then(() => undefined);
+    });
+    const waitingWorker = () =>
+      page.evaluate(async () => {
+        const registration = await navigator.serviceWorker.getRegistration();
+        return registration?.waiting?.scriptURL ?? null;
+      });
+    await expect.poll(waitingWorker, { timeout: 15_000 }).toMatch(/deploy=next$/);
+
+    // Another window opens the app: the page comes from the network.
+    const other = await context.newPage();
+    await controlWorkerApi(other, { blockWorker: true });
+    network.seen.length = 0;
+    await other.goto("/library");
+    await expect(TABS[1].shown(other)).toBeVisible();
+    expect(network.seen.filter((r) => r.document).map((r) => r.path)).toEqual(["/library"]);
+    expect(await waitingWorker()).toMatch(/deploy=next$/);
+
+    // Offline: the stored page.
+    await context.setOffline(true);
+    await other.goto("/souvenirs");
+    await expect(TABS[2].shown(other)).toBeVisible();
+    await context.setOffline(false);
+    await other.close();
+  } finally {
+    await context.setOffline(false);
+    await seen.release();
+    await busy.release();
+  }
 });

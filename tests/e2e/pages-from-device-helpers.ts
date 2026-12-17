@@ -29,7 +29,9 @@ export const TABS = [
 export function pageTraffic(baseURL: string | undefined): RequestMatch {
   const origin = new URL(baseURL ?? "http://localhost:3000").origin;
   return (url) =>
-    url.origin === origin && !url.pathname.startsWith("/_next/") && !url.pathname.startsWith("/api/");
+    url.origin === origin &&
+    !url.pathname.startsWith("/_next/") &&
+    !url.pathname.startsWith("/api/");
 }
 
 export type SeenRequest = { path: string; search: string; document: boolean; rsc: boolean };
@@ -58,7 +60,8 @@ export function seenBy(match: RequestMatch): { match: RequestMatch; seen: SeenRe
 export async function signInWithWorker(page: Page): Promise<void> {
   await signIn(page);
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
-  if (!(await page.evaluate(() => navigator.serviceWorker.controller !== null))) await page.reload();
+  if (!(await page.evaluate(() => navigator.serviceWorker.controller !== null)))
+    await page.reload();
   await expect
     .poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null))
     .toBe(true);

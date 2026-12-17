@@ -146,9 +146,8 @@ test("the worker stores every static page of its build, and no navigation preloa
 
   const precache = await precacheName(page);
   await expect
-    .poll(
-      async () =>
-        (await cachedPaths(page, precache)).filter((p) => p.endsWith(`__WB_REVISION__=${buildId}`)),
+    .poll(async () =>
+      (await cachedPaths(page, precache)).filter((p) => p.endsWith(`__WB_REVISION__=${buildId}`)),
     )
     .toHaveLength(pages.length);
 

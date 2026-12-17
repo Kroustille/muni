@@ -2,7 +2,11 @@ import { defaultCache } from "@serwist/next/worker";
 import type { PrecacheEntry, SerwistGlobalConfig } from "serwist";
 import { Serwist } from "serwist";
 
-import { buildRuntimeCaching, deleteOtherBuildPageCaches } from "./sw-runtime-caching";
+import {
+  buildRuntimeCaching,
+  deleteOtherBuildPageCaches,
+  newerBuildFirst,
+} from "./sw-runtime-caching";
 
 declare global {
   interface WorkerGlobalScope extends SerwistGlobalConfig {
@@ -18,6 +22,15 @@ const BUILD_ID = process.env.MUNI_BUILD_ID ?? "development";
 const serwist: Serwist = new Serwist({
   // The build's chunks, `public/` files and static pages (023 US3): the pages open from here.
   precacheEntries: self.__SW_MANIFEST,
+  precacheOptions: {
+    // « Recharger » while a newer build's worker waits gets the newer build, from the network.
+    plugins: [
+      newerBuildFirst({
+        newerBuildWaiting: () => self.registration.waiting !== null,
+        storedPage: (request) => serwist.matchPrecache(request.url),
+      }),
+    ],
+  },
   skipWaiting: true,
   clientsClaim: true,
   // Off (023 US3): Serwist answers a stored page with the preload response when there is one,

@@ -142,6 +142,33 @@ There's nothing to change in `sync-status-display.ts` (016: shown past 1 s, at l
   Pick the option that meets SC-004 on the four bottom-bar tabs. Record the choice and its measurement here.
 - **Navigation preload**: turn it off if every launch page is precached. It sends a network request on each navigation, which wastes 4G bandwidth during the sync, and Playwright routes can't see or delay it, which hides slow pages in tests. Keep it only if a measurement shows a gain for dynamic pages.
 
+### Decisions (T2324, measured 2026-12-17)
+
+Local production builds, Playwright Chromium at 390 × 844, page requests (documents and RSC, not `/_next/` nor `/api/`) held 5 s unless stated. "Tabs" are the switches Bibliothèque → Souvenirs → Pratiques (→ Aujourd'hui), timed from the tap to the page's heading.
+
+| Build | Launch `/` | Tabs | Note |
+|---|---|---|---|
+| Before 023 (main 030b342) | 77–92 ms with requests held, **1.09–1.12 s** at 1 s latency | **10.4 s / 4.9 s** / 0.05 s | The launch waits for navigation preload, which Playwright can't hold; the tabs wait for their prefetch |
+| (a), cold prefetch cache | — | 5.3–9.9 s / 0.05–4.9 s / 0.07 s | A missing payload keeps waiting for the network |
+| (b), cold prefetch cache, prefetches `CacheFirst` | — | 0.07–2.35 s / 2.35–4.9 s / 0.06–2.38 s | The router waits for a pending prefetch at the tap |
+| **Chosen**, cold prefetch cache | 93–117 ms | **2.35–2.37 s** each | First launch of a new build only |
+| **Chosen**, prefetches stored | **86–149 ms** (114–127 ms at 1 s latency) | **62–93 ms** | SC-004 (`pages-perf.spec.ts`, best of 3) |
+
+- **RSC: option (b), plus a cap on prefetches.** In Next 16 a tab switch fetches nothing at the tap: it uses the router's per-segment prefetches (`Next-Router-Segment-Prefetch`), and it waits for one that is still pending. So there are three rules, each in a cache named after the build and holding only answers of that build (`x-muni-build` header, below):
+  - **Prefetches** (`pages-rsc-prefetch-${BUILD_ID}`): cache-first, since a prefetch of a static page of one build never changes. A miss asks the network for 2 s at most, then fails; the router then navigates in full and the precache answers. A late answer is still stored. Before this cap a tab waited up to 4.9 s.
+  - **RSC navigation to a precached page** (`pages-rsc-${BUILD_ID}`): network for 2 s, then the stored payload, then a failure (option (b)).
+  - **Other RSC navigations** (dynamic pages, queries): network for 2 s, then the stored payload, else keep waiting for the network (option (a)): a page the device lacks waits as today (FR-007).
+- **Documents** the precache lacks (dynamic pages): Serwist `NetworkFirst`, 2 s, `pages-${BUILD_ID}` (as planned).
+- **Navigation preload: off.** With 1 s latency, the launch showed Aujourd'hui after 1.09–1.12 s with preload on (response start ~1 s: Serwist's precache answers with the preload response when there is one) and after 114–127 ms with it off (response start 1–2 ms). The state lives on the registration and the worker before 023 turned it on, so the new worker turns it off when it activates.
+
+Deviations from the steps above:
+
+- `@serwist/next`'s `additionalPrecacheEntries` replaces its default list of `public/` files instead of adding to it, so the pages are added by a `manifestTransforms` entry (`appShellPagesTransform`, which fails the build when it finds no page).
+- The route lister lists the static pages under `(app)` only (34 on 2026-12-17). `/sign-in` and the other root pages read the request, so they are dynamic. `/more` is a static redirect page and is kept.
+- **Build id.** `src/composition/build-id.ts`: `MUNI_BUILD_ID`, else `GITHUB_SHA`, else a random UUID. `next.config.ts` resolves it once and uses it for `generateBuildId`, the page revisions, `process.env.MUNI_BUILD_ID` in the worker bundle, and an `x-muni-build` response header. The CI `build` job has `GITHUB_SHA`; the image gets `--build-arg MUNI_BUILD_ID=${{ github.sha }}` (the Docker context has no `.git`).
+- **Old builds are never stored.** A page or payload is stored only when its `x-muni-build` header is the worker's own build (and it is a 200 without redirect). During a deploy, the old worker can't store the new server's pages under its own build's name.
+- Serwist's `defaultCache` rules for `pages`, `pages-rsc` and `pages-rsc-prefetch` are dropped: they cached pages of any build under shared names. The cleanup deletes those caches too.
+
 ### One build at a time (FR-008)
 
 - **On activate**, the new worker deletes every cache named `pages-*` or `pages-rsc-*` whose suffix isn't its own `BUILD_ID`. Serwist's precache already removes the old build's precached entries.

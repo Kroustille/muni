@@ -101,20 +101,20 @@
 
 **Independent test**: `launch-pages-from-device.spec.ts` and `app-update.spec.ts`.
 
-- [ ] T2320 [US3] Write the e2e specs (failing first):
+- [x] T2320 [US3] Write the e2e specs (failing first):
   - `tests/e2e/launch-pages-from-device.spec.ts` covers US3 scenarios 1, 2 and 4: a cold launch and the four tabs with page requests held 5 s; a dynamic page never stored waits at most 2 s before a stored copy; offline as today;
   - extend `tests/e2e/app-update.spec.ts` for scenario 3 and SC-005: build A installed, build B served, « Recharger », then every tab's chunks belong to B.
-- [ ] T2321 [P] [US3] Write unit tests for `src/composition/static-app-routes.ts` (failing first):
+- [x] T2321 [P] [US3] Write unit tests for `src/composition/static-app-routes.ts` (failing first):
   - the list from a fixture tree, with route groups stripped and dynamic segments skipped;
   - the real tree gives today's prerendered set: `/`, `/library`, `/souvenirs`, `/pratiques`, … (2026-12-17);
   - a guard that fails when a listed page file uses `cookies()` or `headers()`.
-- [ ] T2322 [US3] Implement the route lister, `BUILD_ID` (the CI commit sha, else a UUID per build) and `generateBuildId` in `next.config.ts`. Then add `additionalPrecacheEntries` in `src/composition/service-worker-options.ts`, and check that a precached `/` answers a navigation to `/` while `/?…` still reaches the network. Depends on T2321.
-- [ ] T2323 [P] [US3] Write unit tests for `src/app/sw-runtime-caching.ts` (failing first):
+- [x] T2322 [US3] Implement the route lister, `BUILD_ID` (the CI commit sha, else a UUID per build) and `generateBuildId` in `next.config.ts`. Then add `additionalPrecacheEntries` in `src/composition/service-worker-options.ts`, and check that a precached `/` answers a navigation to `/` while `/?…` still reaches the network. Depends on T2321.
+- [x] T2323 [P] [US3] Write unit tests for `src/app/sw-runtime-caching.ts` (failing first):
   - the dynamic-page rule uses `NetworkFirst`, a 2 s timeout and the cache `pages-${BUILD_ID}`;
   - the order is covers, private APIs, then 023's page rules, then `defaultCache`;
   - private APIs stay network-only;
   - the cleanup helper deletes `pages-*` and `pages-rsc-*` caches of other builds and keeps its own and the covers cache.
-- [ ] T2324 [US3] Implement the page rules and the cleanup on `activate` in `src/app/sw.ts` and `src/app/sw-runtime-caching.ts`. Then:
+- [x] T2324 [US3] Implement the page rules and the cleanup on `activate` in `src/app/sw.ts` and `src/app/sw-runtime-caching.ts`. Then:
   - measure and choose the RSC approach ((a) or (b) in [plan § Pages the device lacks](plan.md#pages-the-device-lacks-and-rsc-payloads)) against SC-004, and record the choice with its numbers in the plan;
   - decide on navigation preload (off unless a measurement favours it).
 

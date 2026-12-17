@@ -123,6 +123,33 @@ export function sameBuildOnly(buildId: string): SerwistPlugin {
   };
 }
 
+/**
+ * A plugin for the precache. A newer build's worker waits while this one still has work for an
+ * open page, so this worker may still answer a page opened or reloaded (« Recharger ») then. Its
+ * stored page would be the old build again: until the newer worker takes over, a page comes from
+ * the network (the newer build, as before 023), and this build's stored page only if the network
+ * fails. Scripts and other files are unaffected: this build's open pages still need them.
+ */
+export function newerBuildFirst({
+  newerBuildWaiting,
+  storedPage,
+}: {
+  newerBuildWaiting: () => boolean;
+  storedPage: (request: Request) => Promise<Response | undefined>;
+}): SerwistPlugin {
+  const isPage = (request: Request) => request.mode === "navigate";
+  // The precache looks a page up by its key (a plain request): the fetch event has the page's.
+  const fetched = (event: ExtendableEvent | undefined) =>
+    (event as Partial<FetchEvent> | undefined)?.request;
+  return {
+    cachedResponseWillBeUsed: async ({ event, cachedResponse }) => {
+      const request = fetched(event);
+      return request && isPage(request) && newerBuildWaiting() ? undefined : cachedResponse;
+    },
+    handlerDidError: async ({ request }) => (isPage(request) ? storedPage(request) : undefined),
+  };
+}
+
 /** Same-origin page traffic: not an API, not a build asset, not a private page. */
 function isPageTraffic({ sameOrigin, url }: { sameOrigin: boolean; url: URL }): boolean {
   return (

@@ -19,6 +19,7 @@ import {
   deleteOtherBuildPageCaches,
   isOtherBuildPageCache,
   isPrivateApiRequest,
+  newerBuildFirst,
   NetworkFirstWithin,
   PAGE_NETWORK_TIMEOUT_MS,
   pageCacheNames,
@@ -443,5 +444,67 @@ describe("CacheFirstWithin", () => {
   it("fails at once offline", async () => {
     const { handler } = handlerWith(undefined, Promise.reject(new TypeError("Failed to fetch")));
     expect(await strategy()._handle(request, handler)).toBeUndefined();
+  });
+});
+
+describe("newerBuildFirst (the precache while a newer build waits)", () => {
+  const pageRequest = { mode: "navigate", url: `${ORIGIN}/library` } as Request;
+  const chunkRequest = new Request(`${ORIGIN}/_next/static/chunks/main.js`);
+  /** The precache looks a page up by its key, a plain request: the fetch event tells a page. */
+  const pageKey = new Request(`${ORIGIN}/library?__WB_REVISION__=${BUILD}`);
+  const fetchOf = (request: Request) => ({ request }) as unknown as ExtendableEvent;
+
+  function plugin(waiting: boolean, stored: Response | undefined = new Response("stored")) {
+    const storedPage = vi.fn(async () => stored);
+    return {
+      storedPage,
+      plugin: newerBuildFirst({ newerBuildWaiting: () => waiting, storedPage }),
+    };
+  }
+
+  const used = (waiting: boolean, request: Request, cachedResponse: Response) =>
+    plugin(waiting).plugin.cachedResponseWillBeUsed!({
+      cacheName: "precache",
+      request: request === pageRequest ? pageKey : request,
+      cachedResponse,
+      event: fetchOf(request),
+      state: undefined,
+    });
+
+  it("answers from the device while this worker's build is the newest", async () => {
+    const cached = new Response("this build");
+    expect(await used(false, pageRequest, cached)).toBe(cached);
+  });
+
+  it("sends a page to the network once a newer build waits (« Recharger » gets the new one)", async () => {
+    expect(await used(true, pageRequest, new Response("this build"))).toBeUndefined();
+  });
+
+  it("keeps serving this build's scripts to its own pages meanwhile", async () => {
+    const cached = new Response("chunk");
+    expect(await used(true, chunkRequest, cached)).toBe(cached);
+  });
+
+  it("leaves the install alone (no fetch event)", async () => {
+    const cached = new Response("this build");
+    const result = await plugin(true).plugin.cachedResponseWillBeUsed!({
+      cacheName: "precache",
+      request: pageKey,
+      cachedResponse: cached,
+      event: {} as ExtendableEvent,
+      state: undefined,
+    });
+    expect(result).toBe(cached);
+  });
+
+  it("falls back to this build's stored page when the network fails", async () => {
+    const stored = new Response("stored");
+    const { plugin: p, storedPage } = plugin(true, stored);
+    const error = new TypeError("Failed to fetch");
+    const failed = (request: Request) =>
+      p.handlerDidError!({ request, error, event: fetchOf(request), state: undefined });
+    expect(await failed(pageRequest)).toBe(stored);
+    expect(storedPage).toHaveBeenCalledWith(pageRequest);
+    expect(await failed(chunkRequest)).toBeUndefined();
   });
 });
