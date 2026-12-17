@@ -23,12 +23,13 @@
 
 ## Phase 1: Setup
 
-- [ ] T2301 [P] Add the i18n key `session.opening` (« Ouverture de Muni… ») in `src/i18n/fr.json` (a small additive edit).
+- [x] T2301 [P] Add the i18n key `session.opening` (« Ouverture de Muni… ») in `src/i18n/fr.json` (a small additive edit).
 - [x] T2302 [P] Write the e2e helper `tests/e2e/slow-network-helpers.ts`:
   - `holdRequests(context, { match, delayMs | forever })` holds the matched requests;
   - `recordRequests(context, match)` returns each request's start and end times relative to a mark;
   - a short doc comment covers the navigation-preload caveat ([plan § Testing](plan.md#testing-strategy)).
 - [ ] T2303 Timing checks, tagged `@perf` so they run in the `perf` project, which CI runs on every push: each story adds its own file **once it passes**, never a failing one. US1 adds `tests/e2e/launch-perf.spec.ts` (SC-001: local content under 1 s with requests held 5 s); US2 adds `tests/e2e/sync-perf.spec.ts` (SC-002: sync under 1.5 s at 400 ms, under 0.8 s at 150 ms); US3 adds `tests/e2e/pages-perf.spec.ts` (SC-004: cold launch and the four tabs under 1 s with page requests held 5 s). Each records the before and after numbers in its commit message (baseline in spec.md). Depends on T2302.
+  - US1 done: `launch-perf.spec.ts`, 5 087 ms before, 90 ms after (best of 3, local production build).
 
 ---
 
@@ -38,22 +39,22 @@
 
 **Independent test**: `launch-local-first.spec.ts`.
 
-- [ ] T2304 [P] [US1] Write unit tests in `tests/unit/session-open.test.ts` (failing first):
+- [x] T2304 [P] [US1] Write unit tests in `tests/unit/session-open.test.ts` (failing first):
   - `openLocal()`: no id → `needs-server`; blank id → `needs-server`; id plus the sign-in mark → `needs-server`; id → `local`.
   - `confirm()`: same outcomes as today's `open()` in every case (same account, 401, another account → `restarting`, unreachable, offline); it clears the mark on every outcome.
-- [ ] T2305 [P] [US1] Write unit tests for `auth-gateway.ts` (failing first). A `fetch` that never answers ends after 10 s (fake timers) with `RemoteStoreError("network")`. `TimeoutError` and `AbortError` both map to network.
-- [ ] T2306 [US1] Split `src/application/session.ts` into `openLocal()` and `confirm()` per [plan § Session use case](plan.md#session-use-case). Keep `open()` as `confirm()` for existing callers until T2311. Depends on T2304.
-- [ ] T2307 [US1] Add `AbortSignal.timeout(10_000)` to `currentSession()` and extend `isNetworkFailure` if needed. Depends on T2305.
-- [ ] T2308 [P] [US1] Write tests (failing first) that each sign-in path sets the meta key `signInPending` before it leaves for the app: the code form, the `/auth/verify` confirm and the Google start. Also test that a failing meta write never blocks the sign-in.
-- [ ] T2309 [US1] Set the sign-in mark on each sign-in path. List the paths from `src/app/(auth)` and `src/app/auth`. Depends on T2308.
-- [ ] T2310 [US1] Write e2e `tests/e2e/launch-local-first.spec.ts` (failing first), covering US1 scenarios 1–6:
+- [x] T2305 [P] [US1] Write unit tests for `auth-gateway.ts` (failing first). A `fetch` that never answers ends after 10 s (fake timers) with `RemoteStoreError("network")`. `TimeoutError` and `AbortError` both map to network.
+- [x] T2306 [US1] Split `src/application/session.ts` into `openLocal()` and `confirm()` per [plan § Session use case](plan.md#session-use-case). Keep `open()` as `confirm()` for existing callers until T2311. Depends on T2304.
+- [x] T2307 [US1] Add `AbortSignal.timeout(10_000)` to `currentSession()` and extend `isNetworkFailure` if needed. Depends on T2305.
+- [x] T2308 [P] [US1] Write tests (failing first) that each sign-in path sets the meta key `signInPending` before it leaves for the app: the code form, the `/auth/verify` confirm and the Google start. Also test that a failing meta write never blocks the sign-in.
+- [x] T2309 [US1] Set the sign-in mark on each sign-in path. List the paths from `src/app/(auth)` and `src/app/auth`. Depends on T2308.
+- [x] T2310 [US1] Write e2e `tests/e2e/launch-local-first.spec.ts` (failing first), covering US1 scenarios 1–6:
   - local data with requests held 5 s;
   - a hold that never answers, then offline behaviour;
   - 401 → the banner over the page already shown;
   - another account through a real second sign-in → never shown, never pushed, then the wipe;
   - the first sign-in shows the waiting screen, not a blank page;
   - a write before the check answers leaves with the first sync.
-- [ ] T2311 [US1] Rewrite `src/components/SessionGate.tsx` per [plan § Session use case](plan.md#session-use-case):
+- [x] T2311 [US1] Rewrite `src/components/SessionGate.tsx` per [plan § Session use case](plan.md#session-use-case):
   - render at once on `local`;
   - run `confirm()` in the background, then `startClientSync()` only after it;
   - on `needs-server`, show the waiting screen (D5, 300 ms, `role="status"`, reduced motion).

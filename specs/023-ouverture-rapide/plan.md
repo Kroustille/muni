@@ -64,6 +64,17 @@ Under the hood, the meta store is the same IndexedDB the app reads, and the sign
 
 A full-height `bg-fond` view with the Muni mark (the app icon SVG) and a visually hidden `role="status"` line « Ouverture de Muni… » (new key `session.opening`). It appears after 300 ms, so a fast answer shows nothing. Respect reduced motion: no animation, or a gentle fade at most.
 
+### As built (US1, 2026-12-17)
+
+- **The mark is cleared once the server answered**, as the spec says. An offline or unreachable check keeps it, so the next open asks the server again. On `restarting`, it leaves with the wiped database. The meta store has no delete, so « cleared » is the value `""`.
+- **The mark is set before the sign-in request**, not after it: the code form marks the device before it posts the code, so the session cookie can never change without the mark. A refused code leaves the mark behind, which costs one waiting open.
+- **The mark's wait is bounded** at 1 s (`SIGN_IN_MARK_WAIT_MS`, `src/app/(auth)/sign-in/sign-in-mark.ts`). A failed or hung IndexedDB write lets the sign-in go on.
+- **Sign-out waits for a check in progress** before it flushes the outboxes (FR-003). If that check finds another account, the sign-out does nothing more, because the device restarts clean.
+- **The time limit uses its own timer and `AbortController`** rather than `AbortSignal.timeout`, so fake timers drive it in unit tests. A stalled check aborts with a `TimeoutError`, which maps to `RemoteStoreError("network")`.
+- **The waiting screen** uses `bg-brume` (the app ground; there is no `bg-fond` token) and the `sheet-fade-in` keyframes under `motion-safe` only.
+- **The gate's steps** live in `src/components/session-gate-flow.ts`, which has unit tests. The repo has no component-test setup.
+- **SC-001**: 5 087 ms before, 90 ms after (`launch-perf.spec.ts`).
+
 ## US2 — A shorter sync
 
 ### Parallel groups
