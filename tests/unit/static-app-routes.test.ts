@@ -9,6 +9,7 @@ import {
   listStaticAppRoutes,
   requestTimeApisIn,
 } from "@/composition/static-app-routes";
+import { LIBRARY_ENTRIES } from "@/components/nav-config";
 
 /** 023 US3 (D4): the app-shell pages stored on the device when the service worker installs. */
 
@@ -63,6 +64,11 @@ describe("listStaticAppRoutes", () => {
       "/fitness/sessions",
       "/fitness/settings",
       "/library",
+      "/lists/books",
+      "/lists/ideas",
+      "/lists/movies",
+      "/lists/recipes",
+      "/lists/shopping",
       "/more",
       "/movies",
       "/movies/insights",
@@ -94,6 +100,14 @@ describe("listStaticAppRoutes", () => {
   it("includes the four bottom-bar tabs", () => {
     expect(listStaticAppRoutes(APP_DIR)).toEqual(
       expect.arrayContaining(["/", "/library", "/souvenirs", "/pratiques"]),
+    );
+  });
+
+  it("includes every Bibliothèque entry, so a list opens from the device on 4G", () => {
+    // Until 2026-12-17 the typed lists were one dynamic page (`/lists/[type]`), never stored in
+    // advance: a tap on Idées waited for the network (2 s at best, after a deploy until it came).
+    expect(listStaticAppRoutes(APP_DIR)).toEqual(
+      expect.arrayContaining(LIBRARY_ENTRIES.map((entry) => entry.href)),
     );
   });
 

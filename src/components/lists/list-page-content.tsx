@@ -1,6 +1,5 @@
 "use client";
 
-import { notFound } from "next/navigation";
 import { ListScreen } from "@/components/lists/list-screen";
 import type { ItemType } from "@/domain/item";
 
@@ -14,22 +13,16 @@ const ROUTE_TO_TYPE: Record<ListRoute, ItemType> = {
   ideas: "idea",
 };
 
-export function isListRoute(value: string): value is ListRoute {
-  return value in ROUTE_TO_TYPE;
-}
-
 export type ListPageContentProps = {
   route: ListRoute;
 };
 
-/** `/lists/[type]`: the calm list of one item type (see ListScreen). */
+/**
+ * `/lists/<route>`: the calm list of one item type (see ListScreen). One static page per route
+ * (not a `[type]` segment), so the worker stores each on install and a tap on a list never waits
+ * for the network (023 US3).
+ */
 export function ListPageContent({ route }: ListPageContentProps) {
   const itemType = ROUTE_TO_TYPE[route];
   return <ListScreen key={itemType} itemType={itemType} />;
-}
-
-export function ListPageFromParam({ routeParam }: { routeParam: string | undefined }) {
-  const route = typeof routeParam === "string" && isListRoute(routeParam) ? routeParam : null;
-  if (route === null) notFound();
-  return <ListPageContent route={route} />;
 }

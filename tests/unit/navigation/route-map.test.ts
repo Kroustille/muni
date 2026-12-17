@@ -34,17 +34,8 @@ function staticRoutes(dir = APP_DIR): string[] {
   });
 }
 
-/** /lists/[type] serves these typed lists (see isListRoute). */
-const LIST_PAGES = [
-  "/lists/shopping",
-  "/lists/books",
-  "/lists/movies",
-  "/lists/recipes",
-  "/lists/ideas",
-];
-
-/** Every page a link can point to: static pages plus the typed lists. */
-const KNOWN_ROUTES = [...staticRoutes(), ...LIST_PAGES];
+/** Every page a link can point to (the typed lists are static pages, one per type). */
+const KNOWN_ROUTES = staticRoutes();
 
 /** Top-level destinations of the contract (amended 2026-12-10; 017's Personnes and Lieux). */
 const TOP_LEVEL = [

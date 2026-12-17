@@ -1,6 +1,7 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
-import { listTitle } from "./list-helpers";
+import { createProject } from "./code-projects-helpers";
+import { row } from "./list-row-helpers";
 import {
   buildIdOf,
   cachedPaths,
@@ -11,7 +12,8 @@ import {
   signInWithWorker,
   TABS,
 } from "./pages-from-device-helpers";
-import { holdRequests } from "./slow-network-helpers";
+import { holdRequests, pathStartsWith } from "./slow-network-helpers";
+import { buildItem, seedLocal } from "./today-helpers";
 
 /**
  * 023 US3: the pages of the current build open from the device. The worker stores the build's
@@ -20,6 +22,13 @@ import { holdRequests } from "./slow-network-helpers";
  */
 
 test.use({ viewport: { width: 390, height: 844 } });
+
+/** Books on this device only (no outbox): their pages (`/items/[id]`) have a dynamic segment. */
+async function seedBooks(page: Page, titles: string[]): Promise<{ id: string; title: string }[]> {
+  const books = titles.map((title) => buildItem({ type: "book", title }));
+  await seedLocal(page, { items: books });
+  return books.map(({ id, title }) => ({ id, title }));
+}
 
 test("a cold launch and the four tabs open from the device while every page request is held", async ({
   page,
@@ -51,25 +60,71 @@ test("a cold launch and the four tabs open from the device while every page requ
   }
 });
 
+test("Bibliothèque → Idées shows the device's free ideas while every page and API request is held", async ({
+  page,
+  context,
+  baseURL,
+  request,
+}) => {
+  // 2026-12-17, on 4G right after a deploy: the typed lists were one dynamic page
+  // (`/lists/[type]`), so a tap on Idées waited for the network (2 s at best, else until it came).
+  await deviceWithCurrentBuild(page, request);
+  await page.goto("/projects");
+  await createProject(page, { name: "Muni" });
+  await expect(page.getByRole("heading", { level: 1, name: "Muni" })).toBeVisible();
+  const projectId = new URL(page.url()).pathname.split("/").pop()!;
+  const free = "Une lampe pour le balcon";
+  const ofProject = "Export CSV des lectures";
+  await seedLocal(page, {
+    items: [
+      buildItem({ type: "idea", title: free, notes: free }),
+      buildItem({ type: "idea", title: ofProject, notes: ofProject, projectId }),
+    ],
+  });
+  await page.goto("/library");
+  await expect(TABS[1].shown(page)).toBeVisible();
+
+  // 4G that never answers: no page, no session check, no sync.
+  const pages = pageTraffic(baseURL);
+  const api = pathStartsWith(baseURL!, "/api/");
+  const { match, seen } = seenBy((url, req) => pages(url, req) || api(url, req));
+  const held = await holdRequests(context, { match, forever: true });
+  try {
+    const launched = await context.newPage();
+    await launched.goto("/library");
+    await expect(TABS[1].shown(launched)).toBeVisible();
+    await launched.getByTestId("library-entry-ideas").click();
+    await expect(row(launched, free)).toBeVisible({ timeout: 8_000 });
+    await expect(launched).toHaveURL(/\/lists\/ideas$/);
+    // A project's idea lives on its project's page (024 FR-010).
+    await expect(row(launched, ofProject)).toHaveCount(0);
+    expect(seen.filter((r) => r.document)).toEqual([]);
+    await launched.close();
+  } finally {
+    await held.release();
+  }
+});
+
 test("a query still asks the network; a page never stored waits for it, a stored one 2 s at most", async ({
   page,
   context,
   baseURL,
 }) => {
   await signInWithWorker(page);
+  const [stored, never] = await seedBooks(page, ["Veiller sur elle", "Le Mage du Kremlin"]);
 
   // A page with a dynamic segment, opened once online: the worker keeps a copy of this build.
-  await page.goto("/lists/books");
-  await expect(page.getByRole("heading", { name: listTitle("books") })).toBeVisible();
+  await page.goto(`/items/${stored.id}`);
+  await expect(page.getByTestId("detail-title")).toHaveText(stored.title);
   await page.waitForFunction(async () => (await caches.match(location.href)) !== undefined);
 
   const { match, seen } = seenBy(pageTraffic(baseURL));
   const held = await holdRequests(context, { match, forever: true });
   try {
     // Asked of the network first, then answered from the copy while the network never answers.
-    await page.goto("/lists/books");
-    await expect(page.getByRole("heading", { name: listTitle("books") })).toBeVisible();
-    expect(seen.filter((r) => r.document).map((r) => r.path)).toEqual(["/lists/books"]);
+    await page.goto(`/items/${stored.id}`);
+    await expect(page.getByTestId("detail-title")).toHaveText(stored.title);
+    expect(seen.filter((r) => r.document).map((r) => r.path)).toEqual([`/items/${stored.id}`]);
   } finally {
     await held.release();
   }
@@ -80,15 +135,15 @@ test("a query still asks the network; a page never stored waits for it, a stored
   const delayed = await holdRequests(context, { match: slow.match, delayMs: holdMs });
   try {
     const started = Date.now();
-    await page.goto("/lists/movies", { timeout: 15_000 });
-    await expect(page.getByRole("heading", { name: listTitle("movies") })).toBeVisible();
+    await page.goto(`/items/${never.id}`, { timeout: 15_000 });
+    await expect(page.getByTestId("detail-title")).toHaveText(never.title);
     expect(Date.now() - started).toBeGreaterThanOrEqual(holdMs);
 
     // The stored pages are the build's exact URLs: a query is another page, asked of the network.
     await page.goto("/?from=e2e", { timeout: 15_000 });
     await expect(page.getByTestId("today-greeting")).toBeVisible();
     expect(slow.seen.filter((r) => r.document).map((r) => r.path + r.search)).toEqual([
-      "/lists/movies",
+      `/items/${never.id}`,
       "/?from=e2e",
     ]);
   } finally {
@@ -98,8 +153,9 @@ test("a query still asks the network; a page never stored waits for it, a stored
 
 test("offline, a cold launch and the four tabs open from the device", async ({ page, context }) => {
   await signInWithWorker(page);
-  await page.goto("/lists/books");
-  await expect(page.getByRole("heading", { name: listTitle("books") })).toBeVisible();
+  const [kept] = await seedBooks(page, ["Veiller sur elle"]);
+  await page.goto(`/items/${kept.id}`);
+  await expect(page.getByTestId("detail-title")).toHaveText(kept.title);
   await page.waitForFunction(async () => (await caches.match(location.href)) !== undefined);
   await page.goto("/");
   await expect(page.getByTestId("today-greeting")).toBeVisible();
@@ -118,8 +174,8 @@ test("offline, a cold launch and the four tabs open from the device", async ({ p
       await launched.goto(tab.path);
       await expect(tab.shown(launched)).toBeVisible();
     }
-    await launched.goto("/lists/books");
-    await expect(launched.getByRole("heading", { name: listTitle("books") })).toBeVisible();
+    await launched.goto(`/items/${kept.id}`);
+    await expect(launched.getByTestId("detail-title")).toHaveText(kept.title);
     await launched.close();
   } finally {
     await context.setOffline(false);
