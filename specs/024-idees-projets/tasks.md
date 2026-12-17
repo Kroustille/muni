@@ -161,8 +161,8 @@
   - the read view;
   - the projects list and Aujourd'hui with « Prochaine »;
   - the récap line.
-- [ ] T2438 Run `scripts/integrate-branch.sh --checks-only --base main` and the full e2e suite, then confirm full CI (including e2e) is green on `main`.
-- [ ] T2439 Do the rollout check after the deploy (owner or orchestrator, with the private operations notes; nothing server-specific in the repo):
+- [x] T2438 Run `scripts/integrate-branch.sh --checks-only --base main` and the full e2e suite, then confirm full CI (including e2e) is green on `main`. (2026-12-17: full CI with e2e green at d50f750; the full suite runs in CI only.)
+- [x] T2439 Do the rollout check after the deploy (owner or orchestrator, with the private operations notes; nothing server-specific in the repo): (2026-12-17: 0031 applied, app healthy at d50f750; the owner added, reordered and realized ideas on the phone and saw them on the computer after its sync.)
   - the migration is applied;
   - no 4xx or 5xx on `/api/sync/pull` or push;
   - the owner adds, reorders and realizes an idea on their phone and sees it on their computer.
