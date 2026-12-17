@@ -13,6 +13,7 @@ import {
 
 import {
   chipFromPreset,
+  projectIdFromPath,
   quickAddChipFromPath,
   type QuickAddPreset,
 } from "@/components/quick-add/item-type-from-path";
@@ -54,7 +55,13 @@ export function QuickAddProvider({ children }: { children: ReactNode }) {
       sessionId.current += 1;
       const chip = preset === undefined ? quickAddChipFromPath(pathname) : chipFromPreset(preset);
       if (chip === "idea") markIdeaCaptureOpen();
-      setSession({ id: sessionId.current, chip, query: options.query ?? "" });
+      setSession({
+        id: sessionId.current,
+        chip,
+        query: options.query ?? "",
+        // 024: opened on a project page, an idea goes to that project unless cleared.
+        projectId: projectIdFromPath(pathname),
+      });
     },
     [pathname],
   );

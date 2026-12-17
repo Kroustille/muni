@@ -4,6 +4,7 @@ import {
   createQuickAddActions,
   type QuickAddActions,
   type QuickAddIdeaPort,
+  type QuickAddProjectIdeaPort,
   type QuickAddItemPort,
   type QuickAddPeoplePort,
   type QuickAddSouvenirPort,
@@ -37,6 +38,8 @@ export type QuickAddDeps = {
   souvenirs?: QuickAddSouvenirs;
   /** Idée chip and row (021 US1). */
   ideas?: QuickAddIdeaPort;
+  /** 024: the « Idée » chip's « Projet ». */
+  projectIdeas?: QuickAddProjectIdeaPort;
   /** « Avec qui ? » under a souvenir just added (017 T1748). */
   people?: QuickAddPeoplePort;
   now: () => number;
@@ -64,6 +67,7 @@ export function createQuickAdd({
   catalog,
   souvenirs,
   ideas,
+  projectIdeas,
   people,
   now,
   timeZone,
@@ -90,6 +94,15 @@ export function createQuickAdd({
       };
     },
     createCatalogSearch: () => createCatalogSearch(catalog),
-    actions: createQuickAddActions({ items, catalog, souvenirs, ideas, people, now, timeZone }),
+    actions: createQuickAddActions({
+      items,
+      catalog,
+      souvenirs,
+      ideas,
+      projectIdeas,
+      people,
+      now,
+      timeZone,
+    }),
   };
 }

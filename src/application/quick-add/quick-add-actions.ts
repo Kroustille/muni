@@ -1,5 +1,6 @@
 import type { IdeaUseCases } from "@/application/ideas/idea-use-cases";
 import type { ItemUseCases } from "@/application/items";
+import type { ProjectIdeaUseCases } from "@/application/project-ideas/project-idea-use-cases";
 import type { BookCatalogHit } from "@/application/ports/book-catalog-lookup";
 import { DEFAULT_ACTIVITY_TIMEZONE, toLocalDateKey } from "@/application/shared/activity-days";
 import { ideaTextIssue } from "@/domain/ideas/idea-text";
@@ -39,6 +40,12 @@ export type QuickAddPersonPick = { id: string; name: string } | { name: string }
 /** Idea capture for the « Idée » chip and row (021 US1): the raw text, normalised on save. */
 export type QuickAddIdeaPort = Pick<IdeaUseCases, "createIdea">;
 
+/** 024: the « Idée » chip's « Projet » files the idea under a code project. */
+export type QuickAddProjectIdeaPort = Pick<ProjectIdeaUseCases, "addProjectIdea">;
+
+/** The « Projet » chosen on the « Idée » chip; none (or null) is a free idea. */
+export type QuickAddIdeaOptions = { projectId?: string | null };
+
 export type QuickAddItemPort = Pick<
   ItemUseCases,
   | "createItem"
@@ -55,6 +62,8 @@ export type QuickAddActionsDeps = {
   catalog: Pick<QuickAddCatalogPort, "lookupIsbn" | "movieDetail">;
   souvenirs?: QuickAddSouvenirPort;
   ideas?: QuickAddIdeaPort;
+  /** 024: ideas filed under a code project from the « Idée » chip. */
+  projectIdeas?: QuickAddProjectIdeaPort;
   /** « Avec qui ? » under a souvenir just added (017); hidden when absent. */
   people?: QuickAddPeoplePort;
   now: () => number;
@@ -108,8 +117,11 @@ export type QuickAddActions = {
   addCatalogHit(result: CatalogHit): Promise<AddedItem>;
   /** Title-only add (« Livre « … » sans fiche », courses, souvenir dated today…). */
   addManual(kind: ManualKind, query: string, options?: { artist?: string }): Promise<AddedEntry>;
-  /** « Noter l'idée »: the field's raw value, line breaks and spaces kept (021 FR-004, FR-005). */
-  addIdea(text: string): Promise<AddedItem>;
+  /**
+   * « Noter l'idée »: the field's raw value, line breaks and spaces kept (021 FR-004, FR-005);
+   * with a project (024 FR-003), at the end of that project's open ideas.
+   */
+  addIdea(text: string, options?: QuickAddIdeaOptions): Promise<AddedItem>;
   /** The optional second tap: one status write on the item just added (Lu / Vu dated today). */
   setStatus(entry: AddedItem, status: ItemStatus): Promise<AddedItem>;
   /** « Terminé quand ? » / « Vu quand ? » after Lu / Vu: another day or « Je ne sais plus ». */
@@ -152,6 +164,7 @@ export function createQuickAddActions({
   catalog,
   souvenirs,
   ideas,
+  projectIdeas,
   people,
   now,
   timeZone = DEFAULT_ACTIVITY_TIMEZONE,
@@ -240,10 +253,14 @@ export function createQuickAddActions({
     }
   }
 
-  async function addIdea(text: string): Promise<AddedItem> {
+  async function addIdea(text: string, options: QuickAddIdeaOptions = {}): Promise<AddedItem> {
     if (ideas === undefined) throw new QuickAddInputError("ideas_unavailable");
     if (ideaTextIssue(text) === "empty") throw new QuickAddInputError("empty_title");
-    return toAdded(await ideas.createIdea({ text }));
+    const projectId = options.projectId ?? null;
+    if (projectId === null) return toAdded(await ideas.createIdea({ text }));
+    // 024: at the end of the project's open ideas (its rank is the project's to compute).
+    if (projectIdeas === undefined) throw new QuickAddInputError("ideas_unavailable");
+    return toAdded(await projectIdeas.addProjectIdea(projectId, text));
   }
 
   async function addManual(

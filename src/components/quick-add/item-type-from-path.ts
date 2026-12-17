@@ -13,6 +13,15 @@ export function itemTypeFromPath(pathname: string): ItemType | null {
   return null;
 }
 
+/**
+ * 024 FR-003: on a project page (`/projects/{id}`), the « Idée » chip's « Projet » is preset to
+ * that project.
+ */
+export function projectIdFromPath(pathname: string): string | null {
+  const match = /^\/projects\/([^/]+)\/?$/.exec(pathname);
+  return match === null ? null : decodeURIComponent(match[1]!);
+}
+
 /** What `openQuickAdd` accepts: a chip, or an item type (music types map to « Musique »). */
 export type QuickAddPreset = QuickAddChip | ItemType;
 

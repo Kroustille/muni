@@ -610,6 +610,8 @@ function buildClientContext(): Promise<ClientContext> {
       souvenirs: memoriesGrowthSync.souvenirUseCases,
       // Idée chip and row (021 US1).
       ideas: ideaUseCases,
+      // 024: the « Idée » chip's « Projet ».
+      projectIdeas: projectIdeaUseCases,
       // « Avec qui ? » under a souvenir just added (017 T1748).
       people: peoplePlaces.peoplePlacesUseCases.people,
       now: nowMs,

@@ -45,10 +45,12 @@ import {
 import { t, tPlural } from "@/i18n";
 
 import { QuickAddWithWhom } from "@/components/people-places/quick-add-with-whom";
+import { pickableProjects, type PickedProject } from "@/components/ideas/project-picker-sheet";
 import { BookAddedExtras } from "./book-added-extras";
 import { BookScanButton } from "./book-scan-entry";
 import { catalogHitCoverSrc, itemCoverSrc } from "./cover-src";
 import { markIdeaCaptureOpen, markIdeaSaved, markIdeaSaveStart } from "./idea-capture-marks";
+import { IdeaProjectField } from "./idea-project-field";
 import { IdeaSaveRow } from "./idea-save-row";
 import { QuickAddField, type QuickAddReturn } from "./quick-add-field";
 import {
@@ -75,6 +77,8 @@ export type QuickAddSession = {
   id: number;
   chip: QuickAddChip;
   query: string;
+  /** 024: the project page the sheet opened on; the « Idée » chip's « Projet » starts on it. */
+  projectId?: string | null;
 };
 
 type RowPhase =
@@ -153,6 +157,9 @@ function QuickAddPanel({ session, onClose }: { session: QuickAddSession; onClose
   const [ideaSaving, setIdeaSaving] = useState(false);
   const [ideaFailed, setIdeaFailed] = useState(false);
   const ideaPending = useRef(false);
+  // 024 « Projet »: the live, non-archived projects, and the one the next ideas go to.
+  const [ideaProjects, setIdeaProjects] = useState<PickedProject[]>([]);
+  const [ideaProject, setIdeaProject] = useState<PickedProject | null>(null);
   const [announcement, setAnnouncement] = useState("");
   const pending = useRef(new Set<string>());
   const online = useOnline();
@@ -171,6 +178,23 @@ function QuickAddPanel({ session, onClose }: { session: QuickAddSession; onClose
       cancelled = true;
     };
   }, []);
+
+  const presetProjectId = session.projectId ?? null;
+  useEffect(() => {
+    let cancelled = false;
+    void pickableProjects().then(
+      (projects) => {
+        if (cancelled) return;
+        setIdeaProjects(projects);
+        const preset = projects.find((project) => project.id === presetProjectId);
+        if (preset !== undefined) setIdeaProject((current) => current ?? preset);
+      },
+      () => undefined,
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [presetProjectId]);
 
   const souvenirs = useCases?.souvenirsEnabled ?? false;
   const activeChip: QuickAddChip = chip === "souvenir" && !souvenirs ? "all" : chip;
@@ -211,7 +235,7 @@ function QuickAddPanel({ session, onClose }: { session: QuickAddSession; onClose
     setIdeaSaving(true);
     setIdeaFailed(false);
     markIdeaSaveStart();
-    void useCases.actions.addIdea(text).then(
+    void useCases.actions.addIdea(text, { projectId: ideaProject?.id ?? null }).then(
       (entry) => {
         markIdeaSaved();
         ideaPending.current = false;
@@ -580,6 +604,15 @@ function QuickAddPanel({ session, onClose }: { session: QuickAddSession; onClose
       </div>
 
       <div className="flex flex-col pb-2">
+        {ideaMode && (ideaProject !== null || ideaProjects.length > 0) ? (
+          <div className="pt-1">
+            <IdeaProjectField
+              projects={ideaProjects}
+              value={ideaProject}
+              onChange={setIdeaProject}
+            />
+          </div>
+        ) : null}
         {ideaMode && results.manual.includes("idea") ? (
           <div className="flex flex-col gap-1 pt-2">
             <IdeaSaveRow text={query} saving={ideaSaving} onSave={saveIdea} />
