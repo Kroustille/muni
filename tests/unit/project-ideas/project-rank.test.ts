@@ -140,12 +140,9 @@ describe("compareProjectIdeas", () => {
   const idea = (id: string, projectRank: string | null) => ({ id, projectRank });
 
   it("orders by rank, then by id when two devices wrote the same key", () => {
-    const list = [
-      idea("c", "a1"),
-      idea("b", "a1"),
-      idea("a", "a2"),
-      idea("d", "a0"),
-    ].sort(compareProjectIdeas);
+    const list = [idea("c", "a1"), idea("b", "a1"), idea("a", "a2"), idea("d", "a0")].sort(
+      compareProjectIdeas,
+    );
     expect(list.map((row) => row.id)).toEqual(["d", "b", "c", "a"]);
   });
 

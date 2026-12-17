@@ -60,10 +60,7 @@ function newestDayFirst(a: Item, b: Item): number {
 }
 
 /** A project's live ideas in its three sections (FR-008). `ideas` may hold any items. */
-export function partitionProjectIdeas(
-  ideas: readonly Item[],
-  projectId: string,
-): ProjectIdeaLists {
+export function partitionProjectIdeas(ideas: readonly Item[], projectId: string): ProjectIdeaLists {
   const lists: ProjectIdeaLists = { open: [], realized: [], archived: [] };
   for (const idea of ideas) {
     if (idea.type !== "idea" || idea.deletedAt !== null || idea.projectId !== projectId) continue;

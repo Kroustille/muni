@@ -161,7 +161,9 @@ export function rankForSlot(
   keep: "keepAfter" | "keepBefore" = "keepAfter",
 ): string {
   const keys = ranks.map((rank) => (rank !== null && isProjectRank(rank) ? rank : null));
-  const before = keys.slice(0, slot).reduce<string | undefined>((last, key) => key ?? last, undefined);
+  const before = keys
+    .slice(0, slot)
+    .reduce<string | undefined>((last, key) => key ?? last, undefined);
   const after = keys.slice(slot).find((key) => key !== null) ?? undefined;
   if (before === undefined || after === undefined || before < after) {
     return rankBetween(before, after);
