@@ -8,6 +8,8 @@
 
 **Status**: Implemented (2026-12-11). The owner made the request on 2026-12-10, answered every open question the same day and decided the navigation ([Clarifications](#clarifications)); no open question is left. [Plan](plan.md), [research](research.md), [data model](data-model.md), [contracts](contracts/) and [tasks](tasks.md) (T2001–T2066).
 
+**Amended by**: [024 — Idées de projet](../024-idees-projets/spec.md) (2026-12-17): a project holds ideas, the next things to build. A **day of progress** is a day the owner recorded (`code_progress`, unchanged) **or** a day on which at least one of the project's ideas is realized, read as one union everywhere a day counts (history, last progress, « ✓ Aujourd'hui », counts, Pratiques, Aujourd'hui, récap, « Ta semaine », fil de vie, réalisations). The projects list and Aujourd'hui show « {n} idées · Prochaine : {titre} » (FR-012, FR-024); deleting a project takes its ideas and « Annuler » restores them (FR-017); the récap line reads « 12 jours de code, 5 idées réalisées » and a gesture celebrates once at most. See the [024 amendments table](../024-idees-projets/spec.md) and [data model § Days of progress](data-model.md#derived-values-computed-locally-never-stored).
+
 **Input**: The owner, in their words: « J'aimerais sauvegarder les différents projets de code sur lesquels je travaille et pouvoir indiquer que j'ai avancé dessus pour m'en souvenir, sans forcément préciser sur quoi j'ai avancé. »
 
 **Depends on**:
@@ -235,7 +237,7 @@ The owner writes a souvenir « Première mise en ligne du carnet », taps **Reli
 
 **Remember when and how often**
 
-- **FR-012**: The projects list MUST be sorted by last progress day, newest first. A project without progress uses its creation day, and ties are broken by name in French order. Each row shows « Dernière avancée : {relatif} » (« Ajouté {relatif} » when it has no progress) and, when today is recorded, a check indicator « Aujourd'hui ».
+- **FR-012**: The projects list MUST be sorted by last progress day, newest first. A project without progress uses its creation day, and ties are broken by name in French order. Each row shows « Dernière avancée : {relatif} » (« Ajouté {relatif} » when it has no progress) and, when today is recorded, a check indicator « Aujourd'hui ». *Amended 2026-12-17 by 024 (FR-013, FR-018): the last progress day and « Aujourd'hui » read the days of progress, realized ideas included; a project with open ideas adds a second line « {n} idée(s) · Prochaine : {titre} », cut with « … ».*
 - **FR-013**: Relative days MUST use one shared helper (`formatDaysAgoFr`): « aujourd'hui », « hier », « il y a N jours » (2–6), then the date « le 3 déc. » (« le 24 déc. 2025 » in another year). It is the same helper as music practice's « Pratiqué … », already on `main` with these thresholds, so 020 follows them (amended 2026-12-11, T2004) ([research R8](research.md#r8--consistency-with-pratiqué-aujourdhui-and-what-to-share)).
 - **FR-014**: The project page MUST show the name, the link, **Avancé aujourd'hui**, **Hier** and **Autre jour…**. It also shows the summary « {n} jours d'avancée, dont {m} ce mois-ci » with real plurals and « Tes avancées »: recorded days newest first, grouped by month, each with its date label and its note in Newsreader italic, 60 at a time.
 - **FR-015**: Projets MUST NOT show a heatmap or calendar, send reminders or notifications, count streaks, or compare periods (owner answer 5; 009 tone).
@@ -243,7 +245,7 @@ The owner writes a souvenir « Première mise en ligne du carnet », taps **Reli
 **Tidy up**
 
 - **FR-016**: The owner MUST be able to **archive** and **unarchive** a project from its page menu and its row actions. Archived projects leave the main list for a collapsed « Archivés · {n} » section at its bottom. They keep their history, still count in the récap and the réalisations, and are not shown on Aujourd'hui.
-- **FR-017**: Deleting a project MUST be a soft delete with undo. Its progress stays stored but is hidden from every list, count, récap, « Ta semaine », fil de vie and réalisation evaluation until the project is restored. Earned réalisations stay (015 FR-021).
+- **FR-017**: Deleting a project MUST be a soft delete with undo. Its progress stays stored but is hidden from every list, count, récap, « Ta semaine », fil de vie and réalisation evaluation until the project is restored. Earned réalisations stay (015 FR-021). *Amended 2026-12-17 by 024 (FR-020): the project's ideas are soft-deleted in the same gesture, and « Annuler » restores them with it (only the ones this deletion took).*
 - **FR-018**: On the list, a swipe right MUST record today (or say « Déjà noté aujourd'hui »), a swipe left MUST delete with undo, and the row actions (long-press, or the focus-revealed **Actions** button) MUST offer « Avancé aujourd'hui », « Avancé hier », « Archiver » / « Désarchiver » and « Supprimer ». The row carries no button (016 ListRow rule).
 
 **Sync, data, privacy**
@@ -256,7 +258,7 @@ The owner writes a souvenir « Première mise en ligne du carnet », taps **Reli
 **Pratiques and Aujourd'hui**
 
 - **FR-023**: The Pratiques hub MUST list **Projets** one tap away, with its activity line: « Avancé aujourd'hui », else « Dernière avancée : {relatif} », else « Pas encore d'avancée » (projects without progress), else « Note tes projets de code ». The entry is defined in one place in `src/components/nav-config.ts`.
-- **FR-024**: Aujourd'hui MUST show a « Projets » block after « En cours ». It lists up to 3 live, non-archived projects whose last progress (or creation, when they have none) is within the last 30 days, sorted by last progress. Each row has a secondary toggle **Avancé aujourd'hui** behaving as FR-006 and FR-007. The block is hidden when no project qualifies and for a new account.
+- **FR-024**: Aujourd'hui MUST show a « Projets » block after « En cours ». It lists up to 3 live, non-archived projects whose last progress (or creation, when they have none) is within the last 30 days, sorted by last progress. Each row has a secondary toggle **Avancé aujourd'hui** behaving as FR-006 and FR-007. The block is hidden when no project qualifies and for a new account. *Amended 2026-12-17 by 024 (FR-015, FR-019): « last progress » and the toggle's state read the days of progress, realized ideas included; a listed project with open ideas shows « Prochaine : {titre} » under its name. An archived project's ideas never show here.*
 - **FR-025**: « Ta semaine » MUST gain a part counting the distinct projects with progress this récap week, with real plurals: « **1 projet** avancé », « **2 projets** avancés ». The part follows the existing three-part and closing rules, using that count.
 
 **Récap, fil de vie, réalisations**

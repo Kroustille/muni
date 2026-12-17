@@ -153,8 +153,8 @@
 ## Release 2 — Phase 7: Polish and rollout
 
 - [x] T2434 [P] Check accessibility: axe on the project page with ideas (open, realized, archived), the menu path for every action, the drag announcements, 320 px and 200 % text.
-- [ ] T2435 Write `tests/e2e/project-ideas-perf.spec.ts`, tagged `@perf` (SC-006: a 200-idea project page at 4× CPU, one write per move), and rerun SC-010 (Aujourd'hui under 1 000 ms). Add it only once it passes.
-- [ ] T2436 [P] Add amendment notes to 020 (spec FR-012, FR-017 and FR-024; data model « days of progress ») and to 021 (Clarifications 5 and 6, resurfacing, récap, `ideas_realized`). Update the 024 spec status.
+- [x] T2435 Write `tests/e2e/project-ideas-perf.spec.ts`, tagged `@perf` (SC-006: a 200-idea project page at 4× CPU, one write per move), and rerun SC-010 (Aujourd'hui under 1 000 ms). Add it only once it passes.
+- [x] T2436 [P] Add amendment notes to 020 (spec FR-012, FR-017 and FR-024; data model « days of progress ») and to 021 (Clarifications 5 and 6, resurfacing, récap, `ideas_realized`). Update the 024 spec status.
 - [ ] T2437 Take and review screenshots (mobile light, mobile dark, desktop):
   - the project page with ideas, with the menu open and the realized section open;
   - quick add with « Projet »;

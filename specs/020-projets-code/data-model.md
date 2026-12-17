@@ -160,6 +160,7 @@ When 017 lands, its `EntityLink` type and `STORED_LINK_KINDS` are reused for `co
 
 | Value | Definition |
 |---|---|
+| Days of progress (024) | the union of the project's live progress days and the days of its live realized ideas (`effectiveRealizedOn`), each day once: `src/application/code-projects/project-days.ts`. Every value below that reads « progress » reads these days |
 | `lastProgressOn(project)` | the newest `progressOn` among the project's live progress rows; null when none |
 | `sortKey(project)` | `lastProgressOn ?? localDay(createdAt)`, newest first; then `name` with `Intl.Collator("fr")` |
 | `recordedToday(project)` | a live progress exists with `progressOn = today` |
@@ -167,6 +168,8 @@ When 017 lands, its `EntityLink` type and `STORED_LINK_KINDS` are reused for `co
 | Aujourd'hui « Projets » | live, non-archived projects with `sortKey ≥ today − 30 days`, max 3 |
 | Pratiques hub line | any live project recorded today → « Avancé aujourd'hui »; else the newest `lastProgressOn` over live projects → « Dernière avancée : {relatif} »; else « Pas encore d'avancée » if projects exist; else « Note tes projets de code » |
 | Live progress | `deletedAt = null` **and** its project exists locally with `deletedAt = null` |
+
+*Amended 2026-12-17 by [024](../024-idees-projets/plan.md#as-built-foundation-t2406t2417-2026-12-17): an idea never writes a progress row. A day held only by realized ideas stops counting by itself once none remains on it, and a recorded day is never removed by an idea (024 SC-004). The récap rows carry `realizedIdeas`; an idea-only day takes `codeProgressId(project, day)` as its source id, so `code_progress_days` counts it once.*
 
 Reads go through the `projectId` index, so the cost is per project, not a full scan. The list loads all live progress once and groups it in memory: 5 000 rows < 300 ms (SC-006).
 

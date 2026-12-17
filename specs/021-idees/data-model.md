@@ -92,7 +92,7 @@ Every use case is a local write in IndexedDB first, then pushed by the existing 
 
 ## Resurfacing (derived, pure)
 
-`pickResurfacedIdea(input)` in `src/domain/ideas/resurfacing.ts`, fully specified in [contracts/resurfacing-rule.md](contracts/resurfacing-rule.md). Inputs: today's day key, the time zone, and every idea row on the device (deleted ones included). Output: `{ kind: "show", ideaId, claim, ageDays }` or `{ kind: "none", reason }`. Nothing is stored apart from the two fields above.
+`pickResurfacedIdea(input)` in `src/domain/ideas/resurfacing.ts`, fully specified in [contracts/resurfacing-rule.md](contracts/resurfacing-rule.md). Inputs: today's day key, the time zone, and every idea row on the device (deleted ones included). Output: `{ kind: "show", ideaId, claim, ageDays }` or `{ kind: "none", reason }`. Nothing is stored apart from the two fields above. *Amended 2026-12-17 by [024](../024-idees-projets/spec.md) (FR-011): Aujourd'hui leaves a live project's ideas out of the input (`withoutProjectIdeas`, orphan rule: `isFreeIdea`).*
 
 ---
 
@@ -106,7 +106,7 @@ type IdeasRecapSummary = {
 };
 ```
 
-`RecapSnapshot` gains `ideas: IdeasRecapSummary | null` (null when both counts are 0). `empty` is false when `ideas` is non-null. Ideas are **not** a `RecapDomainId` ([research R12](research.md#r12--the-récap-a-summary-not-a-domain-event)).
+`RecapSnapshot` gains `ideas: IdeasRecapSummary | null` (null when both counts are 0). `empty` is false when `ideas` is non-null. Ideas are **not** a `RecapDomainId` ([research R12](research.md#r12--the-récap-a-summary-not-a-domain-event)). *Amended 2026-12-17 by [024](../024-idees-projets/spec.md) (FR-021): `noted`, `realized` and `realizedIdeas` count free ideas only (`isFreeIdea` against the live projects, `ideas-recap-query.ts`); realized project ideas are counted on the « Code » line by `realizedOn`.*
 
 ---
 
@@ -122,7 +122,7 @@ type IdeasRecapSummary = {
 | input | `realizedIdeas`: live ideas with status `realized`, each with the local day of its status stamp, sorted oldest first |
 | link | none |
 
-Earned rows use the existing deterministic id and are never revoked.
+Earned rows use the existing deterministic id and are never revoked. *Amended 2026-12-17 by [024](../024-idees-projets/spec.md) (FR-021): the input keeps free ideas only (`achievement-rules.ts`); the rule's version is unchanged, as earned rows are never revoked.*
 
 ---
 

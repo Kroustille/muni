@@ -6,7 +6,7 @@
 
 **Created**: 2026-12-17
 
-**Status**: Specified. The owner locked every product decision on **2026-12-17** ([Clarifications](#clarifications)). No open question is left. See the [plan](plan.md) and the [tasks](tasks.md) (T2401–T2439, in two releases: a tolerant item reader first, then the feature after its gate).
+**Status**: Implemented on 2026-12-17 (T2401–T2437): release 1, the tolerant item reader, shipped and passed its gate (T2405, every device reloaded); release 2, the feature, is built with its accessibility check (T2434), its SC-006 perf check (`project-ideas-perf.spec.ts`: a 200-idea page ready in about 550 ms offline at 4× CPU, one write per move) and the amendment notes in 020 and 021 (T2436). The full CI run (T2438) and the rollout check (T2439) remain. The owner locked every product decision on **2026-12-17** ([Clarifications](#clarifications)). See the [plan](plan.md) and the [tasks](tasks.md) (T2401–T2439, in two releases: a tolerant item reader first, then the feature after its gate).
 
 The schema change takes the **next free migration number at merge time**. That is **0031** while no other spec lands a migration first; 023 has none. If an IndexedDB index is needed, it takes the next IndexedDB version (14).
 

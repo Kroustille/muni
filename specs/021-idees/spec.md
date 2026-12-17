@@ -8,6 +8,8 @@
 
 **Status**: Implemented on 2026-12-11 (T2101–T2156; the rollout check T2157 is the owner's). Every product decision was locked by the owner on **2026-12-10** ([Clarifications](#clarifications)); no open question is left. [Plan](plan.md), [research](research.md), [data model](data-model.md), [contracts](contracts/) and [tasks](tasks.md) (T2101–T2157) were written on 2026-12-10. The migration landed as **0027** (`0027_idea_items`) at merge time ([research R17](research.md#r17--migration-numbering)).
 
+**Amended by**: [024 — Idées de projet](../024-idees-projets/spec.md) (2026-12-17): an idea can belong to one code project (a home, not a « Liés » link). Such a **project idea** lives on its project's page: the Idées list and its Bibliothèque count, resurfacing, the « Idées » récap section and the `ideas_realized` rule keep **free ideas** only (an idea whose project is not live on the device counts as free); a realized project idea counts in the récap's « Code » line and as a day of code instead. Quick add's « Idée » chip gains an optional « Projet ». See the [024 amendments table](../024-idees-projets/spec.md).
+
 **Input**: The owner, in their words: « J'aimerais noter des idées : des choses qui me traversent l'esprit et que j'ai envie de noter rapidement pour ne pas les oublier. »
 
 **Depends on**: 001 foundation (offline store, items sync, per-field HLC LWW, soft delete and undo); **016** « Aube » (quick add, Aujourd'hui, calm lists with tabs and swipes, read and edit views, celebrations); 011 récap; 015 réalisations (achievement rules); 014 activity suggestions (its Aujourd'hui block is renamed).
@@ -39,8 +41,8 @@
 | 2 | **Content** | **Free text only.** The **first line serves as the title** in the list. No other field to fill: no tags, no date, no category. |
 | 3 | **Afterwards** | A simple list where each idea can be marked **« Réalisée »** or **« Archivée »**. Both are **kept**, so the owner keeps a record of the ideas they had even when they never came true. The list shows **open ideas first**, then « Réalisées » and « Archivées ». Undo exists, and an idea can always go **back to open**. **No « Transformer en… »**. Deleting is a **soft delete with undo**. |
 | 4 | **Resurfacing** | Now and then, Aujourd'hui **gently shows an open idea noted a few weeks ago** (« Il y a un mois, tu as noté… ») with quick **« Réalisée » / « Archiver » / « Plus tard »**. **No notifications.** The selection rule (age window, **at most one per day**, **not the same idea twice in a row**, **« Plus tard » snoozes**) is deterministic and testable, and there is **no naming clash** with the 014 « Une idée » block. |
-| 5 | **Navigation** | The ideas list lives in **Bibliothèque**, as an **« Idées » entry** next to the collections (`LIBRARY_ENTRIES`). |
-| 6 | **Links** | **None.** No « Liés » and no LinkPicker for ideas. |
+| 5 | **Navigation** | The ideas list lives in **Bibliothèque**, as an **« Idées » entry** next to the collections (`LIBRARY_ENTRIES`). *Amended 2026-12-17 by 024 (FR-010): the list and its count hold free ideas only; a project's ideas live on its page.* |
+| 6 | **Links** | **None.** No « Liés » and no LinkPicker for ideas. *Amended 2026-12-17 by 024 (FR-001): an idea can belong to one code project. It is a home, not a link: ideas still have no « Liés » and no LinkPicker.* |
 | 7 | **Récap and achievements** | The récap says « **8 idées notées, 2 réalisées** ». Marking an idea « Réalisée » gives a **discreet celebration** that follows the existing achievement and celebration rules, **with no spam** (for example, nothing more when the owner toggles réalisée, ouverte, réalisée). |
 
 ### Defaults set by this spec
@@ -229,7 +231,7 @@ In Souvenirs › Récap, for November, an « Idées » section reads « 8 idées
 **List and lifecycle (US2)**
 
 - **FR-018**: Bibliothèque MUST list **Idées** (`library-entry-ideas`) with its count, below the search entry and after the existing collections, through `LIBRARY_ENTRIES`; the desktop sidebar follows the same list.
-- **FR-019**: `/lists/ideas` MUST show the calm list (title « Idées », count, search field, tabs) with the tabs **Ouvertes · Réalisées · Archivées**, and MUST always open on « Ouvertes ».
+- **FR-019**: `/lists/ideas` MUST show the calm list (title « Idées », count, search field, tabs) with the tabs **Ouvertes · Réalisées · Archivées**, and MUST always open on « Ouvertes ». *Amended 2026-12-17 by 024 (FR-010): the list, its tabs, its search and the FR-018 count hold free ideas only.*
 - **FR-020**: « Ouvertes » MUST sort by date noted, newest first. « Réalisées » MUST sort by realisation date, newest first, under « Récemment réalisées ». « Archivées » MUST sort by date noted, newest first. The list's sort choice still applies.
 - **FR-021**: A row MUST show the title (at most 2 lines) and one meta line: « notée {quand} », « réalisée {quand} » or « archivée {quand} », depending on the tab, where `{quand}` comes from the shared `formatDaysAgoFr` on the noted day or the day of the state change.
 - **FR-022**: Swipe right MUST mark an open idea **Réalisée** and reopen a réalisée or archivée idea (**Rouvrir**). Swipe left MUST soft-delete it with « Annuler ». The row action sheet MUST offer the three states and « Supprimer ». Every state change shows « « {titre} » : {état} » with « Annuler ».
@@ -242,7 +244,7 @@ In Souvenirs › Récap, for November, an « Idées » section reads « 8 idées
 **Resurfacing on Aujourd'hui (US3)**
 
 - **FR-033**: Aujourd'hui MUST show at most one resurfaced idea per Europe/Paris calendar day, in the card `today-idea-resurfacing`, placed after « Ta semaine » and before « Une suggestion ».
-- **FR-034**: The idea MUST be chosen by the pure rule in [contracts/resurfacing-rule.md](contracts/resurfacing-rule.md). Its inputs are today's date and every idea row on the device (deleted rows included). Its output is either an idea to show, with whether it must be claimed, or nothing.
+- **FR-034**: The idea MUST be chosen by the pure rule in [contracts/resurfacing-rule.md](contracts/resurfacing-rule.md). Its inputs are today's date and every idea row on the device (deleted rows included). Its output is either an idea to show, with whether it must be claimed, or nothing. *Amended 2026-12-17 by 024 (FR-011): the ideas of a live project, archived or not, are left out of the input, so they are never resurfaced; the rule itself is unchanged.*
 - **FR-035**: Eligible ideas MUST be open, not deleted, noted at least **21** days ago, not snoozed (`snoozedUntil` absent or ≤ today), and not shown in the last **14** days (`resurfacedOn` absent or ≥ 14 days ago).
 - **FR-036**: A new idea MUST NOT be picked when any idea's `resurfacedOn` is less than **3** days before today (or later than today).
 - **FR-037**: Among eligible ideas, those aged **21–90** days MUST come first. Within each group, never-shown ideas come first, then the one shown longest ago, then the one noted first, then the smaller id.
@@ -257,8 +259,8 @@ In Souvenirs › Récap, for November, an « Idées » section reads « 8 idées
 
 - **FR-046**: Entering the réalisée state through a local single-item action MUST queue one celebration `idea_realized` (« Idée réalisée : {titre}. », tap opens the idea), key `idea_realized:{id}`. Leaving the state retracts it. A bulk action or a synced change never celebrates. The session dedupe of the celebration queue applies, so toggling within a session never shows a second toast.
 - **FR-047**: The celebration MUST have no second line.
-- **FR-048**: A réalisation rule `ideas_realized` (version 1, thresholds 1, 10, 25, 50, 100, titles « Première idée réalisée » / « {count} idées réalisées ») MUST count the non-deleted réalisée ideas, each on the Europe/Paris day of its last state change, oldest first. It follows the existing rules: deterministic ids, evaluation after local writes, silent after sync, never revoked.
-- **FR-049**: The récap MUST show an « Idées » section for any period in which ideas were noted (by `createdAt` day) or realised (by the day of the state stamp of a réalisée idea), with deleted ideas excluded. It shows « {n} idée(s) notée(s), {m} réalisée(s) », only the non-zero part when one count is 0, and one line per realised idea.
+- **FR-048**: A réalisation rule `ideas_realized` (version 1, thresholds 1, 10, 25, 50, 100, titles « Première idée réalisée » / « {count} idées réalisées ») MUST count the non-deleted réalisée ideas, each on the Europe/Paris day of its last state change, oldest first. It follows the existing rules: deterministic ids, evaluation after local writes, silent after sync, never revoked. *Amended 2026-12-17 by 024 (FR-021): it counts free ideas only; a project idea's realization counts as a day of code (`code_progress_days`). When a realization reaches a réalisation, that celebration replaces « Idée réalisée » (FR-022).*
+- **FR-049**: The récap MUST show an « Idées » section for any period in which ideas were noted (by `createdAt` day) or realised (by the day of the state stamp of a réalisée idea), with deleted ideas excluded. It shows « {n} idée(s) notée(s), {m} réalisée(s) », only the non-zero part when one count is 0, and one line per realised idea. *Amended 2026-12-17 by 024 (FR-021): the section counts free ideas only, so a period with only project ideas has no « Idées » section; the « Code » line counts realized project ideas instead (« 4 jours de code, 4 idées réalisées »), archived projects included.*
 - **FR-050**: A period that only has ideas MUST NOT be reported as empty.
 - **FR-051**: Ideas MUST NOT become récap domain events: Fil de vie, « Ta semaine », the heatmap, goals and the 014 suggestions are unchanged.
 
