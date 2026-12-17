@@ -129,7 +129,11 @@ async function expiredSessionOnCue(context: BrowserContext): Promise<{ answer():
   await context.route("**/api/auth/session", async (route) => {
     await cue;
     await route
-      .fulfill({ status: 401, contentType: "application/json", body: '{"error":"unauthenticated"}' })
+      .fulfill({
+        status: 401,
+        contentType: "application/json",
+        body: '{"error":"unauthenticated"}',
+      })
       .catch(() => undefined);
   });
   return { answer };

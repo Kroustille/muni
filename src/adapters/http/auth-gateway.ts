@@ -39,7 +39,8 @@ export const SESSION_CHECK_TIMEOUT_MS = 10_000;
 /** No answer from the server: offline, a refused connection, or a request stopped by a time limit. */
 function isNetworkFailure(error: unknown): boolean {
   if (error instanceof TypeError) return true;
-  const name = typeof error === "object" && error !== null ? (error as { name?: unknown }).name : "";
+  const name =
+    typeof error === "object" && error !== null ? (error as { name?: unknown }).name : "";
   return name === "TimeoutError" || name === "AbortError";
 }
 
