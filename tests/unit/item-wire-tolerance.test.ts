@@ -21,7 +21,8 @@ import { memorySyncedStore } from "../helpers/memory-synced-store";
 
 /**
  * 024 release 1 (plan § Release 1): an item row pulled from a later server may carry keys this
- * version does not know (024's `project_id`, `project_rank`, `realized_on` on ideas). `wireToItem`
+ * version does not know (024's `project_id` was the first case; release 2 made it known, so a
+ * hypothetical later version's keys stand in for it here). `wireToItem`
  * drops them, and their stamps, before the strict schema, so the row applies and the next push
  * claims no stamp for a value this device does not hold. Local writes and the server's push
  * validation stay strict.
@@ -34,6 +35,7 @@ const DEVICE_B = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 const PERSON = "9e750000-0000-4000-8000-000000000001";
 const PLACE = "91ace000-0000-4000-8000-000000000001";
 const PROJECT = "c0de0000-0000-4000-8000-000000000024";
+const LATER_OWNER = "c0de0000-0000-4000-8000-000000000025";
 
 /** An HLC stamp `${wallMs}-0-${device}`. */
 const hlc = (iso: string, device = DEVICE_A): string => `${Date.parse(iso)}-0-${device}`;
@@ -143,6 +145,10 @@ const RICH: Record<ItemType, Omit<NewItemInput, "id" | "type" | "createdAt">> = 
     status: "realized",
     resurfacedOn: "2026-12-12",
     snoozedUntil: "2026-12-20",
+    // 024 release 2: known fields now, and part of the round trip.
+    projectId: PROJECT,
+    projectRank: "a0",
+    realizedOn: "2026-12-15",
   },
 };
 
@@ -165,19 +171,19 @@ function richItem(type: ItemType): Item {
   };
 }
 
-/** What a later version may add to a row: 024's three idea keys, a nested one, and their stamps. */
+/** What a later version may add to a row: three plain keys, a nested one, and their stamps. */
 function withLaterKeys(wire: ItemWire): ItemWire {
   return {
     ...wire,
-    project_id: PROJECT,
-    project_rank: "a0",
-    realized_on: "2026-12-15",
+    later_owner_id: LATER_OWNER,
+    later_rank: "a0",
+    later_on: "2026-12-15",
     future_field: { nested: [1, 2] },
     fields_updated_at: {
       ...wire.fields_updated_at,
-      project_id: LATER,
-      project_rank: LATER,
-      realized_on: LATER,
+      later_owner_id: LATER,
+      later_rank: LATER,
+      later_on: LATER,
       future_field: LATER,
     },
   } as ItemWire;
@@ -186,8 +192,8 @@ function withLaterKeys(wire: ItemWire): ItemWire {
 /** The row as the pull answer carries it: JSON on the wire. */
 const overTheWire = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
 
-const LATER_KEYS = ["project_id", "project_rank", "realized_on", "future_field"];
-const LATER_FIELDS = ["projectId", "projectRank", "realizedOn", "futureField", ...LATER_KEYS];
+const LATER_KEYS = ["later_owner_id", "later_rank", "later_on", "future_field"];
+const LATER_FIELDS = ["laterOwnerId", "laterRank", "laterOn", "futureField", ...LATER_KEYS];
 
 function expectNoLaterKeys(item: Item): void {
   for (const key of LATER_FIELDS) {
@@ -208,7 +214,7 @@ describe("wireToItem reads a row from a later version (024 release 1)", () => {
     expectNoLaterKeys(read);
   });
 
-  it("an idea attached to a project and realized on a day reads as the idea it was", () => {
+  it("an idea with a later version's keys reads as the idea it was", () => {
     const idea = richItem("idea");
     const read = wireToItem(withLaterKeys(itemToWire(idea, SERVER_TIME)));
 
@@ -404,12 +410,14 @@ describe("applyRemoteRows with a row from a later version", () => {
 describe("local writes and the server's push validation stay strict", () => {
   it("updateItem refuses a patch with an unknown key", () => {
     const idea = richItem("idea");
-    expect(() => updateItem(idea, { projectId: PROJECT } as never)).toThrow();
+    expect(() => updateItem(idea, { laterOwnerId: LATER_OWNER } as never)).toThrow();
   });
 
   it("updateItem refuses a row that holds an unknown key", () => {
     const idea = richItem("idea");
-    expect(() => updateItem({ ...idea, projectId: PROJECT } as never, { notes: "x" })).toThrow();
+    expect(() =>
+      updateItem({ ...idea, laterOwnerId: LATER_OWNER } as never, { notes: "x" }),
+    ).toThrow();
   });
 
   it("newItem writes only the fields it knows", () => {
@@ -419,9 +427,9 @@ describe("local writes and the server's push validation stay strict", () => {
       title: "Une idée",
       notes: "Une idée",
       createdAt: CREATED,
-      projectId: PROJECT,
+      laterOwnerId: LATER_OWNER,
     } as never);
-    expect(idea).not.toHaveProperty("projectId");
+    expect(idea).not.toHaveProperty("laterOwnerId");
   });
 
   it("the server refuses a pushed row with an unknown key", () => {

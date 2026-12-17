@@ -65,6 +65,9 @@ function series(overrides: Partial<Item> = {}): Item {
     recommendedByPersonId: null,
     loanedToPersonId: null,
     links: null,
+    projectId: null,
+    projectRank: null,
+    realizedOn: null,
     ...overrides,
   };
 }

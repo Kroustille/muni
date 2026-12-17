@@ -25,7 +25,16 @@ import { buildIdea, TODAY } from "./fixtures";
 
 const ID = "0f9d2c4e-5a1b-4c3d-9e8f-7a6b5c4d3e2f";
 const CREATED = "2026-11-09T18:42:10.000Z";
-const IDEA_FIELDS: readonly (keyof Item)[] = ["notes", "status", "resurfacedOn", "snoozedUntil"];
+const IDEA_FIELDS: readonly (keyof Item)[] = [
+  "notes",
+  "status",
+  "resurfacedOn",
+  "snoozedUntil",
+  // 024: an idea's code project, its order and its realization day.
+  "projectId",
+  "projectRank",
+  "realizedOn",
+];
 
 /** A value each type-specific field accepts on a type that allows it. */
 const VALID_VALUES: Record<(typeof TYPE_SPECIFIC_FIELDS)[number], unknown> = {
@@ -80,6 +89,9 @@ const VALID_VALUES: Record<(typeof TYPE_SPECIFIC_FIELDS)[number], unknown> = {
   recommendedByPersonId: "9e750000-0000-4000-8000-000000000001",
   loanedToPersonId: "9e750000-0000-4000-8000-000000000001",
   links: [{ kind: "person", id: "9e750000-0000-4000-8000-000000000001" }],
+  projectId: "c0de0000-0000-4000-8000-000000000024",
+  projectRank: "a0",
+  realizedOn: "2026-12-10",
 };
 
 function ideaWire(overrides: Partial<Record<keyof ItemWire, unknown>> = {}): unknown {

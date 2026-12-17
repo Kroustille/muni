@@ -69,6 +69,9 @@ function recipe(overrides: Partial<RecipeItem> = {}): RecipeItem {
     recommendedByPersonId: null,
     loanedToPersonId: null,
     links: null,
+    projectId: null,
+    projectRank: null,
+    realizedOn: null,
     ...overrides,
   };
 }

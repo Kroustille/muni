@@ -69,6 +69,9 @@ function movie(tags: string[] | null, franchiseName: string | null): Item {
     recommendedByPersonId: null,
     loanedToPersonId: null,
     links: null,
+    projectId: null,
+    projectRank: null,
+    realizedOn: null,
   };
 }
 

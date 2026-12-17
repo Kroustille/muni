@@ -44,6 +44,8 @@ import {
 import { WISHLIST_ITEM_TYPES } from "./wishlist";
 import { itemLinksSchema, type ItemEntityLink } from "./entity-link";
 import { knownFieldStamps, knownKeys } from "./wire-tolerance";
+import { compareHlc, parseHlc } from "./clock";
+import { localCalendarDate } from "./music-practice-dates";
 
 export { ITEM_TEXT_MAX_LENGTH, ITEM_TITLE_MAX_LENGTH };
 export { BOOK_MOODS, BOOK_PACES, BOOK_STATUSES, type BookMood, type BookPace, type BookStatus };
@@ -168,6 +170,12 @@ export type Item = {
   loanedToPersonId: string | null;
   /** People and places linked to the item (017), ≤ 20; never on shopping items or ideas. */
   links: ItemEntityLink[] | null;
+  /** Ideas (024): the code project the idea belongs to, or null (a free idea). */
+  projectId: string | null;
+  /** Ideas (024): order key among the project's open ideas (`project-rank.ts`). */
+  projectRank: string | null;
+  /** Ideas (024): the realization day (`YYYY-MM-DD`), written with the status (one stamp). */
+  realizedOn: string | null;
 };
 
 const FIELDS_BY_TYPE: Record<ItemType, readonly (keyof Item)[]> = {
@@ -199,7 +207,15 @@ const FIELDS_BY_TYPE: Record<ItemType, readonly (keyof Item)[]> = {
     "recommendedByPersonId",
     "links",
   ],
-  idea: ["notes", "status", "resurfacedOn", "snoozedUntil"],
+  idea: [
+    "notes",
+    "status",
+    "resurfacedOn",
+    "snoozedUntil",
+    "projectId",
+    "projectRank",
+    "realizedOn",
+  ],
 };
 
 export const TYPE_SPECIFIC_FIELDS = [
@@ -254,12 +270,19 @@ export const TYPE_SPECIFIC_FIELDS = [
   "recommendedByPersonId",
   "loanedToPersonId",
   "links",
+  "projectId",
+  "projectRank",
+  "realizedOn",
 ] as const satisfies readonly (keyof Item)[];
 
 /** Types whose finish day can be unknown (« Je ne sais plus »). */
 const FINISH_DATE_UNKNOWN_TYPES: readonly ItemType[] = ["book", "movie"];
 
 const timestamp = z.iso.datetime({ offset: true });
+
+/** 024: an idea's order key among its project's open ideas (base-62, `project-rank.ts`). */
+export const PROJECT_RANK_PATTERN = /^[0-9A-Za-z]{1,64}$/u;
+const projectRankSchema = z.string().regex(PROJECT_RANK_PATTERN);
 const text = itemTextSchema;
 
 const itemShape = {
@@ -318,6 +341,10 @@ const itemShape = {
   recommendedByPersonId: z.uuid().nullable().default(null),
   loanedToPersonId: z.uuid().nullable().default(null),
   links: itemLinksSchema.default(null),
+  // Project ideas (024); items stored before the fields existed have no key: null.
+  projectId: z.uuid().nullable().default(null),
+  projectRank: projectRankSchema.nullable().default(null),
+  realizedOn: calendarDateSchema.nullable().default(null),
 };
 
 function checkCrossType(value: Item, ctx: z.RefinementCtx, path: (f: string) => string): void {
@@ -476,6 +503,9 @@ const SNAKE: Partial<Record<keyof Item, string>> = {
   snoozedUntil: "snoozed_until",
   recommendedByPersonId: "recommended_by_person_id",
   loanedToPersonId: "loaned_to_person_id",
+  projectId: "project_id",
+  projectRank: "project_rank",
+  realizedOn: "realized_on",
 };
 
 const snakeOf = (field: string): string => SNAKE[field as keyof Item] ?? field;
@@ -565,6 +595,10 @@ export const itemWireSchema = z
     recommended_by_person_id: z.uuid().nullable().optional(),
     loaned_to_person_id: z.uuid().nullable().optional(),
     links: itemLinksSchema.optional(),
+    // 024: optional, and left out by both sides while null (an older tab keeps reading ideas).
+    project_id: z.uuid().nullable().optional(),
+    project_rank: projectRankSchema.nullable().optional(),
+    realized_on: calendarDateSchema.nullable().optional(),
     server_updated_at: timestamp.nullable(),
   })
   .superRefine((wire, ctx) =>
@@ -646,6 +680,9 @@ export type NewItemInput = {
     | "recommendedByPersonId"
     | "loanedToPersonId"
     | "links"
+    | "projectId"
+    | "projectRank"
+    | "realizedOn"
   >
 >;
 
@@ -736,6 +773,9 @@ export function newItem(input: NewItemInput): Item {
     recommendedByPersonId: input.recommendedByPersonId ?? null,
     loanedToPersonId: input.loanedToPersonId ?? null,
     links: input.links ?? null,
+    projectId: input.projectId ?? null,
+    projectRank: input.projectRank ?? null,
+    realizedOn: input.realizedOn ?? null,
   };
   return itemSchema.parse(candidate) as Item;
 }
@@ -779,7 +819,79 @@ export function withPeopleFieldDefaults(item: Item): Item {
   };
 }
 
-const OMITTED_WHILE_NULL = ["recommended_by_person_id", "loaned_to_person_id", "links"] as const;
+/**
+ * A row stored on the device by a version before 024 lacks the project idea fields: they read as
+ * null (a free idea, never realized on a known day), like a row the server sends without them.
+ */
+export function withProjectIdeaDefaults(item: Item): Item {
+  if (
+    item.projectId !== undefined &&
+    item.projectRank !== undefined &&
+    item.realizedOn !== undefined
+  ) {
+    return item;
+  }
+  return {
+    ...item,
+    projectId: item.projectId ?? null,
+    projectRank: item.projectRank ?? null,
+    realizedOn: item.realizedOn ?? null,
+  };
+}
+
+/** Every default a row stored by an older version needs (017's people, 024's project ideas). */
+export function withStoredItemDefaults(item: Item): Item {
+  return withProjectIdeaDefaults(withPeopleFieldDefaults(item));
+}
+
+/** The local calendar day of an HLC stamp's wall clock, or null when the stamp is malformed. */
+function stampDay(stamp: string | undefined): string | null {
+  if (stamp === undefined) return null;
+  try {
+    return localCalendarDate(parseHlc(stamp).wallMs);
+  } catch {
+    return null;
+  }
+}
+
+/** True when stamp `a` is at least as late as `b` (a missing or malformed stamp counts as late). */
+function notOlder(a: string | undefined, b: string | undefined): boolean {
+  if (a === undefined || b === undefined) return true;
+  try {
+    return compareHlc(a, b) >= 0;
+  } catch {
+    return true;
+  }
+}
+
+/**
+ * 024: the day a realized idea counts on. `realizedOn` when set and written with the status (the
+ * one-stamp rule); otherwise, for an idea an older tab realized, the local day of its `status`
+ * stamp (and, without any stamp, of its creation). Ideas that are not realized have none.
+ */
+export function effectiveRealizedOn(item: Item): string | null {
+  if (item.type !== "idea" || item.status !== "realized") return null;
+  const statusStamp = item.fieldsUpdatedAt.status;
+  const realizedOn = item.realizedOn ?? null;
+  if (realizedOn !== null && notOlder(item.fieldsUpdatedAt.realizedOn, statusStamp)) {
+    return realizedOn;
+  }
+  const created = Date.parse(item.createdAt);
+  return (
+    stampDay(statusStamp) ??
+    realizedOn ??
+    (Number.isNaN(created) ? item.createdAt.slice(0, 10) : localCalendarDate(created))
+  );
+}
+
+const OMITTED_WHILE_NULL = [
+  "recommended_by_person_id",
+  "loaned_to_person_id",
+  "links",
+  "project_id",
+  "project_rank",
+  "realized_on",
+] as const;
 
 export function itemToWire(item: Item, serverUpdatedAt: string | null = null): ItemWire {
   const { fieldsUpdatedAt, ...rest } = item;
@@ -844,6 +956,9 @@ function coalesceCatalogWireFields(
     recommendedByPersonId: wire.recommended_by_person_id ?? null,
     loanedToPersonId: wire.loaned_to_person_id ?? null,
     links: wire.links ?? null,
+    projectId: wire.project_id ?? null,
+    projectRank: wire.project_rank ?? null,
+    realizedOn: wire.realized_on ?? null,
   };
 }
 
@@ -893,6 +1008,9 @@ function restWithoutCatalog(
     recommended_by_person_id,
     loaned_to_person_id,
     links,
+    project_id,
+    project_rank,
+    realized_on,
     ...rest
   } = wire;
   return rest as Record<string, unknown>;

@@ -64,6 +64,9 @@ const movie: Item = {
   recommendedByPersonId: null,
   loanedToPersonId: null,
   links: null,
+  projectId: null,
+  projectRank: null,
+  realizedOn: null,
 };
 
 describe("watch insights", () => {
