@@ -6,7 +6,7 @@
 
 **Created**: 2026-12-17
 
-**Status**: Specified on 2026-12-17. The owner locked the product decisions on **2026-12-17** ([Clarifications](#clarifications)). A few parameters this spec proposes still need the owner's yes ([Open points](#open-points-for-the-owner)). No plan or tasks yet.
+**Status**: Specified on 2026-12-17. The owner locked the product decisions and the spec's proposals on **2026-12-17** ([Clarifications](#clarifications)). Plan and tasks next.
 
 If the change needs a schema migration, it takes the **next free migration number at merge time** (**0032** today, after 024's 0031). If an IndexedDB index or store is needed, it takes the next IndexedDB version (**14** today).
 
@@ -49,6 +49,24 @@ If the change needs a schema migration, it takes the **next free migration numbe
 | 18 | **Précision** | A free-text field next to the quantity (« bio », « le moins cher », « marque X »), shown after the quantity. |
 | 19 | **Eggs** | Sold by **boxes of 6**. The exact count is stored (7 œufs), + moves by 6, and the row shows the **boxes to buy** (7 → « 2 boîtes de 6 », 12 → « 2 boîtes de 6 »). The exact count stays in the fiche and for screen readers. The catalog carries an optional **lot size** per product; only eggs get one now. |
 | 20 | **Next specs** | Recipe ingredients get the same units right after this spec. « Ajouter les ingrédients d'une recette aux courses » is a later, separate spec. Sorting by aisle is later too. |
+
+### Session 2026-12-17, second round (the owner, locked)
+
+The spec's proposals, all accepted:
+
+| # | Topic | Decision |
+|---|---|---|
+| 21 | **− / + in quick add** | Only under the « Courses » chip. Under « Tout », the row shows what it understood and adds in one tap. |
+| 22 | **Numbers in names** | FR-014 as written: a trailing bare number (« Pastis 51 »), a number glued to letters (« 7up »), « % », fractions and out-of-bounds numbers stay in the name. |
+| 23 | **Step for ml** | 50. |
+| 24 | **Eggs** | + and − snap to multiples of 6 (1 → 6 → 12), − stops at 6; 2 to 6 eggs read « 1 boîte de 6 »; the default still shows nothing. |
+| 25 | **Other lot products** | None in this spec (yaourts, packs d'eau, bières maybe later). |
+| 26 | **Précision on the row** | On the line under the name; after the quantity in the fiche and the accessible name. |
+| 27 | **Different précisions** | Two lines. A merge keeps the one précision there is. |
+| 28 | **Re-adding a default product** | « Kinder Bueno » twice makes « 2 », told with « Annuler ». |
+| 29 | **Bounds** | At most 9999, 2 decimals; précision at most 80 characters. |
+| 30 | **« Number alone » chip** | « à la pièce ». |
+| 31 | **Two offline adds of one product** | Sync never merges lines; two lines may appear, and the next add merges into the oldest. |
 
 ### Interpretation (follows from the answers; the owner can veto any line)
 
@@ -180,7 +198,7 @@ The owner's list holds lines from before 025: « 2 », « 1kg », « 75cl », «
 
 - **FR-012**: Every place that adds a shopping item from text (quick add, and the Aujourd'hui capture through it) MUST read the quantity by the same rule (FR-013, FR-014).
 - **FR-013**: These forms MUST be read as a quantity: a **leading number**, with or without a unit (« 6 œufs », « 2 kg pommes », « 1,5 L lait »); a **trailing number glued to or followed by a unit** (« pommes 2kg », « lait 1,5 L »); a **multiplier** at the start or end (« x2 », « ×2 », « 2x »). Units are read in their usual spellings (g, gr, gramme(s), kg, kilo(s), ml, cl, l, L, litre(s)). « de » or « d' » after a unit is dropped (« 500 g de farine » → « farine »).
-- **FR-014**: These MUST stay in the name: a **trailing bare number** (« Pastis 51 »), a number **glued to letters** (« 7up »), a number followed by « % », a fraction, and any number out of FR-003's bounds. Only one quantity is read per entry. *(Proposed rule; the owner confirms it.)*
+- **FR-014**: These MUST stay in the name: a **trailing bare number** (« Pastis 51 »), a number **glued to letters** (« 7up »), a number followed by « % », a fraction, and any number out of FR-003's bounds. Only one quantity is read per entry.
 - **FR-015**: Before adding, quick add MUST show the understood name and quantity on the « Ajouter aux courses » row. Under the « Courses » chip, the row MUST offer − / +, the put-forward unit chips and « Autre unité ». Return adds with the shown quantity.
 - **FR-016**: After an add, the field MUST clear and keep focus, the controls reset, and the footer list the added line with its quantity (016 FR-022). The number of taps of 016 SC-002 MUST not grow.
 
@@ -195,7 +213,7 @@ The owner's list holds lines from before 025: « 2 », « 1kg », « 75cl », «
 
 - **FR-021**: The shopping row MUST show the quantity **at the right**, in a column aligned across rows (tabular figures), never cut, and nothing at the default.
 - **FR-022**: On a lot product with number alone above 1, the row MUST show the lots to buy (« 1 boîte de 6 », « 2 boîtes de 6 »), with real plurals.
-- **FR-023**: The précision MUST show on the meta line under the name. *(Placement to confirm by the owner.)*
+- **FR-023**: The précision MUST show on the meta line under the name.
 - **FR-024**: The row's accessible name MUST include « quantité : » with units spelled out (« 2 kilogrammes », « 75 centilitres », « 7 œufs, 2 boîtes de 6 »). The row MUST have no − / +.
 
 **The fiche**
@@ -237,20 +255,6 @@ The owner's list holds lines from before 025: « 2 », « 1kg », « 75cl », «
 - The catalog's 200 products are listed in the plan, and the owner reviews the list before it ships.
 - Most products are bought in one unit, so the remembered unit is right most of the time.
 - French UI terms: **Quantité**, **Précision**, **Autre unité**, **à la pièce** (the « number alone » chip), **« {n} boîte(s) de 6 »**, **« {nom} : {total} au total »**, **« {nom} : remis dans ta liste »**.
-
-## Open points for the owner
-
-These are proposals of this spec, not decisions. Each can change before the plan without touching the locked answers.
-
-1. **Numbers in names** (FR-014): a trailing bare number and a number glued to letters stay in the name; only a leading number, a number with a unit, or « x2 » is a quantity.
-2. **Step for ml**: 50.
-3. **Eggs**: + and − snap to multiples of 6 (1 → 6 → 12), − stops at 6; 2 to 6 eggs read « 1 boîte de 6 ».
-4. **Other lot products**: yaourts (par 4, 8, 12), packs d'eau (par 6), bières (par 6)… none in this spec.
-5. **Précision on the row**: under the name, so the quantity column stays narrow; « after the quantity » applies to the fiche and to the accessible name.
-6. **Merging with different précisions**: two lines.
-7. **Re-adding a default product** (« Kinder Bueno » twice): it makes « 2 », by decision 12. The message with « Annuler » covers the « I forgot it was there » case.
-8. **Bounds**: at most 9999, 2 decimals; précision at most 80 characters.
-9. **The « number alone » chip label**: « à la pièce ».
 
 ## Out of scope
 
