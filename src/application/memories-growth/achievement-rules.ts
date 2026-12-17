@@ -4,6 +4,7 @@ import {
   toLocalDateKey,
 } from "@/application/shared/activity-days";
 import type { GoalMetric } from "@/domain/goal";
+import { isFreeIdea } from "@/domain/ideas/project-ideas";
 import type { Item } from "@/domain/item";
 import type { SouvenirLink } from "@/domain/memories-growth-shared";
 import type { RecapAchievement, RecapDomainId } from "@/domain/recap";
@@ -170,8 +171,15 @@ const isMusicLine = (event: RecapAchievement, kind: string): boolean =>
  * stamp; the day it was noted when the stamp is missing), oldest first. No link (FR-064).
  */
 function realizedIdeaEvents(inputs: AchievementRuleInputs): AchievementEvent[] {
+  // 024 FR-021: free ideas only; a live project's ideas count as days of code instead.
+  const liveProjects = new Set(
+    (inputs.codeProjects ?? [])
+      .filter((project) => project.deletedAt === null)
+      .map((project) => project.id),
+  );
   return inputs.realizedIdeas
     .filter((item) => item.type === "idea" && item.status === "realized" && item.deletedAt === null)
+    .filter((item) => isFreeIdea(item, liveProjects))
     .map((item) => {
       const stamp = item.fieldsUpdatedAt.status;
       const day =

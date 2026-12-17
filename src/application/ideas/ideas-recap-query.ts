@@ -2,6 +2,7 @@ import type { RecapDateRange, RecapDeps } from "@/application/recap/contributor-
 import { fieldStampToLocalDateKey, toLocalDateKey } from "@/application/shared/activity-days";
 import { ideaDisplayTitle } from "@/domain/ideas/idea-text";
 import { summarizeIdeas, type IdeaRecapEntry, type IdeasRecap } from "@/domain/ideas/ideas-recap";
+import { isFreeIdea } from "@/domain/ideas/project-ideas";
 import type { Item } from "@/domain/item";
 
 /**
@@ -25,12 +26,20 @@ export function ideaRecapEntry(item: Item, timeZone: string): IdeaRecapEntry | n
   };
 }
 
+/**
+ * 024 FR-021: only free ideas count here; a live project's ideas (archived ones' included)
+ * count in the « Code » line instead.
+ */
 export async function collectIdeasRecap(
-  deps: Pick<RecapDeps, "items">,
+  deps: Pick<RecapDeps, "items" | "codeProjects">,
   range: RecapDateRange,
 ): Promise<IdeasRecap | null> {
-  const ideas = await deps.items.query({ type: "idea" });
+  const [ideas, liveProjects] = await Promise.all([
+    deps.items.query({ type: "idea" }),
+    deps.codeProjects?.liveProjectIds?.() ?? Promise.resolve(new Set<string>()),
+  ]);
   const entries = ideas
+    .filter((item) => isFreeIdea(item, liveProjects))
     .map((item) => ideaRecapEntry(item, range.timeZone))
     .filter((entry): entry is IdeaRecapEntry => entry !== null);
   return summarizeIdeas(entries, range);

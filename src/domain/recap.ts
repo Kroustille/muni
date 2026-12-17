@@ -59,6 +59,8 @@ export type RecapAchievement = {
   /** Projets de code (020): the progress row and its project. */
   sourceCodeProgressId?: string;
   sourceCodeProjectId?: string;
+  /** 024: the project ideas realized on that day of code (absent when none). */
+  codeIdeasRealized?: number;
   deepLinkHref?: string;
 };
 

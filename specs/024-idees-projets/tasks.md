@@ -141,7 +141,7 @@
   - search shows the project's name;
   - deleting a project, then « Annuler »;
   - an archived project's ideas show only on its page and in search.
-- [ ] T2430 [US4] Récap and rules:
+- [x] T2430 [US4] Récap and rules:
   - the code summary line « {n} jours de code, {m} idées réalisées » (`code-recap-summary-line.tsx` and the contributor);
   - the Idées récap and the `ideas_realized` rule count free ideas only (FR-021).
 - [ ] T2431 [US4] Write unit tests, then the de-duplication: one celebration per realization gesture, the milestone winning over « Idée réalisée » (FR-022).

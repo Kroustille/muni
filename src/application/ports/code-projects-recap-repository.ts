@@ -15,6 +15,11 @@ export type CodeProgressRecapRow = {
 export type CodeProjectsRecapRepository = {
   /** Live progress whose day is in `[from, to]` (inclusive calendar days). */
   listProgressInRange(from: string, to: string): Promise<CodeProgressRecapRow[]>;
+  /**
+   * 024: ids of the live projects (archived included): an idea of one of them is not a free idea,
+   * so the « Idées » récap leaves it out (FR-021). Without it, every idea counts there.
+   */
+  liveProjectIds?(): Promise<ReadonlySet<string>>;
 };
 
 export const emptyCodeProjectsRecapRepository: CodeProjectsRecapRepository = {

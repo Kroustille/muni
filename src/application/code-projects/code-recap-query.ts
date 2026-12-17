@@ -53,5 +53,9 @@ export function createCodeProjectsRecapQuery(stores: {
         (a, b) => a.progressOn.localeCompare(b.progressOn) || a.id.localeCompare(b.id),
       );
     },
+    async liveProjectIds() {
+      const projects = await stores.projects.list(true);
+      return new Set(projects.filter((project) => project.deletedAt === null).map((p) => p.id));
+    },
   };
 }
