@@ -38,6 +38,17 @@ Baseline (local production build, fresh account, latency added to every request;
 | 150 ms | 0.33 s | 2.8 s |
 | 400 ms | 0.83 s | 4.6 s |
 
+After 023 (T2328, 2026-12-17): the timing specs run in the `perf` project, alone (one worker), on a local production build. Two runs back to back gave the same picture; the machine carried another agent's idle server (load average 3.2–3.6 on 16 cores). « Before » is the baseline above, or the same spec run on the code before the story when the baseline measured something else.
+
+| Criterion | Measure | Budget | Before | After 023 |
+|---|---|---|---|---|
+| SC-001 | Aujourd'hui's local content after the page loads, every request held 5 s (best of 3) | < 1 s | 5 087 ms (as long as the session request) | **86 ms**, 93 ms |
+| SC-002 | One sync run with nothing to send, 400 ms per request (first sync request to last, median of 3) | < 1.5 s | 4.6 s from page load; 4 132 ms for the run | **424 ms**, 423 ms |
+| SC-002 | The same, 150 ms per request | < 0.8 s | 2.8 s from page load; 1 610 ms for the run | **175 ms**, 174 ms |
+| SC-004 | Cold launch, page requests held 5 s (best of 3) | < 1 s | waited for the network | **114 ms**, 115 ms |
+| SC-004 | The four bottom-bar tabs after a tap, page requests held 5 s (best of 3) | < 1 s | up to 10.4 s (each waited for its prefetch) | Aujourd'hui 66 ms, Bibliothèque 64 ms, Souvenirs 62–64 ms, Pratiques 62–63 ms |
+| SC-006 (SC-010 of 016) | Aujourd'hui ready offline at 4× CPU, 1 000 items, 200 souvenirs, 200 compositions, 2 000 sessions (best of 3) | < 1 000 ms | the same budget, held since 016 | **752 ms**, 772 ms (single loads 752–1 044 ms) |
+
 | # | Topic | Decision |
 |---|---|---|
 | 1 | **Show local data first** | When the device already holds the account, Muni opens on local data at once and checks the session in the background. Only a first sign-in, or the launch right after a sign-in, waits for the server. |
