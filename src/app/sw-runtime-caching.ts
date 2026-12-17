@@ -185,6 +185,40 @@ export class NetworkFirstWithin extends Strategy {
   }
 }
 
+/**
+ * The stored copy of this build if any; else the network for at most `timeoutMs`, then a
+ * failure, so a stalled prefetch never holds the router's navigation. The network answer is
+ * still stored when it comes, for the next time.
+ */
+export class CacheFirstWithin extends Strategy {
+  private readonly timeoutMs: number;
+
+  constructor(options: StrategyOptions & { timeoutMs: number }) {
+    const { timeoutMs, ...strategyOptions } = options;
+    super(strategyOptions);
+    this.timeoutMs = timeoutMs;
+  }
+
+  async _handle(request: Request, handler: StrategyHandler): Promise<Response | undefined> {
+    const stored = await handler.cacheMatch(request);
+    if (stored !== undefined) return stored;
+    const network = handler.fetchAndCachePut(request).then(
+      (response) => response,
+      () => undefined,
+    );
+    void handler.waitUntil(network);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const answer = await Promise.race([
+      network,
+      new Promise<undefined>((resolve) => {
+        timer = setTimeout(() => resolve(undefined), this.timeoutMs);
+      }),
+    ]);
+    clearTimeout(timer);
+    return answer;
+  }
+}
+
 export type PageCachingOptions = {
   buildId: string;
   /** Whether this worker stored the page on install (one of its build's static pages). */
@@ -196,12 +230,14 @@ function pageRules({ buildId, isStoredPage }: PageCachingOptions): RuntimeCachin
   const sameBuild = sameBuildOnly(buildId);
   return [
     // Prefetches (the bottom bar's tabs, every link in view): the same for every account and
-    // fixed within a build, so stored once and answered from the device from then on.
+    // fixed within a build, so stored once and answered from the device from then on. Not
+    // stored yet: at most D2 on the network, since the router waits for a pending prefetch.
     {
       matcher: ({ request, sameOrigin, url }) =>
         isPageTraffic({ sameOrigin, url }) && isRsc(request) && isPrefetch(request),
-      handler: new CacheFirst({
+      handler: new CacheFirstWithin({
         cacheName: names.rscPrefetch,
+        timeoutMs: PAGE_NETWORK_TIMEOUT_MS,
         plugins: [sameBuild, new ExpirationPlugin({ maxEntries: 512, purgeOnQuotaError: true })],
       }),
     },

@@ -15,6 +15,7 @@ import {
 
 import {
   buildRuntimeCaching,
+  CacheFirstWithin,
   deleteOtherBuildPageCaches,
   isOtherBuildPageCache,
   isPrivateApiRequest,
@@ -188,10 +189,11 @@ describe("pages from the device, one build at a time (023 US3)", () => {
     expect(index("/manifest.webmanifest")).toBeGreaterThan(5);
   });
 
-  it("answers prefetches from the device once stored (the bottom bar's tabs)", () => {
+  it("answers prefetches from the device once stored, else waits D2 at most", () => {
     for (const path of ["/library?_rsc=a", "/people/p1?_rsc=b", "/?_rsc=c"]) {
       const rule = firstMatch(rules(), path, prefetch);
-      expect(rule?.handler, path).toBeInstanceOf(CacheFirst);
+      expect(rule?.handler, path).toBeInstanceOf(CacheFirstWithin);
+      expect(rule?.handler, path).toMatchObject({ timeoutMs: 2_000 });
       expect(cacheNameOf(rule), path).toBe(names.rscPrefetch);
     }
   });
@@ -391,5 +393,55 @@ describe("NetworkFirstWithin", () => {
     const handled = strategy("wait")._handle(request, handler);
     answer(new TypeError("Failed to fetch"));
     expect(await handled).toBeUndefined();
+  });
+});
+
+describe("CacheFirstWithin", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  function handlerWith(stored: Response | undefined, network: Promise<Response>) {
+    const waited: Promise<unknown>[] = [];
+    const handler = {
+      cacheMatch: vi.fn(async () => stored),
+      fetchAndCachePut: vi.fn(() => network),
+      waitUntil: vi.fn((promise: Promise<unknown>) => {
+        waited.push(promise);
+        return promise;
+      }),
+    } as unknown as StrategyHandler;
+    return { handler, waited };
+  }
+
+  const request = new Request(`${ORIGIN}/library?_rsc=a`);
+  const strategy = () =>
+    new CacheFirstWithin({ cacheName: "c", timeoutMs: PAGE_NETWORK_TIMEOUT_MS });
+
+  it("answers the stored prefetch without the network", async () => {
+    const stored = new Response("stored");
+    const { handler } = handlerWith(stored, new Promise<Response>(() => undefined));
+    expect(await strategy()._handle(request, handler)).toBe(stored);
+    expect(handler.fetchAndCachePut).not.toHaveBeenCalled();
+  });
+
+  it("asks the network when nothing is stored", async () => {
+    const fresh = new Response("fresh");
+    const { handler } = handlerWith(undefined, Promise.resolve(fresh));
+    expect(await strategy()._handle(request, handler)).toBe(fresh);
+  });
+
+  it("gives up after D2 so the router never waits on it, and still stores the late answer", async () => {
+    vi.useFakeTimers();
+    const { handler, waited } = handlerWith(undefined, new Promise<Response>(() => undefined));
+    const handled = strategy()._handle(request, handler);
+    await vi.advanceTimersByTimeAsync(PAGE_NETWORK_TIMEOUT_MS);
+    expect(await handled).toBeUndefined();
+    expect(waited).toHaveLength(1);
+  });
+
+  it("fails at once offline", async () => {
+    const { handler } = handlerWith(undefined, Promise.reject(new TypeError("Failed to fetch")));
+    expect(await strategy()._handle(request, handler)).toBeUndefined();
   });
 });
