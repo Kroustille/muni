@@ -1,0 +1,165 @@
+# Implementation Plan: Ouverture rapide (023)
+
+**Spec**: [spec.md](spec.md) · **Tasks**: [tasks.md](tasks.md) · **Created**: 2026-12-17
+
+## Summary
+
+There are three independent changes. Each can be built, tested and merged on its own:
+
+| Story | Change | Main files |
+|---|---|---|
+| US1 (P1) | Open on local data, then check the session in the background, with a time limit. A sign-in mark makes the open right after a sign-in wait. | `src/application/session.ts`, `src/components/SessionGate.tsx`, `src/adapters/http/auth-gateway.ts`, the sign-in pages |
+| US2 (P2) | The sync groups run at the same time, and every sync request has a time limit. | `src/composition/sync-run.ts`, `src/adapters/http/remote-store.ts` and every sync store's `fetch` |
+| US3 (P3) | The current build's pages are stored on the device and opened from it. Page caches are tied to the build. | `src/app/sw.ts`, `src/app/sw-runtime-caching.ts`, `src/composition/service-worker-options.ts`, `next.config.ts` |
+
+**No migration, no IndexedDB version change, no wire change, no server change.** The sign-in mark is one more key in the existing meta store.
+
+## Technical context
+
+- Next.js 16.5 (App Router; pages under `src/app/(app)` are prerendered: `.next/prerender-manifest.json` lists `/`, `/library`, `/souvenirs`, `/pratiques`… as of 2026-12-17). Serwist (`@serwist/next`), whose precache today holds `_next/static` chunks and `public/` files, **no page HTML**.
+- Pages and their RSC payloads go to Serwist's `defaultCache` rules: `NetworkFirst` **without** `networkTimeoutSeconds`. Navigation preload is on (`src/app/sw.ts`).
+- `SessionGate` renders `null` until `session.open()` resolves. With a stored user id and `navigator.onLine`, `open()` awaits `gateway.currentSession()` (`fetch("/api/auth/session")`, no time limit).
+- `runSyncEngines` (`src/composition/sync-run.ts`) awaits each engine in turn. Ten engines (cookbooks, items, book quotes, film quotes, fitness, music practice, plants, memories growth, code projects, people and places): one pull each at least. Push is skipped when the outbox is empty (`engine.ts`).
+- Sync stores share `src/adapters/http/remote-store.ts` (one `fetch` call). Check every other `fetch(` under `src/adapters/http/` when adding the time limit.
+
+## US1 — Local data first
+
+### Session use case
+
+Split `open()` into two steps that the gate composes:
+
+- `openLocal(): Promise<{ status: "local"; userId: string } | { status: "needs-server" }>` reads the meta store only. It returns `local` when a stored user id exists and no sign-in mark is set. It returns `needs-server` otherwise: no user id, a blank user id, or the mark set.
+- `confirm(): Promise<OpenResult>`: today's `open()` logic, unchanged in outcomes. On every outcome it clears the sign-in mark (`restarting` wipes the meta store anyway).
+
+`SessionGate`:
+
+1. `openLocal()`. On `local`, render the children at once (`reauthRequired: false`), then run `confirm()` in the background:
+   - `ready` → `startClientSync()`, then set `reauthRequired` from the result;
+   - `restarting` → today's wipe and reload;
+   - `sign-in-required` cannot happen with a stored id, so redirect as today if it ever does.
+2. On `needs-server`: the waiting screen (D5) after 300 ms, then `confirm()` as today, then render.
+
+FR-003 holds because `startClientSync()` still runs only after `confirm()`. Local writes made meanwhile wait in their outboxes, as offline writes do.
+
+### Time limit on the session check
+
+In `auth-gateway.ts`, `currentSession()` uses `AbortSignal.timeout(10_000)`. A `TimeoutError` or `AbortError` must map to `RemoteStoreError("network")`. Check `isNetworkFailure`, and add the two names if it doesn't cover them. That way `isUnreachable` takes today's offline path.
+
+### Sign-in mark
+
+Meta key `signInPending` (`"1"` or absent):
+
+- **Set** by the client just before it leaves for the app:
+  - the code form on `/sign-in`, before it loads `/`;
+  - the confirm form on `/auth/verify`, on submit;
+  - the Google button, before redirecting to the provider.
+
+  Each sign-in route that ends on `/` must be covered. List them from `src/app/(auth)` and `src/app/auth`.
+- **Read** by `openLocal()`.
+- **Cleared** by `confirm()`.
+
+Under the hood, the meta store is the same IndexedDB the app reads, and the sign-in pages already run client code. A failure to write the mark must not block the sign-in. Without the mark, the worst case is today's behaviour minus the wait: the other account's check still wipes before any push.
+
+### Waiting screen (D5)
+
+A full-height `bg-fond` view with the Muni mark (the app icon SVG) and a visually hidden `role="status"` line « Ouverture de Muni… » (new key `session.opening`). It appears after 300 ms, so a fast answer shows nothing. Respect reduced motion: no animation, or a gentle fade at most.
+
+## US2 — A shorter sync
+
+### Parallel groups
+
+In `runSyncEngines`, run `const results = await Promise.allSettled(engines.map((e) => e.run()))`. `anyFailed` is then true when any result was rejected. The rest is unchanged: `onStatus("syncing")` before, the paused, failed and idle decision after.
+
+In `client.ts`, `runSync` keeps `await peoplePlaces.idle()` before and the `achievementTriggers` and `peoplePlaces.maintain()` calls after.
+
+**Shared state audit** (task T2316): parallel runs are only safe if no two engines read, modify and write the same IndexedDB record or the same in-memory object. Check these and record the result in this section:
+
+- **Pull cursors.** One meta key per group, or one shared record? A shared record needs a per-key write or a lock.
+- **Stores written by two engines.** For example, does the people-places engine touch `items` or `souvenirs` during `run()`, beyond `idle()` and `maintain()`?
+- **Shared helpers.** The HLC clock is already shared by every local write, so it must stay safe under concurrency. Also check the quarantine lists and the status publisher.
+
+On the server, foreign keys between synced tables stay inside one group (`code_progress` → `code_project` in code projects, `goal_checkin` → `goal` in memories growth). Each engine keeps its own push-then-pull order.
+
+### Time limits on sync requests
+
+In `remote-store.ts`, add `signal: AbortSignal.timeout(SYNC_REQUEST_TIMEOUT_MS)` (20 000 ms) to the shared request. Merge it with any caller's signal through `AbortSignal.any`. The abort maps to the existing network error, so the engine keeps its outbox, as it does for an offline failure today. Give the same limit to any sync `fetch` outside the shared helper.
+
+The limit applies to each request: a push, or one pull page. A long first sync with many pages is never cut as a whole.
+
+### Status line
+
+There's nothing to change in `sync-status-display.ts` (016: shown past 1 s, at least 1.5 s). A faster run simply shows it less often. The e2e specs that wait for `data-state="syncing"` may stop seeing it. They must wait for the outcome they check, such as a row arriving or the outbox emptying.
+
+## US3 — Pages from the device
+
+### Precache the build's pages (D4)
+
+- **The list of pages.** A build-time helper `src/composition/static-app-routes.ts` lists the static pages from the file system:
+  - it walks `src/app/(app)/**/page.tsx` and also the root pages that load the app shell;
+  - it strips route groups `(…)`;
+  - it skips any path with a dynamic segment `[…]`.
+
+  Unit-test it against the 2026-12-17 list from `prerender-manifest.json`. The prerender manifest isn't ready when the service worker is bundled, which is why the helper reads the file system.
+- **The precache entries.** `service-worker-options.ts` passes `additionalPrecacheEntries: routes.map((url) => ({ url, revision: BUILD_ID }))`.
+- **The build id.** `next.config.ts` sets `generateBuildId` to the same `BUILD_ID`: the commit sha when CI provides it, else a random UUID per build. One value then names both the Next build and the page revisions.
+- **Serving.** Serwist's precache route then answers those navigations cache-first, ahead of the runtime rules.
+- **Check before settling on this.** Confirm that a precached `/` answers a navigation to `/`, and that `?…` queries such as `/?from=…` still reach the network. Serwist's `ignoreURLParametersMatching` only strips `utm_*` and `fbclid`.
+
+### Pages the device lacks, and RSC payloads
+
+- **Dynamic pages** (`/music-practice/compositions/[id]`, `/people/[id]`…): add a rule after the private API rule and before `defaultCache`. It uses `NetworkFirst` with `networkTimeoutSeconds: 2` (D2) and a cache named `pages-${BUILD_ID}`.
+- **RSC requests** (`RSC: 1`, in-app navigations). This needs a measurement before settling (task T2324), because the payload depends on the router state (`_rsc` query, `Vary` headers), so a cached copy only fits the exact same request. Candidates:
+  - **(a)** `NetworkFirst` with a 2 s timeout and a per-build cache. A miss keeps waiting for the network.
+  - **(b)** The same, but on a timeout without a cached answer, the worker answers with a network error. Next's router then falls back to a full navigation, which opens from the precached HTML.
+
+  Pick the option that meets SC-004 on the four bottom-bar tabs. Record the choice and its measurement here.
+- **Navigation preload**: turn it off if every launch page is precached. It sends a network request on each navigation, which wastes 4G bandwidth during the sync, and Playwright routes can't see or delay it, which hides slow pages in tests. Keep it only if a measurement shows a gain for dynamic pages.
+
+### One build at a time (FR-008)
+
+- **On activate**, the new worker deletes every cache named `pages-*` or `pages-rsc-*` whose suffix isn't its own `BUILD_ID`. Serwist's precache already removes the old build's precached entries.
+- **The existing « Recharger » flow** (`app-update-watcher.ts`, `src/adapters/browser/app-updates.ts`) stays as it is. An open tab keeps running the old build's code until it reloads. After the reload, every page comes from the new build's caches.
+- **SC-005 check**: an e2e test serves build A, installs it, then serves build B. It accepts « Recharger », then opens each tab and checks that each page's chunk URLs belong to build B. Extend `app-update.spec.ts`, which already swaps service workers.
+
+## Testing strategy
+
+- **Unit (Vitest)**:
+  - `openLocal` and `confirm` in every case (no id, blank id, mark set, local, timeout, 401, other account);
+  - the gateway timeout mapped to network;
+  - `runSyncEngines`: all engines started before any ends, a failure stays isolated, a single pause, the same status sequence;
+  - remote-store timeout, with a fake `fetch` that never answers and fake timers;
+  - the static route lister;
+  - the runtime caching matchers and cache names.
+- **E2E (production build, `scripts/dev/e2e.sh`)**:
+  - **A shared helper** `tests/e2e/slow-network-helpers.ts`. It holds requests with `context.route`: a fixed delay, or a hold that never answers, matched by path. It also records start and end times.
+  - **Caveat**: navigation preload requests bypass `context.route`. Tests of slow pages need preload off (see above), or must delay inside the worker.
+  - **Specs**:
+    - `launch-local-first.spec.ts` (US1);
+    - `sync-parallel.spec.ts` (US2, structural: every pull starts before the first one ends; a hold on one group; the outbox kept);
+    - `launch-pages-from-device.spec.ts` (US3);
+    - the `app-update.spec.ts` extension (SC-005).
+  - **Timing thresholds** (SC-001, SC-002, SC-004) go in the `perf` project, like SC-010, so CI noise can't redden the main suite. The structural checks stay in the main suite.
+- **Neighbours to rerun**: auth, sign-out-wipe, sync, sync-status, app-update, the `*-two-devices` specs, covers, wishlist-share-leak, and `composition-stages` (offline reload).
+
+## Constitution check
+
+- Hexagonal boundaries are kept: the timeouts live in the HTTP adapters, the session split in the application layer, and the gate in the UI.
+- Offline-first is strengthened: no network answer is needed to show local data.
+- Privacy is unchanged:
+  - private APIs stay network-only (018);
+  - no account data is stored in Cache Storage, because stored pages are the same for every account;
+  - the device's writes never leave before the account is confirmed.
+- No new dependency.
+
+## Risks
+
+| Risk | Mitigation |
+|---|---|
+| A page that reads the session on the server is added later and precached | Only routes without dynamic segments under `(app)` are listed. Add a unit test that fails when a listed page file uses `cookies()` or `headers()` |
+| Parallel engines race on a shared record | The T2316 audit, with a unit test for each shared key found |
+| E2E specs relied on the blank screen or on seeing « Synchronisation… » | Fix them to wait for their real signal (FR-014). Don't add delays |
+| Old-build pages served with new code | Per-build cache names, cleanup on activate, and the SC-005 e2e |
+
+## Build order
+
+US1 first: it removes the blank screen on its own. Then US2, then US3. Each story merges alone with green CI. Nothing needs a release gate, because no wire or schema changes.
