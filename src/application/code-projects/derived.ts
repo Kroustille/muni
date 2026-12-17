@@ -1,11 +1,14 @@
 import { safeExternalUrl } from "@/domain/external-url";
 import type { CodeProject } from "@/domain/code-project";
 import type { CodeProgress } from "@/domain/code-progress";
+import type { Item } from "@/domain/item";
 import { localCalendarDate } from "@/domain/music-practice-dates";
+import { daysByProject, projectDays } from "./project-days";
 
 /**
  * Values derived from the device store, never stored (020 research R6): « Dernière avancée »,
- * whether today is recorded, the day counts and the list order (FR-012).
+ * whether today is recorded, the day counts and the list order (FR-012). A day counts when it has
+ * a live progress row or a realized idea of the project (024, `project-days.ts`), once.
  */
 
 export type ProjectSummary = {
@@ -27,12 +30,14 @@ export function localDayOfInstant(iso: string): string {
   return Number.isNaN(ms) ? iso.slice(0, 10) : localCalendarDate(ms);
 }
 
-const isLive = (row: CodeProgress) => row.deletedAt === null;
-
-export function lastProgressOn(rows: readonly CodeProgress[]): string | null {
+/** Newest day of one project: its live rows and its realized ideas (`ideas`: that project's). */
+export function lastProgressOn(
+  rows: readonly CodeProgress[],
+  ideas: readonly Item[] = [],
+): string | null {
   let latest: string | null = null;
-  for (const row of rows) {
-    if (isLive(row) && (latest === null || row.progressOn > latest)) latest = row.progressOn;
+  for (const day of projectDays(rows, ideas).keys()) {
+    if (latest === null || day > latest) latest = day;
   }
   return latest;
 }
@@ -49,12 +54,14 @@ export function compareSummaries(a: ProjectSummary, b: ProjectSummary): number {
 
 /**
  * One summary per live project (archived included), sorted (FR-012). Progress of a deleted
- * project, or removed progress, counts nowhere (FR-017).
+ * project, or removed progress, counts nowhere (FR-017). `ideas` (024): the device's ideas; a
+ * realized one adds its day to its project's days.
  */
 export function summarizeProjects(
   projects: readonly CodeProject[],
   progress: readonly CodeProgress[],
   today: string,
+  ideas: readonly Item[] = [],
 ): ProjectSummary[] {
   const month = today.slice(0, 7);
   const byProject = new Map<
@@ -66,13 +73,15 @@ export function summarizeProjects(
       byProject.set(project.id, { last: null, total: 0, month: 0, today: false });
     }
   }
-  for (const row of progress) {
-    const facts = byProject.get(row.projectId);
-    if (facts === undefined || !isLive(row)) continue;
-    facts.total += 1;
-    if (row.progressOn.startsWith(month)) facts.month += 1;
-    if (row.progressOn === today) facts.today = true;
-    if (facts.last === null || row.progressOn > facts.last) facts.last = row.progressOn;
+  for (const [projectId, days] of daysByProject(progress, ideas)) {
+    const facts = byProject.get(projectId);
+    if (facts === undefined) continue;
+    for (const day of days.keys()) {
+      facts.total += 1;
+      if (day.startsWith(month)) facts.month += 1;
+      if (day === today) facts.today = true;
+      if (facts.last === null || day > facts.last) facts.last = day;
+    }
   }
   const summaries: ProjectSummary[] = [];
   for (const project of projects) {

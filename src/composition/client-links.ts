@@ -1,5 +1,6 @@
 import type { FitnessWorkoutUseCases } from "../application/fitness/workout";
 import { lastProgressOn } from "../application/code-projects/derived";
+import { ideasOfProject } from "../application/code-projects/project-days";
 import {
   createProjectLinkActions,
   type ProjectLinkActions,
@@ -70,8 +71,17 @@ export function wireClientLinks(deps: {
       const row = await get(id);
       return row === undefined ? undefined : entitySummary(row);
     };
-  const lastDayOf = async (projectId: string) =>
-    code ? lastProgressOn(await code.progress.listProgress(projectId)) : null;
+  // 024: a project idea realized on a day makes it a day of progress too.
+  const projectIdeas = async () =>
+    (await deps.items.query({ type: "idea" })).filter((idea) => idea.projectId !== null);
+  const lastDayOf = async (projectId: string) => {
+    if (!code) return null;
+    const [progress, ideas] = await Promise.all([
+      code.progress.listProgress(projectId),
+      projectIdeas(),
+    ]);
+    return lastProgressOn(progress, ideasOfProject(ideas, projectId));
+  };
   const linkView = createLinkView({
     sources: [
       souvenirEdgeSource(deps.souvenirs),
@@ -155,14 +165,16 @@ export function wireClientLinks(deps: {
       ? {
           codeProjects: {
             list: async () => {
-              const [projects, progress] = await Promise.all([
+              const [projects, progress, ideas] = await Promise.all([
                 code.projects.listProjects(),
                 code.progress.listProgress(),
+                projectIdeas(),
               ]);
               return projects.map((project) => ({
                 project,
                 lastProgressOn: lastProgressOn(
                   progress.filter((row) => row.projectId === project.id),
+                  ideasOfProject(ideas, project.id),
                 ),
               }));
             },

@@ -305,7 +305,8 @@ export function createTodayUseCases(deps: TodayDeps): TodayUseCases {
           items,
           workout === null ? IN_PROGRESS_LIMIT : IN_PROGRESS_LIMIT - 1,
         ),
-        projects: selectTodayProjects(code.projects, code.progress, greeting.dateKey),
+        // 024: a project idea realized on a day counts as a progress of its project.
+        projects: selectTodayProjects(code.projects, code.progress, greeting.dateKey, items),
         week,
         quote,
         newAccount: !hasContent,

@@ -7,6 +7,8 @@ export type CodeProgressRecapRow = {
   note: string | null;
   /** The project was deleted: the row counts nowhere (FR-017). */
   parentDeleted: boolean;
+  /** 024: the project's ideas realized on that day (none on a day only recorded). */
+  realizedIdeas?: readonly { id: string; title: string }[];
 };
 
 /** Projets de code for Récap, Fil de vie, Réalisations and « Ta semaine » (020). */

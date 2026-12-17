@@ -122,12 +122,12 @@ export function projectIdeasInEveryState(): Record<
     openFirst: buildProjectIdea({
       text: "Tri par date dans les souvenirs",
       projectId: LIVE_PROJECT_ID,
-      projectRank: "a",
+      projectRank: "a0",
     }),
     openSecond: buildProjectIdea({
       text: "Export CSV des lectures",
       projectId: LIVE_PROJECT_ID,
-      projectRank: "b",
+      projectRank: "a1",
     }),
     realizedToday: buildProjectIdea({
       text: "Mode sombre",
@@ -156,18 +156,18 @@ export function projectIdeasInEveryState(): Record<
     deleted: buildProjectIdea({
       text: "Une idée supprimée",
       projectId: LIVE_PROJECT_ID,
-      projectRank: "c",
+      projectRank: "a2",
       deletedAt: "2026-12-15T12:00:00.000Z",
     }),
     archivedProjectIdea: buildProjectIdea({
       text: "Refaire le pied de page",
       projectId: ARCHIVED_PROJECT_ID,
-      projectRank: "a",
+      projectRank: "a0",
     }),
     orphan: buildProjectIdea({
       text: "Une idée venue d'ailleurs",
       projectId: UNKNOWN_PROJECT_ID,
-      projectRank: "a",
+      projectRank: "a0",
     }),
   };
 }

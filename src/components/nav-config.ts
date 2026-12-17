@@ -327,7 +327,11 @@ export const PRACTICE_ENTRIES: readonly PracticeEntry[] = [
     activity: {
       read: (context, today) =>
         readCodeProjectsActivity(
-          { projects: context.codeProjectUseCases, progress: context.codeProgressUseCases },
+          {
+            projects: context.codeProjectUseCases,
+            progress: context.codeProgressUseCases,
+            ideas: { listIdeas: () => context.itemUseCases.listItems("idea") },
+          },
           today,
         ),
       lastKey: "codeProjects.activity.last",
