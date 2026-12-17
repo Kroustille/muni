@@ -46,7 +46,10 @@ describe("resolveBuildId", () => {
 describe("the build id in the production image", () => {
   it("the Dockerfile passes its build argument to the build", () => {
     const dockerfile = read("Dockerfile");
-    const builder = dockerfile.slice(dockerfile.indexOf("AS builder"), dockerfile.indexOf("AS runner"));
+    const builder = dockerfile.slice(
+      dockerfile.indexOf("AS builder"),
+      dockerfile.indexOf("AS runner"),
+    );
     expect(builder).toMatch(new RegExp(`^ARG ${BUILD_ID_ENV}$`, "m"));
     expect(builder.indexOf(`ARG ${BUILD_ID_ENV}`)).toBeLessThan(builder.indexOf("yarn build"));
   });
@@ -54,6 +57,8 @@ describe("the build id in the production image", () => {
   it("CI builds the image with the commit it tests", () => {
     const ci = read(".github/workflows/ci.yml");
     const docker = ci.slice(ci.indexOf("Build production image"));
-    expect(docker).toMatch(new RegExp(`build-args: \\|?\\s*${BUILD_ID_ENV}=\\$\\{\\{ github\\.sha \\}\\}`));
+    expect(docker).toMatch(
+      new RegExp(`build-args: \\|?\\s*${BUILD_ID_ENV}=\\$\\{\\{ github\\.sha \\}\\}`),
+    );
   });
 });

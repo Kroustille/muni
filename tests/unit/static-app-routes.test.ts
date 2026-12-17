@@ -131,9 +131,9 @@ describe("stored pages are the same for every account", () => {
   });
 
   it("spots the request-time APIs", () => {
-    expect(requestTimeApisIn(`import { cookies } from "next/headers";\nawait cookies();`)).toEqual(
-      ["cookies()"],
-    );
+    expect(requestTimeApisIn(`import { cookies } from "next/headers";\nawait cookies();`)).toEqual([
+      "cookies()",
+    ]);
     expect(requestTimeApisIn("const h = await headers();")).toEqual(["headers()"]);
     expect(requestTimeApisIn("export default async function P({ searchParams }) {}")).toEqual([
       "searchParams",

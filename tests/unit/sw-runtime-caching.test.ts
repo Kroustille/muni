@@ -180,7 +180,8 @@ describe("pages from the device, one build at a time (023 US3)", () => {
 
   it("orders covers, private APIs, the build's page rules, then the defaults", () => {
     const list = rules();
-    const index = (path: string, shape?: RequestShape) => list.indexOf(firstMatch(list, path, shape)!);
+    const index = (path: string, shape?: RequestShape) =>
+      list.indexOf(firstMatch(list, path, shape)!);
     expect(index("/api/covers/book?ol=1")).toBe(0);
     expect(index("/api/sync/pull")).toBe(1);
     expect(index("/library?_rsc=a", prefetch)).toBe(2);
@@ -339,7 +340,11 @@ describe("NetworkFirstWithin", () => {
 
   const request = new Request(`${ORIGIN}/library?_rsc=a`);
   const strategy = (whenNothingStored: "wait" | "fail") =>
-    new NetworkFirstWithin({ cacheName: "c", timeoutMs: PAGE_NETWORK_TIMEOUT_MS, whenNothingStored });
+    new NetworkFirstWithin({
+      cacheName: "c",
+      timeoutMs: PAGE_NETWORK_TIMEOUT_MS,
+      whenNothingStored,
+    });
 
   it("answers from the network when it is in time", async () => {
     const { handler, answer } = fakeHandler(new Response("stored"));
