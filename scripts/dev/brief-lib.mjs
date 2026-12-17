@@ -79,7 +79,8 @@ function sectionFrom(md, heading, headings) {
   const body = lines
     .slice(heading.line + 1, end)
     .join("\n")
-    .replace(/^\n+|\n+$/g, "");
+    .replace(/^\n+|\n+$/g, "")
+    .replace(/\n+(?:-{3,}|\*{3,})$/, "");
   return {
     heading: heading.text,
     slug: heading.slug,
@@ -431,6 +432,8 @@ function collapse(text) {
     .replace(/\s+([)\]>])/g, "$1")
     .replace(/= \| /g, "= ")
     .replace(/\s+;/g, ";")
+    .replace(/;\s*}/g, " }")
+    .replace(/\s+\.(?=[\w$])/g, ".")
     .trim();
 }
 
@@ -484,14 +487,21 @@ function summarizeInitializer(init) {
   if (text.startsWith("{")) {
     const end = skipBalanced(text, 0);
     const suffix = text.slice(end).trim();
-    return truncate(`{ ${topLevelKeys(text.slice(0, end)).join(", ")} }${suffix ? ` ${suffix}` : ""}`, 160);
+    return truncate(
+      `{ ${topLevelKeys(text.slice(0, end)).join(", ")} }${suffix ? ` ${suffix}` : ""}`,
+      160,
+    );
   }
   return truncate(text, 60);
 }
 
 function functionHeader(src, start) {
   const open = src.indexOf("(", start);
-  if (open < 0) return src.slice(start, scanUntil(src, start, (c) => c === ";"));
+  if (open < 0)
+    return src.slice(
+      start,
+      scanUntil(src, start, (c) => c === ";"),
+    );
   const afterParams = skipBalanced(src, open);
   const end = scanUntil(src, afterParams, (c, j) =>
     c === ";" ? true : c === "{" && !":|&<,=(".includes(prevSignificant(src, j)),
@@ -523,16 +533,32 @@ export function listExports(source) {
         line = `${left} = ${summarizeInitializer(src.slice(eq + 1, end))}`;
       }
     } else if (/^(declare\s+)?type\s/.test(head)) {
-      line = src.slice(start, scanUntil(src, start, (c) => c === ";"));
+      line = src.slice(
+        start,
+        scanUntil(src, start, (c) => c === ";"),
+      );
     } else if (/^(declare\s+)?(const\s+)?(interface|enum)\s/.test(head)) {
       const open = scanUntil(src, start, (c) => c === "{");
       line = src.slice(start, skipBalanced(src, open));
     } else if (/^(declare\s+)?(default\s+)?(abstract\s+)?class\b/.test(head)) {
-      line = src.slice(start, scanUntil(src, start, (c) => c === "{"));
+      line = src.slice(
+        start,
+        scanUntil(src, start, (c) => c === "{"),
+      );
     } else {
-      line = `export ${src.slice(start, scanUntil(src, start, (c) => c === ";"))}`;
+      line = `export ${src.slice(
+        start,
+        scanUntil(src, start, (c) => c === ";"),
+      )}`;
     }
-    out.push(truncate(collapse(line).replace(/^declare\s+/, "").replace(/;$/, "")));
+    out.push(
+      truncate(
+        collapse(line)
+          .replace(/^declare\s+/, "")
+          .replace(/;$/, ""),
+        160,
+      ),
+    );
   }
   return out;
 }
@@ -582,9 +608,7 @@ export function addAgent(agents, entry, now = new Date()) {
     const holder = agents.find((a) => a.name !== entry.name && a.port === merged.port);
     if (holder) throw new Error(`port ${merged.port} is held by agent ${holder.name}`);
   }
-  return existing
-    ? agents.map((a) => (a.name === entry.name ? merged : a))
-    : [...agents, merged];
+  return existing ? agents.map((a) => (a.name === entry.name ? merged : a)) : [...agents, merged];
 }
 
 export function removeAgent(agents, key) {
@@ -595,7 +619,10 @@ export function removeAgent(agents, key) {
  * Keeps agents whose branch and worktree (when recorded) still exist. An agent with neither
  * recorded (registered by a brief, never bound) is dropped after maxAgeHours.
  */
-export function pruneAgents(agents, { branchExists, pathExists, now = new Date(), maxAgeHours = 24 }) {
+export function pruneAgents(
+  agents,
+  { branchExists, pathExists, now = new Date(), maxAgeHours = 24 },
+) {
   return agents.filter((a) => {
     if (a.branch && !branchExists(a.branch)) return false;
     if (a.worktree && !pathExists(a.worktree)) return false;

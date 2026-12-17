@@ -250,3 +250,52 @@ implemented. It never overwrites files.
 A fresh worktree has no `node_modules` and no `.env.local`: run
 `yarn install --frozen-lockfile --prefer-offline` (about 8 s from the yarn cache). The scripts
 read the main checkout's `.env.local` themselves.
+
+## brief.mjs / agents.mjs (orchestrator)
+
+Generates a muni-dev agent's brief from the spec, so briefs are not written by hand:
+
+```
+node scripts/dev/brief.mjs <spec> <tasks> [--area "<text>"] [--port auto|<n>] [--shots <dir>]
+                          [--name <label>] [--base <ref>] [--max-lines <n>]
+node scripts/dev/brief.mjs 024 T2418-T2422,T2430 --area "project page section" --name ideas-page
+```
+
+`<spec>` is a number (`024`), a directory name or a path; `<tasks>` takes ids and ranges
+(hyphen or en dash). The brief goes to stdout and to `<git common dir>/muni-briefs/<name>.md`
+(path on stderr). It contains:
+
+- **Task**: the spec title, each task verbatim (sub-bullets and indented paragraphs) under its
+  phase, with the phase's « Independent test » line.
+- **Read**: the sections the tasks cite (`plan.md#anchor`, « plan § X », `contracts/x.md#y`),
+  the spec's « User Story N » for each `[USn]`, and the spec lines of the FR/SC ids they name.
+  A section under `--max-lines` (60) is quoted; a longer one is named with its line range.
+- **Already on main**: each repo path the tasks name (backticked or bare `src/…`, basenames
+  such as `project-row.tsx` resolved when unique, `NNNN_x.ts` matched against real numbers)
+  that exists on `--base`, with one line per export (function signatures, `const` types or
+  initializer summaries, types, interfaces, classes; at most 40 per file). Test files show
+  their test count. Existing files the quoted sections name are added, marked « cited in Read ».
+- **Files to create**: named paths missing on `--base`.
+- **Port**: `--port auto` (default) takes the first port ≥ 3401, never 3000, that nothing
+  listens on (`ss -ltnH`) and no registered agent holds; a `--name` already registered keeps
+  its port. An explicit port held by another agent is refused.
+- **Screenshots**: `--shots`, else `$MUNI_SCRATCHPAD/shots/<name>`, else
+  `${TMPDIR:-/tmp}/muni-shots/<name>`.
+- **Running alongside**: the other registered agents (area, port, branch).
+- A fixed closing block: commit per task, rebase, no push, tick tasks, `e2e.sh <port> --affected`.
+
+`--name` registers the agent (name, port, area) in the registry, shared by every worktree in
+`<git common dir>/muni-agents.json` (never committed):
+
+```
+node scripts/dev/agents.mjs add --name <n> [--port <p>] [--area "<text>"] [--branch <b>]
+node scripts/dev/agents.mjs remove <name|branch>
+node scripts/dev/agents.mjs list [--json]
+node scripts/dev/agents.mjs prune [--max-age-hours 24]
+```
+
+`add` on an existing name updates only the fields given: once the Agent tool has created the
+worktree, `add --name <n> --branch <branch>` binds it (the worktree path is found from the
+branch). `prune` drops agents whose branch or worktree is gone, and agents never bound after
+`--max-age-hours`. Remove an agent after integrating its branch. The parsing lives in
+`scripts/dev/brief-lib.mjs` (tests: `tests/unit/dev-tooling/brief.test.ts`).

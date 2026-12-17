@@ -52,10 +52,7 @@ export function findReferences(text: string): Reference[];
 export function extractSpecIds(text: string): string[];
 export function specIdLine(specMd: string, id: string): string | null;
 export function userStorySection(specMd: string, story: string): Section | null;
-export function extractTasks(
-  tasksMd: string,
-  ids: string[],
-): { tasks: Task[]; missing: string[] };
+export function extractTasks(tasksMd: string, ids: string[]): { tasks: Task[]; missing: string[] };
 export function extractPaths(text: string): string[];
 export function resolvePath(token: string, files: string[]): ResolvedPath;
 export function stripComments(src: string): string;

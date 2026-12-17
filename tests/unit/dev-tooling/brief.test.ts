@@ -73,6 +73,8 @@ Body.
 
 Days.
 
+---
+
 ## Testing strategy
 
 Tests.
@@ -139,7 +141,10 @@ describe("headings and references", () => {
   });
 
   it("resolves an anchor or a mention to its heading, path and text, ignoring fenced code", () => {
-    const byAnchor = resolveReference(PLAN_MD, { file: "plan.md", anchor: "item-fields-ideas-only" });
+    const byAnchor = resolveReference(PLAN_MD, {
+      file: "plan.md",
+      anchor: "item-fields-ideas-only",
+    });
     expect(byAnchor?.path).toEqual(["Release 2 — data", "Item fields (ideas only)"]);
     expect(byAnchor?.body).toContain("`projectId`: text.");
     expect(byAnchor?.body).toContain("# not a heading");
@@ -148,9 +153,9 @@ describe("headings and references", () => {
     expect(resolveReference(PLAN_MD, { file: "plan.md", mention: "Testing" })?.heading).toBe(
       "Testing strategy",
     );
-    expect(resolveReference(PLAN_MD, { file: "plan.md", mention: "Days of progress" })?.heading).toBe(
-      "Release 2 — days of progress",
-    );
+    expect(
+      resolveReference(PLAN_MD, { file: "plan.md", mention: "Days of progress" })?.heading,
+    ).toBe("Release 2 — days of progress");
     expect(resolveReference(PLAN_MD, { file: "plan.md", mention: "Nowhere" })).toBeNull();
   });
 
@@ -159,6 +164,10 @@ describe("headings and references", () => {
     expect(section?.body).toContain("Item fields");
     expect(section?.body).toContain("Migration");
     expect(section?.body).not.toContain("Days.");
+  });
+
+  it("drops a section's trailing rule", () => {
+    expect(sectionText(PLAN_MD, "release-2--days-of-progress")?.body).toBe("Days.");
   });
 
   it("finds FR, SC and story ids", () => {
@@ -188,7 +197,10 @@ describe("paths", () => {
   });
 
   it("resolves exact paths, basenames, directories and NNNN placeholders against main", () => {
-    expect(resolvePath("src/domain/item.ts", files)).toEqual({ kind: "file", path: "src/domain/item.ts" });
+    expect(resolvePath("src/domain/item.ts", files)).toEqual({
+      kind: "file",
+      path: "src/domain/item.ts",
+    });
     expect(resolvePath("project-row.tsx", files)).toEqual({
       kind: "file",
       path: "src/components/code-projects/project-row.tsx",
@@ -252,6 +264,9 @@ const re = /["'{]/g;
 export class Store<T> extends Base {
   x = 1;
 }
+export const schema = z
+  .strictObject({ id: z.string() })
+  .strict();
 `;
     expect(listExports(source)).toEqual([
       'function plain(a: string, b = "{"): number',
@@ -261,10 +276,11 @@ export class Store<T> extends Base {
       "const arrow = async (id: string): Promise<void> => …",
       "const BIG = { a, b, c }",
       'type Result = { readonly status: "ok" } | { readonly status: "not_found" }',
-      "interface Port { load(id: string): Promise<Item>; }",
+      "interface Port { load(id: string): Promise<Item> }",
       "default function Page()",
       'export { a, b as c } from "./x"',
       "class Store<T> extends Base",
+      "const schema = z.strictObject({ id: z.string() }).strict()",
     ]);
   });
 
