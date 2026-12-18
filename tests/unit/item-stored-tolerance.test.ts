@@ -1,0 +1,275 @@
+import { describe, expect, it, vi } from "vitest";
+
+import { openMuniDb, type MuniDb } from "@/adapters/indexeddb/db";
+import { createIndexedDbItemRepository } from "@/adapters/indexeddb/item-repository";
+import { createItemUseCases } from "@/application/items";
+import { createSyncEngine } from "@/application/sync/engine";
+import {
+  ITEM_TYPES,
+  itemToWire,
+  newItem,
+  readStoredItem,
+  STORED_ITEM_FIELDS,
+  unknownItemEntries,
+  updateItem,
+  withStoredItemDefaults,
+  type Item,
+  type ItemType,
+  type ItemWire,
+  type StoredItemFields,
+} from "@/domain/item";
+
+/**
+ * 025 release 1: a row a newer build wrote on this device may hold item keys (and their stamps)
+ * this build does not know. This build reads it without them, edits it, keeps them on every write
+ * and leaves the row queued for the newer build to push: nothing crashes, nothing is lost, the
+ * server quarantines nothing.
+ */
+
+const DEVICE = "device-a";
+const STAMP_NEW = "2026-12-18T09:00:00.000Z_0000_device-new";
+const T0 = Date.parse("2026-12-18T10:00:00.000Z");
+
+let idCounter = 0;
+const nextId = (): string => `00000000-0000-4000-8000-${String(++idCounter).padStart(12, "0")}`;
+
+let dbCounter = 0;
+const freshDb = (): Promise<MuniDb> =>
+  openMuniDb(`muni-stored-tolerance-${Date.now()}-${dbCounter++}`);
+
+function makeItem(type: ItemType, extra: Partial<Item> = {}): Item {
+  return {
+    ...newItem({ id: nextId(), type, title: `Ligne ${idCounter}`, createdAt: "2026-12-01T08:00:00.000Z" }),
+    ...extra,
+  };
+}
+
+/** A shopping line as a newer build stores it: two keys and stamps this build does not know. */
+function newerShoppingRow(): Item {
+  const item = makeItem("shopping", {
+    quantity: "2,5 kg",
+    fieldsUpdatedAt: { title: STAMP_NEW, quantity: STAMP_NEW },
+  });
+  return {
+    ...item,
+    quantityHundredths: 250,
+    quantityUnit: "kg",
+    fieldsUpdatedAt: {
+      ...item.fieldsUpdatedAt,
+      quantityHundredths: STAMP_NEW,
+      quantityUnit: STAMP_NEW,
+    },
+  } as Item;
+}
+
+const UNKNOWN = { quantityHundredths: 250, quantityUnit: "kg" };
+const UNKNOWN_STAMPS = { quantityHundredths: STAMP_NEW, quantityUnit: STAMP_NEW };
+
+/** The known-field set of a build that predates `keys`. */
+function narrower(...keys: string[]): StoredItemFields {
+  const without = (set: ReadonlySet<string>) =>
+    new Set([...set].filter((key) => !keys.includes(key)));
+  return { keys: without(STORED_ITEM_FIELDS.keys), stamps: without(STORED_ITEM_FIELDS.stamps) };
+}
+
+async function storeRaw(db: MuniDb, row: Item, { queued = false } = {}): Promise<void> {
+  await db.put("items", row);
+  if (queued) await db.put("outbox", { id: row.id });
+}
+
+function setup(db: MuniDb, known?: StoredItemFields) {
+  const repository = createIndexedDbItemRepository(db, known);
+  const useCases = createItemUseCases({
+    repository,
+    idGenerator: { newId: nextId },
+    now: () => T0,
+  });
+  return { repository, useCases };
+}
+
+function remoteEchoing() {
+  return {
+    push: vi.fn(async (rows: ItemWire[]) =>
+      rows.map((row) => ({ ...row, server_updated_at: "2026-12-18T10:00:01.000Z" })),
+    ),
+    pull: vi.fn(async () => ({ items: [], cursor: "" })),
+  };
+}
+
+function engineFor(setupResult: ReturnType<typeof setup>, remote: ReturnType<typeof remoteEchoing>) {
+  return createSyncEngine({
+    repository: setupResult.repository,
+    remote: remote as never,
+    items: setupResult.useCases,
+    pullLimit: 50,
+    now: () => T0,
+    sleep: async () => undefined,
+  });
+}
+
+describe("readStoredItem and unknownItemEntries", () => {
+  it("reads a stored row without the keys and stamps this build does not know", () => {
+    const row = newerShoppingRow();
+    const read = readStoredItem(row);
+
+    expect(read).not.toHaveProperty("quantityHundredths");
+    expect(read).not.toHaveProperty("quantityUnit");
+    expect(read.fieldsUpdatedAt).toEqual({ title: STAMP_NEW, quantity: STAMP_NEW });
+    expect(read.quantity).toBe("2,5 kg");
+    expect(unknownItemEntries(row)).toEqual({ keys: UNKNOWN, stamps: UNKNOWN_STAMPS });
+  });
+
+  it("lets updateItem edit the row it read", () => {
+    const row = newerShoppingRow();
+    expect(() => updateItem(row, { checked: true })).toThrow();
+
+    const updated = updateItem(readStoredItem(row), { checked: true });
+    expect(updated.checked).toBe(true);
+  });
+
+  it.each(ITEM_TYPES)("leaves a %s row without unknown keys as it was", (type) => {
+    const row = makeItem(type, { fieldsUpdatedAt: { title: STAMP_NEW, read: STAMP_NEW } });
+    expect(readStoredItem(row)).toEqual(row);
+    expect(unknownItemEntries(row)).toEqual({ keys: {}, stamps: {} });
+  });
+
+  it("still gives a row stored before 017 and 024 their defaults", () => {
+    const legacy = makeItem("idea") as Partial<Item>;
+    delete legacy.projectId;
+    delete legacy.projectRank;
+    delete legacy.realizedOn;
+    delete legacy.links;
+    expect(readStoredItem(legacy as Item)).toEqual(withStoredItemDefaults(legacy as Item));
+    expect(unknownItemEntries(legacy as Item)).toEqual({ keys: {}, stamps: {} });
+  });
+});
+
+describe("IndexedDB item repository with a row a newer build wrote", () => {
+  it("reads it without the unknown keys and stamps (get, query)", async () => {
+    const db = await freshDb();
+    const { repository } = setup(db);
+    const row = newerShoppingRow();
+    await storeRaw(db, row);
+
+    const got = await repository.get(row.id);
+    expect(got).toEqual(readStoredItem(row));
+    expect(await repository.query({ type: "shopping" })).toEqual([readStoredItem(row)]);
+    expect(await repository.query()).toEqual([readStoredItem(row)]);
+  });
+
+  it("edits it with the use cases and keeps the unknown keys and stamps", async () => {
+    const db = await freshDb();
+    const { useCases } = setup(db);
+    const row = newerShoppingRow();
+    await storeRaw(db, row);
+
+    const updated = await useCases.updateItem(row.id, { checked: true });
+    expect(updated.checked).toBe(true);
+
+    const stored = (await db.get("items", row.id)) as Item & Record<string, unknown>;
+    expect(stored).toMatchObject({ ...UNKNOWN, checked: true, quantity: "2,5 kg" });
+    expect(stored.fieldsUpdatedAt).toMatchObject(UNKNOWN_STAMPS);
+    expect(stored.fieldsUpdatedAt.checked).toBeDefined();
+  });
+
+  it("keeps the unknown keys and stamps through put", async () => {
+    const db = await freshDb();
+    const { repository } = setup(db);
+    const row = newerShoppingRow();
+    await storeRaw(db, row);
+
+    const read = (await repository.get(row.id))!;
+    await repository.put({ ...read, title: "Pommes" }, { enqueue: true });
+
+    expect(await db.get("items", row.id)).toEqual({ ...row, title: "Pommes" });
+    expect(await repository.outbox()).toEqual([row.id]);
+  });
+
+  it("keeps the unknown keys and stamps through resolveRemote", async () => {
+    const db = await freshDb();
+    const { repository, useCases } = setup(db);
+    const row = newerShoppingRow();
+    await storeRaw(db, row);
+
+    const server = {
+      ...itemToWire(readStoredItem(row), "2026-12-18T10:00:01.000Z"),
+      title: "Pommes bio",
+      fields_updated_at: { title: "2026-12-18T09:30:00.000Z_0000_device-b", quantity: STAMP_NEW },
+    };
+    await useCases.applyRemote([server]);
+
+    const stored = (await db.get("items", row.id)) as Item & Record<string, unknown>;
+    expect(stored).toMatchObject({ ...UNKNOWN, title: "Pommes bio" });
+    expect(stored.fieldsUpdatedAt).toMatchObject(UNKNOWN_STAMPS);
+    expect((await repository.get(row.id))?.title).toBe("Pommes bio");
+  });
+
+  it("keeps a queued row queued when a server row arrives that holds every known field", async () => {
+    const db = await freshDb();
+    const { repository, useCases } = setup(db);
+    const row = newerShoppingRow();
+    await storeRaw(db, row, { queued: true });
+
+    await useCases.applyRemote([itemToWire(readStoredItem(row), "2026-12-18T10:00:01.000Z")]);
+
+    expect(await repository.outbox()).toEqual([row.id]);
+    expect(await db.get("items", row.id)).toEqual(row);
+  });
+
+  it.each(ITEM_TYPES)("stores a %s row without unknown keys exactly as given", async (type) => {
+    const db = await freshDb();
+    const { repository } = setup(db);
+    const item = makeItem(type, { fieldsUpdatedAt: { title: STAMP_NEW } });
+    await repository.put(item, { enqueue: true });
+    await repository.put({ ...item, title: "Autre" }, { enqueue: true });
+
+    expect(await db.get("items", item.id)).toEqual({ ...item, title: "Autre" });
+    expect(await repository.get(item.id)).toEqual({ ...item, title: "Autre" });
+  });
+});
+
+describe("items push with a row a newer build wrote", () => {
+  it("leaves the row queued, unpushed and not quarantined, and pushes the others", async () => {
+    const db = await freshDb();
+    const tab = setup(db);
+    await tab.repository.meta.set("deviceId", DEVICE);
+    const newer = newerShoppingRow();
+    const plain = makeItem("shopping", { fieldsUpdatedAt: { title: STAMP_NEW } });
+    await storeRaw(db, newer, { queued: true });
+    await storeRaw(db, plain, { queued: true });
+    const remote = remoteEchoing();
+
+    const result = await engineFor(tab, remote).run();
+
+    expect(result.quarantined).toEqual([]);
+    expect(remote.push).toHaveBeenCalledTimes(1);
+    expect(remote.push.mock.calls[0]![0].map((wire: ItemWire) => wire.id)).toEqual([plain.id]);
+    expect(await tab.repository.outbox()).toEqual([newer.id]);
+    expect(await db.get("items", newer.id)).toEqual(newer);
+  });
+
+  it("is pushed whole by a build that knows the keys", async () => {
+    const db = await freshDb();
+    const older = setup(db, narrower("realizedOn"));
+    const current = setup(db);
+    await current.repository.meta.set("deviceId", DEVICE);
+    const idea = makeItem("idea", {
+      status: "realized",
+      realizedOn: "2026-12-17",
+      fieldsUpdatedAt: { title: STAMP_NEW, status: STAMP_NEW, realizedOn: STAMP_NEW },
+    });
+    await storeRaw(db, idea, { queued: true });
+
+    const olderRemote = remoteEchoing();
+    expect((await engineFor(older, olderRemote).run()).quarantined).toEqual([]);
+    expect(olderRemote.push).not.toHaveBeenCalled();
+    expect(await older.repository.outbox()).toEqual([idea.id]);
+
+    const currentRemote = remoteEchoing();
+    expect((await engineFor(current, currentRemote).run()).quarantined).toEqual([]);
+    const [pushed] = currentRemote.push.mock.calls[0]![0] as ItemWire[];
+    expect(pushed).toMatchObject({ id: idea.id, realized_on: "2026-12-17" });
+    expect(pushed!.fields_updated_at).toMatchObject({ realized_on: STAMP_NEW });
+    expect(await current.repository.outbox()).toEqual([]);
+  });
+});
