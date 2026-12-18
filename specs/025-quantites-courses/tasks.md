@@ -134,7 +134,7 @@
   - `unitChipLabel`;
   - `stepLabelFr`: « Ajouter 0,5 L », « Retirer 100 g », « Passer à 12 ».
 - [x] T2525 Add the 025 keys to `src/i18n/fr.json` ([plan § French strings](plan.md#french-strings-frjson-additive-tu-calm-real-plurals); additive, no reordering) and implement the functions in `src/i18n/format.ts`. Depends on T2511 and T2524.
-- [ ] T2526 [P] Write the component test for `QuantityControl`:
+- [x] T2526 [P] Write the component test for `QuantityControl`:
   - steps and a disabled −;
   - chips with `aria-pressed`;
   - « Autre unité » reveals the rest;
