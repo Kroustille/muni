@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { openMuniDb } from "@/adapters/indexeddb/db";
 import { createIndexedDbItemRepository } from "@/adapters/indexeddb/item-repository";
-import type { Item } from "@/domain/item";
+import { STORED_ITEM_FIELDS, type Item, type StoredItemFields } from "@/domain/item";
 import { makeItem, runItemRepositoryContract } from "../helpers/item-repository.contract";
 
 let counter = 0;
@@ -131,5 +131,91 @@ describe("IndexedDB persistence and atomicity", () => {
 
     expect(await repo.get(item.id)).toEqual(item);
     expect(await repo.outbox()).toEqual([]);
+  });
+});
+
+/**
+ * 025 release 1: two tabs of one device share the database. The « older » one is built with a
+ * narrower known-field set (here, before 024's `realizedOn`), the newer one with today's.
+ */
+describe("IndexedDB carry-over between an older and a newer build", () => {
+  const STAMP = "2026-12-18T09:00:00.000Z_0000_device-new";
+  const without = (set: ReadonlySet<string>, key: string) =>
+    new Set([...set].filter((entry) => entry !== key));
+  const OLDER: StoredItemFields = {
+    keys: without(STORED_ITEM_FIELDS.keys, "realizedOn"),
+    stamps: without(STORED_ITEM_FIELDS.stamps, "realizedOn"),
+  };
+
+  async function twoTabs() {
+    const db = await openMuniDb(freshName());
+    return {
+      db,
+      newer: createIndexedDbItemRepository(db),
+      older: createIndexedDbItemRepository(db, OLDER),
+    };
+  }
+
+  const realizedIdea = (): Item => ({
+    ...makeItem({ type: "idea", notes: "Un banc au jardin", status: "realized" }),
+    realizedOn: "2026-12-17",
+    fieldsUpdatedAt: { status: STAMP, realizedOn: STAMP },
+  });
+
+  it("the older tab reads the row without the field and its stamp", async () => {
+    const { newer, older } = await twoTabs();
+    const idea = realizedIdea();
+    await newer.put(idea, { enqueue: false });
+
+    const read = await older.get(idea.id);
+    expect(read?.realizedOn).toBeNull();
+    expect(read?.fieldsUpdatedAt).toEqual({ status: STAMP });
+    expect((await older.query({ type: "idea" }))[0]?.fieldsUpdatedAt).toEqual({ status: STAMP });
+  });
+
+  it("the older tab's put keeps what the newer tab wrote", async () => {
+    const { newer, older } = await twoTabs();
+    const idea = realizedIdea();
+    await newer.put(idea, { enqueue: false });
+
+    const read = (await older.get(idea.id))!;
+    const olderStamp = "2026-12-18T10:00:00.000Z_0000_device-old";
+    await older.put(
+      { ...read, title: "Banc", fieldsUpdatedAt: { ...read.fieldsUpdatedAt, title: olderStamp } },
+      { enqueue: true },
+    );
+
+    expect(await newer.get(idea.id)).toEqual({
+      ...idea,
+      title: "Banc",
+      fieldsUpdatedAt: { ...idea.fieldsUpdatedAt, title: olderStamp },
+    });
+    expect(await older.holdsUnknownChanges?.(idea.id)).toBe(true);
+    expect(await newer.holdsUnknownChanges?.(idea.id)).toBe(false);
+  });
+
+  it("the older tab's resolveRemote keeps what the newer tab wrote, and its queue", async () => {
+    const { newer, older } = await twoTabs();
+    const idea = realizedIdea();
+    await newer.put(idea, { enqueue: true });
+
+    await older.resolveRemote(idea.id, (local) => ({
+      row: { ...local!, title: "Banc du serveur" },
+      queued: false,
+    }));
+
+    expect(await newer.get(idea.id)).toEqual({ ...idea, title: "Banc du serveur" });
+    expect(await newer.outbox()).toEqual([idea.id]);
+  });
+
+  it("a row holding only unstamped defaults the older tab lacks leaves the queue as resolved", async () => {
+    const { newer, older } = await twoTabs();
+    const item = makeItem({ title: "Dune" });
+    await newer.put(item, { enqueue: true });
+
+    await older.resolveRemote(item.id, (local) => ({ row: local!, queued: false }));
+
+    expect(await newer.get(item.id)).toEqual(item);
+    expect(await newer.outbox()).toEqual([]);
   });
 });
