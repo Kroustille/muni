@@ -38,7 +38,7 @@
   - the push skip in the items engine (`src/application/sync/engine.ts`).
 - [x] T2503 [P] Add the carry-over cases to `tests/integration/indexeddb-item-repository.test.ts`: two repositories on one database, the « older » one built with a narrower known-field set.
 - [x] T2504 Run `scripts/integrate-branch.sh`, then confirm CI is green on `main` and the deploy done. **Release 1 is live.**
-- [ ] T2505 **Release gate** (owner or orchestrator): release 1 is deployed and serving. The owner has reloaded Muni on each device and closed or reloaded every open tab. Record the date here before any task that writes the new keys merges.
+- [x] T2505 **Release gate** (owner or orchestrator): release 1 is deployed and serving. The owner has reloaded Muni on each device and closed or reloaded every open tab. Record the date here before any task that writes the new keys merges. **Passed 2026-12-18**: release 1 (2cba127) serving; the owner reloaded every device and closed or reloaded every open tab.
 
 ---
 
