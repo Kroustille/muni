@@ -202,7 +202,7 @@ describe("QuantityControl: number field", () => {
   it("shows the number between − and +, labelled « Quantité »", () => {
     const doc = render({ value: q(150, "l"), numberField: { onCommit: () => {} } });
     expect(doc.attr("quantity-control-number", "value")).toBe("1,5");
-    expect(doc.attr("quantity-control-number", "inputmode")).toBe("decimal");
+    expect(doc.attr("quantity-control-number", "inputMode")).toBe("decimal");
     expect(doc.labelOf("quantity-control-number")).toBe("Quantité");
     expect(doc.has("quantity-control-value")).toBe(false);
     expect(

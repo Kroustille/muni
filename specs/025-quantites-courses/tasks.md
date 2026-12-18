@@ -144,7 +144,7 @@
   - the `role="status"` announcement;
   - 44 px targets;
   - labels.
-- [ ] T2527 Implement `src/components/shopping/quantity-control.tsx` (`IconButton`, `Chip`, `TextField`; no UI-kit change). Depends on T2525 and T2526.
+- [x] T2527 Implement `src/components/shopping/quantity-control.tsx` (`IconButton`, `Chip`, `TextField`; no UI-kit change). Depends on T2525 and T2526.
 - [ ] T2528 Add the optional `linkLabel?: string` prop to `src/components/rows/ListRow.tsx` (`aria-label` on the row link; absent = unchanged), with a unit or component test. Change `row(page, title)` in `tests/e2e/list-row-helpers.ts` to match the link name by `^{title}(, |$)`.
 
 ---
