@@ -9,6 +9,7 @@ import {
   statusChoicesFor,
   type AddedEntry,
   type AddedItem,
+  type AddedShopping,
   type AddedSouvenir,
   type QuickAddPersonPick,
 } from "@/application/quick-add/quick-add-actions";
@@ -26,7 +27,12 @@ import {
   type QuickAddChip,
 } from "@/application/quick-add/quick-add-query";
 import { DEFAULT_ACTIVITY_TIMEZONE, toLocalDateKey } from "@/application/shared/activity-days";
-import { getQuickAddUseCases } from "@/composition/client";
+import {
+  previewShoppingAdd,
+  type ShoppingAddContext,
+  type ShoppingUndo,
+} from "@/application/shopping/shopping-add";
+import { getQuickAddUseCases, getShoppingAdd } from "@/composition/client";
 import { FinishDateChoice } from "@/components/items/finish-date-choice";
 import { Chip, ChoiceChip } from "@/components/ui/Chip";
 import { Sheet } from "@/components/ui/Sheet";
@@ -36,6 +42,8 @@ import { ideaTextIssue } from "@/domain/ideas/idea-text";
 import { buttonClasses } from "@/components/ui/button-styles";
 import { useOnline } from "@/components/use-online";
 import { normalizeText } from "@/domain/text";
+import type { ShoppingQuantity } from "@/domain/shopping/quantity";
+import { readTypedProduct } from "@/domain/shopping/quantity-text";
 import { ITEM_TITLE_MAX_LENGTH, type Item, type ItemStatus } from "@/domain/item";
 import { useUndoDelete } from "@/components/UndoToast";
 import {
@@ -66,10 +74,13 @@ import {
   itemTypeVisual,
   manualRowText,
   manualVisual,
+  shoppingAddedMessage,
+  shoppingLabelText,
   souvenirMatchText,
   statusAnnouncement,
 } from "./quick-add-labels";
 import { ResultRow, type ResultRowState } from "./result-row";
+import { livePin, ShoppingQuantityRow, type ShoppingPin } from "./shopping-quantity-row";
 import { StatusChoice, statusLabel } from "./status-choice";
 import { useQuickAddResults, type CatalogState } from "./use-quick-add-results";
 
@@ -86,6 +97,12 @@ type RowPhase =
   | { phase: "added"; entry: AddedEntry }
   | { phase: "error" }
   | { phase: "needsArtist" };
+
+/** Before the shopping list is read: every course reads as new (the row shows at once). */
+const NO_SHOPPING: ShoppingAddContext = { lines: [], memory: new Map() };
+
+/** The calm undo after a merge or a revive (025 FR-020), kept in the sheet while it is open. */
+type ShoppingUndoOffer = { message: string; undo: ShoppingUndo };
 
 function rowState(phase: RowPhase | undefined): ResultRowState {
   if (phase?.phase === "adding") return "adding";
@@ -161,6 +178,11 @@ function QuickAddPanel({ session, onClose }: { session: QuickAddSession; onClose
   const [ideaProjects, setIdeaProjects] = useState<PickedProject[]>([]);
   const [ideaProject, setIdeaProject] = useState<PickedProject | null>(null);
   const [announcement, setAnnouncement] = useState("");
+  // 025: the shopping list as the add reads it, the quantity the row's controls set, the undo.
+  const [shoppingContext, setShoppingContext] = useState<ShoppingAddContext>(NO_SHOPPING);
+  const [shoppingPin, setShoppingPin] = useState<ShoppingPin | null>(null);
+  const [shoppingUndo, setShoppingUndo] = useState<ShoppingUndoOffer | null>(null);
+  const shoppingUndoRef = useRef<ShoppingUndoOffer | null>(null);
   const pending = useRef(new Set<string>());
   const online = useOnline();
   const { showUndo } = useUndoDelete();
@@ -178,6 +200,47 @@ function QuickAddPanel({ session, onClose }: { session: QuickAddSession; onClose
       cancelled = true;
     };
   }, []);
+
+  // 025: the lines and remembered units load with the sheet and follow every item write.
+  useEffect(() => {
+    let cancelled = false;
+    let unsubscribe: (() => void) | undefined;
+    void getShoppingAdd().then((shopping) => {
+      if (cancelled) return;
+      const load = () =>
+        void shopping.loadShoppingAddContext().then(
+          (loaded) => {
+            if (!cancelled) setShoppingContext(loaded);
+          },
+          () => undefined,
+        );
+      unsubscribe = shopping.subscribe(load);
+      load();
+    });
+    return () => {
+      cancelled = true;
+      unsubscribe?.();
+    };
+  }, []);
+
+  // An undo still offered when the sheet closes moves to the app's toast (FR-020).
+  useEffect(() => {
+    shoppingUndoRef.current = shoppingUndo;
+  }, [shoppingUndo]);
+  useEffect(
+    () => () => {
+      const offer = shoppingUndoRef.current;
+      if (offer === null) return;
+      showUndo({
+        message: offer.message,
+        actionLabel: t("action.cancel"),
+        onUndo: async () => {
+          await (await getShoppingAdd()).undoShoppingAdd(offer.undo);
+        },
+      });
+    },
+    [showUndo],
+  );
 
   const presetProjectId = session.projectId ?? null;
   useEffect(() => {
@@ -203,6 +266,34 @@ function QuickAddPanel({ session, onClose }: { session: QuickAddSession; onClose
   const trimmed = trimQuery(query);
   const normalized = normalizeText(trimmed);
   const manualKey = (kind: ManualKind): string => ["manual", kind, normalized].join(":");
+
+  // 025: the row's reading of the field, with the pinned quantity while the text reads the same.
+  const shoppingReading = useMemo(
+    () => previewShoppingAdd(shoppingContext, trimmed),
+    [shoppingContext, trimmed],
+  );
+  const pin = livePin(shoppingPin, shoppingReading.quantity);
+  const shoppingPreview = useMemo(
+    () =>
+      pin === null ? shoppingReading : previewShoppingAdd(shoppingContext, trimmed, pin.quantity),
+    [pin, shoppingReading, shoppingContext, trimmed],
+  );
+
+  /** A new text drops the pin once it reads another quantity (the typed one wins). */
+  const changeQuery = (value: string) => {
+    setQuery(value);
+    setShoppingPin((current) => livePin(current, readTypedProduct(trimQuery(value)).quantity));
+  };
+
+  const pinShoppingQuantity = (next: ShoppingQuantity) =>
+    setShoppingPin({ basis: shoppingReading.quantity, quantity: next });
+
+  /** « Annuler » after a merge or a revive: the line exactly as before. */
+  const undoShoppingAdd = (offer: ShoppingUndoOffer) => {
+    setShoppingUndo(null);
+    inputRef.current?.focus();
+    void getShoppingAdd().then((shopping) => shopping.undoShoppingAdd(offer.undo));
+  };
 
   const run = useCallback(
     async (key: string, task: () => Promise<AddedEntry>, onAdded?: (entry: AddedEntry) => void) => {
@@ -271,24 +362,34 @@ function QuickAddPanel({ session, onClose }: { session: QuickAddSession; onClose
       return;
     }
     const title = trimmed;
-    void run(
-      key,
-      () => useCases.actions.addManual(kind, title),
-      kind === "shopping"
-        ? () => {
-            // FR-022: the field clears and keeps focus so courses can be chained.
-            pending.current.delete(key);
-            setRows((current) => {
-              const next = { ...current };
-              delete next[key];
-              return next;
-            });
-            setShoppingAdded((current) => [...current, title]);
-            setQuery("");
-            inputRef.current?.focus();
-          }
-        : undefined,
-    );
+    if (kind === "shopping") {
+      const pinned = pin?.quantity ?? null;
+      void run(
+        key,
+        () => useCases.actions.addShopping(title, pinned),
+        (entry) => {
+          // FR-022: the field clears and keeps focus so courses can be chained; the controls reset.
+          pending.current.delete(key);
+          setRows((current) => {
+            const next = { ...current };
+            delete next[key];
+            return next;
+          });
+          const added = entry as AddedShopping;
+          setShoppingAdded((current) => [...current, shoppingLabelText(added.label)]);
+          const message = shoppingAddedMessage(added);
+          setShoppingUndo(
+            message !== null && added.undo !== null ? { message, undo: added.undo } : null,
+          );
+          if (message !== null) setAnnouncement(message);
+          setShoppingPin(null);
+          setQuery("");
+          inputRef.current?.focus();
+        },
+      );
+      return;
+    }
+    void run(key, () => useCases.actions.addManual(kind, title));
   };
 
   const changeStatus = (key: string, entry: AddedItem, status: ItemStatus) => {
@@ -524,7 +625,7 @@ function QuickAddPanel({ session, onClose }: { session: QuickAddSession; onClose
   const ideaTooLong = ideaMode && ideaTextIssue(query) === "too_long";
 
   const footer =
-    shoppingAdded.length > 0 || ideasSaved.length > 0 ? (
+    shoppingAdded.length > 0 || ideasSaved.length > 0 || shoppingUndo !== null ? (
       <div className="flex flex-col gap-1.5">
         {ideasSaved.length > 0 ? (
           <p data-testid="quick-add-idea-saved" className="line-clamp-2 text-sm text-sourdine">
@@ -546,6 +647,22 @@ function QuickAddPanel({ session, onClose }: { session: QuickAddSession; onClose
             ))}
           </div>
         ) : null}
+        {shoppingUndo !== null ? (
+          <div
+            data-testid="quick-add-shopping-undo"
+            className="flex items-center justify-between gap-3 text-sm text-encre"
+          >
+            <span>{shoppingUndo.message}</span>
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={() => undoShoppingAdd(shoppingUndo)}
+            >
+              {t("action.cancel")}
+            </Button>
+          </div>
+        ) : null}
       </div>
     ) : undefined;
 
@@ -563,13 +680,13 @@ function QuickAddPanel({ session, onClose }: { session: QuickAddSession; onClose
           fieldRef={inputRef}
           chip={activeChip}
           value={query}
-          onValueChange={setQuery}
+          onValueChange={changeQuery}
           onReturn={onReturn}
           trailing={
             chipOffersIsbnScan(activeChip) ? (
               <BookScanButton
                 onIsbn={(isbn) => {
-                  setQuery(isbn);
+                  changeQuery(isbn);
                   inputRef.current?.focus();
                 }}
               />
@@ -687,6 +804,22 @@ function QuickAddPanel({ session, onClose }: { session: QuickAddSession; onClose
           <Group title={t("quickAdd.group.other")}>
             {results.manual.map((kind) => {
               const key = manualKey(kind);
+              if (kind === "shopping") {
+                return (
+                  <ShoppingQuantityRow
+                    key={key}
+                    preview={shoppingPreview}
+                    // − / + and the units only under « Courses » (decision 21).
+                    controls={activeChip === "shopping"}
+                    state={rowState(rows[key])}
+                    onAdd={() => addManual("shopping")}
+                    onQuantityChange={pinShoppingQuantity}
+                    fieldRef={inputRef}
+                  >
+                    {rowExtras(key, kind)}
+                  </ShoppingQuantityRow>
+                );
+              }
               const text = manualRowText(kind, trimmed);
               return (
                 <ResultRow

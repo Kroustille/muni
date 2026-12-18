@@ -1,6 +1,10 @@
 import type { LucideIcon } from "lucide-react";
 
-import type { AddedEntry } from "@/application/quick-add/quick-add-actions";
+import type {
+  AddedEntry,
+  AddedShopping,
+  ShoppingLabel,
+} from "@/application/quick-add/quick-add-actions";
 import {
   splitTrackQuery,
   trimQuery,
@@ -9,10 +13,14 @@ import {
   type QuickAddChip,
   type QuickAddSouvenirSummary,
 } from "@/application/quick-add/quick-add-query";
+import { previewShoppingAdd, type ShoppingAddPreview } from "@/application/shopping/shopping-add";
 import { FEATURE_VISUAL, LIST_TYPE_VISUAL, type DomainId } from "@/components/list-type-visual";
 import { ideaTitleFromText } from "@/domain/ideas/idea-text";
 import type { Item, ItemType } from "@/domain/item";
-import { formatCalendarDateFr } from "@/i18n/format";
+import { shoppingQuantityOf } from "@/domain/shopping/item-quantity";
+import { decimalText, type ShoppingQuantity } from "@/domain/shopping/quantity";
+import type { ShoppingAddDecision } from "@/domain/shopping/shopping-add-decision";
+import { formatCalendarDateFr, formatQuantityFr } from "@/i18n/format";
 import { t, type MessageKey } from "@/i18n";
 
 const CHIP_LABEL: Record<QuickAddChip, MessageKey> = {
@@ -79,6 +87,12 @@ export function catalogHitDomain(result: CatalogHit): DomainId {
   return result.kind === "book" ? "book" : result.kind === "movie" ? "movie" : "music";
 }
 
+/** A shopping match's quantity as the list writes it (025 FR-004), then its précision. */
+function shoppingMatchMeta(item: Item): string {
+  const quantity = shoppingQuantityOf(item);
+  return joinMeta([formatQuantityFr(quantity), quantity.note]);
+}
+
 export function itemMatchText(item: Item): { title: string; meta: string } {
   const creator =
     item.type === "book"
@@ -88,7 +102,7 @@ export function itemMatchText(item: Item): { title: string; meta: string } {
         : item.type === "music_track"
           ? item.artist
           : item.type === "shopping"
-            ? item.quantity
+            ? shoppingMatchMeta(item)
             : null;
   // A book on the wishlist says so (018), next to the « Je l'ai » of its row.
   const wishlist = item.type === "book" && item.notOwned === true;
@@ -139,8 +153,63 @@ export function manualVisual(kind: ManualKind): { domain: DomainId; icon: Lucide
   return itemTypeVisual(kind);
 }
 
-/** Title and meta of an « Autre » row for the current query. */
-export function manualRowText(kind: ManualKind, query: string): { title: string; meta: string } {
+/** A quantity in a sentence: as the list writes it, and « 1 » at the default. */
+function quantityInText(q: ShoppingQuantity): string {
+  return formatQuantityFr(q) ?? decimalText(q.hundredths);
+}
+
+/** « pommes · 2 kg », or the name alone at the default (025 FR-015, FR-016). */
+export function shoppingLabelText(label: ShoppingLabel): string {
+  const quantity = formatQuantityFr(label.quantity);
+  return quantity === null
+    ? label.name
+    : t("quickAdd.manual.shopping.withQuantity", { name: label.name, quantity });
+}
+
+/** What the add will do to the list, told on the row before it (025 FR-020, US3-5). */
+export function shoppingAddHint(decision: ShoppingAddDecision): string | null {
+  switch (decision.kind) {
+    case "merge":
+      return t("shopping.add.hint.merge", {
+        before: quantityInText(decision.line.quantity),
+        after: quantityInText(decision.next),
+      });
+    case "revive":
+      return t("shopping.add.hint.revive");
+    case "create":
+      return null;
+  }
+}
+
+/** The « Ajouter aux courses » row: what it understood, then the hint or where it goes. */
+export function shoppingRowText(preview: ShoppingAddPreview): { title: string; meta: string } {
+  return {
+    title: shoppingLabelText({ name: preview.name, quantity: preview.quantity }),
+    meta: shoppingAddHint(preview.decision) ?? t("quickAdd.manual.shopping"),
+  };
+}
+
+/** « Lait : 3 L au total » / « Beurre : remis dans ta liste »; null after a new line. */
+export function shoppingAddedMessage(entry: AddedShopping): string | null {
+  switch (entry.outcome) {
+    case "merged":
+      return t("shopping.add.merged", { title: entry.title, total: quantityInText(entry.total) });
+    case "revived":
+      return t("shopping.add.revived", { title: entry.title });
+    case "created":
+      return null;
+  }
+}
+
+/**
+ * Title and meta of an « Autre » row for the current query. A course reads its quantity
+ * (025): pass the sheet's `shopping` preview, else the text is read alone.
+ */
+export function manualRowText(
+  kind: ManualKind,
+  query: string,
+  shopping?: ShoppingAddPreview,
+): { title: string; meta: string } {
   const q = trimQuery(query);
   switch (kind) {
     case "idea":
@@ -155,10 +224,7 @@ export function manualRowText(kind: ManualKind, query: string): { title: string;
         meta: t("quickAdd.manual.souvenir.meta"),
       };
     case "shopping":
-      return {
-        title: t("quickAdd.manual.shopping"),
-        meta: t("quickAdd.manual.shopping.meta", { query: q }),
-      };
+      return shoppingRowText(shopping ?? previewShoppingAdd({ lines: [], memory: new Map() }, q));
     case "music_track": {
       const split = splitTrackQuery(q);
       return {

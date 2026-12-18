@@ -3,6 +3,11 @@ import type { ItemUseCases } from "@/application/items";
 import type { ProjectIdeaUseCases } from "@/application/project-ideas/project-idea-use-cases";
 import type { BookCatalogHit } from "@/application/ports/book-catalog-lookup";
 import { DEFAULT_ACTIVITY_TIMEZONE, toLocalDateKey } from "@/application/shared/activity-days";
+import {
+  createShoppingAdd,
+  type ShoppingAddResult,
+  type ShoppingAddUseCases,
+} from "@/application/shopping/shopping-add";
 import { ideaTextIssue } from "@/domain/ideas/idea-text";
 import type { Item, ItemStatus, ItemType, MediaKind } from "@/domain/item";
 import {
@@ -11,6 +16,8 @@ import {
   finishDatePatch,
   type FinishDateChoice,
 } from "@/domain/item-finish";
+import type { ShoppingQuantity } from "@/domain/shopping/quantity";
+import { readTypedProduct } from "@/domain/shopping/quantity-text";
 import { isWishlistItemType } from "@/domain/wishlist";
 
 import type { QuickAddCatalogPort } from "./quick-add-catalog";
@@ -57,8 +64,13 @@ export type QuickAddItemPort = Pick<
   | "upsertMusicTrackFromCatalog"
 >;
 
+/** 025: « Ajouter aux courses » creates, merges or revives a line (FR-017–019). */
+export type QuickAddShoppingPort = Pick<ShoppingAddUseCases, "addShoppingProduct">;
+
 export type QuickAddActionsDeps = {
   items: QuickAddItemPort;
+  /** 025: the shopping add path; without it, every course is a new line. */
+  shopping?: QuickAddShoppingPort;
   catalog: Pick<QuickAddCatalogPort, "lookupIsbn" | "movieDetail">;
   souvenirs?: QuickAddSouvenirPort;
   ideas?: QuickAddIdeaPort;
@@ -95,6 +107,18 @@ export type AddedSouvenir = {
   people?: readonly { id: string; name: string }[];
 };
 
+/** « Pommes · 2 kg »: what one course added, as the « Ajoutés : » chips show it (025 FR-016). */
+export type ShoppingLabel = { name: string; quantity: ShoppingQuantity };
+
+/** 025: a course just added, with what happened to the list and how to undo it (FR-020). */
+export type AddedShopping = AddedItem & {
+  outcome: ShoppingAddResult["outcome"];
+  label: ShoppingLabel;
+  /** The line's quantity after the add (« Lait : 3 L au total »). */
+  total: ShoppingQuantity;
+  undo: ShoppingAddResult["undo"];
+};
+
 export type AddedEntry = AddedItem | AddedSouvenir;
 
 export class QuickAddInputError extends Error {
@@ -115,6 +139,12 @@ export class QuickAddInputError extends Error {
 export type QuickAddActions = {
   /** One tap on a catalog hit: saved with the type's default status (or merged, 002/003 rules). */
   addCatalogHit(result: CatalogHit): Promise<AddedItem>;
+  /**
+   * 025: « Ajouter aux courses » — the name and quantity read from `text` (FR-013, FR-014), or
+   * the `pinned` quantity the row's − / + and chips set (FR-015); merged or revived when the
+   * list already holds the product (FR-017–019).
+   */
+  addShopping(text: string, pinned?: ShoppingQuantity | null): Promise<AddedShopping>;
   /** Title-only add (« Livre « … » sans fiche », courses, souvenir dated today…). */
   addManual(kind: ManualKind, query: string, options?: { artist?: string }): Promise<AddedEntry>;
   /**
@@ -161,6 +191,7 @@ function orNull<T>(value: T | undefined): T | null {
 
 export function createQuickAddActions({
   items,
+  shopping = createShoppingAdd({ items, listShopping: async () => [] }),
   catalog,
   souvenirs,
   ideas,
@@ -263,6 +294,23 @@ export function createQuickAddActions({
     return toAdded(await projectIdeas.addProjectIdea(projectId, text));
   }
 
+  async function addShopping(
+    text: string,
+    pinned: ShoppingQuantity | null = null,
+  ): Promise<AddedShopping> {
+    const reading = readTypedProduct(trimQuery(text));
+    if (reading.name === "") throw new QuickAddInputError("empty_title");
+    const quantity = pinned ?? reading.quantity;
+    const result = await shopping.addShoppingProduct({ name: reading.name, quantity });
+    return {
+      ...toAdded(result.item),
+      outcome: result.outcome,
+      label: { name: reading.name, quantity },
+      total: result.total,
+      undo: result.undo,
+    };
+  }
+
   async function addManual(
     kind: ManualKind,
     query: string,
@@ -279,6 +327,8 @@ export function createQuickAddActions({
       }
       case "recipe":
         return toAdded(await items.createRecipe(title));
+      case "shopping":
+        return addShopping(title);
       case "music_track": {
         const split = splitTrackQuery(title);
         const artist = trimQuery(options.artist ?? "") || split.artist;
@@ -361,6 +411,7 @@ export function createQuickAddActions({
 
   return {
     addCatalogHit,
+    addShopping,
     addManual,
     addIdea,
     setStatus,

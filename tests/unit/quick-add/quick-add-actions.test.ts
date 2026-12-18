@@ -10,6 +10,7 @@ import {
 } from "@/application/quick-add/quick-add-actions";
 import type { QuickAddCatalogPort } from "@/application/quick-add/quick-add-catalog";
 import { createQuickAdd } from "@/application/quick-add/quick-add";
+import { createShoppingAdd } from "@/application/shopping/shopping-add";
 
 import { InMemoryItemRepository } from "../../helpers/in-memory-item-repository";
 
@@ -244,6 +245,42 @@ describe("title-only adds", () => {
     await ctx.actions.addManual("shopping", "pain");
     const titles = (await ctx.repository.query({ type: "shopping" })).map((row) => row.title);
     expect(titles.sort()).toEqual(["lait", "pain", "œufs"]);
+  });
+
+  it("reads a course's quantity, and merges a second add through the shopping port (025)", async () => {
+    const shopping = createShoppingAdd({
+      items: ctx.items,
+      listShopping: () => ctx.repository.query({ type: "shopping", includeDeleted: true }),
+    });
+    const actions = createQuickAddActions({
+      items: ctx.items,
+      shopping,
+      catalog: ctx.catalog,
+      now: () => NOW,
+    });
+    const first = await actions.addManual("shopping", "2 kg pommes");
+    expect(first).toMatchObject({
+      itemType: "shopping",
+      title: "pommes",
+      outcome: "created",
+      label: { name: "pommes", quantity: { hundredths: 200, unit: "kg", note: null } },
+      undo: null,
+    });
+    const second = await actions.addShopping("pommes", { hundredths: 50, unit: "kg", note: null });
+    expect(second).toMatchObject({
+      id: first.id,
+      outcome: "merged",
+      label: { name: "pommes", quantity: { hundredths: 50, unit: "kg", note: null } },
+      total: { hundredths: 250, unit: "kg", note: null },
+      undo: { itemId: first.id, checked: false },
+    });
+    await expect(actions.addShopping("   ")).rejects.toBeInstanceOf(QuickAddInputError);
+  });
+
+  it("keeps a number that is not a quantity in a course's name (025 FR-014)", async () => {
+    const added = await ctx.actions.addShopping("Pastis 51");
+    expect(added).toMatchObject({ title: "Pastis 51", outcome: "created" });
+    expect((await ctx.repository.get(added.id))?.quantity).toBeNull();
   });
 
   it("needs an artist for a track: from « Titre - Artiste » or the extra field", async () => {

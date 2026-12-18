@@ -620,6 +620,7 @@ function buildClientContext(): Promise<ClientContext> {
     const quickAddUseCases = createQuickAdd({
       items: { ...itemUseCases, listItems: () => repository.query() },
       catalog: createHttpQuickAddCatalog({ fetch: globalThis.fetch.bind(globalThis) }),
+      shopping: shoppingAdd,
       // Souvenir chip, title-only row and local matches (015 US1); writes sync in the background.
       souvenirs: memoriesGrowthSync.souvenirUseCases,
       // Idée chip and row (021 US1).

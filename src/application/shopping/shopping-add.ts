@@ -184,6 +184,11 @@ export function createShoppingAdd({
           ...shoppingQuantityPatch(undo.quantity),
         });
       }),
-    subscribe: (listener) => subscribe(listener),
+    // The cache goes first, so a listener that loads again reads the write.
+    subscribe: (listener) =>
+      subscribe(() => {
+        cached = null;
+        listener();
+      }),
   };
 }

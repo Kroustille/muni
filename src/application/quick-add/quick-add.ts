@@ -6,6 +6,7 @@ import {
   type QuickAddIdeaPort,
   type QuickAddProjectIdeaPort,
   type QuickAddItemPort,
+  type QuickAddShoppingPort,
   type QuickAddPeoplePort,
   type QuickAddSouvenirPort,
 } from "./quick-add-actions";
@@ -35,6 +36,8 @@ export type QuickAddDeps = {
     subscribe(listener: () => void): Unsubscribe;
   };
   catalog: QuickAddCatalogPort;
+  /** 025: « Ajouter aux courses » merges and revives lines. */
+  shopping?: QuickAddShoppingPort;
   souvenirs?: QuickAddSouvenirs;
   /** Idée chip and row (021 US1). */
   ideas?: QuickAddIdeaPort;
@@ -65,6 +68,7 @@ export type QuickAddUseCases = {
 export function createQuickAdd({
   items,
   catalog,
+  shopping,
   souvenirs,
   ideas,
   projectIdeas,
@@ -96,6 +100,7 @@ export function createQuickAdd({
     createCatalogSearch: () => createCatalogSearch(catalog),
     actions: createQuickAddActions({
       items,
+      shopping,
       catalog,
       souvenirs,
       ideas,
