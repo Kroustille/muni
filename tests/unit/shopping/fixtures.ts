@@ -1,13 +1,10 @@
 import { formatHlc } from "@/domain/clock";
-import { newItem, type Item } from "@/domain/item";
+import { newItem, SHOPPING_QUANTITY_FIELDS, type Item } from "@/domain/item";
 import type { ShoppingQuantity } from "@/domain/shopping/quantity";
-import type { QuantityUnit } from "@/domain/units";
 
 /**
  * Shared 025 fixtures: shopping items in every quantity state, stamps from two devices and a
- * fixed clock. The structured fields (`quantityHundredths`, `quantityUnit`, `quantityNote`) are
- * added by the data-sync work (T2521); until then they ride on the item as extra keys, typed by
- * `ShoppingFixtureItem`.
+ * fixed clock.
  */
 
 /** The fixed clock: 2026-12-18 09:00 UTC. */
@@ -33,21 +30,15 @@ export function isoAt(minutesBefore: number): string {
   return new Date(FIXED_NOW_MS - minutesBefore * 60_000).toISOString();
 }
 
-export type StructuredQuantityFields = {
-  quantityHundredths: number | null;
-  quantityUnit: QuantityUnit | null;
-  quantityNote: string | null;
-};
+export type StructuredQuantityFields = Pick<
+  Item,
+  "quantityHundredths" | "quantityUnit" | "quantityNote"
+>;
 
-export type ShoppingFixtureItem = Item & StructuredQuantityFields;
+export type ShoppingFixtureItem = Item;
 
 /** The four fields 025 always writes together with one stamp (plan D3). */
-export const QUANTITY_GROUP_KEYS = [
-  "quantityHundredths",
-  "quantityUnit",
-  "quantityNote",
-  "quantity",
-] as const;
+export const QUANTITY_GROUP_KEYS = SHOPPING_QUANTITY_FIELDS;
 
 export function groupStamps(stamp: string): Record<string, string> {
   return Object.fromEntries(QUANTITY_GROUP_KEYS.map((key) => [key, stamp]));

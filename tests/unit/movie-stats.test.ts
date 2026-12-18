@@ -68,6 +68,9 @@ function movie(overrides: Partial<Item> = {}): Item {
     projectId: null,
     projectRank: null,
     realizedOn: null,
+    quantityHundredths: null,
+    quantityUnit: null,
+    quantityNote: null,
     ...overrides,
   };
 }

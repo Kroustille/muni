@@ -87,6 +87,9 @@ function baseItem(type: Item["type"], id: string, overrides: Partial<Item> = {})
     projectId: null,
     projectRank: null,
     realizedOn: null,
+    quantityHundredths: null,
+    quantityUnit: null,
+    quantityNote: null,
     ...overrides,
   };
 }

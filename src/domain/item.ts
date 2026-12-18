@@ -46,6 +46,8 @@ import { itemLinksSchema, type ItemEntityLink } from "./entity-link";
 import { knownFieldStamps, knownKeys } from "./wire-tolerance";
 import { compareHlc, parseHlc } from "./clock";
 import { localCalendarDate } from "./music-practice-dates";
+import { QUANTITY_UNITS, type QuantityUnit } from "./units";
+import { QUANTITY_MAX_HUNDREDTHS } from "./shopping/quantity";
 
 export { ITEM_TEXT_MAX_LENGTH, ITEM_TITLE_MAX_LENGTH };
 export { BOOK_MOODS, BOOK_PACES, BOOK_STATUSES, type BookMood, type BookPace, type BookStatus };
@@ -176,10 +178,31 @@ export type Item = {
   projectRank: string | null;
   /** Ideas (024): the realization day (`YYYY-MM-DD`), written with the status (one stamp). */
   realizedOn: string | null;
+  /**
+   * Shopping (025): how many, in hundredths (1 … 999 900), with `quantityUnit`; both null is the
+   * default (1, no unit). Written with `quantityNote` and the legacy `quantity` as one group
+   * (`SHOPPING_QUANTITY_FIELDS`, one stamp); read through `shoppingQuantityOf`.
+   */
+  quantityHundredths: number | null;
+  /** Shopping (025): the unit of `quantityHundredths`, null exactly when it is null. */
+  quantityUnit: QuantityUnit | null;
+  /** Shopping (025): the précision (« bio », « le moins cher »). */
+  quantityNote: string | null;
 };
 
+/**
+ * 025 (plan D3): a shopping line's quantity, number, unit, précision and the pre-025 text kept in
+ * step, is always written together with one stamp, so concurrent edits win together (FR-030).
+ */
+export const SHOPPING_QUANTITY_FIELDS = [
+  "quantityHundredths",
+  "quantityUnit",
+  "quantityNote",
+  "quantity",
+] as const satisfies readonly (keyof Item)[];
+
 const FIELDS_BY_TYPE: Record<ItemType, readonly (keyof Item)[]> = {
-  shopping: ["quantity", "checked"],
+  shopping: ["quantity", "checked", "quantityHundredths", "quantityUnit", "quantityNote"],
   book: BOOK_ITEM_FIELD_KEYS,
   movie: MOVIE_ITEM_FIELD_KEYS,
   recipe: ["notes", "ingredients", "steps", "cookbookId", "sourcePage", "cookedDates", "links"],
@@ -273,6 +296,9 @@ export const TYPE_SPECIFIC_FIELDS = [
   "projectId",
   "projectRank",
   "realizedOn",
+  "quantityHundredths",
+  "quantityUnit",
+  "quantityNote",
 ] as const satisfies readonly (keyof Item)[];
 
 /** Types whose finish day can be unknown (« Je ne sais plus »). */
@@ -284,6 +310,11 @@ const timestamp = z.iso.datetime({ offset: true });
 export const PROJECT_RANK_PATTERN = /^[0-9A-Za-z]{1,64}$/u;
 const projectRankSchema = z.string().regex(PROJECT_RANK_PATTERN);
 const text = itemTextSchema;
+/** 025: whole hundredths of 1 … 9999 (plan D1). */
+const quantityHundredthsSchema = z.number().int().min(1).max(QUANTITY_MAX_HUNDREDTHS);
+const quantityUnitSchema = z.enum(QUANTITY_UNITS);
+/** 025: the précision, trimmed and never blank; stored up to the item text cap (plan D10). */
+const quantityNoteSchema = z.string().trim().min(1).max(ITEM_TEXT_MAX_LENGTH);
 
 const itemShape = {
   id: z.uuid(),
@@ -345,6 +376,10 @@ const itemShape = {
   projectId: z.uuid().nullable().default(null),
   projectRank: projectRankSchema.nullable().default(null),
   realizedOn: calendarDateSchema.nullable().default(null),
+  // Shopping quantities (025); items stored before the fields existed have no key: null.
+  quantityHundredths: quantityHundredthsSchema.nullable().default(null),
+  quantityUnit: quantityUnitSchema.nullable().default(null),
+  quantityNote: quantityNoteSchema.nullable().default(null),
 };
 
 function checkCrossType(value: Item, ctx: z.RefinementCtx, path: (f: string) => string): void {
@@ -377,6 +412,14 @@ function checkCrossType(value: Item, ctx: z.RefinementCtx, path: (f: string) => 
       code: "custom",
       path: [path("notOwned")],
       message: "notOwned must be false outside wishlist types",
+    });
+  }
+  const hasQuantityNumber = (value.quantityHundredths ?? null) !== null;
+  if (hasQuantityNumber !== ((value.quantityUnit ?? null) !== null)) {
+    ctx.addIssue({
+      code: "custom",
+      path: [path("quantityUnit")],
+      message: "quantityHundredths and quantityUnit are both set or both null",
     });
   }
   if (value.type === "idea" && (value.notes == null || !/\S/u.test(value.notes))) {
@@ -506,6 +549,9 @@ const SNAKE: Partial<Record<keyof Item, string>> = {
   projectId: "project_id",
   projectRank: "project_rank",
   realizedOn: "realized_on",
+  quantityHundredths: "quantity_hundredths",
+  quantityUnit: "quantity_unit",
+  quantityNote: "quantity_note",
 };
 
 const snakeOf = (field: string): string => SNAKE[field as keyof Item] ?? field;
@@ -599,6 +645,10 @@ export const itemWireSchema = z
     project_id: z.uuid().nullable().optional(),
     project_rank: projectRankSchema.nullable().optional(),
     realized_on: calendarDateSchema.nullable().optional(),
+    // 025: the same for a shopping line's structured quantity.
+    quantity_hundredths: quantityHundredthsSchema.nullable().optional(),
+    quantity_unit: quantityUnitSchema.nullable().optional(),
+    quantity_note: quantityNoteSchema.nullable().optional(),
     server_updated_at: timestamp.nullable(),
   })
   .superRefine((wire, ctx) =>
@@ -683,6 +733,9 @@ export type NewItemInput = {
     | "projectId"
     | "projectRank"
     | "realizedOn"
+    | "quantityHundredths"
+    | "quantityUnit"
+    | "quantityNote"
   >
 >;
 
@@ -776,6 +829,9 @@ export function newItem(input: NewItemInput): Item {
     projectId: input.projectId ?? null,
     projectRank: input.projectRank ?? null,
     realizedOn: input.realizedOn ?? null,
+    quantityHundredths: input.quantityHundredths ?? null,
+    quantityUnit: input.quantityUnit ?? null,
+    quantityNote: input.quantityNote ?? null,
   };
   return itemSchema.parse(candidate) as Item;
 }
@@ -839,9 +895,32 @@ export function withProjectIdeaDefaults(item: Item): Item {
   };
 }
 
-/** Every default a row stored by an older version needs (017's people, 024's project ideas). */
+/**
+ * A row stored on the device by a version before 025 lacks the structured quantity: it reads as
+ * null, and `shoppingQuantityOf` reads the line from its pre-025 text (plan D5, D6).
+ */
+export function withShoppingQuantityDefaults(item: Item): Item {
+  if (
+    item.quantityHundredths !== undefined &&
+    item.quantityUnit !== undefined &&
+    item.quantityNote !== undefined
+  ) {
+    return item;
+  }
+  return {
+    ...item,
+    quantityHundredths: item.quantityHundredths ?? null,
+    quantityUnit: item.quantityUnit ?? null,
+    quantityNote: item.quantityNote ?? null,
+  };
+}
+
+/**
+ * Every default a row stored by an older version needs (017's people, 024's project ideas, 025's
+ * shopping quantities).
+ */
 export function withStoredItemDefaults(item: Item): Item {
-  return withProjectIdeaDefaults(withPeopleFieldDefaults(item));
+  return withShoppingQuantityDefaults(withProjectIdeaDefaults(withPeopleFieldDefaults(item)));
 }
 
 /** The local calendar day of an HLC stamp's wall clock, or null when the stamp is malformed. */
@@ -891,6 +970,9 @@ const OMITTED_WHILE_NULL = [
   "project_id",
   "project_rank",
   "realized_on",
+  "quantity_hundredths",
+  "quantity_unit",
+  "quantity_note",
 ] as const;
 
 export function itemToWire(item: Item, serverUpdatedAt: string | null = null): ItemWire {
@@ -959,6 +1041,9 @@ function coalesceCatalogWireFields(
     projectId: wire.project_id ?? null,
     projectRank: wire.project_rank ?? null,
     realizedOn: wire.realized_on ?? null,
+    quantityHundredths: wire.quantity_hundredths ?? null,
+    quantityUnit: wire.quantity_unit ?? null,
+    quantityNote: wire.quantity_note ?? null,
   };
 }
 
@@ -1011,6 +1096,9 @@ function restWithoutCatalog(
     project_id,
     project_rank,
     realized_on,
+    quantity_hundredths,
+    quantity_unit,
+    quantity_note,
     ...rest
   } = wire;
   return rest as Record<string, unknown>;

@@ -72,6 +72,9 @@ function recipe(overrides: Partial<RecipeItem> = {}): RecipeItem {
     projectId: null,
     projectRank: null,
     realizedOn: null,
+    quantityHundredths: null,
+    quantityUnit: null,
+    quantityNote: null,
     ...overrides,
   };
 }

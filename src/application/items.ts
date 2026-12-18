@@ -1,6 +1,7 @@
 import { formatHlc, parseHlc, receiveHlc, tickHlc, type Hlc } from "../domain/clock";
 import {
   ITEM_TYPES,
+  SHOPPING_QUANTITY_FIELDS,
   itemToWire,
   newItem,
   updateItem as applyPatch,
@@ -13,6 +14,7 @@ import {
   type NewItemInput,
 } from "../domain/item";
 import { finishDateIsAfter } from "../domain/item-finish";
+import { completeShoppingQuantityPatch } from "../domain/shopping/item-quantity";
 import { DEFAULT_LIST_SORT, type ListSort, sortItemsForList } from "../domain/list-sort";
 import { localCalendarDate } from "../domain/music-practice-dates";
 import { holdsUnsyncedChanges, merge } from "../domain/merge";
@@ -124,6 +126,50 @@ function assertFinishDaysNotFuture(fields: Partial<Item>, nowMs: number): void {
 
 const sameValue = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
 
+type StampedGroup = {
+  type: ItemType;
+  fields: readonly (keyof Item)[];
+  /** The whole group's values for a write naming `fields` of it (`current` is null on create). */
+  complete(current: Item | null, fields: Partial<Item>): Partial<Item>;
+};
+
+/**
+ * Fields always written together with one stamp, whatever the caller passes (025 plan D3): a
+ * create or patch touching any of them writes and stamps them all, so concurrent edits win
+ * together (FR-030). A form save that changes only the unit still stamps the whole quantity.
+ */
+const STAMPED_TOGETHER: readonly StampedGroup[] = [
+  { type: "shopping", fields: SHOPPING_QUANTITY_FIELDS, complete: completeShoppingQuantityPatch },
+];
+
+const pickFields = (source: Partial<Item>, fields: readonly (keyof Item)[]): Partial<Item> =>
+  Object.fromEntries(
+    fields.filter((field) => source[field] !== undefined).map((field) => [field, source[field]]),
+  );
+
+/** `keys`, plus every field of a group one of them belongs to (the stamps of a create). */
+function withGroupKeys(type: ItemType, keys: string[]): string[] {
+  const result = new Set(keys);
+  for (const group of STAMPED_TOGETHER) {
+    if (group.type === type && group.fields.some((field) => result.has(field))) {
+      for (const field of group.fields) result.add(field);
+    }
+  }
+  return [...result];
+}
+
+/** The fields of `extra` plus every group a create names with a value (`createItem`). */
+function withCreatedGroups<T extends Partial<Item>>(type: ItemType, extra: T): T {
+  let result = extra;
+  for (const group of STAMPED_TOGETHER) {
+    if (group.type !== type) continue;
+    const named = pickFields(extra, group.fields);
+    if (!Object.values(named).some((value) => value !== null)) continue;
+    result = { ...result, ...group.complete(null, named) };
+  }
+  return result;
+}
+
 export function createItemUseCases({
   repository,
   idGenerator,
@@ -200,7 +246,14 @@ export function createItemUseCases({
       ([key, value]) => !sameValue(value, current[key as keyof Item]),
     );
     if (changedOnly.length === 0) return applyPatch(current, {});
-    const changed = options.stampTogether ? defined : changedOnly;
+    let changed = options.stampTogether ? defined : changedOnly;
+    for (const group of STAMPED_TOGETHER) {
+      const inGroup = (key: string) => (group.fields as readonly string[]).includes(key);
+      if (group.type !== current.type || !changedOnly.some(([key]) => inGroup(key))) continue;
+      const whole = group.complete(current, pickFields(fields, group.fields));
+      changed = [...changed.filter(([key]) => !inGroup(key)), ...Object.entries(whole)];
+      Object.assign(fields, whole);
+    }
     applyPatch(current, fields);
     assertFinishDaysNotFuture(Object.fromEntries(changed) as Partial<Item>, now());
     const stamp = await nextStamp();
@@ -256,7 +309,7 @@ export function createItemUseCases({
     createItem: (type, title, extra = {}) =>
       serialized(async () => {
         const { recipeSource, ...rest } = extra;
-        let itemExtra = rest;
+        let itemExtra = withCreatedGroups(type, rest);
         if (type === "recipe") {
           const sourceFields = await resolveRecipeSource(recipeSource);
           itemExtra = { ...itemExtra, ...sourceFields };
@@ -265,9 +318,12 @@ export function createItemUseCases({
         const item = newItem({ ...itemExtra, id: idGenerator.newId(), type, title, createdAt });
         assertFinishDaysNotFuture(itemExtra, now());
         const stamp = await nextStamp();
-        const provided = Object.entries(itemExtra)
-          .filter(([, value]) => value !== undefined && value !== null)
-          .map(([key]) => key);
+        const provided = withGroupKeys(
+          type,
+          Object.entries(itemExtra)
+            .filter(([, value]) => value !== undefined && value !== null)
+            .map(([key]) => key),
+        );
         const stamped: Item = {
           ...item,
           fieldsUpdatedAt: Object.fromEntries(["title", ...provided].map((key) => [key, stamp])),

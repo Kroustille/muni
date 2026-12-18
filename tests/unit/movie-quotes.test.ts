@@ -71,6 +71,9 @@ function movieItem(): Item {
     projectId: null,
     projectRank: null,
     realizedOn: null,
+    quantityHundredths: null,
+    quantityUnit: null,
+    quantityNote: null,
   };
 }
 

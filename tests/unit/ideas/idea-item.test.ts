@@ -92,6 +92,9 @@ const VALID_VALUES: Record<(typeof TYPE_SPECIFIC_FIELDS)[number], unknown> = {
   projectId: "c0de0000-0000-4000-8000-000000000024",
   projectRank: "a0",
   realizedOn: "2026-12-10",
+  quantityHundredths: 200,
+  quantityUnit: "kg",
+  quantityNote: "bio",
 };
 
 function ideaWire(overrides: Partial<Record<keyof ItemWire, unknown>> = {}): unknown {

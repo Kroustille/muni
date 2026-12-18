@@ -24,7 +24,8 @@ import {
  * 025 release 1: a row a newer build wrote on this device may hold item keys (and their stamps)
  * this build does not know. This build reads it without them, edits it, keeps them on every write
  * and leaves the row queued for the newer build to push: nothing crashes, nothing is lost, the
- * server quarantines nothing.
+ * server quarantines nothing. The newer build here is 025 (a shopping line's structured quantity)
+ * and the older one is played with the known-field set of a build before 025 (`BEFORE_025`).
  */
 
 const DEVICE = "device-a";
@@ -57,7 +58,7 @@ function makeItem(type: ItemType, extra: Partial<Item> = {}): Item {
   };
 }
 
-/** A shopping line as a newer build stores it: two keys and stamps this build does not know. */
+/** A shopping line as 025 stores it: keys and stamps a build before 025 does not know. */
 function newerShoppingRow(): Item {
   const item = makeItem("shopping", {
     quantity: "2,5 kg",
@@ -75,7 +76,7 @@ function newerShoppingRow(): Item {
   } as Item;
 }
 
-const UNKNOWN = { quantityHundredths: 250, quantityUnit: "kg" };
+const UNKNOWN = { quantityHundredths: 250, quantityUnit: "kg", quantityNote: null };
 const UNKNOWN_STAMPS = { quantityHundredths: STAMP_NEW, quantityUnit: STAMP_NEW };
 
 /** The known-field set of a build that predates `keys`. */
@@ -84,6 +85,9 @@ function narrower(...keys: string[]): StoredItemFields {
     new Set([...set].filter((key) => !keys.includes(key)));
   return { keys: without(STORED_ITEM_FIELDS.keys), stamps: without(STORED_ITEM_FIELDS.stamps) };
 }
+
+/** A build before 025: it knows nothing of a shopping line's structured quantity. */
+const BEFORE_025 = narrower("quantityHundredths", "quantityUnit", "quantityNote");
 
 async function storeRaw(db: MuniDb, row: Item, { queued = false } = {}): Promise<void> {
   await db.put("items", row);
@@ -126,13 +130,16 @@ function engineFor(
 describe("readStoredItem and unknownItemEntries", () => {
   it("reads a stored row without the keys and stamps this build does not know", () => {
     const row = newerShoppingRow();
-    const read = readStoredItem(row);
+    const read = readStoredItem(row, BEFORE_025);
 
-    expect(read).not.toHaveProperty("quantityHundredths");
-    expect(read).not.toHaveProperty("quantityUnit");
+    // Without the values (this build's stored-row defaults stand in for the older build's).
+    expect(read).toMatchObject({ quantityHundredths: null, quantityUnit: null });
     expect(read.fieldsUpdatedAt).toEqual({ title: STAMP_NEW, quantity: STAMP_NEW });
     expect(read.quantity).toBe("2,5 kg");
-    expect(unknownItemEntries(row)).toEqual({ keys: UNKNOWN, stamps: UNKNOWN_STAMPS });
+    expect(unknownItemEntries(row, BEFORE_025)).toEqual({ keys: UNKNOWN, stamps: UNKNOWN_STAMPS });
+    // This build knows them: nothing is unknown.
+    expect(readStoredItem(row)).toEqual(row);
+    expect(unknownItemEntries(row)).toEqual({ keys: {}, stamps: {} });
   });
 
   it("counts an unknown key as a change when it is stamped or not null", () => {
@@ -146,7 +153,8 @@ describe("readStoredItem and unknownItemEntries", () => {
   });
 
   it("lets updateItem edit the row it read", () => {
-    const row = newerShoppingRow();
+    // A key the strict schema does not know fails, as 025's keys do on a build before 025.
+    const row = { ...newerShoppingRow(), aisle: "Frais" } as Item;
     expect(() => updateItem(row, { checked: true })).toThrow();
 
     const updated = updateItem(readStoredItem(row), { checked: true });
@@ -173,19 +181,19 @@ describe("readStoredItem and unknownItemEntries", () => {
 describe("IndexedDB item repository with a row a newer build wrote", () => {
   it("reads it without the unknown keys and stamps (get, query)", async () => {
     const db = await freshDb();
-    const { repository } = setup(db);
+    const { repository } = setup(db, BEFORE_025);
     const row = newerShoppingRow();
     await storeRaw(db, row);
 
     const got = await repository.get(row.id);
-    expect(got).toEqual(readStoredItem(row));
-    expect(await repository.query({ type: "shopping" })).toEqual([readStoredItem(row)]);
-    expect(await repository.query()).toEqual([readStoredItem(row)]);
+    expect(got).toEqual(readStoredItem(row, BEFORE_025));
+    expect(await repository.query({ type: "shopping" })).toEqual([readStoredItem(row, BEFORE_025)]);
+    expect(await repository.query()).toEqual([readStoredItem(row, BEFORE_025)]);
   });
 
   it("edits it with the use cases and keeps the unknown keys and stamps", async () => {
     const db = await freshDb();
-    const { useCases } = setup(db);
+    const { useCases } = setup(db, BEFORE_025);
     const row = newerShoppingRow();
     await storeRaw(db, row);
 
@@ -200,7 +208,7 @@ describe("IndexedDB item repository with a row a newer build wrote", () => {
 
   it("keeps the unknown keys and stamps through put", async () => {
     const db = await freshDb();
-    const { repository } = setup(db);
+    const { repository } = setup(db, BEFORE_025);
     const row = newerShoppingRow();
     await storeRaw(db, row);
 
@@ -213,12 +221,12 @@ describe("IndexedDB item repository with a row a newer build wrote", () => {
 
   it("keeps the unknown keys and stamps through resolveRemote", async () => {
     const db = await freshDb();
-    const { repository, useCases } = setup(db);
+    const { repository, useCases } = setup(db, BEFORE_025);
     const row = newerShoppingRow();
     await storeRaw(db, row);
 
     const server = {
-      ...itemToWire(readStoredItem(row), "2026-12-18T10:00:01.000Z"),
+      ...itemToWire(readStoredItem(row, BEFORE_025), "2026-12-18T10:00:01.000Z"),
       title: "Pommes bio",
       fields_updated_at: { title: "2026-12-18T09:30:00.000Z_0000_device-b", quantity: STAMP_NEW },
     };
@@ -232,11 +240,13 @@ describe("IndexedDB item repository with a row a newer build wrote", () => {
 
   it("keeps a queued row queued when a server row arrives that holds every known field", async () => {
     const db = await freshDb();
-    const { repository, useCases } = setup(db);
+    const { repository, useCases } = setup(db, BEFORE_025);
     const row = newerShoppingRow();
     await storeRaw(db, row, { queued: true });
 
-    await useCases.applyRemote([itemToWire(readStoredItem(row), "2026-12-18T10:00:01.000Z")]);
+    await useCases.applyRemote([
+      itemToWire(readStoredItem(row, BEFORE_025), "2026-12-18T10:00:01.000Z"),
+    ]);
 
     expect(await repository.outbox()).toEqual([row.id]);
     expect(await db.get("items", row.id)).toEqual(row);
@@ -257,7 +267,7 @@ describe("IndexedDB item repository with a row a newer build wrote", () => {
 describe("items push with a row a newer build wrote", () => {
   it("leaves the row queued, unpushed and not quarantined, and pushes the others", async () => {
     const db = await freshDb();
-    const tab = setup(db);
+    const tab = setup(db, BEFORE_025);
     await tab.repository.meta.set("deviceId", DEVICE);
     const newer = newerShoppingRow();
     const plain = makeItem("shopping", { fieldsUpdatedAt: { title: STAMP_NEW } });
@@ -276,7 +286,7 @@ describe("items push with a row a newer build wrote", () => {
 
   it("pushes a row whose unknown keys are only a newer build's unstamped defaults", async () => {
     const db = await freshDb();
-    const tab = setup(db);
+    const tab = setup(db, BEFORE_025);
     await tab.repository.meta.set("deviceId", DEVICE);
     const item = makeItem("book", { fieldsUpdatedAt: { title: STAMP_NEW } });
     const row = { ...item, quantityHundredths: null, quantityUnit: null } as Item;
