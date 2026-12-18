@@ -26,17 +26,17 @@
 
 ## Release 1 — stored rows keep what they don't know
 
-- [ ] T2501 [P] Write unit tests in `tests/unit/item-stored-tolerance.test.ts` (failing first):
+- [x] T2501 [P] Write unit tests in `tests/unit/item-stored-tolerance.test.ts` (failing first):
   - a stored item with an unknown key and an unknown stamp reads without them (`get`, `query`);
   - `updateItem` on it succeeds;
   - `put` and `resolveRemote` keep the stored row's unknown keys and stamps;
   - the items push leaves a queued row with unknown keys in the outbox, and a build that knows the keys pushes it;
   - rows without unknown keys are unchanged, for every item type.
-- [ ] T2502 Implement [plan § Release 1](plan.md#release-1--stored-rows-keep-what-they-dont-know), depending on T2501:
+- [x] T2502 Implement [plan § Release 1](plan.md#release-1--stored-rows-keep-what-they-dont-know), depending on T2501:
   - `readStoredItem` and `unknownItemEntries` in `src/domain/item.ts`;
   - the tolerant reads and the carry-over writes in `src/adapters/indexeddb/item-repository.ts`;
   - the push skip in the items engine (`src/application/sync/engine.ts`).
-- [ ] T2503 [P] Add the carry-over cases to `tests/integration/indexeddb-item-repository.test.ts`: two repositories on one database, the « older » one built with a narrower known-field set.
+- [x] T2503 [P] Add the carry-over cases to `tests/integration/indexeddb-item-repository.test.ts`: two repositories on one database, the « older » one built with a narrower known-field set.
 - [ ] T2504 Run `scripts/integrate-branch.sh`, then confirm CI is green on `main` and the deploy done. **Release 1 is live.**
 - [ ] T2505 **Release gate** (owner or orchestrator): release 1 is deployed and serving. The owner has reloaded Muni on each device and closed or reloaded every open tab. Record the date here before any task that writes the new keys merges.
 

@@ -1,7 +1,14 @@
 import type { ItemQuery, ItemRepository, MetaStore } from "../../application/ports/item-repository";
-import { withStoredItemDefaults, type Item } from "../../domain/item";
+import {
+  holdsUnknownChanges,
+  readStoredItem,
+  STORED_ITEM_FIELDS,
+  unknownItemEntries,
+  withUnknownItemEntries,
+  type Item,
+  type StoredItemFields,
+} from "../../domain/item";
 import type { MuniDb } from "./db";
-import { resolveRemoteRow } from "./remote-row";
 import { compareHlc } from "../../domain/clock";
 
 /** The later of two HLC clocks; a malformed stored one gives way. */
@@ -14,8 +21,18 @@ function laterClock(stored: string | undefined, next: string): string {
   }
 }
 
-/** Persists full domain `Item` documents; book catalog and library fields ride on the stored object. */
-export function createIndexedDbItemRepository(db: MuniDb): ItemRepository {
+/**
+ * Persists full domain `Item` documents; book catalog and library fields ride on the stored object.
+ * 025 release 1: a row a newer build wrote (in another tab of this device) may hold keys `known`
+ * lacks. Reads drop them, writes keep them, and the push leaves such a row for the newer build.
+ * `known` is narrowed only by tests that play an older build.
+ */
+export function createIndexedDbItemRepository(
+  db: MuniDb,
+  known: StoredItemFields = STORED_ITEM_FIELDS,
+): ItemRepository {
+  const read = (row: Item): Item => readStoredItem(row, known);
+
   const listeners = new Set<() => void>();
   const notify = (): void => {
     for (const listener of [...listeners]) listener();
@@ -44,12 +61,22 @@ export function createIndexedDbItemRepository(db: MuniDb): ItemRepository {
     meta,
     get: async (id) => {
       const item = await db.get("items", id);
-      return item === undefined ? undefined : withStoredItemDefaults(item);
+      return item === undefined ? undefined : read(item);
+    },
+    async holdsUnknownChanges(id) {
+      const item = await db.get("items", id);
+      return item !== undefined && holdsUnknownChanges(unknownItemEntries(item, known));
     },
     async put(item: Item, { enqueue }) {
       const tx = db.transaction(["items", "outbox"], "readwrite");
       try {
-        await tx.objectStore("items").put(item);
+        const items = tx.objectStore("items");
+        const stored = await items.get(item.id);
+        await items.put(
+          stored === undefined
+            ? item
+            : withUnknownItemEntries(item, unknownItemEntries(stored, known)),
+        );
         if (enqueue) await tx.objectStore("outbox").put({ id: item.id });
         await tx.done;
       } catch (error) {
@@ -64,7 +91,32 @@ export function createIndexedDbItemRepository(db: MuniDb): ItemRepository {
       notify();
     },
     async resolveRemote(id, resolve) {
-      await resolveRemoteRow(db, "items", id, resolve);
+      const tx = db.transaction(["items", "outbox"], "readwrite");
+      const done = tx.done;
+      try {
+        const items = tx.objectStore("items");
+        const outbox = tx.objectStore("outbox");
+        const stored = await items.get(id);
+        const unknown = stored === undefined ? null : unknownItemEntries(stored, known);
+        // A newer build's change this build cannot see stays queued for that build to push.
+        const heldBack =
+          unknown !== null &&
+          holdsUnknownChanges(unknown) &&
+          (await outbox.getKey(id)) !== undefined;
+        const { row, queued } = resolve(stored === undefined ? undefined : read(stored));
+        await items.put(unknown === null ? row : withUnknownItemEntries(row, unknown));
+        if (queued || heldBack) await outbox.put({ id: row.id });
+        else await outbox.delete(row.id);
+      } catch (error) {
+        try {
+          tx.abort(); // nothing of this resolution is written
+        } catch {
+          // Already aborted by the failed request.
+        }
+        await done.catch(() => undefined);
+        throw error;
+      }
+      await done;
       notify();
     },
     async query(query: ItemQuery = {}) {
@@ -75,7 +127,7 @@ export function createIndexedDbItemRepository(db: MuniDb): ItemRepository {
         .filter((item) => query.includeDeleted === true || item.deletedAt === null)
         .filter((item) => query.status === undefined || item.status === query.status)
         .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-        .map(withStoredItemDefaults);
+        .map(read);
     },
     async outbox() {
       return (await db.getAllKeys("outbox")) as string[];

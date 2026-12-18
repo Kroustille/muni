@@ -87,6 +87,8 @@ export function createSyncEngine({
     const invalidIds: string[] = [];
 
     for (const id of outboxIds) {
+      // 025 release 1: a newer build wrote keys this build would drop; that build pushes the row.
+      if (await repository.holdsUnknownChanges?.(id)) continue;
       const item = await repository.get(id);
       if (item === undefined) {
         invalidIds.push(id);

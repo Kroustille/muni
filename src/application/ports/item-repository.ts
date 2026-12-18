@@ -53,6 +53,12 @@ export interface ItemRepository extends RemoteRowStore<Item> {
   query(query?: ItemQuery): Promise<Item[]>;
   outbox(): Promise<string[]>;
   clearOutbox(ids: string[]): Promise<void>;
+  /**
+   * 025 release 1: whether stored row `id` holds a value a newer build wrote under a key this
+   * build does not know (`holdsUnknownChanges` in the domain). The push leaves such a row queued
+   * for that build. Stores that never hold one omit it.
+   */
+  holdsUnknownChanges?(id: string): Promise<boolean>;
   readonly meta: MetaStore;
   subscribe(listener: () => void): Unsubscribe;
 }

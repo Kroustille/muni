@@ -1027,6 +1027,71 @@ const ITEM_ACTIVITY_STAMPS = ["read", "watched"] as const;
 
 const KNOWN_ITEM_STAMPS: ReadonlySet<string> = new Set([...ITEM_FIELDS, ...ITEM_ACTIVITY_STAMPS]);
 
+/** The item keys and stamps a build knows (an older build knows fewer). */
+export type StoredItemFields = { keys: ReadonlySet<string>; stamps: ReadonlySet<string> };
+
+export const STORED_ITEM_FIELDS: StoredItemFields = {
+  keys: ITEM_FIELDS,
+  stamps: KNOWN_ITEM_STAMPS,
+};
+
+/** What a stored row holds beyond the fields a build knows: a newer build's keys and stamps. */
+export type UnknownItemEntries = { keys: Record<string, unknown>; stamps: Record<string, string> };
+
+/**
+ * Reads a row stored on this device (025 release 1). A newer build in another tab may have
+ * written keys this build does not know: they are dropped with their stamps, so the strict schema
+ * of `updateItem` accepts the row. The adapter keeps them in storage (`unknownItemEntries`).
+ */
+export function readStoredItem(row: Item, known: StoredItemFields = STORED_ITEM_FIELDS): Item {
+  return withStoredItemDefaults({
+    ...(knownKeys(row as unknown as Record<string, unknown>, known.keys) as Item),
+    fieldsUpdatedAt: knownFieldStamps(row.fieldsUpdatedAt ?? {}, known.stamps),
+  });
+}
+
+/** The keys and stamps of stored row `row` that `known` lacks (a key holding `undefined` is none). */
+export function unknownItemEntries(
+  row: Item,
+  known: StoredItemFields = STORED_ITEM_FIELDS,
+): UnknownItemEntries {
+  return {
+    keys: Object.fromEntries(
+      Object.entries(row).filter(([key, value]) => !known.keys.has(key) && value !== undefined),
+    ),
+    stamps: Object.fromEntries(
+      Object.entries(row.fieldsUpdatedAt ?? {}).filter(([field]) => !known.stamps.has(field)),
+    ),
+  };
+}
+
+/**
+ * Whether `entries` holds a value a newer build wrote: an unknown key that is stamped or not null.
+ * Such a row waits for a build that knows the key to push it. An unstamped null is only that
+ * build's default (nothing to send), and a stamp without its key holds no value.
+ */
+export function holdsUnknownChanges(entries: UnknownItemEntries): boolean {
+  return Object.entries(entries.keys).some(
+    ([key, value]) => value !== null || entries.stamps[key] !== undefined,
+  );
+}
+
+/**
+ * `item` as this build wrote it, plus the stored row's unknown keys and stamps, so a write never
+ * erases what a newer build wrote. The item cannot hold those keys itself (it was read without
+ * them); the stored entries go last so a default filled in on read never replaces them.
+ */
+export function withUnknownItemEntries(item: Item, entries: UnknownItemEntries): Item {
+  if (Object.keys(entries.keys).length === 0 && Object.keys(entries.stamps).length === 0) {
+    return item;
+  }
+  return {
+    ...item,
+    ...entries.keys,
+    fieldsUpdatedAt: { ...item.fieldsUpdatedAt, ...entries.stamps },
+  } as Item;
+}
+
 /**
  * Reads a pulled or merged row (024 release 1, as 019 R13 and 022 R17): the keys a later version
  * added (024's `project_id` on ideas) are dropped with their stamps before the strict schema, so the

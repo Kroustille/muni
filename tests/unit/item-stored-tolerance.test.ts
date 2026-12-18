@@ -5,6 +5,7 @@ import { createIndexedDbItemRepository } from "@/adapters/indexeddb/item-reposit
 import { createItemUseCases } from "@/application/items";
 import { createSyncEngine } from "@/application/sync/engine";
 import {
+  holdsUnknownChanges,
   ITEM_TYPES,
   itemToWire,
   newItem,
@@ -37,9 +38,21 @@ let dbCounter = 0;
 const freshDb = (): Promise<MuniDb> =>
   openMuniDb(`muni-stored-tolerance-${Date.now()}-${dbCounter++}`);
 
+/** What each type needs to be valid. */
+const REQUIRED: Partial<Record<ItemType, Partial<Item>>> = {
+  music_track: { artist: "Air" },
+  idea: { notes: "Un jardin sur le toit" },
+};
+
 function makeItem(type: ItemType, extra: Partial<Item> = {}): Item {
   return {
-    ...newItem({ id: nextId(), type, title: `Ligne ${idCounter}`, createdAt: "2026-12-01T08:00:00.000Z" }),
+    ...newItem({
+      id: nextId(),
+      type,
+      title: `Ligne ${idCounter}`,
+      createdAt: "2026-12-01T08:00:00.000Z",
+      ...REQUIRED[type],
+    } as Parameters<typeof newItem>[0]),
     ...extra,
   };
 }
@@ -96,7 +109,10 @@ function remoteEchoing() {
   };
 }
 
-function engineFor(setupResult: ReturnType<typeof setup>, remote: ReturnType<typeof remoteEchoing>) {
+function engineFor(
+  setupResult: ReturnType<typeof setup>,
+  remote: ReturnType<typeof remoteEchoing>,
+) {
   return createSyncEngine({
     repository: setupResult.repository,
     remote: remote as never,
@@ -117,6 +133,16 @@ describe("readStoredItem and unknownItemEntries", () => {
     expect(read.fieldsUpdatedAt).toEqual({ title: STAMP_NEW, quantity: STAMP_NEW });
     expect(read.quantity).toBe("2,5 kg");
     expect(unknownItemEntries(row)).toEqual({ keys: UNKNOWN, stamps: UNKNOWN_STAMPS });
+  });
+
+  it("counts an unknown key as a change when it is stamped or not null", () => {
+    expect(holdsUnknownChanges({ keys: { quantityUnit: "kg" }, stamps: {} })).toBe(true);
+    expect(holdsUnknownChanges({ keys: { quantityUnit: null }, stamps: UNKNOWN_STAMPS })).toBe(
+      true,
+    );
+    // A newer build's unstamped default, or a stamp whose key is gone, holds nothing to send.
+    expect(holdsUnknownChanges({ keys: { quantityUnit: null }, stamps: {} })).toBe(false);
+    expect(holdsUnknownChanges({ keys: {}, stamps: UNKNOWN_STAMPS })).toBe(false);
   });
 
   it("lets updateItem edit the row it read", () => {
@@ -246,6 +272,21 @@ describe("items push with a row a newer build wrote", () => {
     expect(remote.push.mock.calls[0]![0].map((wire: ItemWire) => wire.id)).toEqual([plain.id]);
     expect(await tab.repository.outbox()).toEqual([newer.id]);
     expect(await db.get("items", newer.id)).toEqual(newer);
+  });
+
+  it("pushes a row whose unknown keys are only a newer build's unstamped defaults", async () => {
+    const db = await freshDb();
+    const tab = setup(db);
+    await tab.repository.meta.set("deviceId", DEVICE);
+    const item = makeItem("book", { fieldsUpdatedAt: { title: STAMP_NEW } });
+    const row = { ...item, quantityHundredths: null, quantityUnit: null } as Item;
+    await storeRaw(db, row, { queued: true });
+    const remote = remoteEchoing();
+
+    expect((await engineFor(tab, remote).run()).quarantined).toEqual([]);
+    expect(remote.push.mock.calls[0]![0]).toEqual([itemToWire(item)]);
+    expect(await tab.repository.outbox()).toEqual([]);
+    expect(await db.get("items", row.id)).toEqual(row);
   });
 
   it("is pushed whole by a build that knows the keys", async () => {
