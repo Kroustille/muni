@@ -72,16 +72,18 @@ test("one resting composition, the same all day; « Plus tard », a week of rest
   });
 
   // P: closer to release than Q; R is an idea and F is the focus.
-  await reloadUntilVisible(page, card(page));
+  // The sync pulls its groups in parallel: the card can show from the compositions alone, with
+  // the creation date, before the sessions land. Wait for the state asserted below.
+  const meta = card(page).getByTestId("today-composition-stall-meta");
+  const lastSessionWording = fill("today.composition.stall.meta", {
+    stage: t("musicPractice.stage.mixing"),
+    when: "le ",
+  });
+  await reloadUntilVisible(page, meta.filter({ hasText: lastSessionWording }));
   await expect(cardTitle(page)).toHaveText("Pente");
   await expect(card(page)).toContainText(t("today.composition.stall.title"));
   // « Mixage · dernière séance le 13 oct. » (the date as formatted elsewhere).
-  await expect(card(page).getByTestId("today-composition-stall-meta")).toContainText(
-    fill("today.composition.stall.meta", {
-      stage: t("musicPractice.stage.mixing"),
-      when: "le ",
-    }),
-  );
+  await expect(meta).toContainText(lastSessionWording);
   await expect(card(page).getByTestId("today-composition-stall-objective")).toHaveText(
     "« caler la basse »",
   );
