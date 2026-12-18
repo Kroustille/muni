@@ -67,12 +67,16 @@ function upserting(
   };
 }
 
-/** The item store writes through `put`. */
+/**
+ * The item store writes through `put`. The quote keys are no item's: an item row holding them
+ * would hold a newer build's values, which stay queued for that build (025 release 1).
+ */
 function items(db: MuniDb, enqueue = true): SyncedStore {
   const store = createIndexedDbItemRepository(db);
   return {
     get: (id) => store.get(id) as Promise<Row | undefined>,
-    write: (row) => store.put(row as never, { enqueue }),
+    write: ({ bookItemId: _book, movieItemId: _movie, ...row }) =>
+      store.put(row as never, { enqueue }),
     outbox: () => store.outbox(),
     resolveRemote: (id, resolve) => store.resolveRemote(id, resolve as never),
     subscribe: (listener) => store.subscribe(listener),
