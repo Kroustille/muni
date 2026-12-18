@@ -261,7 +261,7 @@
   - 001: `data-model.md` (`quantity` and the three fields), spec FR-007 and « Shopping attributes »;
   - 016: `contracts/ui-routes.md` « Quick add », the shopping row, FR-033;
   - the 025 spec status.
-- [ ] T2547 Take and review screenshots (mobile light, mobile dark, desktop):
+- [x] T2547 Take and review screenshots (mobile light, mobile dark, desktop):
   - the shopping list with varied quantities, a précision, eggs and the Panier;
   - quick add under « Courses » (reading, « Autre unité » open, merge hint) and under « Tout »;
   - the merge toast;
