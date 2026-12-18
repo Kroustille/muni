@@ -1,15 +1,11 @@
+import type { GroceryProduct } from "@/domain/shopping/grocery-catalog";
 import {
   isDefaultQuantity,
   lotsToBuy,
   stepQuantity,
   type ShoppingQuantity,
 } from "@/domain/shopping/quantity";
-import {
-  UNIT_STEP_HUNDREDTHS,
-  UNIT_SYMBOL,
-  type QuantityUnit,
-  type UnitFamily,
-} from "@/domain/units";
+import { UNIT_STEP_HUNDREDTHS, UNIT_SYMBOL, type QuantityUnit } from "@/domain/units";
 
 import { frPluralCategory, t, tPlural } from "./index";
 
@@ -226,17 +222,6 @@ export function formatClockTimeFr(iso: string, timeZone = "Europe/Paris"): strin
   return t("time.clock", { hours, minutes });
 }
 
-/**
- * The fields of a catalog product (025 `GroceryProduct`, src/domain/shopping/grocery-catalog.ts)
- * that the spoken quantity reads: `forms[0]` / `forms[1]` are the singular / plural spellings.
- */
-type GroceryProductLike = {
-  id: string;
-  forms: readonly string[];
-  family: UnitFamily;
-  lot?: number;
-};
-
 const quantityNumber = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 2 });
 
 /** « 1,5 », « 1 500 »: a quantity's number as the interface shows it (grouped thousands). */
@@ -277,7 +262,7 @@ export function formatRowQuantityFr(q: ShoppingQuantity, lot: number | null): st
  */
 export function spokenQuantityFr(
   q: ShoppingQuantity,
-  product: GroceryProductLike | null,
+  product: GroceryProduct | null,
 ): string | null {
   if (isDefaultQuantity(q)) return null;
   const count = quantityNumberFr(q.hundredths);
