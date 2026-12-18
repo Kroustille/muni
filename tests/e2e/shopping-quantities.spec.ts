@@ -69,7 +69,11 @@ test.describe("shopping quantities in quick add (025 US1)", () => {
     await expect(quickAdd.input(page)).toBeFocused();
     await context.setOffline(true);
     const requests: string[] = [];
-    page.on("request", (request) => requests.push(request.url()));
+    // The list behind the sheet prefetches the new rows' pages (`?_rsc=`, Next's links); the
+    // reading, the units and the adds themselves ask nothing of the network.
+    page.on("request", (request) => {
+      if (!new URL(request.url()).searchParams.has("_rsc")) requests.push(request.url());
+    });
 
     // « 2 kg pommes »: the row reads it before anything is added, with kg and g put forward.
     await quickAdd.input(page).fill("2 kg pommes");
