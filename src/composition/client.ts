@@ -90,6 +90,10 @@ import {
   type MemoriesHighlightsQuery,
 } from "../application/memories-growth/highlights";
 import type { SouvenirLink } from "../domain/souvenir";
+import {
+  createShoppingQuantityEdits,
+  type ShoppingQuantityEdits,
+} from "../application/shopping/shopping-quantity-edits";
 import { createQuickAdd, type QuickAddUseCases } from "../application/quick-add/quick-add";
 import { createIdeaUseCases, type IdeaUseCases } from "../application/ideas/idea-use-cases";
 import {
@@ -897,6 +901,19 @@ export function getIdeaUseCases(): Promise<IdeaUseCases> {
 
 export function getProjectIdeaUseCases(): Promise<ProjectIdeaUseCases> {
   return getClientContext().then((ctx) => ctx.projectIdeaUseCases);
+}
+
+let shoppingQuantityEdits: Promise<ShoppingQuantityEdits> | undefined;
+
+/**
+ * 025 US4: the fiche's quantity edits. The unit memory reads the live shopping lines here (the
+ * item use cases list no deleted ones).
+ */
+export function getShoppingQuantityEdits(): Promise<ShoppingQuantityEdits> {
+  shoppingQuantityEdits ??= getItemUseCases().then((items) =>
+    createShoppingQuantityEdits({ items, listShopping: () => items.listItems("shopping") }),
+  );
+  return shoppingQuantityEdits;
 }
 
 export { getCelebrationQueue } from "./client-celebrations";

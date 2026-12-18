@@ -199,7 +199,7 @@ describe("setShoppingPrecision", () => {
 
   it("keeps an unchanged pre-025 précision longer than 80 characters (D10)", async () => {
     const { edits, items } = setup();
-    const long = "à prendre chez le primeur du marché couvert, pas au supermarché, sauf s'il pleut";
+    const long = "à prendre chez le primeur du marché couvert, pas au supermarché, sauf s'il pleut fort";
     expect(long.length).toBeGreaterThan(80);
     const line = await items.createItem("shopping", "Tomates", { quantity: long });
     const result = await edits.setShoppingPrecision(line.id, long);
