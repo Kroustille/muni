@@ -152,13 +152,16 @@ test("US2-5: the Panier keeps the quantity in sourdine; unchecking brings it bac
   const toBuy = page.getByTestId("list-group-toBuy");
   const cart = page.getByTestId("list-group-cart");
 
-  await page.getByRole("checkbox", { name: "Lait" }).check();
+  // The box follows the saved line (a controlled input): click, then wait for the write.
+  await page.getByRole("checkbox", { name: "Lait" }).click();
+  await expect(page.getByRole("checkbox", { name: "Lait" })).toBeChecked();
   await expect(cart.getByTestId("shopping-row-quantity")).toHaveText(`1,5${NBSP}L`);
   await expect(cart.getByTestId("shopping-row-quantity")).toHaveClass(/text-sourdine/);
 
-  await page.getByRole("checkbox", { name: "Lait" }).uncheck();
+  await page.getByRole("checkbox", { name: "Lait" }).click();
   await expect(cart).toHaveCount(0);
-  await expect(toBuy.getByTestId("shopping-row-quantity").first()).toHaveText(`1,5${NBSP}L`);
+  await expect(toBuy.filter({ has: row(page, "Lait") })).toHaveCount(1);
+  await expect(quantityOf(page, "Lait")).toHaveText(`1,5${NBSP}L`);
   await expect(quantityOf(page, "Lait")).not.toHaveClass(/text-sourdine/);
 
   // A swipe right still checks the line, quantity and précision kept.

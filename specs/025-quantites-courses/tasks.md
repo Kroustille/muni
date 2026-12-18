@@ -178,14 +178,14 @@
 
 **Independent test**: `shopping-list-quantities.spec.ts`.
 
-- [ ] T2533 [US2] Write e2e `tests/e2e/shopping-list-quantities.spec.ts` (failing first), covering US2 scenarios 1–5 and SC-008's layout:
+- [x] T2533 [US2] Write e2e `tests/e2e/shopping-list-quantities.spec.ts` (failing first), covering US2 scenarios 1–5 and SC-008's layout:
   - 30 lines with names up to 60 characters at 390 px: every quantity's box is whole and inside its row, and every right edge is equal;
   - nothing at the default; « 3 »; « 1 L »;
   - « Œufs » 7 → « 2 boîtes de 6 », with the accessible name « Œufs, quantité : 7 œufs, 2 boîtes de 6 »;
   - the précision on the meta line;
   - the Panier keeps the quantity in `sourdine`, and unchecking brings it back unchanged;
   - selection mode and swipes unchanged.
-- [ ] T2534 [US2] Change four things, depending on T2521, T2525, T2528 and T2533:
+- [x] T2534 [US2] Change four things, depending on T2521, T2525, T2528 and T2533:
   - `ShoppingRow.tsx`: the trailing quantity, the précision as meta, `linkLabel`, and `findProduct` memoized per title;
   - `list-view.ts` `metaParts` for shopping: the précision only;
   - `item-read-model.ts` `creatorLine` for shopping: null;
@@ -216,7 +216,7 @@
 
 **Independent test**: `shopping-quantity-fiche.spec.ts`.
 
-- [ ] T2537 [US4] Write e2e `tests/e2e/shopping-quantity-fiche.spec.ts` (failing first), covering US4 scenarios 1–5 and SC-009:
+- [x] T2537 [US4] Write e2e `tests/e2e/shopping-quantity-fiche.spec.ts` (failing first), covering US4 scenarios 1–5 and SC-009:
   - + on « Lait · 2 L » → 2,5 L in one tap, saved offline;
   - typing « 3 », « 1,5 » or « 1.5 »;
   - clearing the field → the default;
@@ -226,9 +226,9 @@
   - the précision saved on blur, and over 80 characters refused calmly;
   - « Œufs » 7 shows 7 with « 2 boîtes de 6 » under it;
   - the edit form saves the same group.
-- [ ] T2538 [US4] Write unit tests for `src/application/shopping/shopping-quantity-edits.ts`, with fakes (failing first): every function in [plan § Application](plan.md#release-2--application), one group stamp each, the reasons, and the number kept on a unit change.
-- [ ] T2539 [US4] Implement `shopping-quantity-edits.ts`, and wire `getShoppingQuantityEdits()` in `src/composition/client.ts` (a small additive edit). Depends on T2521 and T2538.
-- [ ] T2540 [US4] Change the fiche, depending on T2527, T2539 and T2537:
+- [x] T2538 [US4] Write unit tests for `src/application/shopping/shopping-quantity-edits.ts`, with fakes (failing first): every function in [plan § Application](plan.md#release-2--application), one group stamp each, the reasons, and the number kept on a unit change.
+- [x] T2539 [US4] Implement `shopping-quantity-edits.ts`, and wire `getShoppingQuantityEdits()` in `src/composition/client.ts` (a small additive edit). Depends on T2521 and T2538.
+- [x] T2540 [US4] Change the fiche, depending on T2527, T2539 and T2537:
   - the read view (`item-read-view.tsx` `QuickActions`): the « Quantité » control with the number field, the lots under a lot product, and « Précision »;
   - the edit form: `ShoppingFields`, `itemToShoppingValues` and `shoppingValuesToPatch` in `item-detail-shared.ts`, and `ItemDetailForm.tsx`.
 
@@ -238,12 +238,12 @@
 
 **Independent test**: `shopping-legacy-quantities.spec.ts`.
 
-- [ ] T2541 [US5] Write e2e `tests/e2e/shopping-legacy-quantities.spec.ts`, covering US5 scenarios 1 and 3:
+- [x] T2541 [US5] Write e2e `tests/e2e/shopping-legacy-quantities.spec.ts`, covering US5 scenarios 1 and 3:
   - lines seeded through the sync API with legacy texts « 2 », « 1kg », « 75cl », « 2 paquets » and « un peu » read « 2 », « 1 kg », « 75 cl », « 2 » + « paquets », and « un peu » as the précision;
   - a later push that writes only `quantity` (an older build's edit) over a structured line reads as a whole after a pull.
 
   (Scenario 2, the older build itself, is covered by T2501–T2503 and T2522: an e2e cannot run the previous build.)
-- [ ] T2542 [US5] Fix whatever T2541 reveals in the reading or display. If nothing, tick this task with « none needed ».
+- [x] T2542 [US5] Fix whatever T2541 reveals in the reading or display. If nothing, tick this task with « none needed ». — none needed.
 
 ---
 
