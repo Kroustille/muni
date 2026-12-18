@@ -159,12 +159,12 @@
   - the field clears and keeps focus, and the « Ajoutés : » chips show the quantity;
   - under « Tout », the row shows what it understood and adds in one tap;
   - 016 SC-002 still takes 4 taps.
-- [ ] T2530 [US1] Write unit tests for `src/application/shopping/shopping-lines.ts` and `shopping-add.ts`, with fakes (failing first):
+- [x] T2530 [US1] Write unit tests for `src/application/shopping/shopping-lines.ts` and `shopping-add.ts`, with fakes (failing first):
   - `loadShoppingAddContext` (deleted items feed the memory);
   - `previewShoppingAdd` (synchronous; the reading, the pinned quantity, the units, the hint);
   - `addShoppingProduct`: create, merge and revive in one write each, with one group stamp; the decision re-made on fresh data, so two quick adds in a row merge;
   - `undoShoppingAdd` restores `checked` and the quantity exactly.
-- [ ] T2531 [US1] Implement `shopping-lines.ts` and `shopping-add.ts`, and wire `getShoppingAdd()` in `src/composition/client.ts` (a small additive edit). Depends on T2517, T2519, T2521 and T2530.
+- [x] T2531 [US1] Implement `shopping-lines.ts` and `shopping-add.ts`, and wire `getShoppingAdd()` in `src/composition/client.ts` (a small additive edit). Depends on T2517, T2519, T2521 and T2530.
 - [ ] T2532 [US1] Quick add, depending on T2527, T2531 and T2529:
   - in `quick-add-actions.ts`: `addShopping(text, pinned?)`; `addManual("shopping", …)` delegates to it, and `AddedShopping` carries `outcome`, `label` and `undo`;
   - `src/components/quick-add/shopping-quantity-row.tsx` under « Courses » (`QuantityControl` without the number field; the pin rule);

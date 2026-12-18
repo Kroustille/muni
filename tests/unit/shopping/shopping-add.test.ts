@@ -29,7 +29,11 @@ import {
  * those of the app.
  */
 
-const q = (hundredths: number, unit: QuantityUnit, note: string | null = null): ShoppingQuantity => ({
+const q = (
+  hundredths: number,
+  unit: QuantityUnit,
+  note: string | null = null,
+): ShoppingQuantity => ({
   hundredths,
   unit,
   note,
@@ -119,7 +123,12 @@ describe("loadShoppingAddContext", () => {
 describe("previewShoppingAdd", () => {
   it("reads the typed text, synchronously", () => {
     const preview = previewShoppingAdd(EMPTY, "2 kg pommes");
-    expect(preview).toMatchObject({ name: "pommes", quantity: q(200, "kg"), read: true, lot: null });
+    expect(preview).toMatchObject({
+      name: "pommes",
+      quantity: q(200, "kg"),
+      read: true,
+      lot: null,
+    });
     expect(preview.units.putForward).toEqual(["kg", "g"]);
     expect(preview.decision).toEqual({ kind: "create" });
   });
@@ -161,7 +170,10 @@ describe("previewShoppingAdd", () => {
   });
 
   it("puts the remembered unit first", () => {
-    const ctx: ShoppingAddContext = { lines: [], memory: new Map([[productNameKey("truc"), "cl"]]) };
+    const ctx: ShoppingAddContext = {
+      lines: [],
+      memory: new Map([[productNameKey("truc"), "cl"]]),
+    };
     expect(previewShoppingAdd(ctx, "Trucs").units.putForward[0]).toBe("cl");
   });
 
@@ -194,7 +206,10 @@ describe("addShoppingProduct", () => {
 
   it("creates a line at the default without stamping the group", async () => {
     const { shoppingAdd } = setup();
-    const result = await shoppingAdd.addShoppingProduct({ name: "Kinder Bueno", quantity: q(100, "piece") });
+    const result = await shoppingAdd.addShoppingProduct({
+      name: "Kinder Bueno",
+      quantity: q(100, "piece"),
+    });
     expect(result.item.quantity).toBeNull();
     expect(result.item.fieldsUpdatedAt.quantityHundredths).toBeUndefined();
   });
@@ -209,19 +224,30 @@ describe("addShoppingProduct", () => {
     expect(shoppingQuantityOf(result.item)).toEqual(q(300, "l"));
     expect(result.item.quantity).toBe("3\u00a0L");
     expectOneGroupStamp(result.item);
-    expect(result.undo).toEqual({ itemId: STRUCTURED_LINE.item.id, checked: false, quantity: q(200, "l") });
+    expect(result.undo).toEqual({
+      itemId: STRUCTURED_LINE.item.id,
+      checked: false,
+      quantity: q(200, "l"),
+    });
   });
 
   it("revives the checked line in one write: unchecked, with the add's quantity", async () => {
     const { shoppingAdd, writes } = setup([CHECKED_LINE.item]);
-    const result = await shoppingAdd.addShoppingProduct({ name: "beurre", quantity: q(50_000, "g") });
+    const result = await shoppingAdd.addShoppingProduct({
+      name: "beurre",
+      quantity: q(50_000, "g"),
+    });
     expect(writes).toEqual(["update"]);
     expect(result.outcome).toBe("revived");
     expect(result.item.checked).toBe(false);
     expect(shoppingQuantityOf(result.item)).toEqual(q(50_000, "g"));
     expectOneGroupStamp(result.item);
     expect(result.item.fieldsUpdatedAt.checked).toBe(result.item.fieldsUpdatedAt.quantity);
-    expect(result.undo).toEqual({ itemId: CHECKED_LINE.item.id, checked: true, quantity: q(25_000, "g") });
+    expect(result.undo).toEqual({
+      itemId: CHECKED_LINE.item.id,
+      checked: true,
+      quantity: q(25_000, "g"),
+    });
   });
 
   it("decides on fresh data: two adds in a row merge", async () => {
@@ -240,11 +266,12 @@ describe("addShoppingProduct", () => {
 
   it("never merges another unit or a longer name", async () => {
     const { shoppingAdd, repository } = setup([LEGACY_ONLY_LINE.item, STRUCTURED_LINE.item]);
-    expect((await shoppingAdd.addShoppingProduct({ name: "farine", quantity: q(100, "kg") })).outcome).toBe(
-      "created",
-    );
     expect(
-      (await shoppingAdd.addShoppingProduct({ name: "lait d'avoine", quantity: q(100, "piece") })).outcome,
+      (await shoppingAdd.addShoppingProduct({ name: "farine", quantity: q(100, "kg") })).outcome,
+    ).toBe("created");
+    expect(
+      (await shoppingAdd.addShoppingProduct({ name: "lait d'avoine", quantity: q(100, "piece") }))
+        .outcome,
     ).toBe("created");
     expect(await repository.query({ type: "shopping" })).toHaveLength(4);
   });
@@ -263,7 +290,10 @@ describe("undoShoppingAdd", () => {
 
   it("puts the revived line back in the Panier with its quantity", async () => {
     const { shoppingAdd, repository } = setup([CHECKED_LINE.item]);
-    const result = await shoppingAdd.addShoppingProduct({ name: "beurre", quantity: q(100, "piece") });
+    const result = await shoppingAdd.addShoppingProduct({
+      name: "beurre",
+      quantity: q(100, "piece"),
+    });
     await shoppingAdd.undoShoppingAdd(result.undo!);
     const line = await repository.get(CHECKED_LINE.item.id);
     expect(line!.checked).toBe(true);
@@ -272,7 +302,10 @@ describe("undoShoppingAdd", () => {
 
   it("restores a pre-025 line's quantity, read from its text", async () => {
     const { shoppingAdd, repository } = setup([LEGACY_ONLY_LINE.item]);
-    const result = await shoppingAdd.addShoppingProduct({ name: "farine", quantity: q(20_000, "g") });
+    const result = await shoppingAdd.addShoppingProduct({
+      name: "farine",
+      quantity: q(20_000, "g"),
+    });
     expect(result.total).toEqual(q(70_000, "g"));
     await shoppingAdd.undoShoppingAdd(result.undo!);
     const line = await repository.get(LEGACY_ONLY_LINE.item.id);

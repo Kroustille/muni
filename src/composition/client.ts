@@ -101,6 +101,7 @@ import {
   type ProjectIdeaUseCases,
 } from "../application/project-ideas/project-idea-use-cases";
 import { createHttpQuickAddCatalog } from "../application/quick-add/quick-add-catalog";
+import { createShoppingAdd, type ShoppingAddUseCases } from "../application/shopping/shopping-add";
 import { THEME_STORAGE_KEY } from "../components/theme/theme-preference";
 import { createHttpWishlistShareGateway } from "../adapters/http/wishlist-share-gateway";
 import { createBrowserLinkSharer } from "../adapters/browser/link-sharer";
@@ -156,6 +157,8 @@ export type ClientContext = {
   /** Récap « Moments forts » (015 US6). */
   memoriesHighlightsQuery: MemoriesHighlightsQuery;
   quickAddUseCases: QuickAddUseCases;
+  /** 025: quick add's « Ajouter aux courses » — reading, merge, revive and undo. */
+  shoppingAdd: ShoppingAddUseCases;
   /** Idées (021): capture, text, state and resurfacing writes, through the UI item use cases. */
   ideaUseCases: IdeaUseCases;
   /** Idées de projet (024): a code project's ordered ideas, their realization and their days. */
@@ -607,6 +610,13 @@ function buildClientContext(): Promise<ClientContext> {
       setIdeaStatus: projectIdeaUseCases.setIdeaStatus,
     };
 
+    // 025: the shopping add path reads every shopping item, deleted ones too (remembered units).
+    const shoppingAdd = createShoppingAdd({
+      items: itemUseCases,
+      listShopping: () => repository.query({ type: "shopping", includeDeleted: true }),
+      subscribe: (listener) => itemUseCases.subscribe(listener),
+    });
+
     const quickAddUseCases = createQuickAdd({
       items: { ...itemUseCases, listItems: () => repository.query() },
       catalog: createHttpQuickAddCatalog({ fetch: globalThis.fetch.bind(globalThis) }),
@@ -669,6 +679,7 @@ function buildClientContext(): Promise<ClientContext> {
         completedGoals: (range) => goals.goalUseCases.listCompleted(range),
       }),
       quickAddUseCases,
+      shoppingAdd,
       ideaUseCases,
       projectIdeaUseCases,
       authGateway,
@@ -893,6 +904,11 @@ export function getAchievementUseCases(): Promise<AchievementUseCases> {
 
 export function getQuickAddUseCases(): Promise<QuickAddUseCases> {
   return getClientContext().then((ctx) => ctx.quickAddUseCases);
+}
+
+/** 025: quick add's « Ajouter aux courses » (reading, merge, revive, undo). */
+export function getShoppingAdd(): Promise<ShoppingAddUseCases> {
+  return getClientContext().then((ctx) => ctx.shoppingAdd);
 }
 
 export function getIdeaUseCases(): Promise<IdeaUseCases> {
