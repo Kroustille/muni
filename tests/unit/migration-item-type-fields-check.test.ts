@@ -4,7 +4,14 @@ import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
-import { IDEA_STATUSES, TYPE_SPECIFIC_FIELDS, itemFieldWireName } from "@/domain/item";
+import {
+  IDEA_STATUSES,
+  SHOPPING_QUANTITY_FIELDS,
+  TYPE_SPECIFIC_FIELDS,
+  itemFieldWireName,
+} from "@/domain/item";
+import { QUANTITY_MAX_HUNDREDTHS } from "@/domain/shopping/quantity";
+import { QUANTITY_UNITS } from "@/domain/units";
 import { BOOK_STATUSES } from "@/domain/item-book";
 import { MOVIE_STATUSES } from "@/domain/item-movie";
 import {
@@ -25,6 +32,14 @@ const ideaMigration = readFileSync(join(migrationsDir, "0027_idea_items.ts"), "u
  * the big check stays 0029's.
  */
 const projectIdeasMigration = readFileSync(join(migrationsDir, "0031_project_ideas.ts"), "utf8");
+/**
+ * 025: the latest items check, `items_shopping_quantity_fields`, beside 0029's `items_type_fields`
+ * (as 0031's is).
+ */
+const shoppingQuantitiesMigration = readFileSync(
+  join(migrationsDir, "0032_shopping_quantities.ts"),
+  "utf8",
+);
 
 /** The `WHEN 'idea' THEN …` branch of the latest check, up to the next WHEN or ELSE. */
 function ideaBranch(sql: string): string {
@@ -90,8 +105,12 @@ describe("ITEM_TYPE_FIELDS_CHECK status enums", () => {
     expect(branch).toMatch(/status IS NULL OR status IN \('open', 'realized', 'archived'\)/u);
     const ideaColumns = ["notes", "status", "resurfaced_on", "snoozed_until"];
     // Kept off ideas by their own checks: items_recipe_source_fields (0015), items_finish_date
-    // (0024), items_people_fields (0029); allowed on ideas only by items_project_idea_fields (0031).
+    // (0024), items_people_fields (0029); allowed on ideas only by items_project_idea_fields (0031);
+    // on shopping lines only by items_shopping_quantity_fields (0032).
     const ownCheck = [
+      "quantity_hundredths",
+      "quantity_unit",
+      "quantity_note",
       "project_id",
       "project_rank",
       "realized_on",
@@ -140,6 +159,29 @@ describe("ITEM_TYPE_FIELDS_CHECK status enums", () => {
       expect(TYPE_SPECIFIC_FIELDS).toContain(field);
       expect(projectIdeasMigration).toContain(itemFieldWireName(field));
     }
+  });
+
+  it("keeps the structured quantity on shopping lines, in bounds, both or none (025 items_shopping_quantity_fields)", () => {
+    expect(shoppingQuantitiesMigration).toContain("items_shopping_quantity_fields");
+    const columns = SHOPPING_QUANTITY_FIELDS.filter((field) => field !== "quantity").map((field) =>
+      itemFieldWireName(field),
+    );
+    expect(columns).toEqual(["quantity_hundredths", "quantity_unit", "quantity_note"]);
+    for (const column of columns) {
+      expect(TYPE_SPECIFIC_FIELDS).toContain(SHOPPING_QUANTITY_FIELDS[columns.indexOf(column)]);
+      expect(shoppingQuantitiesMigration).toContain(
+        `(${column} IS NULL OR type::text = 'shopping')`,
+      );
+    }
+    expect(shoppingQuantitiesMigration).toContain(
+      `(quantity_hundredths IS NULL OR quantity_hundredths BETWEEN 1 AND ${QUANTITY_MAX_HUNDREDTHS})`,
+    );
+    expect(shoppingQuantitiesMigration).toContain(
+      `(quantity_unit IS NULL OR quantity_unit IN (${QUANTITY_UNITS.map((unit) => `'${unit}'`).join(", ")}))`,
+    );
+    expect(shoppingQuantitiesMigration).toContain(
+      "((quantity_hundredths IS NULL) = (quantity_unit IS NULL))",
+    );
   });
 
   it("quotes reserved column name cast in CHECK SQL", () => {
