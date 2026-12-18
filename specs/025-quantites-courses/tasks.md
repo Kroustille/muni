@@ -61,7 +61,7 @@
 
 ## Release 2 — Phase 2: Quantity core (wave 1; pure domain, may merge before the gate)
 
-- [ ] T2510 [P] Write unit tests for `src/domain/units.ts` and `src/domain/shopping/quantity.ts` (failing first):
+- [x] T2510 [P] Write unit tests for `src/domain/units.ts` and `src/domain/shopping/quantity.ts` (failing first):
   - the unit list, families, steps and symbols;
   - `decimalText` (« 1,5 », « 0,25 », « 500 », no trailing zeros);
   - `parseNumberInput` (« , » and « . », bounds, 3 decimals refused, empty);
@@ -70,7 +70,7 @@
   - lots: 1 → 6 → 12, − never below 6, − disabled where ≤ 0;
   - `lotsToBuy` (7 → 2, 12 → 2, 2–6 → 1, the default → null, a weight unit → null);
   - `isDefaultQuantity`.
-- [ ] T2511 Implement `units.ts` and `quantity.ts` per [plan § Domain modules](plan.md#release-2--domain-modules-pure-unit-tested). Depends on T2510.
+- [x] T2511 Implement `units.ts` and `quantity.ts` per [plan § Domain modules](plan.md#release-2--domain-modules-pure-unit-tested). Depends on T2510.
 - [ ] T2512 [P] Write unit tests for `src/domain/shopping/product-name.ts`:
   - case, accents, « œ », « æ », apostrophes and hyphens;
   - spaces collapsed;
