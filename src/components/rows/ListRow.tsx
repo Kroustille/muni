@@ -56,6 +56,8 @@ export type ListRowProps = RowBehavior & {
   /** `list-row` by default (020: `project-row`). */
   testId?: string;
   title: string;
+  /** The link's accessible name when it says more than the title (025: the quantity). */
+  linkLabel?: string;
   titleClassName?: string;
   meta?: ReactNode;
   /** Cover `s`, icon tile or (courses) the check box. Must stay above the row link (`z-10`). */
@@ -91,6 +93,7 @@ export function ListRow({
   href,
   testId = "list-row",
   title,
+  linkLabel,
   titleClassName = "",
   meta,
   leading,
@@ -290,6 +293,7 @@ export function ListRow({
           <Link
             href={href ?? `/items/${itemId}`}
             draggable={false}
+            aria-label={linkLabel}
             className={`${titleClasses} block after:absolute after:inset-0 focus-visible:outline-none`}
             onClick={
               onOpen

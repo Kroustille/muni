@@ -118,8 +118,16 @@ export async function holdItemStore(page: Page, ms: number): Promise<void> {
 
 export const rows = (page: Page): Locator => page.getByTestId("list-row");
 
+const escapeRegExp = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
+
+/**
+ * The row titled `title`. Its link is named after the title, or the title then more after « , »
+ * (025: « Pommes, quantité : 2 kilogrammes »).
+ */
 export const row = (page: Page, title: string): Locator =>
-  rows(page).filter({ has: page.getByRole("link", { name: title, exact: true }) });
+  rows(page).filter({
+    has: page.getByRole("link", { name: new RegExp(`^${escapeRegExp(title)}(, |$)`, "u") }),
+  });
 
 export async function openListTab(page: Page, tab: string): Promise<void> {
   await page.getByTestId(`list-tab-${tab}`).click();
