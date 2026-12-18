@@ -44,7 +44,7 @@
 
 ## Release 2 — Phase 1: Setup
 
-- [ ] T2506 [P] Add the alias `"shopping"`, `"courses"` and `"quantity"` → `["shopping-*", "lists*", "quick-add*"]` to `tests/e2e/affected-map.json` (additive).
+- [x] T2506 [P] Add the alias `"shopping"`, `"courses"` and `"quantity"` → `["shopping-*", "lists*", "quick-add*"]` to `tests/e2e/affected-map.json` (additive).
 - [x] T2507 [P] Write the test corpora (data only, used by T2514 and T2516):
   - `tests/unit/shopping/corpus/typed.ts` (SC-003, ≥ 60 entries `{ text, name, hundredths, unit, read }`):
     - every form of FR-013 and every guard of FR-014;

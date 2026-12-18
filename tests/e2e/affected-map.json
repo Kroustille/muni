@@ -53,7 +53,10 @@
     "suggestions": ["activity-suggestions"],
     "plants-garden": ["plants-garden"],
     "vegetable": ["plants-garden"],
-    "manifest": ["app-icons", "home-pwa"]
+    "manifest": ["app-icons", "home-pwa"],
+    "shopping": ["shopping-*", "lists*", "quick-add*"],
+    "courses": ["shopping-*", "lists*", "quick-add*"],
+    "quantity": ["shopping-*", "lists*", "quick-add*"]
   },
   "overrides": [
     {

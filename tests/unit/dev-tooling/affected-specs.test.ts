@@ -293,6 +293,15 @@ describe("the repository's affected-map.json", () => {
     );
   });
 
+  it("maps shopping quantity files to the lists and quick add specs (025)", () => {
+    for (const file of [
+      "src/domain/shopping/quantity.ts",
+      "src/components/shopping/quantity-control.tsx",
+    ]) {
+      expect(run([file])).toEqual(expect.arrayContaining(["lists", "lists-calm", "quick-add"]));
+    }
+  });
+
   it("runs nothing for a docs-only change", () => {
     expect(
       run(["docs/dev-tooling.md", "specs/024-idees-de-projet/tasks.md", "scripts/dev/e2e.sh"]),
