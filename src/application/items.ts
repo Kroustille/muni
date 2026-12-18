@@ -14,7 +14,10 @@ import {
   type NewItemInput,
 } from "../domain/item";
 import { finishDateIsAfter } from "../domain/item-finish";
-import { completeShoppingQuantityPatch } from "../domain/shopping/item-quantity";
+import {
+  completeShoppingQuantityPatch,
+  shoppingQuantityChanges,
+} from "../domain/shopping/item-quantity";
 import { DEFAULT_LIST_SORT, type ListSort, sortItemsForList } from "../domain/list-sort";
 import { localCalendarDate } from "../domain/music-practice-dates";
 import { holdsUnsyncedChanges, merge } from "../domain/merge";
@@ -131,6 +134,12 @@ type StampedGroup = {
   fields: readonly (keyof Item)[];
   /** The whole group's values for a write naming `fields` of it (`current` is null on create). */
   complete(current: Item | null, fields: Partial<Item>): Partial<Item>;
+  /**
+   * Whether the group's values `whole` change what `current` holds as the group reads it, not
+   * field by field: a shopping line whose text an older build wrote last reads its quantity
+   * from the text (D5), and « 500 g » and « 500 g » hold the same quantity.
+   */
+  changes(current: Item, whole: Partial<Item>): boolean;
 };
 
 /**
@@ -139,7 +148,12 @@ type StampedGroup = {
  * together (FR-030). A form save that changes only the unit still stamps the whole quantity.
  */
 const STAMPED_TOGETHER: readonly StampedGroup[] = [
-  { type: "shopping", fields: SHOPPING_QUANTITY_FIELDS, complete: completeShoppingQuantityPatch },
+  {
+    type: "shopping",
+    fields: SHOPPING_QUANTITY_FIELDS,
+    complete: completeShoppingQuantityPatch,
+    changes: shoppingQuantityChanges,
+  },
 ];
 
 const pickFields = (source: Partial<Item>, fields: readonly (keyof Item)[]): Partial<Item> =>
@@ -241,19 +255,27 @@ export function createItemUseCases({
     const current = await requireItem(id);
     const fields = { ...patch };
     delete fields.fieldsUpdatedAt;
-    const defined = Object.entries(fields).filter(([, value]) => value !== undefined);
-    const changedOnly = defined.filter(
+    let defined = Object.entries(fields).filter(([, value]) => value !== undefined);
+    let changedOnly = defined.filter(
       ([key, value]) => !sameValue(value, current[key as keyof Item]),
     );
-    if (changedOnly.length === 0) return applyPatch(current, {});
-    let changed = options.stampTogether ? defined : changedOnly;
+    // A group is written whole, or not at all when its values hold what the line holds.
     for (const group of STAMPED_TOGETHER) {
-      const inGroup = (key: string) => (group.fields as readonly string[]).includes(key);
-      if (group.type !== current.type || !changedOnly.some(([key]) => inGroup(key))) continue;
-      const whole = group.complete(current, pickFields(fields, group.fields));
-      changed = [...changed.filter(([key]) => !inGroup(key)), ...Object.entries(whole)];
+      const named = pickFields(fields, group.fields);
+      if (group.type !== current.type || Object.keys(named).length === 0) continue;
+      const whole = group.complete(current, named);
+      const inGroup = ([key]: [string, unknown]) =>
+        (group.fields as readonly string[]).includes(key);
+      defined = defined.filter((entry) => !inGroup(entry));
+      changedOnly = changedOnly.filter((entry) => !inGroup(entry));
+      for (const field of group.fields) delete (fields as Partial<Item>)[field];
+      if (!options.stampTogether && !group.changes(current, whole)) continue;
+      defined.push(...Object.entries(whole));
+      changedOnly.push(...Object.entries(whole));
       Object.assign(fields, whole);
     }
+    if (changedOnly.length === 0) return applyPatch(current, {});
+    const changed = options.stampTogether ? defined : changedOnly;
     applyPatch(current, fields);
     assertFinishDaysNotFuture(Object.fromEntries(changed) as Partial<Item>, now());
     const stamp = await nextStamp();

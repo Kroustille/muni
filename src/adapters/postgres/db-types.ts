@@ -274,6 +274,9 @@ export interface Items {
   publication_year: number | null;
   publisher: string | null;
   quantity: string | null;
+  quantity_hundredths: number | null;
+  quantity_note: string | null;
+  quantity_unit: string | null;
   rating: number | null;
   realized_on: string | null;
   recommended_by: string | null;

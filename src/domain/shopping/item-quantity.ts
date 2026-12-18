@@ -107,3 +107,25 @@ export function completeShoppingQuantityPatch(
   // One without the other: the item schema refuses the write.
   return structured;
 }
+
+/** The quantity a group's values hold, or null when the number and the unit are not both set or both null. */
+function quantityOfGroup(fields: ShoppingQuantityPatch): ShoppingQuantity | null {
+  const hundredths = fields.quantityHundredths ?? null;
+  const unit = fields.quantityUnit ?? null;
+  const note = fields.quantityNote ?? null;
+  if (hundredths !== null && unit !== null) return { hundredths, unit, note };
+  if (hundredths === null && unit === null) return { ...DEFAULT_QUANTITY, note };
+  return null;
+}
+
+/**
+ * Whether writing the group's values `whole` (from `completeShoppingQuantityPatch`) changes the
+ * quantity `current` holds as D5 reads it. A same quantity in another spelling of the text
+ * (« 500 g », « 500 g ») is no change, so it is neither written nor stamped.
+ */
+export function shoppingQuantityChanges(current: Item, whole: ShoppingQuantityPatch): boolean {
+  const next = quantityOfGroup(whole);
+  if (next === null) return true;
+  const held = shoppingQuantityOf(current);
+  return next.hundredths !== held.hundredths || next.unit !== held.unit || next.note !== held.note;
+}

@@ -87,6 +87,12 @@ function toWire(row: Selectable<Items>): ItemWire {
     ...(row.project_id === null ? {} : { project_id: row.project_id }),
     ...(row.project_rank === null ? {} : { project_rank: row.project_rank }),
     ...(row.realized_on === null ? {} : { realized_on: row.realized_on }),
+    // 025: the same for a shopping line's structured quantity.
+    ...(row.quantity_hundredths === null ? {} : { quantity_hundredths: row.quantity_hundredths }),
+    ...(row.quantity_unit === null
+      ? {}
+      : { quantity_unit: row.quantity_unit as ItemWire["quantity_unit"] }),
+    ...(row.quantity_note === null ? {} : { quantity_note: row.quantity_note }),
     server_updated_at: toIso(row.server_updated_at),
   };
 }
@@ -163,6 +169,9 @@ function toRow(userId: string, wire: ItemWire): Insertable<Items> {
     project_id: wire.project_id ?? null,
     project_rank: wire.project_rank ?? null,
     realized_on: wire.realized_on ?? null,
+    quantity_hundredths: wire.quantity_hundredths ?? null,
+    quantity_unit: wire.quantity_unit ?? null,
+    quantity_note: wire.quantity_note ?? null,
     server_updated_at: wire.server_updated_at,
   };
 }
@@ -264,6 +273,9 @@ function createRepo(db: DbOrTrx, inTransaction: boolean): ServerItemRepository {
               project_id: values.project_id,
               project_rank: values.project_rank,
               realized_on: values.realized_on,
+              quantity_hundredths: values.quantity_hundredths,
+              quantity_unit: values.quantity_unit,
+              quantity_note: values.quantity_note,
               server_updated_at: values.server_updated_at,
             }),
           )

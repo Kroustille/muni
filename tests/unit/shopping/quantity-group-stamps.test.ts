@@ -173,4 +173,45 @@ describe("updateItem touching the quantity (D3)", () => {
     expectOneGroupStamp(saved);
     expect(saved).toMatchObject({ quantityNote: "un peu", quantity: "500\u00a0g · un peu" });
   });
+
+  it("compares with the quantity the line holds, not field by field", async () => {
+    const { repository, useCases } = setup();
+    const created = await useCases.createItem("shopping", "Oranges");
+    // 025 wrote 2 kg, then an older build wrote « 3 filets » later: D5 reads 3, « filets ».
+    const olderText: Item = {
+      ...created,
+      ...shoppingQuantityPatch({ hundredths: 200, unit: "kg", note: null }),
+      quantity: "3 filets",
+      fieldsUpdatedAt: {
+        ...created.fieldsUpdatedAt,
+        quantityHundredths: "1797584400000-0-device-a",
+        quantityUnit: "1797584400000-0-device-a",
+        quantityNote: "1797584400000-0-device-a",
+        quantity: "1797584500000-0-device-b",
+      },
+    };
+    await repository.put(olderText, { enqueue: true });
+
+    // A form showing what D5 reads, saved with a new title only: the group is left alone.
+    const renamed = await useCases.updateItem(created.id, {
+      title: "Oranges à jus",
+      ...shoppingQuantityPatch({ hundredths: 300, unit: "piece", note: "filets" }),
+    });
+    expect(renamed.fieldsUpdatedAt.title).not.toBe(olderText.fieldsUpdatedAt.title);
+    expect(groupStampsOf(renamed)).toEqual(groupStampsOf(olderText));
+    expect(renamed.quantity).toBe("3 filets");
+
+    // Choosing kg, the unit the stale fields already hold, is a change of the quantity read.
+    const inKg = await useCases.updateItem(created.id, { quantityUnit: "kg" });
+    expectOneGroupStamp(inKg);
+    expect(shoppingQuantityOf(inKg)).toEqual({ hundredths: 300, unit: "kg", note: "filets" });
+  });
+
+  it("leaves the group alone when the text only changes its spelling", async () => {
+    const { useCases } = setup();
+    const item = await useCases.createItem("shopping", "Farine", { quantity: "500 g" });
+    const saved = await useCases.updateItem(item.id, { title: "Farine T65", quantity: "500 G" });
+    expect(groupStampsOf(saved)).toEqual(groupStampsOf(item));
+    expect(saved.quantity).toBe("500 g");
+  });
 });
