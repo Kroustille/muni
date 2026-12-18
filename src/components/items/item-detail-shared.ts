@@ -22,6 +22,9 @@ import {
   type RecipeFieldValues,
   type ShoppingFieldValues,
 } from "@/components/fields";
+import { shoppingQuantityFromValues } from "@/components/fields/shopping-fields";
+import { shoppingQuantityOf, shoppingQuantityPatch } from "@/domain/shopping/item-quantity";
+import { decimalText, PRECISION_MAX_LENGTH } from "@/domain/shopping/quantity";
 import {
   EMPTY_PERSON_VALUE,
   resolvePersonValue,
@@ -36,18 +39,32 @@ function optionalText(value: string): string | null {
   return trimmed === "" ? null : trimmed;
 }
 
+/** 025: the form reads the line's quantity as D5 does (`shoppingQuantityOf`). */
 export function itemToShoppingValues(item: Item): ShoppingFieldValues {
+  const quantity = shoppingQuantityOf(item);
   return {
     title: item.title,
-    quantity: item.quantity ?? "",
+    amount: decimalText(quantity.hundredths),
+    unit: quantity.unit,
+    note: quantity.note ?? "",
   };
 }
 
+/** The title and the whole quantity group; `items.ts` stamps the group as one (D3). */
 export function shoppingValuesToPatch(values: ShoppingFieldValues): ItemPatch {
   return {
     title: values.title.trim(),
-    quantity: optionalText(values.quantity),
+    ...shoppingQuantityPatch(shoppingQuantityFromValues(values)),
   };
+}
+
+/**
+ * A précision over 80 characters (D10) is refused when typed; one kept from before 025 and left
+ * as it is still saves.
+ */
+function shoppingPrecisionIssue(item: Item, values: ShoppingFieldValues): boolean {
+  const note = values.note.trim();
+  return note.length > PRECISION_MAX_LENGTH && note !== shoppingQuantityOf(item).note;
 }
 
 export function itemToBookValues(item: Item): BookFieldValues {
@@ -336,6 +353,7 @@ export function validateFieldValues(
   artistError?: string;
   pagesReadError?: string;
   loanError?: string;
+  precisionError?: string;
 } {
   const trimmedTitle = values.title.trim();
   if (!trimmedTitle) {
@@ -343,6 +361,9 @@ export function validateFieldValues(
   }
   if (trimmedTitle.length > ITEM_TITLE_MAX_LENGTH) {
     return { titleError: t("validation.titleTooLong") };
+  }
+  if (item.type === "shopping" && shoppingPrecisionIssue(item, values as ShoppingFieldValues)) {
+    return { precisionError: t("shopping.precision.tooLong") };
   }
   if (item.type === "book") {
     const book = values as BookFieldValues;

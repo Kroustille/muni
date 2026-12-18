@@ -26,6 +26,7 @@ import { t } from "@/i18n";
 import { FinishDateChoice } from "./finish-date-choice";
 import { ItemEpisodes, NextEpisodeAction } from "./item-episodes";
 import { ItemQuotes } from "./item-quotes";
+import { ShoppingQuantityFiche } from "./shopping-quantity-fiche";
 import {
   clampPagesRead,
   creatorLine,
@@ -240,6 +241,7 @@ function QuickActions({
       {showsNotOwnedChip(item) ? <GotItButton item={item} onSave={onSave} /> : null}
       {pagesStepperApplies(item) ? <PagesStepper item={item} onSave={onSave} /> : null}
       {series ? <NextEpisodeAction item={item} onSave={onSave} /> : null}
+      {item.type === "shopping" ? <ShoppingQuantityFiche item={item} /> : null}
       {item.type === "shopping" ? (
         <Button
           variant="secondary"

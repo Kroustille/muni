@@ -92,6 +92,7 @@ export function ItemDetailForm({
   const [pagesReadError, setPagesReadError] = useState<string | undefined>();
   const [loanError, setLoanError] = useState<string | undefined>();
   const [artistError, setArtistError] = useState<string | undefined>();
+  const [precisionError, setPrecisionError] = useState<string | undefined>();
   /** A text over the 50 000-character cap: said here rather than failing on write or sync. */
   const [textError, setTextError] = useState<string | undefined>();
   const textErrorRef = useRef<HTMLParagraphElement>(null);
@@ -149,7 +150,14 @@ export function ItemDetailForm({
     setPagesReadError(errors.pagesReadError);
     setLoanError(errors.loanError);
     setArtistError(errors.artistError);
-    if (errors.titleError || errors.artistError || errors.pagesReadError || errors.loanError) {
+    setPrecisionError(errors.precisionError);
+    if (
+      errors.titleError ||
+      errors.artistError ||
+      errors.pagesReadError ||
+      errors.loanError ||
+      errors.precisionError
+    ) {
       return;
     }
     const recipeValues = item.type === "recipe" ? (values as RecipeFieldValues) : null;
@@ -217,8 +225,10 @@ export function ItemDetailForm({
             onChange={(next) => {
               setValues(next);
               clearTitle();
+              setPrecisionError(undefined);
             }}
             titleError={titleError}
+            precisionError={precisionError}
           />
         </FormSection>
       ) : null}

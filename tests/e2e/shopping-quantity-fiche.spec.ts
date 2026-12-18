@@ -16,7 +16,12 @@ test.use({ viewport: { width: 390, height: 844 } });
 
 const NBSP = "\u00a0";
 
-function line(title: string, hundredths = 100, unit: QuantityUnit = "piece", note: string | null = null) {
+function line(
+  title: string,
+  hundredths = 100,
+  unit: QuantityUnit = "piece",
+  note: string | null = null,
+) {
   return {
     type: "shopping" as const,
     title,
@@ -28,7 +33,8 @@ const control = (page: Page) => page.getByTestId("detail-quantity");
 const numberField = (page: Page) => page.getByTestId("detail-quantity-number");
 const less = (page: Page) => page.getByTestId("detail-quantity-less");
 const more = (page: Page) => page.getByTestId("detail-quantity-more");
-const unitChip = (page: Page, unit: QuantityUnit) => page.getByTestId(`detail-quantity-unit-${unit}`);
+const unitChip = (page: Page, unit: QuantityUnit) =>
+  page.getByTestId(`detail-quantity-unit-${unit}`);
 const precision = (page: Page) => page.getByLabel(t("shopping.precision.label"), { exact: true });
 
 /** The local row's quantity group: the four fields and whether they share one stamp (D3). */
@@ -198,7 +204,13 @@ test("US4: the précision saves on blur; over 80 characters is refused calmly", 
   await precision(page).press("Tab");
   await expect
     .poll(() => storedQuantity(page, "Pommes"))
-    .toEqual({ hundredths: 200, unit: "kg", note: "bio", text: `2${NBSP}kg · bio`, oneStamp: true });
+    .toEqual({
+      hundredths: 200,
+      unit: "kg",
+      note: "bio",
+      text: `2${NBSP}kg · bio`,
+      oneStamp: true,
+    });
 
   await precision(page).fill("x".repeat(81));
   await precision(page).press("Enter");
@@ -228,7 +240,13 @@ test("US4: the edit form saves number, unit and précision as one group", async 
 
   await expect
     .poll(() => storedQuantity(page, "Farine"))
-    .toEqual({ hundredths: 150, unit: "kg", note: "T65", text: `1,5${NBSP}kg · T65`, oneStamp: true });
+    .toEqual({
+      hundredths: 150,
+      unit: "kg",
+      note: "T65",
+      text: `1,5${NBSP}kg · T65`,
+      oneStamp: true,
+    });
   await expect(numberField(page)).toHaveValue("1,5");
   await expect(unitChip(page, "kg")).toHaveAttribute("aria-pressed", "true");
   await expect(precision(page)).toHaveValue("T65");

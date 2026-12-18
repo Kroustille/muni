@@ -25,8 +25,7 @@ import type { QuantityUnit } from "@/domain/units";
  */
 
 export type ShoppingNumberResult =
-  | { ok: true; item: Item }
-  | { ok: false; reason: "invalid" | "range" | "decimals" };
+  { ok: true; item: Item } | { ok: false; reason: "invalid" | "range" | "decimals" };
 
 export type ShoppingPrecisionResult = { ok: true; item: Item } | { ok: false; reason: "tooLong" };
 
@@ -115,7 +114,10 @@ export function createShoppingQuantityEdits({
         const item = await shoppingLine(id);
         const current = shoppingQuantityOf(item);
         if (parsed.ok) {
-          return { ok: true, item: await write(item, { ...current, hundredths: parsed.hundredths }) };
+          return {
+            ok: true,
+            item: await write(item, { ...current, hundredths: parsed.hundredths }),
+          };
         }
         if (parsed.reason === "empty") {
           return { ok: true, item: await write(item, { ...DEFAULT_QUANTITY, note: current.note }) };
