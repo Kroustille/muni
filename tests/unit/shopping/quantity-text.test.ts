@@ -125,7 +125,9 @@ describe("legacyQuantityText (plan D4)", () => {
     for (let run = 0; run < PROPERTY_RUNS; run += 1) {
       const quantity: ShoppingQuantity = {
         hundredths:
-          random() < 0.3 ? 100 : randomInt(random, 1, random() < 0.5 ? 1_000 : QUANTITY_MAX_HUNDREDTHS),
+          random() < 0.3
+            ? 100
+            : randomInt(random, 1, random() < 0.5 ? 1_000 : QUANTITY_MAX_HUNDREDTHS),
         unit: randomPick(random, QUANTITY_UNITS),
         note: randomPick(random, notes),
       };
@@ -144,7 +146,11 @@ describe("legacyQuantityText (plan D4)", () => {
         groupStamp !== undefined &&
         (textStamp === undefined || compareHlc(groupStamp, textStamp) >= 0);
       if (structuredWins && quantityHundredths !== null && quantityUnit !== null) {
-        const structured = { hundredths: quantityHundredths, unit: quantityUnit, note: quantityNote };
+        const structured = {
+          hundredths: quantityHundredths,
+          unit: quantityUnit,
+          note: quantityNote,
+        };
         expect(structured, item.title).toEqual(expected);
         expect(item.quantity, item.title).toBe(legacyQuantityText(structured));
       } else {
