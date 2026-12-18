@@ -127,7 +127,7 @@
 
 ### Presentation primitives
 
-- [ ] T2524 [P] Write unit tests in `tests/unit/i18n/quantity-format.test.ts` (failing first):
+- [x] T2524 [P] Write unit tests in `tests/unit/i18n/quantity-format.test.ts` (failing first):
   - `formatQuantityFr`: NBSP, capital « L », « 1 L » at 1, `piece` from 2, nothing at the default, « 1 500 g »;
   - `formatRowQuantityFr`: lots, real plurals;
   - `spokenQuantityFr`: « 2 kilogrammes », « 1 litre », « 1,5 litre », « 75 centilitres », « 7 œufs, 2 boîtes de 6 »;
