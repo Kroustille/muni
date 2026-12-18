@@ -153,7 +153,7 @@
 
 **Independent test**: `shopping-quantities.spec.ts`.
 
-- [ ] T2529 [US1] Write e2e `tests/e2e/shopping-quantities.spec.ts` (failing first), covering US1 scenarios 1–6:
+- [x] T2529 [US1] Write e2e `tests/e2e/shopping-quantities.spec.ts` (failing first), covering US1 scenarios 1–6:
   - offline, add « 2 kg pommes », « pommes 2kg », « 6 œufs », « lait x2 » (then the « L » chip), « 500 g de farine », « Pastis 51 » and « 7up »: each line has the expected name, number and unit, and no request is made;
   - + / − and « Autre unité »;
   - the field clears and keeps focus, and the « Ajoutés : » chips show the quantity;
@@ -165,7 +165,7 @@
   - `addShoppingProduct`: create, merge and revive in one write each, with one group stamp; the decision re-made on fresh data, so two quick adds in a row merge;
   - `undoShoppingAdd` restores `checked` and the quantity exactly.
 - [x] T2531 [US1] Implement `shopping-lines.ts` and `shopping-add.ts`, and wire `getShoppingAdd()` in `src/composition/client.ts` (a small additive edit). Depends on T2517, T2519, T2521 and T2530.
-- [ ] T2532 [US1] Quick add, depending on T2527, T2531 and T2529:
+- [x] T2532 [US1] Quick add, depending on T2527, T2531 and T2529:
   - in `quick-add-actions.ts`: `addShopping(text, pinned?)`; `addManual("shopping", …)` delegates to it, and `AddedShopping` carries `outcome`, `label` and `undo`;
   - `src/components/quick-add/shopping-quantity-row.tsx` under « Courses » (`QuantityControl` without the number field; the pin rule);
   - in `quick-add-sheet.tsx`: the context loads when the sheet opens; the reading; the reset after an add; the footer chips with the quantity;
@@ -197,7 +197,7 @@
 
 **Independent test**: `shopping-merge.spec.ts`.
 
-- [ ] T2535 [US3] Write e2e `tests/e2e/shopping-merge.spec.ts` (failing first), covering US3 scenarios 1–5, offline:
+- [x] T2535 [US3] Write e2e `tests/e2e/shopping-merge.spec.ts` (failing first), covering US3 scenarios 1–5, offline:
   - « lait 1 L » onto « Lait · 2 L » → one line at 3 L, « Lait : 3 L au total », and « Annuler » restores 2 L;
   - « lait d'avoine » → a second line;
   - « farine 1 kg » onto « Farine · 500 g » → two lines;
@@ -205,7 +205,7 @@
   - the row's hints before each add;
   - « Kinder Bueno » twice → « 2 »;
   - the toasts are announced.
-- [ ] T2536 [US3] In quick add, depending on T2532 and T2535:
+- [x] T2536 [US3] In quick add, depending on T2532 and T2535:
   - the merge and revive hints on the row;
   - the undo toast (the app's `UndoToast`) after a merge or revive, with the « Annuler » path through `undoShoppingAdd`;
   - the screen-reader announcement.
