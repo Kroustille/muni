@@ -159,6 +159,8 @@ export type ClientContext = {
   quickAddUseCases: QuickAddUseCases;
   /** 025: quick add's « Ajouter aux courses » — reading, merge, revive and undo. */
   shoppingAdd: ShoppingAddUseCases;
+  /** 025 US4: the fiche's quantity edits. */
+  shoppingQuantityEdits: ShoppingQuantityEdits;
   /** Idées (021): capture, text, state and resurfacing writes, through the UI item use cases. */
   ideaUseCases: IdeaUseCases;
   /** Idées de projet (024): a code project's ordered ideas, their realization and their days. */
@@ -616,6 +618,11 @@ function buildClientContext(): Promise<ClientContext> {
       listShopping: () => repository.query({ type: "shopping", includeDeleted: true }),
       subscribe: (listener) => itemUseCases.subscribe(listener),
     });
+    // 025 US4: the fiche's unit memory reads deleted shopping items too, as quick add's does.
+    const shoppingQuantityEdits = createShoppingQuantityEdits({
+      items: itemUseCases,
+      listShopping: () => repository.query({ type: "shopping", includeDeleted: true }),
+    });
 
     const quickAddUseCases = createQuickAdd({
       items: { ...itemUseCases, listItems: () => repository.query() },
@@ -681,6 +688,7 @@ function buildClientContext(): Promise<ClientContext> {
       }),
       quickAddUseCases,
       shoppingAdd,
+      shoppingQuantityEdits,
       ideaUseCases,
       projectIdeaUseCases,
       authGateway,
@@ -920,17 +928,9 @@ export function getProjectIdeaUseCases(): Promise<ProjectIdeaUseCases> {
   return getClientContext().then((ctx) => ctx.projectIdeaUseCases);
 }
 
-let shoppingQuantityEdits: Promise<ShoppingQuantityEdits> | undefined;
-
-/**
- * 025 US4: the fiche's quantity edits. The unit memory reads the live shopping lines here (the
- * item use cases list no deleted ones).
- */
+/** 025 US4: the fiche's quantity edits. */
 export function getShoppingQuantityEdits(): Promise<ShoppingQuantityEdits> {
-  shoppingQuantityEdits ??= getItemUseCases().then((items) =>
-    createShoppingQuantityEdits({ items, listShopping: () => items.listItems("shopping") }),
-  );
-  return shoppingQuantityEdits;
+  return getClientContext().then((ctx) => ctx.shoppingQuantityEdits);
 }
 
 export { getCelebrationQueue } from "./client-celebrations";
