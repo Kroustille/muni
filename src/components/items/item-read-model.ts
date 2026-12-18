@@ -33,8 +33,7 @@ export function creatorLine(item: Item): string | null {
         return [item.director, item.releaseYear];
       case "music_track":
         return [item.artist, item.album, item.releaseYear];
-      case "shopping":
-        return [item.quantity];
+      // 025: a shopping item's quantity has its own control right below the hero.
       default:
         return [];
     }

@@ -45,9 +45,7 @@ describe("shoppingRowView", () => {
       precision: null,
       linkLabel: "Lait, quantité : 1 litre",
     });
-    expect(view(line("Pommes", q(200, "kg"))).linkLabel).toBe(
-      "Pommes, quantité : 2 kilogrammes",
-    );
+    expect(view(line("Pommes", q(200, "kg"))).linkLabel).toBe("Pommes, quantité : 2 kilogrammes");
     expect(view(line("Vin", q(7500, "cl"))).linkLabel).toBe("Vin, quantité : 75 centilitres");
   });
 

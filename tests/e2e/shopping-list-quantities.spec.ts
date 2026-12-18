@@ -176,12 +176,12 @@ test("US2: selection mode keeps the quantities at the right", async ({ page }) =
 
   const selection = rows(page);
   await expect(selection).toHaveCount(3);
-  await expect(selection.filter({ hasText: "Lait" }).getByTestId("shopping-row-quantity")).toHaveText(
-    `2${NBSP}L`,
-  );
-  await expect(selection.filter({ hasText: "Œufs" }).getByTestId("shopping-row-quantity")).toHaveText(
-    "2 boîtes de 6",
-  );
+  await expect(
+    selection.filter({ hasText: "Lait" }).getByTestId("shopping-row-quantity"),
+  ).toHaveText(`2${NBSP}L`);
+  await expect(
+    selection.filter({ hasText: "Œufs" }).getByTestId("shopping-row-quantity"),
+  ).toHaveText("2 boîtes de 6");
   await expect(
     selection.filter({ hasText: "Kinder Bueno" }).getByTestId("shopping-row-quantity"),
   ).toHaveCount(0);

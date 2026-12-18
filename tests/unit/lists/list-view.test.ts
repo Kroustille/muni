@@ -367,9 +367,9 @@ describe("rowMetaParts", () => {
     ).toEqual([{ kind: "text", value: "Pour le goûter" }]);
     // 025 FR-023: the quantity moved to the row's right; the meta line is the précision only.
     expect(rowMetaParts(item({ type: "shopping", quantity: "200 g" }), null, "UTC")).toEqual([]);
-    expect(
-      rowMetaParts(item({ type: "shopping", quantity: "2 kg · bio" }), null, "UTC"),
-    ).toEqual([{ kind: "text", value: "bio" }]);
+    expect(rowMetaParts(item({ type: "shopping", quantity: "2 kg · bio" }), null, "UTC")).toEqual([
+      { kind: "text", value: "bio" },
+    ]);
     expect(rowMetaParts(item({ type: "shopping", quantity: "un peu" }), null, "UTC")).toEqual([
       { kind: "text", value: "un peu" },
     ]);

@@ -26,6 +26,7 @@ import {
   type MediaKind,
 } from "@/domain/item";
 import { finishDateForStatus } from "@/domain/item-finish";
+import { shoppingQuantityOf } from "@/domain/shopping/item-quantity";
 import {
   DEFAULT_LIST_SORT,
   itemTypeSupportsRatingSort,
@@ -374,9 +375,12 @@ export function rowMetaParts(item: Item, tab: ListTabId | null, timeZone: string
       else if (notes) parts.push({ kind: "text", value: notes });
       break;
     }
-    case "shopping":
-      if (item.quantity) parts.push({ kind: "text", value: item.quantity });
+    case "shopping": {
+      // 025 FR-023: the quantity sits at the row's right; the meta line is the précision.
+      const { note } = shoppingQuantityOf(item);
+      if (note) parts.push({ kind: "text", value: note });
       break;
+    }
     case "music_artist":
       break;
   }
