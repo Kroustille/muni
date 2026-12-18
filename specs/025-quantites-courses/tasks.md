@@ -55,7 +55,7 @@
   - shopping items in every state: default, structured, legacy text only, legacy text newer than structured, checked, deleted;
   - stamps from two devices;
   - a fixed clock.
-- [ ] T2509 **Catalog review** (owner): read [catalog.md](catalog.md) and settle every row marked ⚠ (family, forms, lot). Record the date here. T2517 generates the TS catalog from the reviewed file only.
+- [x] T2509 **Catalog review** (owner): read [catalog.md](catalog.md) and settle every row marked ⚠ (family, forms, lot). Record the date here. T2517 generates the TS catalog from the reviewed file only. **Reviewed 2026-12-18**: the owner accepted every row as proposed, ⚠ rows included (the remembered unit corrects a wrong first guess after one use), and the « pâte »/« pâté » clash. Quick add keeps the name as typed (no automatic capital).
 
 ---
 
