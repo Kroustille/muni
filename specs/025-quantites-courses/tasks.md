@@ -71,13 +71,13 @@
   - `lotsToBuy` (7 → 2, 12 → 2, 2–6 → 1, the default → null, a weight unit → null);
   - `isDefaultQuantity`.
 - [x] T2511 Implement `units.ts` and `quantity.ts` per [plan § Domain modules](plan.md#release-2--domain-modules-pure-unit-tested). Depends on T2510.
-- [ ] T2512 [P] Write unit tests for `src/domain/shopping/product-name.ts`:
+- [x] T2512 [P] Write unit tests for `src/domain/shopping/product-name.ts`:
   - case, accents, « œ », « æ », apostrophes and hyphens;
   - spaces collapsed;
   - one trailing « s » / « x » per word;
   - the tokens split on apostrophes;
   - « Pommes » = « pomme », « Œufs » = « oeuf », « lait » ≠ « lait d'avoine ».
-- [ ] T2513 Implement `product-name.ts` on top of `entityNameKey`. Depends on T2512.
+- [x] T2513 Implement `product-name.ts` on top of `entityNameKey`. Depends on T2512.
 - [ ] T2514 [P] Write unit tests for `src/domain/shopping/quantity-text.ts` (failing first):
   - 100 % of the SC-003 corpus;
   - 0 lost on the SC-006 corpus;
