@@ -81,6 +81,7 @@ export const LEGACY_CORPUS: readonly LegacyCorpusEntry[] = [
   verbatim("1 000 g"),
   verbatim("3,555 kg"),
   verbatim("x3 bio"),
+  verbatim("x0"),
   verbatim(" quelques-unes "),
   verbatim(LONG_NOTE),
 ];

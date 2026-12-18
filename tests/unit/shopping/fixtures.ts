@@ -15,6 +15,11 @@ export const FIXED_NOW_ISO = "2026-12-18T09:00:00.000Z";
 export const FIXED_NOW_MS = Date.parse(FIXED_NOW_ISO);
 export const fixedNow = (): number => FIXED_NOW_MS;
 
+/** A fixed, valid item id (item ids are UUIDs). */
+export function fixtureId(n: number): string {
+  return `00000000-0000-4000-8025-${String(n).padStart(12, "0")}`;
+}
+
 export const DEVICE_A = "device-a";
 export const DEVICE_B = "device-b";
 
@@ -84,14 +89,14 @@ export type ShoppingFixture = { item: ShoppingFixtureItem; expected: ShoppingQua
 
 /** « Kinder Bueno »: no quantity ever written; the default. */
 export const DEFAULT_LINE: ShoppingFixture = {
-  item: shoppingItem({ id: "shop-default", title: "Kinder Bueno", createdMinutesBefore: 200 }),
+  item: shoppingItem({ id: fixtureId(1), title: "Kinder Bueno", createdMinutesBefore: 200 }),
   expected: { hundredths: 100, unit: "piece", note: null },
 };
 
 /** « Lait »: written by 025 on device A, with the legacy text in step (plan D4). */
 export const STRUCTURED_LINE: ShoppingFixture = {
   item: shoppingItem({
-    id: "shop-structured",
+    id: fixtureId(3),
     title: "Lait",
     createdMinutesBefore: 190,
     quantity: "2\u00a0L",
@@ -104,7 +109,7 @@ export const STRUCTURED_LINE: ShoppingFixture = {
 /** « Pommes · bio »: written by 025 on device B, with a précision. */
 export const STRUCTURED_WITH_NOTE_LINE: ShoppingFixture = {
   item: shoppingItem({
-    id: "shop-structured-note",
+    id: fixtureId(2),
     title: "Pommes",
     createdMinutesBefore: 180,
     quantity: "2\u00a0kg · bio",
@@ -117,7 +122,7 @@ export const STRUCTURED_WITH_NOTE_LINE: ShoppingFixture = {
 /** « Farine »: a pre-025 line, legacy text only. */
 export const LEGACY_ONLY_LINE: ShoppingFixture = {
   item: shoppingItem({
-    id: "shop-legacy",
+    id: fixtureId(6),
     title: "Farine",
     createdMinutesBefore: 170,
     quantity: "500 g",
@@ -129,7 +134,7 @@ export const LEGACY_ONLY_LINE: ShoppingFixture = {
 /** « Tomates »: a pre-025 line whose text is kept as the précision. */
 export const LEGACY_NOTE_LINE: ShoppingFixture = {
   item: shoppingItem({
-    id: "shop-legacy-note",
+    id: fixtureId(5),
     title: "Tomates",
     createdMinutesBefore: 165,
     quantity: "un peu",
@@ -144,7 +149,7 @@ export const LEGACY_NOTE_LINE: ShoppingFixture = {
  */
 export const LEGACY_NEWER_LINE: ShoppingFixture = {
   item: shoppingItem({
-    id: "shop-legacy-newer",
+    id: fixtureId(4),
     title: "Oranges",
     createdMinutesBefore: 160,
     quantity: "3 filets",
@@ -160,7 +165,7 @@ export const LEGACY_NEWER_LINE: ShoppingFixture = {
 /** « Beurre »: structured, then checked (in the Panier). */
 export const CHECKED_LINE: ShoppingFixture = {
   item: shoppingItem({
-    id: "shop-checked",
+    id: fixtureId(7),
     title: "Beurre",
     createdMinutesBefore: 150,
     quantity: "250\u00a0g",
@@ -174,7 +179,7 @@ export const CHECKED_LINE: ShoppingFixture = {
 /** « Lait d'avoine »: structured, then deleted (« Vider le panier »); it still feeds memory. */
 export const DELETED_LINE: ShoppingFixture = {
   item: shoppingItem({
-    id: "shop-deleted",
+    id: fixtureId(8),
     title: "Lait d'avoine",
     createdMinutesBefore: 140,
     quantity: "1\u00a0L",
@@ -193,7 +198,7 @@ export const DELETED_LINE: ShoppingFixture = {
 /** « Œufs »: 7 eggs, a lot product (2 boxes of 6). */
 export const EGGS_LINE: ShoppingFixture = {
   item: shoppingItem({
-    id: "shop-eggs",
+    id: fixtureId(9),
     title: "Œufs",
     createdMinutesBefore: 130,
     quantity: "7",

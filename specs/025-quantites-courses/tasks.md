@@ -78,12 +78,12 @@
   - the tokens split on apostrophes;
   - « Pommes » = « pomme », « Œufs » = « oeuf », « lait » ≠ « lait d'avoine ».
 - [x] T2513 Implement `product-name.ts` on top of `entityNameKey`. Depends on T2512.
-- [ ] T2514 [P] Write unit tests for `src/domain/shopping/quantity-text.ts` (failing first):
+- [x] T2514 [P] Write unit tests for `src/domain/shopping/quantity-text.ts` (failing first):
   - 100 % of the SC-003 corpus;
   - 0 lost on the SC-006 corpus;
   - the D4 round trip `readLegacyQuantity(legacyQuantityText(q)) = q` as a property, including a précision that starts with a number;
   - `legacyQuantityText` outputs.
-- [ ] T2515 Implement `quantity-text.ts` ([plan § The reading grammar](plan.md#the-reading-grammar-quantity-textts)). Depends on T2511, T2513, T2514 and T2507.
+- [x] T2515 Implement `quantity-text.ts` ([plan § The reading grammar](plan.md#the-reading-grammar-quantity-textts)). Depends on T2511, T2513, T2514 and T2507.
 
 ---
 
