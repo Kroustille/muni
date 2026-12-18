@@ -1,4 +1,17 @@
-import { t, tPlural } from "./index";
+import {
+  isDefaultQuantity,
+  lotsToBuy,
+  stepQuantity,
+  type ShoppingQuantity,
+} from "@/domain/shopping/quantity";
+import {
+  UNIT_STEP_HUNDREDTHS,
+  UNIT_SYMBOL,
+  type QuantityUnit,
+  type UnitFamily,
+} from "@/domain/units";
+
+import { frPluralCategory, t, tPlural } from "./index";
 
 /**
  * French date labels for the interface (016, design spec § 10): « 8 nov. », « 8 nov. 2025 »
@@ -211,4 +224,92 @@ export function formatClockTimeFr(iso: string, timeZone = "Europe/Paris"): strin
   const hours = Number(parts.find((part) => part.type === "hour")?.value ?? "0");
   const minutes = parts.find((part) => part.type === "minute")?.value ?? "00";
   return t("time.clock", { hours, minutes });
+}
+
+/**
+ * The fields of a catalog product (025 `GroceryProduct`, src/domain/shopping/grocery-catalog.ts)
+ * that the spoken quantity reads: `forms[0]` / `forms[1]` are the singular / plural spellings.
+ */
+type GroceryProductLike = {
+  id: string;
+  forms: readonly string[];
+  family: UnitFamily;
+  lot?: number;
+};
+
+const quantityNumber = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 2 });
+
+/** « 1,5 », « 1 500 »: a quantity's number as the interface shows it (grouped thousands). */
+function quantityNumberFr(hundredths: number): string {
+  return quantityNumber.format(hundredths / 100);
+}
+
+/** « 3 », « 0,5 L », « 1 500 g »: a number and its unit, whatever the number. */
+function numberWithUnitFr(hundredths: number, unit: QuantityUnit): string {
+  const number = quantityNumberFr(hundredths);
+  return unit === "piece"
+    ? number
+    : t("shopping.quantity.value", { number, unit: UNIT_SYMBOL[unit] });
+}
+
+/**
+ * A shopping quantity as a line shows it (025 FR-004): nothing at the default, a number alone
+ * from 2 (« 3 »), every other unit even at 1 (« 1 L », « 1,5 L », « 1 500 g »).
+ */
+export function formatQuantityFr(q: ShoppingQuantity): string | null {
+  return isDefaultQuantity(q) ? null : numberWithUnitFr(q.hundredths, q.unit);
+}
+
+function lotsFr(lots: number, lot: number): string {
+  return tPlural("shopping.lots", lots, { size: lot });
+}
+
+/** The list row's quantity (FR-024): the lots to buy on a lot product (« 2 boîtes de 6 »). */
+export function formatRowQuantityFr(q: ShoppingQuantity, lot: number | null): string | null {
+  const lots = lotsToBuy(q, lot);
+  return lots !== null && lot !== null ? lotsFr(lots, lot) : formatQuantityFr(q);
+}
+
+/**
+ * The quantity a screen reader says (FR-024): units spelled out with real plurals
+ * (« 2 kilogrammes », « 1,5 litre »), and on a lot product the exact count and the lots
+ * (« 7 œufs, 2 boîtes de 6 »). Null at the default.
+ */
+export function spokenQuantityFr(
+  q: ShoppingQuantity,
+  product: GroceryProductLike | null,
+): string | null {
+  if (isDefaultQuantity(q)) return null;
+  const count = quantityNumberFr(q.hundredths);
+  if (q.unit !== "piece") {
+    const key = `shopping.unit.spoken.${q.unit}_${frPluralCategory(q.hundredths / 100)}` as const;
+    return t(key, { count });
+  }
+  const lot = product?.lot ?? null;
+  const lots = lotsToBuy(q, lot);
+  if (product === null || lot === null || lots === null) return count;
+  const [singular, plural = singular] = product.forms;
+  const noun = frPluralCategory(q.hundredths / 100) === "one" ? singular : plural;
+  return t("shopping.lots.spoken", { count, noun, lots: lotsFr(lots, lot) });
+}
+
+/** A unit chip's label: « à la pièce », or the unit's symbol (« g », « L »). */
+export function unitChipLabel(unit: QuantityUnit): string {
+  return unit === "piece" ? t("shopping.unit.piece") : UNIT_SYMBOL[unit];
+}
+
+/**
+ * The − / + button's name (FR-009, FR-026): the step of the current unit (« Ajouter 0,5 L »,
+ * « Retirer 100 g »), or on a lot product counted by the piece the count it goes to
+ * (« Passer à 12 »). Where no lot is left to go to, it names one whole lot (« Retirer 6 »).
+ */
+export function stepLabelFr(q: ShoppingQuantity, direction: 1 | -1, lot: number | null): string {
+  const key = direction === 1 ? "shopping.quantity.more" : "shopping.quantity.less";
+  if (lot !== null && q.unit === "piece") {
+    const next = stepQuantity(q, direction, lot);
+    if (next !== null)
+      return t("shopping.quantity.lotStep", { count: quantityNumberFr(next.hundredths) });
+    return t(key, { step: quantityNumberFr(lot * 100) });
+  }
+  return t(key, { step: numberWithUnitFr(UNIT_STEP_HUNDREDTHS[q.unit], q.unit) });
 }

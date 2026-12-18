@@ -108,7 +108,10 @@ export function checkImport(
     case "composition":
       return null;
     case "i18n":
-      return external || under(resolved, "i18n") ? null : `i18n must not import ${resolved}`;
+      // Formatting reads the pure domain's values (025: quantities and units), nothing outer.
+      return external || under(resolved, "i18n") || under(resolved, "domain")
+        ? null
+        : `i18n must not import ${resolved}`;
     default:
       return null;
   }
@@ -144,6 +147,13 @@ describe("architecture checker", () => {
     expect(check("app/page.tsx", "@/adapters/http/x")).not.toBeNull();
     expect(check("components/a.tsx", "../adapters/browser/x")).not.toBeNull();
     expect(check("app/page.tsx", "@/composition/client")).toBeNull();
+  });
+
+  it("lets i18n read the domain and nothing outer", () => {
+    expect(check("i18n/format.ts", "@/domain/units")).toBeNull();
+    expect(check("i18n/format.ts", "./index")).toBeNull();
+    expect(check("i18n/format.ts", "@/application/items")).not.toBeNull();
+    expect(check("i18n/format.ts", "@/components/ui/Chip")).not.toBeNull();
   });
 
   it("allows server adapters only from composition/server.ts", () => {
