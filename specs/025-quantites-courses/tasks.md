@@ -106,7 +106,7 @@
 
 ### Data and sync (merges after the gate)
 
-- [ ] T2520 [P] Write unit tests (failing first):
+- [x] T2520 [P] Write unit tests (failing first):
   - the three fields are accepted on shopping items and refused on every other type (loop over `TYPE_SPECIFIC_FIELDS`); « both or none »; the bounds; unknown units;
   - the keys are omitted from the wire while null;
   - a stored pre-025 row reads them as null;
@@ -114,16 +114,16 @@
   - `shoppingQuantityStamp`;
   - `shoppingQuantityPatch` writes the legacy text;
   - **D3 in `items.ts`**: `createItem` with a quantity stamps all four alike, and without one stamps none; `updateItem` changing only the unit (a form save) stamps all four alike; a title-only patch stamps no group field.
-- [ ] T2521 Implement [plan § Item fields](plan.md#item-fields-shopping-only), depending on T2511, T2515 and T2520:
+- [x] T2521 Implement [plan § Item fields](plan.md#item-fields-shopping-only), depending on T2511, T2515 and T2520:
   - in `src/domain/item.ts`: `Item`, `itemShape`, `itemWireSchema`, `FIELDS_BY_TYPE`, `TYPE_SPECIFIC_FIELDS`, `SNAKE`, `OMITTED_WHILE_NULL`, `NewItemInput`, `newItem`, `coalesceCatalogWireFields`, `restWithoutCatalog`, `withShoppingQuantityDefaults` and `SHOPPING_QUANTITY_FIELDS`;
   - `src/domain/shopping/item-quantity.ts`;
   - the `STAMPED_TOGETHER` group rule in `src/application/items.ts`.
 
   Then add the three null fields to every `Item` literal in the tests and fixtures (mechanical; about 30 files list `quantity: null`).
-- [ ] T2522 [P] Write the tests (failing first):
+- [x] T2522 [P] Write the tests (failing first):
   - extend `tests/unit/migration-item-type-fields-check.test.ts` to read `NNNN_shopping_quantities.ts` as the latest items check;
   - `tests/integration/shopping-quantities-sync.test.ts` per [plan § Testing](plan.md#testing-strategy): a round trip; concurrent edits win together; an older build's push keeps the keys on the server; an older build's later `quantity` write; the server check; the migration `up` / `down` / `up`.
-- [ ] T2523 Write migration `db/migrations/NNNN_shopping_quantities.ts`, with the next free number at merge (0032 today), plus `db/migrations/index.ts`. Then regenerate `src/adapters/postgres/db-types.ts` and map the three columns in `src/adapters/postgres/item-repository.ts` (`toWire` omits them while null; `toRow`, `doUpdateSet`). Depends on T2521 and T2522.
+- [x] T2523 Write migration `db/migrations/NNNN_shopping_quantities.ts`, with the next free number at merge (0032 today), plus `db/migrations/index.ts`. Then regenerate `src/adapters/postgres/db-types.ts` and map the three columns in `src/adapters/postgres/item-repository.ts` (`toWire` omits them while null; `toRow`, `doUpdateSet`). Depends on T2521 and T2522.
 
 ### Presentation primitives
 
