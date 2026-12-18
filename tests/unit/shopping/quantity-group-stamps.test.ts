@@ -46,7 +46,11 @@ describe("createItem with a quantity (D3)", () => {
     );
     const stamp = expectOneGroupStamp(item);
     expect(item.fieldsUpdatedAt.title).toBe(stamp);
-    expect(item).toMatchObject({ quantityHundredths: 200, quantityUnit: "kg", quantity: "2\u00a0kg" });
+    expect(item).toMatchObject({
+      quantityHundredths: 200,
+      quantityUnit: "kg",
+      quantity: "2\u00a0kg",
+    });
   });
 
   it("stamps the four fields alike when only the précision is given", async () => {
@@ -59,7 +63,10 @@ describe("createItem with a quantity (D3)", () => {
 
   it("stamps no group field without a quantity", async () => {
     const { useCases } = setup();
-    for (const extra of [{}, shoppingQuantityPatch({ hundredths: 100, unit: "piece", note: null })]) {
+    for (const extra of [
+      {},
+      shoppingQuantityPatch({ hundredths: 100, unit: "piece", note: null }),
+    ]) {
       const item = await useCases.createItem("shopping", "Kinder Bueno", extra);
       expect(groupStampsOf(item)).toEqual([undefined, undefined, undefined, undefined]);
       expect(item.fieldsUpdatedAt.title).toBeDefined();

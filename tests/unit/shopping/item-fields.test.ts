@@ -18,7 +18,13 @@ import {
 import { QUANTITY_MAX_HUNDREDTHS } from "@/domain/shopping/quantity";
 import { QUANTITY_UNITS } from "@/domain/units";
 
-import { fixtureId, groupStamps, shoppingItem, stampAt, STRUCTURED_WITH_NOTE_LINE } from "./fixtures";
+import {
+  fixtureId,
+  groupStamps,
+  shoppingItem,
+  stampAt,
+  STRUCTURED_WITH_NOTE_LINE,
+} from "./fixtures";
 
 /**
  * 025 T2520 (plan § Item fields): `quantityHundredths`, `quantityUnit` and `quantityNote` on
@@ -191,7 +197,10 @@ describe("a shopping line stored before 025", () => {
   }
 
   it("reads the three fields as null", () => {
-    for (const read of [withStoredItemDefaults(storedBefore025()), readStoredItem(storedBefore025())]) {
+    for (const read of [
+      withStoredItemDefaults(storedBefore025()),
+      readStoredItem(storedBefore025()),
+    ]) {
       for (const field of QUANTITY_FIELDS) expect(read[field]).toBeNull();
       expect(read.quantity).toBe("2 paquets");
     }
