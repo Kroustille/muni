@@ -125,16 +125,47 @@ test("the shopping list: axe with quantities, précision, eggs, the Panier and s
   await expectTargetsAtLeast44(page, { include: "main" });
   await page.getByRole("button", { name: t("list.selection.done") }).click();
 
-  // 320 px at 200 %: the page reflows, every quantity whole and on screen.
+  // 320 px at 200 %: the page reflows; the quantities leave the right edge for their own line
+  // under the name, whole and on screen.
   await largeTextAt320(page);
   await expectNoHorizontalScroll(page);
-  const quantities = page.getByTestId("shopping-row-quantity");
-  await expect(quantities).toHaveCount(6);
+  await expect(page.getByTestId("shopping-row-quantity").filter({ visible: true })).toHaveCount(0);
+  const quantities = page.getByTestId("shopping-row-quantity-under");
+  await expect(quantities.filter({ visible: true })).toHaveCount(6);
   for (let index = 0; index < 6; index += 1) {
     await expectOnScreen(quantities.nth(index), `quantity ${index + 1}`);
   }
-  // A long name wraps and clamps to two lines (016), next to its whole quantity.
+  await expect(row(page, "Œufs").getByTestId("shopping-row-quantity-under")).toHaveText(
+    "2 boîtes de 6",
+  );
+  // The link still says it all, once: the line under the name is hidden from screen readers.
+  await expect(row(page, "Pommes").getByRole("link")).toHaveAccessibleName(
+    "Pommes, quantité : 2 kilogrammes, bio",
+  );
+  await expect(row(page, "Pommes").getByTestId("shopping-row-quantity-under")).toHaveAttribute(
+    "aria-hidden",
+    "true",
+  );
+  // A long name wraps and clamps to two lines (016).
   await expectOnScreen(row(page, LONG).getByRole("link"), "long name", true);
+  // Nothing squeezes the name to a letter per line: every name keeps a readable column and
+  // « Pommes » holds on one line.
+  const names = await rows(page).evaluateAll((elements) =>
+    elements.map((element) => {
+      const link = element.querySelector("a");
+      const box = link?.getBoundingClientRect();
+      const lineHeight = link ? parseFloat(getComputedStyle(link).lineHeight) : 0;
+      return {
+        title: link?.textContent ?? "",
+        width: box?.width ?? 0,
+        lines: box && lineHeight > 0 ? Math.round(box.height / lineHeight) : 0,
+      };
+    }),
+  );
+  for (const name of names) {
+    expect(name.width, `« ${name.title} » width`).toBeGreaterThanOrEqual(80);
+  }
+  expect(names.find((name) => name.title === "Pommes")?.lines, "« Pommes » lines").toBe(1);
   await expectNoSeriousA11yViolations(page, { themes: ["light"] });
 });
 

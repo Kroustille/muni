@@ -92,7 +92,8 @@ export function ListGroups({ itemType, groups, renderRow, onClearCart }: ListGro
                 onClearCart={onClearCart}
               />
             ) : null}
-            <ul>
+            {/* A size container: a row can lay out by its own width (025 ShoppingRow). */}
+            <ul className="@container">
               {itemType === "book" ? (
                 <BookRows items={group.items} renderRow={renderRow} />
               ) : (
