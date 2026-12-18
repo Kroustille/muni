@@ -253,7 +253,7 @@
   - two devices offline each add « lait 1 L » → after sync, two lines, and the next add merges into the oldest;
   - one device changes the unit while the other merges → both converge on the later write, with number, unit and précision together.
 - [x] T2544 Write `tests/e2e/shopping-quantities-perf.spec.ts`, tagged `@perf` (SC-002: the put-forward chips within 100 ms of the keystroke at 4× CPU, with no request). Rerun `pages-perf` and `launch-perf` for SC-008. Add the spec only once it passes, and record the measures in its header.
-- [ ] T2545 [P] Check accessibility:
+- [x] T2545 [P] Check accessibility:
   - axe on the list (quantities, Panier, selection), the fiche (read view and form) and quick add (« Courses » row with « Autre unité » open);
   - the screen-reader names and announcements;
   - 320 px and 200 % text.

@@ -23,7 +23,8 @@ export function ShoppingRow({ item, onCheckedChange, behavior }: ShoppingRowProp
   const view = shoppingRowView(item, product);
   const spokenInLink = view.linkLabel !== undefined && !behavior.selection;
   const leading = behavior.selection ? null : (
-    <span className="relative z-10 flex size-11 shrink-0 items-center justify-center">
+    // The whole 44 px square toggles the box (a label), not only its 20 px.
+    <label className="relative z-10 flex size-11 shrink-0 cursor-pointer items-center justify-center">
       <input
         type="checkbox"
         className="size-5"
@@ -31,7 +32,7 @@ export function ShoppingRow({ item, onCheckedChange, behavior }: ShoppingRowProp
         checked={item.checked}
         onChange={(event) => onCheckedChange(event.target.checked)}
       />
-    </span>
+    </label>
   );
   return (
     <ListRow

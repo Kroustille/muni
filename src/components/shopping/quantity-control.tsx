@@ -224,6 +224,8 @@ export function QuantityControlView({
             key={unit}
             selected={unit === value.unit}
             onClick={() => pickUnit(unit)}
+            // « L » or « cl » alone would make a chip narrower than the 44 px target.
+            className="min-w-11 justify-center"
             data-revealed={unit === firstRevealed ? "" : undefined}
             data-testid={`${testId}-unit-${unit}`}
           >
