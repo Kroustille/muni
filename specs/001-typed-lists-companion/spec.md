@@ -146,7 +146,7 @@ The home screen shows a card per list with item count and recently added items, 
 - **FR-004**: Book items MUST support title, author, status (to read, reading, read), recommended by, optional rating (1 to 5, once read) and notes. A stored rating is kept but hidden if the status returns to an unfinished state.
 - **FR-005**: Movie items MUST support title, status (to watch, watched), recommended by, optional rating (1 to 5, once watched) and notes. A stored rating is kept but hidden if the status returns to "to watch".
 - **FR-006**: Recipe items MUST support title, a list of ingredients (quantity and name), ordered steps and notes.
-- **FR-007**: Shopping items MUST support name, quantity and a checked state. In v1 there is a single shopping list.
+- **FR-007**: Shopping items MUST support name, quantity and a checked state. In v1 there is a single shopping list. *Amended 2026-12-18 by [025](../025-quantites-courses/spec.md): the quantity is a number (at most 2 decimals), an optional unit (number alone, g, kg, ml, cl, L) and an optional précision, written together; the free-text `quantity` stays as the formatted, human-readable copy for older builds.*
 - **FR-008**: Every item MUST store its creation date.
 - **FR-009**: "Recommended by" MUST be free text with suggestions drawn from the user's previous entries.
 - **FR-010**: Users MUST be able to edit and delete any item. Deletion MUST NOT require a confirmation dialog and MUST offer a short-lived undo.
@@ -181,7 +181,7 @@ The home screen shows a card per list with item count and recently added items, 
 - **Item**: A record belonging to one user, with a type (shopping, book, movie, recipe), a title or name, a creation date, a last-modified time per field and a deleted marker for sync.
 - **Book / Movie attributes**: status, recommended by, rating, notes, and author for books.
 - **Recipe attributes**: ordered ingredients (quantity and name), ordered steps, notes.
-- **Shopping attributes**: quantity, checked state.
+- **Shopping attributes**: quantity (number, unit, précision; amended 2026-12-18 by 025), checked state.
 - **Recommender name**: A free-text name remembered from past entries to power suggestions.
 
 ## Success Criteria *(mandatory)*

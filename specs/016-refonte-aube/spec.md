@@ -16,6 +16,8 @@
 
 **Amended by**: [018 — Livres envies](../018-livres-envies/spec.md) (2026-12-11) for the Livres tabs (a « Pas chez moi » tab after « Lus », with a share card), quick add (a « Pas encore chez moi » toggle chip and a « Conseillé par » button on book results), the item read and edit views (the chip, « Je l'ai », « Conseillé par » in « L'essentiel »), security headers (`/envies/*` answers carry their own: `no-store`, `no-referrer`, `noindex` and a CSP without scripts) and the service worker rules (`/envies/` and `/api/wishlist-share` are never cached); and by [017 — Personnes & Lieux](../017-personnes-lieux/spec.md) (2026-12-13) for quick add (under a souvenir just added, an optional « Avec qui ? » person field) and the shared picker (« Personnes » and « Lieux » results, « Nouvelle personne » / « Nouveau lieu »).
 
+**Amended by (025)**: [025 — Quantités dans les courses](../025-quantites-courses/spec.md) (2026-12-18) for quick add's « Ajouter aux courses » row (the quantity is read from the text and shown before adding, with − / + and units under « Courses »; an add can merge into or revive a line, with « Annuler »), the shopping row (the quantity at the right, lots, précision on the meta line) and the item read and edit views (a « Quantité » control).
+
 ## Clarifications
 
 ### Session 2026-12-09 (owner — locked)
@@ -236,7 +238,7 @@ When the user marks a book as read, a film as watched, finishes a series or reac
 - **FR-019**: One quick-add sheet MUST handle every item type and souvenirs, with a single field « Qu'est-ce que tu veux retenir ? » and type chips **Tout · Livre · Film · Musique · Recette · Courses · Souvenir**.
 - **FR-020**: While typing, the sheet MUST show, grouped: local matches (« Déjà chez toi »), catalog results for books, films/series and music (with covers), and « Autre » rows (Souvenir dated today, Ajouter aux courses), plus a title-only add for each type in scope.
 - **FR-021**: One tap on a result MUST add it with the type's default status; an inline status choice then allows one more tap to change it.
-- **FR-022**: After adding to courses, the field MUST clear and keep focus; the sheet stays open until dismissed.
+- **FR-022**: After adding to courses, the field MUST clear and keep focus; the sheet stays open until dismissed. *Amended 2026-12-18 by 025 (FR-012 to FR-020): the text is read for a quantity (« 6 œufs », « 1,5 L lait »), the row shows what was understood, and the footer lists each added line with its quantity.*
 - **FR-023**: Offline or on catalog failure, the sheet MUST still offer title-only adds for every type, with neutral (non-red) copy.
 - **FR-024**: Opened from a typed list, the sheet MUST preset that chip; from Souvenirs, **Souvenir**; from Aujourd'hui and Bibliothèque, **Tout**.
 - **FR-025**: Catalog hits already in the library MUST be marked « Déjà dans ta bibliothèque » and open the existing item.
@@ -253,7 +255,7 @@ When the user marks a book as read, a film as watched, finishes a series or reac
 **Detail page**
 
 - **FR-032**: Item detail MUST open in read mode showing cover, title, creator and year, status, stars, impressions (Newsreader italic), quotes, synopsis, **Liés** and Informations.
-- **FR-033**: Read mode MUST allow single-field writes without edit mode: status, rating, pages read, next episode, shopping check.
+- **FR-033**: Read mode MUST allow single-field writes without edit mode: status, rating, pages read, next episode, shopping check. *Amended 2026-12-18 by 025 (FR-025): the shopping quantity (« Quantité »: − / number / +, unit chips, précision) is a single-field write in read mode too; the number, unit and précision are one write.*
 - **FR-034**: **Modifier** MUST switch to an edit mode on the same route (`?edit=1`) with the full field set, a sticky **Annuler / Enregistrer** bar and the existing save status; leaving with unsaved changes MUST ask for confirmation.
 - **FR-035**: **Liés** MUST list linked entities in both directions (015 souvenirs now; 017 people and places), each opening its detail; **Relier à…** MUST open the shared LinkPicker; **Créer un souvenir** MUST prefill the link. Liés is hidden when empty except for its actions.
 - **FR-036**: Delete MUST be available at the bottom of read mode, with undo, in quiet styling.

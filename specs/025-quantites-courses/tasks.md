@@ -257,7 +257,7 @@
   - axe on the list (quantities, Panier, selection), the fiche (read view and form) and quick add (« Courses » row with « Autre unité » open);
   - the screen-reader names and announcements;
   - 320 px and 200 % text.
-- [ ] T2546 [P] Add amendment notes and update the spec status:
+- [x] T2546 [P] Add amendment notes and update the spec status:
   - 001: `data-model.md` (`quantity` and the three fields), spec FR-007 and « Shopping attributes »;
   - 016: `contracts/ui-routes.md` « Quick add », the shopping row, FR-033;
   - the 025 spec status.

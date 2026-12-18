@@ -14,7 +14,10 @@
 | `recommended_by` | text null | book, movie | free text (FR-009) |
 | `rating` | smallint null | book, movie | 1..5; kept but hidden unless status is read/watched |
 | `notes` | text null | book, movie, recipe | |
-| `quantity` | text null | shopping | free text (e.g. "2", "500 g") |
+| `quantity` | text null | shopping | free text (e.g. "2", "500 g"). *Amended 2026-12-18 by 025: from 0032 on it is the formatted copy of the three fields below (« 1,5 L », « 6 œufs »), kept so older builds still read a quantity; a text an older build writes is read by one shared rule* |
+| `quantity_hundredths` | integer null | shopping | *025*: the number in hundredths (> 0, ≤ 999 900); null = no quantity (counts as 1) |
+| `quantity_unit` | text null | shopping | *025*: `piece\|g\|kg\|ml\|cl\|l`; null with a number = number alone |
+| `quantity_note` | text null | shopping | *025*: the précision, trimmed, non-blank, ≤ 80 characters. The three fields share one LWW stamp (as 024 did for `status` and `realizedOn`) |
 | `checked` | boolean | shopping | default false |
 | `ingredients` | jsonb null | recipe | ordered array of `{quantity, name}`; one LWW field |
 | `steps` | jsonb null | recipe | ordered array of strings; one LWW field |
