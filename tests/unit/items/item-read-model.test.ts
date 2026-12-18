@@ -46,7 +46,8 @@ describe("creatorLine", () => {
         make({ type: "music_track", artist: "Daft Punk", album: "Discovery", releaseYear: 2001 }),
       ),
     ).toBe("Daft Punk · Discovery · 2001");
-    expect(creatorLine(make({ type: "shopping", quantity: "200 g" }))).toBe("200 g");
+    // 025: the quantity has its own control right below the hero.
+    expect(creatorLine(make({ type: "shopping", quantity: "200 g" }))).toBeNull();
     expect(creatorLine(make({ type: "recipe" }))).toBeNull();
   });
 });
