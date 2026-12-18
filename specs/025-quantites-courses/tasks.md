@@ -91,13 +91,13 @@
 
 ### Catalog and decision (pure domain)
 
-- [ ] T2516 [P] Write unit tests (failing first):
+- [x] T2516 [P] Write unit tests (failing first):
   - `findProduct`: SC-004 for every product (singular, plural, upper case, no accents); earliest start, then longest (« pomme de terre » beats « pomme »); first known word (« lait demi-écrémé », « Laits », « lait d'avoine » → liquid); compound heads (« tarte aux pommes », « sauce tomate », « jus de pomme », « yaourt à la fraise », « crème dessert », « thé glacé », « pâte feuilletée » vs « pâtes »); unknown « truc »;
   - no two ids share a form key;
   - `unitChoice`: the remembered unit first; the family order; « Autre unité » with the rest; an unknown product shows every unit, `piece` first; the current unit always visible; lot 6 for « œufs » only;
   - `catalog-size.test.ts` ≤ 15 KB gzip;
   - `grocery-catalog-doc.test.ts`: `catalog.md` and the TS agree.
-- [ ] T2517 Write `scripts/dev/grocery-catalog.mjs`, generate `src/domain/shopping/grocery-catalog.ts` from the **reviewed** `catalog.md`, and implement `product-lookup.ts`. Depends on T2509, T2513 and T2516.
+- [x] T2517 Write `scripts/dev/grocery-catalog.mjs`, generate `src/domain/shopping/grocery-catalog.ts` from the **reviewed** `catalog.md`, and implement `product-lookup.ts`. Depends on T2509, T2513 and T2516.
 - [ ] T2518 [P] Write unit tests for `unit-memory.ts` and `shopping-add-decision.ts` (failing first):
   - the memory: latest stamp per key, defaults skipped, deleted items count, `createdAt` without a stamp;
   - the decision: merge (same unit; the default and `piece` alike; compatible précision; exact précision first, then the oldest); revive (latest `checkedStamp`; précision kept unless the add carries one); create (other unit, other précision, a sum above 9999, « lait d'avoine » vs « lait »);

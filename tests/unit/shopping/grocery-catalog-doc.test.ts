@@ -27,8 +27,7 @@ describe("grocery catalog: the document and the TS agree", () => {
   });
 
   it("refuses a row with an unknown family or a bad lot", () => {
-    const row = (family: string, lot: string) =>
-      `| x | X | x, xs | ${family} | ${lot} | note |\n`;
+    const row = (family: string, lot: string) => `| x | X | x, xs | ${family} | ${lot} | note |\n`;
     expect(() => parseCatalog(row("légume", ""))).toThrow(/family/);
     expect(() => parseCatalog(row("poids", "six"))).toThrow(/lot/);
     expect(() => parseCatalog(row("poids", "0"))).toThrow(/lot/);

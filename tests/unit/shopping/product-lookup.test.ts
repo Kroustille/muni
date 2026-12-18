@@ -151,12 +151,9 @@ describe("findProduct (SC-004)", () => {
     expect(findProduct("pâté de campagne")?.id).toBe("pate-de-campagne");
   });
 
-  it.each(["truc", "Kinder Bueno", "", "   ", "de la", "7up"])(
-    "does not know « %s »",
-    (name) => {
-      expect(findProduct(name)).toBeNull();
-    },
-  );
+  it.each(["truc", "Kinder Bueno", "", "   ", "de la", "7up"])("does not know « %s »", (name) => {
+    expect(findProduct(name)).toBeNull();
+  });
 });
 
 describe("unitChoice (FR-008, FR-010, FR-011)", () => {
