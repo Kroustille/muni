@@ -45,13 +45,13 @@
 ## Release 2 — Phase 1: Setup
 
 - [ ] T2506 [P] Add the alias `"shopping"`, `"courses"` and `"quantity"` → `["shopping-*", "lists*", "quick-add*"]` to `tests/e2e/affected-map.json` (additive).
-- [ ] T2507 [P] Write the test corpora (data only, used by T2514 and T2516):
+- [x] T2507 [P] Write the test corpora (data only, used by T2514 and T2516):
   - `tests/unit/shopping/corpus/typed.ts` (SC-003, ≥ 60 entries `{ text, name, hundredths, unit, read }`):
     - every form of FR-013 and every guard of FR-014;
     - « Pastis 51 », « 7up », « Yaourt 0 % », « 1/2 », « 500 g de farine », « 12000 g », « 0 pomme », « 1 000 g farine »;
     - every unit spelling, NBSP, upper case, « × »;
   - `tests/unit/shopping/corpus/legacy.ts` (SC-006): real-life texts such as « 2 », « 1kg », « 500 g », « 1,5 L », « 75cl », « 2 paquets », « x3 », « un peu », « le gros », « 1/2 », « 0 », a 120-character text, empty and blank.
-- [ ] T2508 [P] Write the fixtures `tests/unit/shopping/fixtures.ts`:
+- [x] T2508 [P] Write the fixtures `tests/unit/shopping/fixtures.ts`:
   - shopping items in every state: default, structured, legacy text only, legacy text newer than structured, checked, deleted;
   - stamps from two devices;
   - a fixed clock.
