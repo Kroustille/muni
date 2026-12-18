@@ -121,7 +121,7 @@ function quantityOfGroup(fields: ShoppingQuantityPatch): ShoppingQuantity | null
 /**
  * Whether writing the group's values `whole` (from `completeShoppingQuantityPatch`) changes the
  * quantity `current` holds as D5 reads it. A same quantity in another spelling of the text
- * (« 500 g », « 500 g ») is no change, so it is neither written nor stamped.
+ * (« 500 g », « 500 G ») is no change, so it is neither written nor stamped.
  */
 export function shoppingQuantityChanges(current: Item, whole: ShoppingQuantityPatch): boolean {
   const next = quantityOfGroup(whole);

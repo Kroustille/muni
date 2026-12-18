@@ -137,7 +137,7 @@ type StampedGroup = {
   /**
    * Whether the group's values `whole` change what `current` holds as the group reads it, not
    * field by field: a shopping line whose text an older build wrote last reads its quantity
-   * from the text (D5), and « 500 g » and « 500 g » hold the same quantity.
+   * from the text (D5), and « 500 g » and « 500 G » hold the same quantity.
    */
   changes(current: Item, whole: Partial<Item>): boolean;
 };
