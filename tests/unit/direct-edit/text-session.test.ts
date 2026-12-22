@@ -407,3 +407,52 @@ describe("taking words back or up again", () => {
     expect(await session.leave()).toMatchObject({ kind: "saved", undo: undoing("Dîner") });
   });
 });
+
+describe("the page going before the save has said it", () => {
+  it("offers the text from before the typing, until the words are left as they were", async () => {
+    const { session, undoing } = open();
+    expect(session.undoIfGone()).toBeNull();
+    session.type("Dîner chez Léa");
+    expect(session.undoIfGone()).toEqual(undoing("Dîner"));
+    session.type(" Dîner ");
+    expect(session.undoIfGone()).toBeNull();
+  });
+
+  it("offers it while the save runs, and once it has ended without a toast", async () => {
+    const { session, state, undoing } = open();
+    let finish = () => {};
+    state.gate = new Promise((resolve) => (finish = resolve));
+    session.type("Dîner chez Léa");
+    const leaving = session.leave();
+    // The page read the new text back before the save told it here.
+    session.follow("Dîner chez Léa");
+    expect(session.undoIfGone()).toEqual(undoing("Dîner"));
+    finish();
+    await leaving;
+    expect(session.undoIfGone()).toEqual(undoing("Dîner"));
+  });
+
+  it("offers the version another device brought meanwhile, also after a checkpoint", async () => {
+    const { session, undoing } = open();
+    session.type("Dîner chez Léa");
+    await session.checkpoint();
+    expect(session.undoIfGone()).toEqual(undoing("Dîner"));
+    session.type("Dîner avec Tom");
+    session.follow("Souper");
+    expect(session.undoIfGone()).toEqual(undoing("Souper"));
+  });
+
+  it("offers nothing for words that can't be saved, and null for a text that was empty", async () => {
+    const refused = open();
+    refused.session.type("x".repeat(21));
+    expect(refused.session.undoIfGone()).toBeNull();
+    const gone = open();
+    gone.state.fail = new EditTargetGoneError();
+    gone.session.type("Dîner chez Léa");
+    await gone.session.leave();
+    expect(gone.session.undoIfGone()).toBeNull();
+    const added = open({ stored: "", rules: BODY });
+    added.session.type("Un bon soir");
+    expect(added.session.undoIfGone()).toEqual(added.undoing(null));
+  });
+});

@@ -4,6 +4,7 @@ import { useLayoutEffect, useRef, useState, type RefObject } from "react";
 
 import type { LeaveOutcome } from "@/application/direct-edit/text-session";
 import type { FieldRef } from "@/application/direct-edit/types";
+import type { UndoableChange } from "@/application/ports/undo-handoff";
 
 import {
   createLanding,
@@ -39,6 +40,7 @@ export function useLeaving(options: {
   leave(): Promise<LeaveOutcome>;
   checkpoint(): Promise<void>;
   stuck(): boolean;
+  ifGone?(): UndoableChange | null;
   /** The save has ended and the tap has landed. The component may be gone. */
   onLeft(outcome: LeaveOutcome, by: LeftBy): void;
 }): { leave(by: LeftBy): void } {
@@ -66,6 +68,7 @@ export function useLeaving(options: {
       leave: () => run.leave("elsewhere"),
       checkpoint: () => latest.current.checkpoint(),
       stuck: () => latest.current.stuck(),
+      ifGone: () => latest.current.ifGone?.() ?? null,
     };
     setOpenField(open);
 

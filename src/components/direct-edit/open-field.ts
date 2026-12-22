@@ -2,6 +2,7 @@ import { useSyncExternalStore } from "react";
 
 import type { LeaveOutcome } from "@/application/direct-edit/text-session";
 import type { FieldRef } from "@/application/direct-edit/types";
+import type { UndoableChange } from "@/application/ports/undo-handoff";
 
 /**
  * The one text being edited in the whole app (028 D10): a page and its split panel, the citations
@@ -15,6 +16,11 @@ export type OpenField = {
   checkpoint(): Promise<void>;
   /** Its words can't be saved as they are (too long): no other field opens meanwhile. */
   stuck?(): boolean;
+  /**
+   * What leaving would say, for a page going before its save has ended or its toast has shown:
+   * the next page offers « Annuler » in its place.
+   */
+  ifGone?(): UndoableChange | null;
 };
 
 let current: OpenField | null = null;

@@ -19,6 +19,7 @@ import {
   holdAchievements,
 } from "@/composition/client";
 import { getUndoHandoff } from "@/composition/client-undo-handoff";
+import { getOpenField } from "@/components/direct-edit/open-field";
 import { Button } from "@/components/ui/Button";
 import { openSheetCount, subscribeSheetStack } from "@/components/ui/sheet-stack";
 import { Toast } from "@/components/ui/Toast";
@@ -99,6 +100,8 @@ function useNextPageHandoff(slot: UndoSlot<PendingUndo>): void {
   useEffect(() => {
     const handoff = getUndoHandoff();
     let handed = false;
+    /** Handed for a text still open: this page, if it stays, will show its own toast. */
+    let forOpenText = false;
     const take = () => {
       const change = handoff.take();
       if (change !== null) slot.show({ kind: "change", change });
@@ -106,12 +109,21 @@ function useNextPageHandoff(slot: UndoSlot<PendingUndo>): void {
     };
     const leave = () => {
       const offered = slot.offered();
-      if (offered?.kind !== "change") return;
-      handoff.save(offered.change);
+      // A text being left is the last change: its save may not end here, nor its toast show.
+      const unsaid = getOpenField()?.ifGone?.() ?? null;
+      const change = unsaid ?? (offered?.kind === "change" ? offered.change : null);
+      if (change === null) return;
+      handoff.save(change);
       handed = true;
+      forOpenText = unsaid !== null;
     };
     const comeBack = (event: PageTransitionEvent) => {
       // Back from the browser's page cache: the page left in between may have taken the change.
+      if (event.persisted && forOpenText && getOpenField() !== null) {
+        forOpenText = false;
+        handoff.take();
+        return;
+      }
       if (event.persisted && !take() && slot.current()?.value.kind === "change") slot.end();
     };
     // The page stayed after all, and its toast went on: its copy must not outlive it.

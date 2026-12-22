@@ -118,24 +118,25 @@ export function DirectText({
   }
   const session = typing.current?.session ?? null;
 
+  const saidOf = (saved: string | null): string => {
+    if (saved === null) return messages.removed ?? messages.changed;
+    return typing.current?.wasEmpty === true
+      ? (messages.added ?? messages.changed)
+      : messages.changed;
+  };
+
   const onLeft = (outcome: LeaveOutcome, by: LeftBy) => {
     if (outcome.kind === "kept") {
       setNotice(outcome.reason);
       return;
     }
-    const wasEmpty = typing.current?.wasEmpty ?? false;
+    const said = outcome.kind === "saved" ? saidOf(outcome.value) : "";
     typing.current = null;
     setDraft(null);
     setNotice(outcome.kind === "restored" ? "restored" : null);
     if (outcome.kind === "saved") setAhead({ from: latest.current.value, to: outcome.value });
     shut(field, { focus: by === "key" });
     if (outcome.kind !== "saved") return;
-    const said =
-      outcome.value === null
-        ? (messages.removed ?? messages.changed)
-        : wasEmpty
-          ? (messages.added ?? messages.changed)
-          : messages.changed;
     tell(outcome.undo, said, outcome.elsewhere ? t("edit.elsewhere") : undefined);
   };
 
@@ -146,6 +147,12 @@ export function DirectText({
     leave: () => typing.current?.session.leave() ?? Promise.resolve({ kind: "unchanged" }),
     checkpoint: () => typing.current?.session.checkpoint() ?? Promise.resolve(),
     stuck: () => (typing.current?.session.text.trim().length ?? 0) > rules.max,
+    ifGone: () => {
+      const { session } = typing.current ?? {};
+      const undo = session?.undoIfGone() ?? null;
+      if (session === undefined || undo === null) return null;
+      return { message: saidOf(session.text.trim() === "" ? null : session.text), undo };
+    },
     onLeft,
   });
   useHideBottomNav(open, { keepRoom: true });
@@ -291,6 +298,10 @@ export function DirectText({
         onPointerUp={release}
         onPointerCancel={release}
         onPointerLeave={release}
+        // The ground is taller than a line: a tap beside the words keeps the cursor in them.
+        onMouseDown={(event) => {
+          if (open && event.target !== inputRef.current) event.preventDefault();
+        }}
         onClick={onClick}
       >
         {frame(

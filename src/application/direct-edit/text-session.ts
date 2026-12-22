@@ -24,6 +24,11 @@ export type TextSession = {
   leave(): Promise<LeaveOutcome>;
   /** « Rétablir ». */
   revert(): void;
+  /**
+   * What « Annuler » would put back if the page went now, before the save said it. Null when the
+   * words change nothing, or can't be saved.
+   */
+  undoIfGone(): UndoPlan | null;
 };
 
 /** Each opening keeps its own copy. */
@@ -56,6 +61,8 @@ export function createTextSession(deps: {
   let saving: Promise<unknown> | null = null;
   let leaving: Promise<LeaveOutcome> | null = null;
   let left = false;
+  /** The last way out kept these words in the field. */
+  let refused = false;
 
   const keep = (options?: { refused: true }) =>
     unfinished.keep(ref, text, textFingerprint(base), { ...options, session });
@@ -108,6 +115,7 @@ export function createTextSession(deps: {
     reason: "too_long" | "failed" | "gone",
     error?: unknown,
   ): LeaveOutcome & { kind: "kept" } => {
+    refused = true;
     keep({ refused: true });
     unfinished.flush();
     return error === undefined ? { kind: "kept", reason } : { kind: "kept", reason, error };
@@ -184,6 +192,7 @@ export function createTextSession(deps: {
       if (next === text) return;
       text = next;
       touched = true;
+      refused = false;
       // Left, but not folded yet: the page going away saves these words too.
       if (left) leaving = null;
       left = false;
@@ -226,6 +235,18 @@ export function createTextSession(deps: {
       // A checkpoint wrote, or is writing: leaving puts the previous text back.
       text = previous;
       keep();
+    },
+    undoIfGone() {
+      const verdict = readTyped(text, rules);
+      if (!touched || refused || verdict.kind !== "ok") return null;
+      const typed = verdict.value ?? "";
+      // Read back from the device before the save told it here: not another version.
+      const elsewhereNow = !sameText(latest, base, rules) && !sameText(latest, typed, rules);
+      const replaced = elsewhereNow ? latest : previous;
+      if (sameText(replaced, typed, rules)) return null;
+      if (undo !== null && !elsewhereNow) return undo;
+      const value = replaced === "" ? null : replaced;
+      return [{ kind: "fields", owner: ref.owner, values: { [ref.field]: value } }];
     },
   };
 }
