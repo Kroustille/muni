@@ -77,12 +77,12 @@
 
 ## Phase 3: Presentation pieces (wave 1; props only, nothing mounted)
 
-- [ ] T2609 Add the 026 keys to `src/i18n/fr.json` ([plan § French strings](plan.md#french-strings-srci18nfrjson-additive); additive, no reordering). `tests/unit/memories-growth/tone.test.ts` must cover them and stay green (SC-008).
-- [ ] T2610 [P] Write component tests in `tests/unit/reading-days/reading-days-components.test.ts` (failing first; Vitest runs `*.test.ts` without a DOM, so follow `tests/unit/shopping/quantity-control.test.ts`: static markup plus a pure logic module, and leave the interactions to the e2e):
+- [x] T2609 Add the 026 keys to `src/i18n/fr.json` ([plan § French strings](plan.md#french-strings-srci18nfrjson-additive); additive, no reordering). `tests/unit/memories-growth/tone.test.ts` must cover them and stay green (SC-008).
+- [x] T2610 [P] Write component tests in `tests/unit/reading-days/reading-days-components.test.ts` (failing first; Vitest runs `*.test.ts` without a DOM, so follow `tests/unit/shopping/quantity-control.test.ts`: static markup plus a pure logic module, and leave the interactions to the e2e):
   - the button: both labels, `aria-pressed`, the name with the title, the label on two lines, 44 px;
   - the sheet: prefilled page, « sur {total} », the calm error, « Retirer ce jour » only when allowed;
   - the section: months, newest first, 10 days then « Voir plus », pages, « Terminé » without a remove button, no « 0 jour », « Déjà noté. » announced.
-- [ ] T2611 Implement, depending on T2609 and T2610:
+- [x] T2611 Implement, depending on T2609 and T2610:
   - the optional `wrap` prop in `src/components/progress/done-today-button.tsx` (absent = unchanged);
   - `src/components/reading-days/read-today-button.tsx`;
   - `src/components/reading-days/where-are-you-sheet.tsx`;

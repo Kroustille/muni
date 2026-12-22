@@ -15,11 +15,13 @@ export type DoneTodayButtonProps = {
   fullWidth?: boolean;
   /** 44×44 icon button for list rows; `label` becomes its accessible name. */
   iconOnly?: boolean;
+  /** The label may take two lines, and the button may shrink, in a narrow tile (026 FR-006). */
+  wrap?: boolean;
   testId?: string;
 };
 
 const BASE =
-  "inline-flex shrink-0 select-none items-center justify-center gap-2 rounded-control border font-semibold transition-[background-color,border-color,color] duration-150 disabled:pointer-events-none disabled:opacity-50";
+  "select-none items-center justify-center gap-2 rounded-control border font-semibold transition-[background-color,border-color,color] duration-150 disabled:pointer-events-none disabled:opacity-50";
 const SIZE = { sm: "min-h-11 px-3 text-sm", md: "min-h-12 px-4 text-base" } as const;
 
 /**
@@ -38,6 +40,7 @@ export function DoneTodayButton({
   size = "md",
   fullWidth = false,
   iconOnly = false,
+  wrap = false,
   testId,
 }: DoneTodayButtonProps) {
   const Icon = pressed ? CircleCheck : Circle;
@@ -53,6 +56,7 @@ export function DoneTodayButton({
       onClick={onPress}
       data-testid={testId}
       className={[
+        wrap ? "inline-flex min-w-0 py-1.5 leading-tight" : "inline-flex shrink-0",
         BASE,
         iconOnly ? "size-11 rounded-full" : SIZE[size],
         fullWidth ? "w-full" : "",
@@ -68,8 +72,12 @@ export function DoneTodayButton({
         .filter(Boolean)
         .join(" ")}
     >
-      <Icon className="size-5" strokeWidth={1.75} aria-hidden />
-      {iconOnly ? null : visible}
+      <Icon className={wrap ? "size-5 shrink-0" : "size-5"} strokeWidth={1.75} aria-hidden />
+      {iconOnly ? null : wrap ? (
+        <span className="min-w-0 text-left text-balance break-words">{visible}</span>
+      ) : (
+        visible
+      )}
     </button>
   );
 }
