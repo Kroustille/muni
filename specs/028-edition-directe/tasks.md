@@ -43,19 +43,19 @@
 
 ### Session, copies and saves (wave 1, agent **edit-core**)
 
-- [ ] T2804 [P] [S0] [US1] [US4] Write `tests/unit/direct-edit/text-rules.test.ts` and `tests/unit/direct-edit/text-session.test.ts` (failing first):
+- [x] T2804 [P] [S0] [US1] [US4] Write `tests/unit/direct-edit/text-rules.test.ts` and `tests/unit/direct-edit/text-session.test.ts` (failing first):
   - `readTyped`: trimmed; blank gives null, or `blank` when required; at the limit and one over; a line break in a one-line text becomes a space; every entry of `TEXT_RULES` equals the limit of its use case;
   - leaving: unchanged, unchanged but for spaces, changed, emptied, emptied and required (`restored`), too long (`kept`), failed (`kept`), deleted (`kept`, `gone`);
   - `leave()` called twice writes once; leaving during a `checkpoint()` waits for it;
   - `follow()` before and after the first key; `elsewhere`; `checkpoint()` then `leave()`: undo returns to the text from before the typing, or to the other version when there is one;
   - `revert()`.
-- [ ] T2805 [S0] [US1] [US4] Implement `src/application/direct-edit/text-rules.ts` and `src/application/direct-edit/text-session.ts` ([plan § Pure parts](plan.md#pure-parts)). Depends on T2803 and T2804.
-- [ ] T2806 [P] [S0] [US4] Write the tests (failing first) in `tests/unit/direct-edit/unfinished-texts.test.ts` and `tests/unit/browser-local-data-wiper.test.ts`:
+- [x] T2805 [S0] [US1] [US4] Implement `src/application/direct-edit/text-rules.ts` and `src/application/direct-edit/text-session.ts` ([plan § Pure parts](plan.md#pure-parts)). Depends on T2803 and T2804.
+- [x] T2806 [P] [S0] [US4] Write the tests (failing first) in `tests/unit/direct-edit/unfinished-texts.test.ts` and `tests/unit/browser-local-data-wiper.test.ts`:
   - at most one write every 500 ms, the last one never lost; `flush()` at once; `forget()` cancels a pending write;
   - `leftovers()` skips this tab and the tabs still open; without Web Locks, skips copies younger than a minute; ignores unreadable entries;
   - after `close()`, nothing is written; a full or blocked storage throws nothing;
   - the wiper removes the copies and keeps the theme and the hint.
-- [ ] T2807 [S0] [US4] Implement `src/application/direct-edit/unfinished-texts.ts`, `src/adapters/browser/unfinished-text-store.ts` and `src/adapters/browser/tab-presence.ts`. In `src/composition/client.ts`: `getUnfinishedTexts()`, `close()` in `closeConnections` and in `blocking` when the database is being deleted, and the hint's key in `keepLocalStorageKeys` ([plan § Wiped at sign-out](plan.md#wiped-at-sign-out)). Depends on T2803 and T2806.
+- [x] T2807 [S0] [US4] Implement `src/application/direct-edit/unfinished-texts.ts`, `src/adapters/browser/unfinished-text-store.ts` and `src/adapters/browser/tab-presence.ts`. In `src/composition/client.ts`: `getUnfinishedTexts()`, `close()` in `closeConnections` and in `blocking` when the database is being deleted, and the hint's key in `keepLocalStorageKeys` ([plan § Wiped at sign-out](plan.md#wiped-at-sign-out)). Depends on T2803 and T2806.
 - [x] T2808 [P] [S0] Write the tests of the new use-case methods (failing first), in `tests/unit/memories-growth/souvenir-use-cases.test.ts`, `tests/unit/items.test.ts`, `tests/unit/book-quotes.test.ts`, `tests/unit/movie-quotes.test.ts` and `tests/unit/celebrations/`:
   - `editSouvenir`: **two changes started together both survive**; a sync landing between the read and the write survives; nothing changed writes and stamps nothing (SC-005); a deleted souvenir is refused;
   - `editItem`: `before` is the row the write replaced; an unchanged value isn't stamped; `reading: { kind: "undo" }` passes through; the same stored row as `updateItem` for the same patch (SC-010); « Lu » celebrates;
@@ -65,15 +65,15 @@
   - `src/application/memories-growth/souvenir-use-cases.ts`: `editSouvenir`, and today's three writes through `update`;
   - `src/application/items.ts`, `src/application/books/book-quotes.ts`, `src/application/movies/movie-quotes.ts`;
   - the wrappers: `src/composition/client.ts` (`wrapLocalWrites`), `src/composition/client-memories-growth-sync.ts`, `src/composition/client-quote-sync.ts`, `src/application/celebrations/item-celebrations.ts`.
-- [ ] T2810 [P] [S0] Write `tests/unit/direct-edit/direct-edits.test.ts` (failing first):
+- [x] T2810 [P] [S0] Write `tests/unit/direct-edit/direct-edits.test.ts` (failing first):
   - `apply` returns null when nothing changed, else the exact values replaced, per owner kind;
   - `undo` puts them back: status, page and finish day together, with no reading day recorded (026); a citation removed; a list of links;
   - `remove_if_unused`: removed when free; kept when a souvenir, an item, a loan or a manual réalisation holds the person;
   - `mergeUndo`: the first value of each field wins, creations add up;
   - `undo` runs inside the « without celebrations » function it is given.
-- [ ] T2811 [S0] Implement `src/application/direct-edit/direct-edits.ts` and wire `getDirectEdits()` in `src/composition/client-direct-edits.ts` and `src/composition/client.ts`. Depends on T2805, T2809 and T2810.
-- [ ] T2812 [S0] [US4] Write `tests/unit/direct-edit/recover-unfinished.test.ts` (failing first), row by row of [plan § After a crash](plan.md#after-a-crash), then implement `src/application/direct-edit/recover-unfinished.ts`. Depends on T2807 and T2811.
-- [ ] T2813 [S0] [US4] Write the property test `tests/unit/direct-edit/no-lost-words.test.ts` (SC-004): two devices, the real souvenir use cases over in-memory stores and the real merge, random typing, leaving, undo, sync, background, kill and reopen. After each step, the typed words are in the field, in a copy, or were given up by an explicit « Annuler » or « Oublier ». Depends on T2812.
+- [x] T2811 [S0] Implement `src/application/direct-edit/direct-edits.ts` and wire `getDirectEdits()` in `src/composition/client-direct-edits.ts` and `src/composition/client.ts`. Depends on T2805, T2809 and T2810.
+- [x] T2812 [S0] [US4] Write `tests/unit/direct-edit/recover-unfinished.test.ts` (failing first), row by row of [plan § After a crash](plan.md#after-a-crash), then implement `src/application/direct-edit/recover-unfinished.ts`. Depends on T2807 and T2811.
+- [x] T2813 [S0] [US4] Write the property test `tests/unit/direct-edit/no-lost-words.test.ts` (SC-004): two devices, the real souvenir use cases over in-memory stores and the real merge, random typing, leaving, undo, sync, background, kill and reopen. After each step, the typed words are in the field, in a copy, or were given up by an explicit « Annuler » or « Oublier ». Depends on T2812.
 
 ### « Annuler » (wave 1, agent **undo**)
 
@@ -92,19 +92,19 @@
 
 ### The text field (wave 1, agent **text-field**)
 
-- [ ] T2819 [P] [S0] [US1] Write the tests (failing first) in `tests/unit/direct-edit/direct-text-logic.test.ts` and `tests/unit/direct-edit/direct-text-view.test.ts` (as `tests/unit/shopping/quantity-control.test.ts` does):
+- [x] T2819 [P] [S0] [US1] Write the tests (failing first) in `tests/unit/direct-edit/direct-text-logic.test.ts` and `tests/unit/direct-edit/direct-text-view.test.ts` (as `tests/unit/shopping/quantity-control.test.ts` does):
   - which gestures open: a click; not after a scroll, nor with words selected, nor when words were selected at the start, nor on a link;
   - the caret offset for a point, for the end, and for a text with a prefix;
   - which moves leave: `relatedTarget`, the pointer's target, inside a pair, inside the toast, the window losing the focus;
   - when it folds: after the click, a cancelled pointer, 400 ms;
   - Return, Échap and composition; Android's line break;
   - markup: the heading stays a heading, one button named « Modifier le titre », `aria-label` on the field, `data-field`, `data-pattern`, no `maxlength`.
-- [ ] T2820 [S0] [US1] Implement `src/components/direct-edit/direct-edit-scope.tsx`, `src/components/direct-edit/open-field.ts`, `src/components/direct-edit/direct-text.tsx`, `src/components/direct-edit/direct-text-logic.ts` and `src/components/direct-edit/field-button.tsx` ([plan § Text editing in place](plan.md#text-editing-in-place)). `src/components/settings/sign-out-setting.tsx` leaves the open text first. Depends on T2803 and T2819; uses the stubs until T2805 and T2811 are on `main`.
-- [ ] T2821 [P] [S0] In `src/components/nav-visibility.ts`, `src/components/AppShell.tsx` and `src/app/globals.css`: `useHideBottomNav(active, { keepRoom: true })` (D16), the pressed and hovered ground, the ring outside the box, the scroll margin above the keyboard.
+- [x] T2820 [S0] [US1] Implement `src/components/direct-edit/direct-edit-scope.tsx`, `src/components/direct-edit/open-field.ts`, `src/components/direct-edit/direct-text.tsx`, `src/components/direct-edit/direct-text-logic.ts` and `src/components/direct-edit/field-button.tsx` ([plan § Text editing in place](plan.md#text-editing-in-place)). `src/components/settings/sign-out-setting.tsx` leaves the open text first. Depends on T2803 and T2819; uses the stubs until T2805 and T2811 are on `main`.
+- [x] T2821 [P] [S0] In `src/components/nav-visibility.ts`, `src/components/AppShell.tsx` and `src/app/globals.css`: `useHideBottomNav(active, { keepRoom: true })` (D16), the pressed and hovered ground, the ring outside the box, the scroll margin above the keyboard.
 - [ ] T2822 [S0] **Try it on the iPhone.** Add an unlinked trial page `src/app/(app)/settings/essai-saisie/page.tsx` on data kept in memory: a two-line title, a 10 000 character text in Newsreader, a « + » button, a link and a button under the text, the toast. Declare it in `ROUTE_ENTRY_POINTS` (`src/components/nav-config.ts`, after 027's T2740). Depends on T2820 and T2821.
   - **Owner half**, on the installed app, about five minutes: the keyboard on the first touch, for a text and for « + »; no zoom, no jump; the cursor at the touched word, in the middle of the long text; tapping empty ground, the link and the button; scrolling from a text; selecting and copying; autocorrect and dictation; the toast above the keyboard, and « Annuler » without closing the keyboard; the app killed while typing.
   - **T2838 waits for this answer.** If the keyboard doesn't open, apply the fallback of [plan § Risks](plan.md#risks) in T2820 before anything else.
-  - T2832 deletes the page.
+  - T2832 deletes the page, and its temporary link « Essai de saisie » in Réglages (`src/app/(app)/settings/page.tsx`): an installed app has no address bar.
 
 ### The other patterns (wave 2, once wave 1 is on `main`)
 
