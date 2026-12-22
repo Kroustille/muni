@@ -39,7 +39,7 @@ test("FR-016: the month, the year and one day, in one line", async ({ page }) =>
   await signInReady(page);
   await seedMixedMonth(page);
   await openLife(page, MONTH);
-  const month = await parts(page).allInnerTexts();
+  const month = await parts(page).allTextContents();
   expect(month.slice(0, MARCH.length)).toEqual(MARCH);
   expect(month.at(-2)).toBe("3 jours de code, 2 idées réalisées");
   expect(month.at(-1)).toBe("2 idées notées, 2 réalisées");
