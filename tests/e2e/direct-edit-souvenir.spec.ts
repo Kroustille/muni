@@ -163,6 +163,48 @@ test("a title is never empty, and a text too long is never cut", async ({ page }
   expect(await outboxIds(page, "souvenirOutbox")).toEqual([]);
 });
 
+test("a long text opens at the touched word, without moving the page", async ({ page }) => {
+  await signInReady(page);
+  const evenings = Array.from({ length: 120 }, (_, index) => `Soir ${index + 1}, au bord du lac.`);
+  const { souvenir } = await seedFullSouvenir(page, { body: evenings.join("\n\n") });
+  await openOffline(page, souvenir);
+
+  const text = read(page, "body");
+  await text.evaluate((element) => {
+    const { top, height } = element.getBoundingClientRect();
+    window.scrollBy({ top: top + height / 2 - 300, behavior: "instant" });
+  });
+  const point = await pointOf(text, "Soir 60");
+  const scroll = await page.evaluate(() => window.scrollY);
+  expect(scroll).toBeGreaterThan(1_000);
+  await page.touchscreen.tap(point.x, point.y);
+  await expect(input(page)).toBeFocused();
+  expect(await page.evaluate(() => window.scrollY)).toBe(scroll);
+  const around = await input(page).evaluate((el: HTMLTextAreaElement) =>
+    el.value.slice(el.selectionStart - 8, el.selectionStart + 8),
+  );
+  expect(around).toContain("ir 6");
+});
+
+test("« Annuler » leaves the other text being typed open", async ({ page }) => {
+  await signInReady(page);
+  const { souvenir } = await seedFullSouvenir(page);
+  await openOffline(page, souvenir);
+
+  await typeInField(page, "title", "Autre titre");
+  await read(page, "body").tap();
+  await expect(input(page)).toHaveJSProperty("value", souvenir.body);
+  await expect(toast(page)).toContainText(t("edit.saved.title"));
+  await page.keyboard.type("Encore. ");
+  await undo(page).tap();
+  await expect(read(page, "title")).toHaveText(souvenir.title);
+  await expect(input(page)).toBeFocused();
+  await expect(input(page)).toHaveValue(/Encore\. /u);
+  await leaveField(page, "ok");
+  await expect(toast(page)).toContainText(t("edit.saved.body"));
+  expect(await stored(page, souvenir.id)).toMatchObject({ title: souvenir.title });
+});
+
 test("a finger that scrolls opens nothing", async ({ page }) => {
   await signInReady(page);
   const { souvenir } = await seedFullSouvenir(page, { body: "Un long soir.\n".repeat(60) });
