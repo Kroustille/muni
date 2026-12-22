@@ -162,7 +162,7 @@ function readStore(page: Page, store: string, what: "keys" | "rows"): Promise<un
       try {
         return await new Promise<unknown[]>((resolve, reject) => {
           const source = db.transaction(name).objectStore(name);
-          const request: IDBRequest<unknown[]> = keys ? source.getAllKeys() : source.getAll();
+          const request = (keys ? source.getAllKeys() : source.getAll()) as IDBRequest<unknown[]>;
           request.onerror = () => reject(request.error);
           request.onsuccess = () => resolve(request.result);
         });
