@@ -120,6 +120,17 @@ describe("keeping the words being typed", () => {
     expect(words()).toEqual([]);
   });
 
+  it("forgets every copy of a field, whichever opening typed it", () => {
+    const { tab, words } = browser();
+    const texts = tab("a");
+    texts.keep(title, "un", "f", { session: 1, refused: true });
+    texts.keep(title, "deux", "f", { session: 2 });
+    texts.keep(body, "trois", "f", { session: 3 });
+    texts.flush();
+    texts.forget(title);
+    expect(words()).toMatchObject([{ text: "trois" }]);
+  });
+
   it("writes nothing once closed, not even what was waiting", () => {
     const { tab, words, held } = browser();
     const texts = tab("a");

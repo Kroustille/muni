@@ -19,8 +19,8 @@ export type UnfinishedTexts = {
   ): void;
   flush(): void;
   /**
-   * Removes this tab's copy. With `text`, only while it still holds these words: a save that ends
-   * must not take away what was typed since.
+   * Removes this tab's copies of a field, or the one of a `session`. With `text`, only while it
+   * still holds these words: a save that ends must not take away what was typed since.
    */
   forget(ref: FieldRef, options?: { text?: string; session?: number }): void;
   /** Copies of closed tabs, and the words refused in this one (to offer once their field is left). */
@@ -97,9 +97,16 @@ export function createUnfinishedTexts(deps: {
     },
     flush,
     forget(ref, { text, session } = {}) {
-      const tab = copyTab(session);
-      const copy = kept.get(keptKey(ref, tab));
-      if (text === undefined || copy === undefined || copy.text === text) remove(ref, tab);
+      const tabs =
+        session === undefined
+          ? [...kept.values()]
+              .filter((copy) => fieldKey(copy) === fieldKey(ref))
+              .map(({ tab }) => tab)
+          : [copyTab(session)];
+      for (const tab of tabs) {
+        const copy = kept.get(keptKey(ref, tab));
+        if (text === undefined || copy === undefined || copy.text === text) remove(ref, tab);
+      }
     },
     async leftovers() {
       // Listed before asking who is open: a tab opened in between is not mistaken for a closed one.
