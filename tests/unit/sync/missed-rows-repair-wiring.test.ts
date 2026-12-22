@@ -62,12 +62,14 @@ function server() {
 }
 
 async function onDevice<T>(
-  use: (db: Awaited<ReturnType<typeof import("@/adapters/indexeddb/db").openMuniDb>>) => Promise<T>,
+  read: (
+    db: Awaited<ReturnType<typeof import("@/adapters/indexeddb/db").openMuniDb>>,
+  ) => Promise<T>,
 ): Promise<T> {
   const { openMuniDb } = await import("@/adapters/indexeddb/db");
   const db = await openMuniDb("muni");
   try {
-    return await use(db);
+    return await read(db);
   } finally {
     db.close();
   }
