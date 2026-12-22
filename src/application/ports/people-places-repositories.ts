@@ -2,6 +2,7 @@ import type { Person, PersonWire } from "@/domain/person";
 import type { Place, PlaceWire } from "@/domain/place";
 import type { SyncedLocalStore } from "./memories-growth-repositories";
 import type { RemoteRowStore } from "./remote-row-store";
+import type { PushTransactions } from "./push-transactions";
 
 export type { Unsubscribe } from "./memories-growth-repositories";
 
@@ -31,8 +32,7 @@ export interface PeoplePlacesServerTransaction {
 }
 
 /** Server (Postgres) side of `/api/sync/people-places/*`; every call is scoped to `userId`. */
-export interface PeoplePlacesServerRepository {
-  transaction<R>(fn: (tx: PeoplePlacesServerTransaction) => Promise<R>): Promise<R>;
+export interface PeoplePlacesServerRepository extends PushTransactions<PeoplePlacesServerTransaction> {
   pullPersonsSince(userId: string, since: Date | null, limit: number): Promise<PersonWire[]>;
   pullPlacesSince(userId: string, since: Date | null, limit: number): Promise<PlaceWire[]>;
 }

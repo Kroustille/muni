@@ -24,6 +24,7 @@ import { personToWire } from "@/domain/person";
 import { placeToWire } from "@/domain/place";
 import { souvenirToWire } from "@/domain/souvenir";
 import { createTestDatabase, type TestDatabase } from "../helpers/postgres-test-db";
+import { runningClock } from "../helpers/running-clock";
 import {
   DEVICE_A,
   DEVICE_B,
@@ -89,7 +90,7 @@ describe("people-places sync (017)", () => {
     ).id;
     sync = createPeoplePlacesSyncService({
       repository: createPostgresPeoplePlacesRepository(testDb.db),
-      now: () => NOW,
+      now: runningClock(NOW),
     });
     let clock = NOW.getTime();
     items = createSyncService({

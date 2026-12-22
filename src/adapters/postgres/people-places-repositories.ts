@@ -8,6 +8,7 @@ import { personWireSchema, type PersonWire } from "@/domain/person";
 import { placeWireSchema, type PlaceWire } from "@/domain/place";
 import type { DB } from "./db-types";
 import { toJsonColumn } from "./json-row-utils";
+import { pushTransactions } from "./push-transactions";
 
 /**
  * Postgres side of 017 (`person`, `place`). Wire keys equal column names, so rows map 1:1 apart
@@ -117,9 +118,7 @@ export function createPostgresPeoplePlacesRepository(
 ): PeoplePlacesServerRepository {
   const db = database as unknown as Kysely<GenericDb>;
   return {
-    transaction(fn) {
-      return db.transaction().execute((trx) => fn(transactionRepo(trx)));
-    },
+    ...pushTransactions(db, "people-places", transactionRepo),
 
     async pullPersonsSince(userId, since, limit) {
       return (await pullSince(db, "person", userId, since, limit)).map(toPerson);

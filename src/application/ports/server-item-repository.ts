@@ -1,4 +1,5 @@
 import type { ItemWire } from "../../domain/item";
+import type { PushTransactions } from "./push-transactions";
 
 export type { ItemWire };
 
@@ -7,9 +8,7 @@ export type { ItemWire };
  * Every data method is scoped by `userId`; `findByIds` acquires row locks and must run
  * inside `transaction`.
  */
-export interface ServerItemRepository {
-  transaction<T>(fn: (repo: ServerItemRepository) => Promise<T>): Promise<T>;
-
+export interface ServerItemRepository extends PushTransactions<ServerItemRepository> {
   /** `(user_id, id)` row locks for the given ids; omits missing rows. */
   findByIds(userId: string, ids: string[]): Promise<ItemWire[]>;
 

@@ -2,6 +2,7 @@ import type { CodeProject, CodeProjectWire } from "@/domain/code-project";
 import type { CodeProgress, CodeProgressWire } from "@/domain/code-progress";
 import type { SyncedLocalStore } from "./memories-growth-repositories";
 import type { RemoteRowStore } from "./remote-row-store";
+import type { PushTransactions } from "./push-transactions";
 
 export type { Unsubscribe } from "./memories-growth-repositories";
 
@@ -36,8 +37,7 @@ export interface CodeProjectsServerTransaction {
 }
 
 /** Server (Postgres) side of `/api/sync/code-projects/*`; every call is scoped to `userId`. */
-export interface CodeProjectsServerRepository {
-  transaction<R>(fn: (tx: CodeProjectsServerTransaction) => Promise<R>): Promise<R>;
+export interface CodeProjectsServerRepository extends PushTransactions<CodeProjectsServerTransaction> {
   pullProjectsSince(userId: string, since: Date | null, limit: number): Promise<CodeProjectWire[]>;
   pullProgressSince(userId: string, since: Date | null, limit: number): Promise<CodeProgressWire[]>;
 }

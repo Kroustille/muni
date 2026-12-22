@@ -78,7 +78,7 @@ export function createCookbookSyncService(deps: CookbookSyncServiceDeps): Cookbo
       assertUserId(userId);
       const validated = validatePushCookbooks(incoming);
 
-      return cookbooks.transaction(async (repo) => {
+      return cookbooks.transaction(userId, async (repo) => {
         const results: CookbookWire[] = [];
         for (const row of validated) {
           const locked = await repo.findByIds(userId, [row.id]);
@@ -89,7 +89,10 @@ export function createCookbookSyncService(deps: CookbookSyncServiceDeps): Cookbo
           } else {
             const existingWire = cookbookToWire(existing);
             if (JSON.stringify(row) === JSON.stringify(existingWire)) {
-              merged = { ...existingWire, server_updated_at: existingWire.server_updated_at ?? null };
+              merged = {
+                ...existingWire,
+                server_updated_at: existingWire.server_updated_at ?? null,
+              };
             } else {
               merged = {
                 ...mergeCookbook(row, existingWire),
@@ -133,11 +136,9 @@ export async function assertRecipeCookbookRefs(
   ];
   if (cookbookIds.length === 0) return;
 
-  await cookbooks.transaction(async (repo) => {
+  await cookbooks.transaction(userId, async (repo) => {
     const rows = await repo.findByIds(userId, cookbookIds);
-    const active = new Set(
-      rows.filter((row) => row.deletedAt === null).map((row) => row.id),
-    );
+    const active = new Set(rows.filter((row) => row.deletedAt === null).map((row) => row.id));
     const errors: RowError[] = [];
     for (const item of items) {
       if (item.type !== "recipe") continue;

@@ -4,6 +4,8 @@ import { finishDateIsAfter, latestServerFinishDate } from "@/domain/item-finish"
 import type { ServerItemRepository } from "@/application/ports/server-item-repository";
 import type { ServerCookbookRepository } from "@/application/ports/cookbook-repository";
 import { assertRecipeCookbookRefs } from "./cookbook-sync-service";
+import { openPull, pullCursor, readPage } from "./pull-cursor";
+import { createServerClock } from "./server-clock";
 
 export type RowError = { id?: string; index?: number; message: string };
 
@@ -103,12 +105,9 @@ export function validatePushItems(items: unknown[], now: Date = new Date()): Ite
   return validated;
 }
 
-function serverUpdatedAtIso(now: () => Date): string {
-  return now().toISOString();
-}
-
 export function createSyncService(deps: SyncServiceDeps): SyncService {
   const now = deps.now ?? (() => new Date());
+  const clock = createServerClock(now);
   const { repository, cookbooks } = deps;
 
   return {
@@ -120,7 +119,7 @@ export function createSyncService(deps: SyncServiceDeps): SyncService {
         await assertRecipeCookbookRefs(userId, validated, cookbooks);
       }
 
-      return repository.transaction(async (repo) => {
+      const saved = await repository.transaction(userId, async (repo) => {
         const results: ItemWire[] = [];
         for (const incoming of validated) {
           const locked = await repo.findByIds(userId, [incoming.id]);
@@ -130,14 +129,14 @@ export function createSyncService(deps: SyncServiceDeps): SyncService {
           if (!existing) {
             merged = {
               ...incoming,
-              server_updated_at: serverUpdatedAtIso(now),
+              server_updated_at: clock.nextStamp(),
             };
           } else if (JSON.stringify(incoming) === JSON.stringify(existing)) {
             merged = existing;
           } else {
             merged = {
               ...merge(incoming, existing),
-              server_updated_at: serverUpdatedAtIso(now),
+              server_updated_at: clock.nextStamp(),
             };
           }
 
@@ -146,14 +145,15 @@ export function createSyncService(deps: SyncServiceDeps): SyncService {
         }
         return results;
       });
+      await clock.catchUp();
+      return saved;
     },
 
     async pull(userId, since, limit) {
       assertUserId(userId);
-      const batch = await repository.listSince(userId, since, limit);
-      const last = batch.at(-1);
-      const cursor = last?.server_updated_at ?? since ?? "";
-      return { items: batch, cursor };
+      const horizon = await openPull(repository, userId, clock);
+      const page = await readPage(limit, (size) => repository.listSince(userId, since, size));
+      return { items: page.rows, cursor: pullCursor([page], since, horizon).cursor };
     },
   };
 }

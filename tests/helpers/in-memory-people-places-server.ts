@@ -34,7 +34,9 @@ export function inMemoryPeoplePlacesRepository(): PeoplePlacesServerRepository &
   return {
     persons,
     places,
-    async transaction(fn) {
+    // One process, writes applied at once: no push is ever half way.
+    settled: async () => undefined,
+    async transaction(_userId, fn) {
       return fn({
         findPersons: async (userId, ids) =>
           ids.flatMap((id) => persons.get(key(userId, id)) ?? []).map((r) => structuredClone(r)),

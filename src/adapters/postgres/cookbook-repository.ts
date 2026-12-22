@@ -8,6 +8,7 @@ import {
   type CookbookWire,
 } from "@/domain/cookbook";
 import type { Cookbooks, DB } from "./db-types";
+import { pushTransactions } from "./push-transactions";
 
 type DbOrTrx = Kysely<DB> | Transaction<DB>;
 
@@ -28,11 +29,7 @@ function toDomain(row: Selectable<Cookbooks>): Cookbook {
   });
 }
 
-function toRow(
-  userId: string,
-  wire: CookbookWire,
-  serverUpdatedAt: string,
-): Insertable<Cookbooks> {
+function toRow(userId: string, wire: CookbookWire, serverUpdatedAt: string): Insertable<Cookbooks> {
   const cookbook = wireToCookbook(wire);
   return {
     user_id: userId,
@@ -49,12 +46,7 @@ function toRow(
 
 function createRepo(db: DbOrTrx, inTransaction: boolean): ServerCookbookRepository {
   return {
-    transaction: (fn) => {
-      if (inTransaction) {
-        return fn(createRepo(db, true));
-      }
-      return db.transaction().execute(async (trx) => fn(createRepo(trx, true)));
-    },
+    ...pushTransactions(db, "cookbooks", (trx) => createRepo(trx, true)),
 
     async findByIds(userId, ids) {
       if (!inTransaction) {
@@ -80,7 +72,11 @@ function createRepo(db: DbOrTrx, inTransaction: boolean): ServerCookbookReposito
       }
       const wire = cookbookToWire(cookbook);
       const serverUpdatedAt = wire.server_updated_at ?? new Date().toISOString();
-      const values = toRow(userId, { ...wire, server_updated_at: serverUpdatedAt }, serverUpdatedAt);
+      const values = toRow(
+        userId,
+        { ...wire, server_updated_at: serverUpdatedAt },
+        serverUpdatedAt,
+      );
       await db
         .insertInto("cookbooks")
         .values(values)

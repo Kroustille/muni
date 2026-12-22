@@ -19,8 +19,7 @@ export type MusicPracticeSyncPayload = {
   compositionSessions: CompositionSessionWire[];
 };
 
-/** A row as the server stored it, with the server time the pull cursor is made of. */
-export type ServerStamped<T> = T & { serverUpdatedAt: string };
+export type { ServerStamped } from "./push-transactions";
 
 export type MusicPracticePullResult = MusicPracticeSyncPayload & {
   cursor: string;

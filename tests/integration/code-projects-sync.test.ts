@@ -16,6 +16,7 @@ import { codeProgressId, codeProgressToWire, type CodeProgressWire } from "@/dom
 import { achievementToWire } from "@/domain/achievement";
 import { souvenirToWire } from "@/domain/souvenir";
 import { createTestDatabase, type TestDatabase } from "../helpers/postgres-test-db";
+import { runningClock } from "../helpers/running-clock";
 import { buildAchievement, buildSouvenir } from "../unit/memories-growth/fixtures";
 import {
   DEVICE_ONE,
@@ -93,7 +94,7 @@ describe("code-projects sync (020)", () => {
     ).id;
     sync = createCodeProjectsSyncService({
       repository: createPostgresCodeProjectsRepository(testDb.db),
-      now: () => NOW,
+      now: runningClock(NOW),
     });
   });
 

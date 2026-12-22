@@ -58,7 +58,7 @@ describe("postgres plants-garden repositories", () => {
       fieldsUpdatedAt: { title: "t" },
     });
 
-    await plants.transaction(async (repo) => {
+    await plants.transaction(userId, async (repo) => {
       await repo.upsert(userId, wireToPlant(plantWire));
     });
 
@@ -73,7 +73,7 @@ describe("postgres plants-garden repositories", () => {
       fieldsUpdatedAt: { occurredAt: "t" },
     });
 
-    await careEvents.transaction(async (repo) => {
+    await careEvents.transaction(userId, async (repo) => {
       await repo.upsert(userId, {
         id: eventWire.id,
         plantId: plantWire.id,
@@ -95,7 +95,9 @@ describe("postgres plants-garden repositories", () => {
       deletedAt: null,
       fieldsUpdatedAt: { title: "t" },
     });
-    await profiles.transaction(async (repo) => repo.upsert(userId, wireToPlantCareProfile(profileWire)));
+    await profiles.transaction(userId, async (repo) =>
+      repo.upsert(userId, wireToPlantCareProfile(profileWire)),
+    );
 
     const cultureWire = vegetableCultureToWire({
       id: "44444444-5555-4333-8444-555555555555",
@@ -107,7 +109,9 @@ describe("postgres plants-garden repositories", () => {
       deletedAt: null,
       fieldsUpdatedAt: { title: "t" },
     });
-    await cultures.transaction(async (repo) => repo.upsert(userId, wireToVegetableCulture(cultureWire)));
+    await cultures.transaction(userId, async (repo) =>
+      repo.upsert(userId, wireToVegetableCulture(cultureWire)),
+    );
 
     const milestoneWire = vegetableMilestoneToWire({
       id: "55555555-6666-4333-8444-555555555555",
@@ -118,7 +122,9 @@ describe("postgres plants-garden repositories", () => {
       deletedAt: null,
       fieldsUpdatedAt: { occurredAt: "t" },
     });
-    await milestones.transaction(async (repo) => repo.upsert(userId, wireToVegetableMilestone(milestoneWire)));
+    await milestones.transaction(userId, async (repo) =>
+      repo.upsert(userId, wireToVegetableMilestone(milestoneWire)),
+    );
 
     const pulledPlants = await plants.pullSince(userId, null, 10);
     expect(pulledPlants.some((p) => p.id === plantWire.id)).toBe(true);

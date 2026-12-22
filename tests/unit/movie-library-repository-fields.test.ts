@@ -89,7 +89,7 @@ describe("PostgreSQL movie library columns", () => {
       ...makeServerItemWire({ item: base }),
       server_updated_at: isoAt(0),
     };
-    await items.transaction(async (repo) => {
+    await items.transaction(userId, async (repo) => {
       await repo.upsert(userId, [wire]);
       const [stored] = await repo.findByIds(userId, [wire.id]);
       expect(stored?.franchise_name).toBe("Test saga");

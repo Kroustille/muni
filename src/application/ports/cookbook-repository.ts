@@ -1,5 +1,6 @@
 import type { Cookbook } from "@/domain/cookbook";
 import type { RemoteRowStore } from "./remote-row-store";
+import type { PushTransactions } from "./push-transactions";
 
 export type Unsubscribe = () => void;
 
@@ -13,9 +14,7 @@ export interface CookbookRepository extends RemoteRowStore<Cookbook> {
   clearOutbox(ids: string[]): Promise<void>;
 }
 
-export interface ServerCookbookRepository {
-  transaction<T>(fn: (repo: ServerCookbookRepository) => Promise<T>): Promise<T>;
-
+export interface ServerCookbookRepository extends PushTransactions<ServerCookbookRepository> {
   findByIds(userId: string, ids: string[]): Promise<Cookbook[]>;
 
   upsert(userId: string, cookbook: Cookbook): Promise<Cookbook>;

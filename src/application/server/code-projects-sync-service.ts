@@ -14,7 +14,8 @@ import {
   mergeCodeProgress,
   type CodeProgressWire,
 } from "@/domain/code-progress";
-import { pullCursor } from "./pull-cursor";
+import { openPull, pullCursor, readPage } from "./pull-cursor";
+import { createServerClock } from "./server-clock";
 import { SyncAuthError, SyncValidationError, type RowError } from "./sync-service";
 import { resolveRow, validateRows } from "./synced-rows";
 
@@ -63,13 +64,7 @@ export function createCodeProjectsSyncService(deps: {
   now?: () => Date;
 }): CodeProjectsSyncService {
   const now = deps.now ?? (() => new Date());
-  // Strictly increasing stamps: rows of one batch never share a pull cursor value, so a page
-  // boundary can never fall between two rows stamped alike (the cursor compares with `>`).
-  let lastStampMs = 0;
-  const nextStamp = (): string => {
-    lastStampMs = Math.max(now().getTime(), lastStampMs + 1);
-    return new Date(lastStampMs).toISOString();
-  };
+  const clock = createServerClock(now);
 
   return {
     async push(userId, body) {
@@ -77,7 +72,7 @@ export function createCodeProjectsSyncService(deps: {
       const { projects, progress } = validatePushCodeProjects(body);
       await checkProgressRows(progress, now());
 
-      return deps.repository.transaction(async (tx) => {
+      const saved = await deps.repository.transaction(userId, async (tx) => {
         const batchProjectIds = new Set(projects.map((row) => row.id));
         const referenced = [...new Set(progress.map((row) => row.project_id))];
         const stored = await tx.existingProjectIds(
@@ -118,7 +113,7 @@ export function createCodeProjectsSyncService(deps: {
             row,
             existingProjects.get(row.id),
             mergeCodeProject,
-            nextStamp,
+            clock.nextStamp,
           );
           savedProjects.push(await tx.upsertProject(userId, resolved));
         }
@@ -128,22 +123,29 @@ export function createCodeProjectsSyncService(deps: {
             row,
             existingProgress.get(row.id),
             mergeCodeProgress,
-            nextStamp,
+            clock.nextStamp,
           );
           savedProgress.push(await tx.upsertProgress(userId, resolved));
         }
         return { projects: savedProjects, progress: savedProgress };
       });
+      await clock.catchUp();
+      return saved;
     },
 
     async pull(userId, since, limit) {
       if (!userId) throw new SyncAuthError();
       const sinceDate = since === null ? null : new Date(since);
+      const horizon = await openPull(deps.repository, userId, clock);
       const [projects, progress] = await Promise.all([
-        deps.repository.pullProjectsSince(userId, sinceDate, limit),
-        deps.repository.pullProgressSince(userId, sinceDate, limit),
+        readPage(limit, (size) => deps.repository.pullProjectsSince(userId, sinceDate, size)),
+        readPage(limit, (size) => deps.repository.pullProgressSince(userId, sinceDate, size)),
       ]);
-      return { projects, progress, ...pullCursor([projects, progress], limit, since) };
+      return {
+        projects: projects.rows,
+        progress: progress.rows,
+        ...pullCursor([projects, progress], since, horizon),
+      };
     },
   };
 }

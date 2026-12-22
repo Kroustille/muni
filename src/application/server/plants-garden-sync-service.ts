@@ -1,4 +1,10 @@
-import { mergePlant, plantToWire, plantWireSchema, wireToPlant, type PlantWire } from "@/domain/plant";
+import {
+  mergePlant,
+  plantToWire,
+  plantWireSchema,
+  wireToPlant,
+  type PlantWire,
+} from "@/domain/plant";
 import {
   mergePlantCareEvent,
   plantCareEventToWire,
@@ -133,7 +139,11 @@ export function validatePushPlantsGarden(body: {
   return {
     plants: validateWireArray(body.plants ?? [], "plant", plantWireSchema),
     careEvents: validateWireArray(body.careEvents ?? [], "care event", plantCareEventWireSchema),
-    careProfiles: validateWireArray(body.careProfiles ?? [], "care profile", plantCareProfileWireSchema),
+    careProfiles: validateWireArray(
+      body.careProfiles ?? [],
+      "care profile",
+      plantCareProfileWireSchema,
+    ),
     cultures: validateWireArray(body.cultures ?? [], "culture", vegetableCultureWireSchema),
     milestones: validateWireArray(body.milestones ?? [], "milestone", vegetableMilestoneWireSchema),
   };
@@ -149,7 +159,8 @@ async function pushPlants(
   incoming: PlantWire[],
   now: () => Date,
 ): Promise<PlantWire[]> {
-  return repo.transaction(async (plants) => {
+  if (incoming.length === 0) return [];
+  return repo.transaction(userId, async (plants) => {
     const results: PlantWire[] = [];
     for (const row of incoming) {
       const locked = await plants.findByIds(userId, [row.id]);
@@ -180,12 +191,18 @@ async function pushCareEvents(
   incoming: PlantCareEventWire[],
   now: () => Date,
 ): Promise<PlantCareEventWire[]> {
-  return repo.transaction(async (events) => {
+  if (incoming.length === 0) return [];
+  return repo.transaction(userId, async (events) => {
     const results: PlantCareEventWire[] = [];
     for (let index = 0; index < incoming.length; index++) {
       const row = incoming[index]!;
       if (row.event_type === "water" && row.deleted_at === null) {
-        const duplicate = await events.findWaterOnDay(userId, row.plant_id, row.occurred_at, row.id);
+        const duplicate = await events.findWaterOnDay(
+          userId,
+          row.plant_id,
+          row.occurred_at,
+          row.id,
+        );
         if (duplicate !== undefined) {
           throw new SyncValidationError([
             { index, id: row.id, message: "duplicate water event for plant on calendar day" },
@@ -220,7 +237,8 @@ async function pushCareProfiles(
   incoming: PlantCareProfileWire[],
   now: () => Date,
 ): Promise<PlantCareProfileWire[]> {
-  return repo.transaction(async (profiles) => {
+  if (incoming.length === 0) return [];
+  return repo.transaction(userId, async (profiles) => {
     const results: PlantCareProfileWire[] = [];
     for (const row of incoming) {
       const locked = await profiles.findByIds(userId, [row.id]);
@@ -251,7 +269,8 @@ async function pushCultures(
   incoming: VegetableCultureWire[],
   now: () => Date,
 ): Promise<VegetableCultureWire[]> {
-  return repo.transaction(async (cultures) => {
+  if (incoming.length === 0) return [];
+  return repo.transaction(userId, async (cultures) => {
     const results: VegetableCultureWire[] = [];
     for (const row of incoming) {
       const locked = await cultures.findByIds(userId, [row.id]);
@@ -282,7 +301,8 @@ async function pushMilestones(
   incoming: VegetableMilestoneWire[],
   now: () => Date,
 ): Promise<VegetableMilestoneWire[]> {
-  return repo.transaction(async (milestones) => {
+  if (incoming.length === 0) return [];
+  return repo.transaction(userId, async (milestones) => {
     const results: VegetableMilestoneWire[] = [];
     for (let index = 0; index < incoming.length; index++) {
       const row = incoming[index]!;
@@ -326,7 +346,9 @@ async function pushMilestones(
   });
 }
 
-export function createPlantsGardenSyncService(deps: PlantsGardenSyncServiceDeps): PlantsGardenSyncService {
+export function createPlantsGardenSyncService(
+  deps: PlantsGardenSyncServiceDeps,
+): PlantsGardenSyncService {
   const now = deps.now ?? (() => new Date());
 
   return {

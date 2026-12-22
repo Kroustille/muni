@@ -1,5 +1,6 @@
 import type { DjSet } from "@/domain/dj-set";
 import type { ServerStamped } from "./music-practice-remote-store";
+import type { PushTransactions } from "./push-transactions";
 
 export type Unsubscribe = () => void;
 
@@ -12,8 +13,7 @@ export interface MusicPracticeDjSetRepository {
   clearOutbox(ids: string[]): Promise<void>;
 }
 
-export interface ServerMusicPracticeDjSetRepository {
-  transaction<T>(fn: (repo: ServerMusicPracticeDjSetRepository) => Promise<T>): Promise<T>;
+export interface ServerMusicPracticeDjSetRepository extends PushTransactions<ServerMusicPracticeDjSetRepository> {
   findByIds(userId: string, ids: string[]): Promise<DjSet[]>;
   /** `serverTime`: when the server writes the row (the pull cursor); now by default. */
   upsert(userId: string, djSet: DjSet, serverTime?: string): Promise<DjSet>;

@@ -19,7 +19,15 @@ export class InMemoryServerItemRepository implements ServerItemRepository {
   private readonly rowLocks = new Set<string>();
   private txChain: Promise<void> = Promise.resolve();
 
-  async transaction<T>(fn: (repo: ServerItemRepository) => Promise<T>): Promise<T> {
+  /** Pushes run one after the other here: wait for the last one queued. */
+  async settled(): Promise<void> {
+    await this.txChain;
+  }
+
+  async transaction<T>(
+    _userId: string,
+    fn: (repo: ServerItemRepository) => Promise<T>,
+  ): Promise<T> {
     let release!: () => void;
     const gate = this.txChain;
     this.txChain = new Promise((resolve) => {
@@ -75,8 +83,7 @@ export class InMemoryServerItemRepository implements ServerItemRepository {
       .map(([, row]) => row)
       .filter(
         (row) =>
-          since === null ||
-          (row.server_updated_at !== null && row.server_updated_at > since),
+          since === null || (row.server_updated_at !== null && row.server_updated_at > since),
       )
       .sort(compareServerUpdatedAt)
       .slice(0, limit)

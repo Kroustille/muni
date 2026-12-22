@@ -34,7 +34,9 @@ export function inMemoryCodeProjectsRepository(): CodeProjectsServerRepository &
   return {
     projects,
     progress,
-    async transaction(fn) {
+    // One process, writes applied at once: no push is ever half way.
+    settled: async () => undefined,
+    async transaction(_userId, fn) {
       const snapshot = { projects: new Map(projects), progress: new Map(progress) };
       try {
         return await fn({

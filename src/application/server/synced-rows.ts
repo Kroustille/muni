@@ -55,15 +55,3 @@ export function resolveRow<W extends { server_updated_at?: string | null }>(
   if (withoutServerStamp(incoming) === withoutServerStamp(existing)) return existing;
   return { ...merge(incoming, existing), server_updated_at: stamp() };
 }
-
-/**
- * Strictly increasing ISO stamps: rows of one batch never share a pull cursor value, so a page
- * boundary can never fall between two rows stamped alike (the cursor compares with `>`).
- */
-export function createServerStamps(now: () => Date): () => string {
-  let lastStampMs = 0;
-  return () => {
-    lastStampMs = Math.max(now().getTime(), lastStampMs + 1);
-    return new Date(lastStampMs).toISOString();
-  };
-}

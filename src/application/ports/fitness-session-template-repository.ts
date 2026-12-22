@@ -1,5 +1,6 @@
 import type { FitnessSessionTemplate } from "@/domain/fitness/session-template";
 import type { ServerStamped } from "./fitness-remote-store";
+import type { PushTransactions } from "./push-transactions";
 
 export type Unsubscribe = () => void;
 
@@ -15,8 +16,7 @@ export interface FitnessSessionTemplateRepository {
   clearOutbox(ids: string[]): Promise<void>;
 }
 
-export interface ServerFitnessSessionTemplateRepository {
-  transaction<T>(fn: (repo: ServerFitnessSessionTemplateRepository) => Promise<T>): Promise<T>;
+export interface ServerFitnessSessionTemplateRepository extends PushTransactions<ServerFitnessSessionTemplateRepository> {
   findByIds(userId: string, ids: string[]): Promise<FitnessSessionTemplate[]>;
   /** `serverTime`: when the server writes the row (the pull cursor); now by default. */
   upsert(

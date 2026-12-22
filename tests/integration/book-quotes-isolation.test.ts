@@ -65,7 +65,7 @@ describe("book quote sync isolation", () => {
       item: { type: "book", title: "Livre A" },
       serverUpdatedAt: NOW.toISOString(),
     });
-    await items.transaction(async (repo) => {
+    await items.transaction(userA, async (repo) => {
       await repo.upsert(userA, [bookWire]);
       await repo.upsert(userB, [
         makeServerItemWire({

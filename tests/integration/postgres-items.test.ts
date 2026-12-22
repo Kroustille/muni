@@ -58,7 +58,7 @@ describe("PostgreSQL ServerItemRepository", () => {
   describe("upsert and findByIds", () => {
     it("stores a row and returns it inside a transaction", async () => {
       const wire = withServerTime(makeServerItemWire(), isoAt(0));
-      await items.transaction(async (repo) => {
+      await items.transaction(userA, async (repo) => {
         await repo.upsert(userA, [wire]);
         expect(await repo.findByIds(userA, [wire.id])).toEqual([wire]);
       });
@@ -78,7 +78,7 @@ describe("PostgreSQL ServerItemRepository", () => {
         }),
         isoAt(500),
       );
-      await items.transaction(async (repo) => {
+      await items.transaction(userA, async (repo) => {
         await repo.upsert(userA, [wire]);
         expect(await repo.findByIds(userA, [wire.id])).toEqual([wire]);
       });
@@ -86,7 +86,7 @@ describe("PostgreSQL ServerItemRepository", () => {
 
     it("omits ids that are not stored for the user", async () => {
       const wire = withServerTime(makeServerItemWire(), isoAt(1_000));
-      await items.transaction(async (repo) => {
+      await items.transaction(userA, async (repo) => {
         await repo.upsert(userA, [wire]);
         expect(await repo.findByIds(userA, [wire.id, sharedItemId])).toEqual([wire]);
       });
@@ -148,7 +148,7 @@ describe("PostgreSQL ServerItemRepository", () => {
     it("rolls back writes when the unit of work fails", async () => {
       const wire = withServerTime(makeServerItemWire(), isoAt(30_000));
       await expect(
-        items.transaction(async (repo) => {
+        items.transaction(userA, async (repo) => {
           await repo.upsert(userA, [wire]);
           throw new Error("abort");
         }),
@@ -188,11 +188,14 @@ describe("PostgreSQL ServerItemRepository", () => {
         isoAt(50_000),
       );
       const forB = withServerTime(
-        makeServerItemWire({ id: sharedItemId, item: { title: "Scoped B", type: "shopping", status: null } }),
+        makeServerItemWire({
+          id: sharedItemId,
+          item: { title: "Scoped B", type: "shopping", status: null },
+        }),
         isoAt(51_000),
       );
 
-      await items.transaction(async (repo) => {
+      await items.transaction(userA, async (repo) => {
         await repo.upsert(userA, [forA]);
         await repo.upsert(userB, [forB]);
 
@@ -200,7 +203,7 @@ describe("PostgreSQL ServerItemRepository", () => {
         expect(await repo.findByIds(userB, [sharedItemId])).toEqual([forB]);
       });
 
-      await items.transaction(async (repo) => {
+      await items.transaction(userA, async (repo) => {
         await repo.upsert(userA, [
           withServerTime(
             { ...forA, title: "Mutated only for A", fields_updated_at: { title: testHlc(52_000) } },
@@ -214,7 +217,10 @@ describe("PostgreSQL ServerItemRepository", () => {
     });
 
     it("never returns another user's rows from listSince", async () => {
-      const onlyB = withServerTime(makeServerItemWire({ item: { title: "B exclusive" } }), isoAt(60_000));
+      const onlyB = withServerTime(
+        makeServerItemWire({ item: { title: "B exclusive" } }),
+        isoAt(60_000),
+      );
       await items.upsert(userB, [onlyB]);
 
       expect(await items.listSince(userA, null, 10)).toEqual([]);
@@ -224,12 +230,15 @@ describe("PostgreSQL ServerItemRepository", () => {
 
   describe("concurrency", () => {
     it("converges concurrent upserts of the same item to a single row", async () => {
-      const base = makeServerItemWire({ id: sharedItemId, item: { type: "shopping", status: null } });
+      const base = makeServerItemWire({
+        id: sharedItemId,
+        item: { type: "shopping", status: null },
+      });
       await items.upsert(userA, [withServerTime({ ...base, title: "seed" }, isoAt(70_000))]);
 
       await Promise.all(
         Array.from({ length: 20 }, (_, index) =>
-          items.transaction(async (repo) => {
+          items.transaction(userA, async (repo) => {
             const [current] = await repo.findByIds(userA, [sharedItemId]);
             const nextTitle = `push-${index}`;
             await repo.upsert(userA, [

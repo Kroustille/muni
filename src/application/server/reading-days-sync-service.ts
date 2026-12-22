@@ -11,9 +11,10 @@ import {
   readingDayWireSchema,
   type ReadingDayWire,
 } from "@/domain/reading-day";
-import { pullCursor } from "./pull-cursor";
+import { openPull, pullCursor, readPage } from "./pull-cursor";
+import { createServerClock } from "./server-clock";
 import { SyncAuthError, SyncValidationError, type RowError } from "./sync-service";
-import { createServerStamps, resolveRow, validateRows } from "./synced-rows";
+import { resolveRow, validateRows } from "./synced-rows";
 
 /**
  * Server side of `/api/sync/reading-days/*` (026, plan § Sync). Every row is checked before
@@ -77,7 +78,7 @@ export function createReadingDaysSyncService(deps: {
   now?: () => Date;
 }): ReadingDaysSyncService {
   const now = deps.now ?? (() => new Date());
-  const nextStamp = createServerStamps(now);
+  const clock = createServerClock(now);
 
   return {
     async push(userId, body) {
@@ -86,7 +87,7 @@ export function createReadingDaysSyncService(deps: {
       const latestDay = latestAcceptedDay(now());
       rejectRows(days, await Promise.all(days.map((row) => rowIssue(row, latestDay))));
 
-      return deps.repository.transaction(async (tx) => {
+      const saved = await deps.repository.transaction(userId, async (tx) => {
         const ids = [...new Set(days.map((row) => row.id))];
         const stored = new Map((await tx.findDays(userId, ids)).map((row) => [row.id, row]));
         rejectRows(
@@ -105,7 +106,7 @@ export function createReadingDaysSyncService(deps: {
           // Merged first: a row that adds nothing (older evidence of the day) then equals the
           // stored one, which keeps its stamp and is not pulled again by every device.
           const merged = existing === undefined ? row : mergeReadingDay(existing, row);
-          const resolved = resolveRow(merged, existing, mergeReadingDay, nextStamp);
+          const resolved = resolveRow(merged, existing, mergeReadingDay, clock.nextStamp);
           stored.set(
             row.id,
             resolved === existing ? existing : await tx.upsertDay(userId, resolved),
@@ -118,15 +119,19 @@ export function createReadingDaysSyncService(deps: {
             : await tx.keepEarliestStart(userId, cappedStart(body.started_at, now()));
         return { days: ids.flatMap((id) => stored.get(id) ?? []), started_at };
       });
+      await clock.catchUp();
+      return saved;
     },
 
     async pull(userId, since, limit) {
       if (!userId) throw new SyncAuthError();
+      const sinceDate = since === null ? null : new Date(since);
+      const horizon = await openPull(deps.repository, userId, clock);
       const [days, started_at] = await Promise.all([
-        deps.repository.pullDaysSince(userId, since === null ? null : new Date(since), limit),
+        readPage(limit, (size) => deps.repository.pullDaysSince(userId, sinceDate, size)),
         deps.repository.findStart(userId),
       ]);
-      return { days, ...pullCursor([days], limit, since), started_at };
+      return { days: days.rows, ...pullCursor([days], since, horizon), started_at };
     },
   };
 }

@@ -4,6 +4,7 @@ import type { ServerPlantsGardenPlantRepository } from "@/application/ports/plan
 import { plantToWire, wireToPlant, type Plant, type PlantWire } from "@/domain/plant";
 import type { DB, Plant as PlantRow } from "./db-types";
 import { toJsonColumn } from "./json-row-utils";
+import { pushTransactions } from "./push-transactions";
 
 type DbOrTrx = Kysely<DB> | Transaction<DB>;
 
@@ -47,10 +48,7 @@ function toRow(userId: string, wire: PlantWire, serverUpdatedAt: string): Insert
 
 function createRepo(db: DbOrTrx, inTransaction: boolean): ServerPlantsGardenPlantRepository {
   return {
-    transaction: (fn) => {
-      if (inTransaction) return fn(createRepo(db, true));
-      return db.transaction().execute(async (trx) => fn(createRepo(trx, true)));
-    },
+    ...pushTransactions(db, "plants-garden", (trx) => createRepo(trx, true)),
 
     async findByIds(userId, ids) {
       if (!inTransaction) throw new Error("findByIds must run inside transaction");
@@ -70,7 +68,11 @@ function createRepo(db: DbOrTrx, inTransaction: boolean): ServerPlantsGardenPlan
       if (!inTransaction) throw new Error("upsert must run inside transaction");
       const wire = plantToWire(plant);
       const serverUpdatedAt = wire.server_updated_at ?? new Date().toISOString();
-      const values = toRow(userId, { ...wire, server_updated_at: serverUpdatedAt }, serverUpdatedAt);
+      const values = toRow(
+        userId,
+        { ...wire, server_updated_at: serverUpdatedAt },
+        serverUpdatedAt,
+      );
       await db
         .insertInto("plant")
         .values(values)
@@ -107,6 +109,8 @@ function createRepo(db: DbOrTrx, inTransaction: boolean): ServerPlantsGardenPlan
   };
 }
 
-export function createPostgresPlantsGardenPlantRepository(db: Kysely<DB>): ServerPlantsGardenPlantRepository {
+export function createPostgresPlantsGardenPlantRepository(
+  db: Kysely<DB>,
+): ServerPlantsGardenPlantRepository {
   return createRepo(db, false);
 }

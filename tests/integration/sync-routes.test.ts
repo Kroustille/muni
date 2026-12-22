@@ -74,7 +74,7 @@ function createHarnessSync(items: InMemoryServerItemRepository): SyncUseCases {
 
   return {
     async push(userId, incoming) {
-      return items.transaction(async (repo) => {
+      return items.transaction(userId, async (repo) => {
         const results: ItemWire[] = [];
         for (const wire of incoming) {
           const locked = await repo.findByIds(userId, [wire.id]);

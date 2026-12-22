@@ -1,6 +1,7 @@
 import type { Achievement, AchievementWire } from "@/domain/achievement";
 import type { Goal, GoalCheckin, GoalCheckinWire, GoalWire } from "@/domain/goal";
 import type { Souvenir, SouvenirWire } from "@/domain/souvenir";
+import type { PushTransactions } from "./push-transactions";
 import type { RemoteRowStore } from "./remote-row-store";
 
 export type Unsubscribe = () => void;
@@ -36,8 +37,9 @@ export type MemoriesGrowthSyncStores = {
 };
 
 /** Server (Postgres) repository for one synced 015 entity; rows exchanged as wire objects. */
-export interface ServerSyncedRepository<W extends { id: string }> {
-  transaction<R>(fn: (repo: ServerSyncedRepository<W>) => Promise<R>): Promise<R>;
+export interface ServerSyncedRepository<W extends { id: string }> extends PushTransactions<
+  ServerSyncedRepository<W>
+> {
   /** Must run inside `transaction`; locks rows FOR UPDATE. */
   findByIds(userId: string, ids: string[]): Promise<W[]>;
   /** Must run inside `transaction`. `wire.server_updated_at` is persisted. */

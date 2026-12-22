@@ -83,7 +83,9 @@ async function assertBookParent(
   }
 }
 
-export function createMovieQuoteSyncService(deps: MovieQuoteSyncServiceDeps): MovieQuoteSyncService {
+export function createMovieQuoteSyncService(
+  deps: MovieQuoteSyncServiceDeps,
+): MovieQuoteSyncService {
   const now = deps.now ?? (() => new Date());
   const { quotes, items } = deps;
 
@@ -93,13 +95,13 @@ export function createMovieQuoteSyncService(deps: MovieQuoteSyncServiceDeps): Mo
       const validated = validatePushMovieQuotes(incomingQuotes);
 
       const bookIds = [...new Set(validated.map((quote) => quote.movie_item_id))];
-      await items.transaction(async (itemRepo) => {
+      await items.transaction(userId, async (itemRepo) => {
         for (const bookId of bookIds) {
           await assertBookParent(userId, bookId, itemRepo);
         }
       });
 
-      return quotes.transaction(async (quoteRepo) => {
+      return quotes.transaction(userId, async (quoteRepo) => {
         const results: MovieQuoteWire[] = [];
         for (const incoming of validated) {
           const locked = await quoteRepo.findByIds(userId, [incoming.id]);
@@ -114,7 +116,10 @@ export function createMovieQuoteSyncService(deps: MovieQuoteSyncServiceDeps): Mo
           } else {
             const existingWire = movieQuoteToWire(existing);
             if (JSON.stringify(incoming) === JSON.stringify(existingWire)) {
-              merged = { ...existingWire, server_updated_at: existingWire.server_updated_at ?? null };
+              merged = {
+                ...existingWire,
+                server_updated_at: existingWire.server_updated_at ?? null,
+              };
             } else {
               merged = {
                 ...mergeMovieQuote(incoming, existingWire),

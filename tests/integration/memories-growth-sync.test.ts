@@ -12,6 +12,7 @@ import { deterministicUuid, MEMORIES_NAMESPACE } from "@/domain/deterministic-uu
 import { goalCheckinToWire, goalToWire } from "@/domain/goal";
 import { souvenirToWire } from "@/domain/souvenir";
 import { createTestDatabase, type TestDatabase } from "../helpers/postgres-test-db";
+import { runningClock } from "../helpers/running-clock";
 import {
   buildAchievement,
   buildGoal,
@@ -49,7 +50,7 @@ describe("memories-growth sync", () => {
     ).id;
     sync = createMemoriesGrowthSyncService({
       ...createPostgresMemoriesGrowthRepositories(testDb.db),
-      now: () => NOW,
+      now: runningClock(NOW),
     });
   });
 
@@ -76,14 +77,24 @@ describe("memories-growth sync", () => {
       goalCheckins: [checkin],
       achievements: [achievement],
     });
-    expect(pushed.souvenirs[0]).toEqual({ ...souvenir, server_updated_at: NOW.toISOString() });
+    // Each row takes its own server time, in the order written.
+    const stamped = <T extends object>(sent: T, saved: { server_updated_at?: string | null }) => ({
+      ...sent,
+      server_updated_at: saved.server_updated_at,
+    });
+    const stamps = [pushed.souvenirs, pushed.goals, pushed.goalCheckins, pushed.achievements].map(
+      (rows) => rows[0]!.server_updated_at!,
+    );
+    expect(stamps[0]! >= NOW.toISOString()).toBe(true);
+    expect(new Set(stamps).size).toBe(4);
+    expect(stamps.toSorted()).toEqual(stamps);
 
     const pulled = await sync.pull(userA, null, 100);
-    expect(pulled.souvenirs).toEqual([{ ...souvenir, server_updated_at: NOW.toISOString() }]);
-    expect(pulled.goals).toEqual([{ ...goal, server_updated_at: NOW.toISOString() }]);
-    expect(pulled.goalCheckins).toEqual([{ ...checkin, server_updated_at: NOW.toISOString() }]);
-    expect(pulled.achievements).toEqual([{ ...achievement, server_updated_at: NOW.toISOString() }]);
-    expect(pulled.cursor).toBe(NOW.toISOString());
+    expect(pulled.souvenirs).toEqual([stamped(souvenir, pushed.souvenirs[0]!)]);
+    expect(pulled.goals).toEqual([stamped(goal, pushed.goals[0]!)]);
+    expect(pulled.goalCheckins).toEqual([stamped(checkin, pushed.goalCheckins[0]!)]);
+    expect(pulled.achievements).toEqual([stamped(achievement, pushed.achievements[0]!)]);
+    expect(pulled.cursor).toBe(stamps[3]);
     expect(pulled.hasMore).toBe(false);
   });
 

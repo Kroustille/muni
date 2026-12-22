@@ -1,5 +1,6 @@
 import type { MovieQuote } from "@/domain/movie-quote";
 import type { RemoteRowStore } from "./remote-row-store";
+import type { PushTransactions } from "./push-transactions";
 
 export type Unsubscribe = () => void;
 
@@ -14,9 +15,7 @@ export interface MovieQuoteRepository extends RemoteRowStore<MovieQuote> {
   clearOutbox(ids: string[]): Promise<void>;
 }
 
-export interface ServerMovieQuoteRepository {
-  transaction<T>(fn: (repo: ServerMovieQuoteRepository) => Promise<T>): Promise<T>;
-
+export interface ServerMovieQuoteRepository extends PushTransactions<ServerMovieQuoteRepository> {
   /** `(user_id, id)` row locks for the given ids; omits missing rows. */
   findByIds(userId: string, ids: string[]): Promise<MovieQuote[]>;
 

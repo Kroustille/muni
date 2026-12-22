@@ -34,8 +34,8 @@ import type { ServerFitnessScheduledSessionRepository } from "@/application/port
 import type { ServerFitnessSkipRepository } from "@/application/ports/fitness-skip-repository";
 import type { ServerFitnessSettingsRepository } from "@/application/ports/fitness-settings-repository";
 import type { ServerFitnessWorkoutRepository } from "@/application/ports/fitness-workout-repository";
-import type { ServerStamped } from "@/application/ports/fitness-remote-store";
-import { pullCursor } from "./pull-cursor";
+import { openPull, pullCursor, readStampedPage } from "./pull-cursor";
+import { createServerClock } from "./server-clock";
 import { SyncAuthError, SyncValidationError, type RowError } from "./sync-service";
 
 export type FitnessSyncService = {
@@ -69,12 +69,6 @@ export type FitnessSyncService = {
     hasMore: boolean;
   }>;
 };
-
-/** The wire of a row read with its server time. */
-function stamped<T, W>(toWire: (row: T, serverUpdatedAt: string | null) => W) {
-  return ({ serverUpdatedAt, ...row }: ServerStamped<T>): W =>
-    toWire(row as unknown as T, serverUpdatedAt);
-}
 
 type FitnessSyncServiceDeps = {
   templates: ServerFitnessSessionTemplateRepository;
@@ -158,16 +152,12 @@ export function validatePushFitness(body: {
   };
 }
 
-function serverUpdatedAtIso(now: () => Date): string {
-  return now().toISOString();
-}
-
 async function pushMerged<TWire extends { id: string; server_updated_at?: string | null }, TDomain>(
   userId: string,
   incoming: TWire[],
-  now: () => Date,
+  nextStamp: () => string,
   repo: {
-    transaction: <R>(fn: (inner: typeof repo) => Promise<R>) => Promise<R>;
+    transaction: <R>(userId: string, fn: (inner: typeof repo) => Promise<R>) => Promise<R>;
     findByIds: (userId: string, ids: string[]) => Promise<TDomain[]>;
     upsert: (userId: string, domain: TDomain, serverTime?: string) => Promise<TDomain>;
   },
@@ -175,14 +165,15 @@ async function pushMerged<TWire extends { id: string; server_updated_at?: string
   fromWire: (wire: TWire) => TDomain,
   merge: (local: TWire, remote: TWire) => TWire,
 ): Promise<TWire[]> {
-  return repo.transaction(async (inner) => {
+  if (incoming.length === 0) return [];
+  return repo.transaction(userId, async (inner) => {
     const results: TWire[] = [];
     for (const row of incoming) {
       const locked = await inner.findByIds(userId, [row.id]);
       const existing = locked[0];
       let merged: TWire;
       if (!existing) {
-        merged = { ...row, server_updated_at: serverUpdatedAtIso(now) };
+        merged = { ...row, server_updated_at: nextStamp() };
       } else {
         const existingWire = toWire(existing);
         // The domain row carries no server time, so even an unchanged row is written again;
@@ -191,9 +182,9 @@ async function pushMerged<TWire extends { id: string; server_updated_at?: string
           JSON.stringify(row) === JSON.stringify(existingWire)
             ? {
                 ...existingWire,
-                server_updated_at: existingWire.server_updated_at ?? serverUpdatedAtIso(now),
+                server_updated_at: existingWire.server_updated_at ?? nextStamp(),
               }
-            : { ...merge(row, existingWire), server_updated_at: serverUpdatedAtIso(now) };
+            : { ...merge(row, existingWire), server_updated_at: nextStamp() };
       }
       // The time stored is the one answered: the adapter used to take its own clock.
       const saved = await inner.upsert(
@@ -208,14 +199,7 @@ async function pushMerged<TWire extends { id: string; server_updated_at?: string
 }
 
 export function createFitnessSyncService(deps: FitnessSyncServiceDeps): FitnessSyncService {
-  const clock = deps.now ?? (() => new Date());
-  let lastServerMs = 0;
-  // One server time per row written, never repeated (a few rows of one push share a
-  // millisecond): a pull page that ends on a time never leaves the next row behind it.
-  const now = (): Date => {
-    lastServerMs = Math.max(clock().getTime(), lastServerMs + 1);
-    return new Date(lastServerMs);
-  };
+  const clock = createServerClock(deps.now ?? (() => new Date()));
 
   return {
     async push(userId, body) {
@@ -226,7 +210,7 @@ export function createFitnessSyncService(deps: FitnessSyncServiceDeps): FitnessS
           pushMerged(
             userId,
             validated.sessionTemplates,
-            now,
+            clock.nextStamp,
             deps.templates,
             fitnessSessionTemplateToWire,
             wireToFitnessSessionTemplate,
@@ -235,7 +219,7 @@ export function createFitnessSyncService(deps: FitnessSyncServiceDeps): FitnessS
           pushMerged(
             userId,
             validated.scheduledSessions,
-            now,
+            clock.nextStamp,
             deps.scheduled,
             fitnessScheduledSessionToWire,
             wireToFitnessScheduledSession,
@@ -244,7 +228,7 @@ export function createFitnessSyncService(deps: FitnessSyncServiceDeps): FitnessS
           pushMerged(
             userId,
             validated.workoutLogs,
-            now,
+            clock.nextStamp,
             deps.workouts,
             fitnessWorkoutLogToWire,
             wireToFitnessWorkoutLog,
@@ -253,7 +237,7 @@ export function createFitnessSyncService(deps: FitnessSyncServiceDeps): FitnessS
           pushMerged(
             userId,
             validated.skipRecords,
-            now,
+            clock.nextStamp,
             deps.skips,
             fitnessSkipRecordToWire,
             wireToFitnessSkipRecord,
@@ -262,45 +246,41 @@ export function createFitnessSyncService(deps: FitnessSyncServiceDeps): FitnessS
           pushMerged(
             userId,
             validated.settings,
-            now,
+            clock.nextStamp,
             deps.settings,
             fitnessUserSettingsToWire,
             wireToFitnessUserSettings,
             mergeFitnessUserSettings,
           ),
         ]);
+      await clock.catchUp();
       return { sessionTemplates, scheduledSessions, workoutLogs, skipRecords, settings };
     },
 
     async pull(userId, since, limit) {
       assertUserId(userId);
-      const sinceDate = since === null ? null : new Date(since);
+      const query = { userId, since: since === null ? null : new Date(since), limit };
+      // One lock for the group: any of its repositories waits for the pushes to all five tables.
+      const horizon = await openPull(deps.templates, userId, clock);
       const [sessionTemplates, scheduledSessions, workoutLogs, skipRecords, settings] =
         await Promise.all([
-          deps.templates.pullSince(userId, sinceDate, limit),
-          deps.scheduled.pullSince(userId, sinceDate, limit),
-          deps.workouts.pullSince(userId, sinceDate, limit),
-          deps.skips.pullSince(userId, sinceDate, limit),
-          deps.settings.pullSince(userId, sinceDate, limit),
+          readStampedPage(deps.templates, fitnessSessionTemplateToWire, query),
+          readStampedPage(deps.scheduled, fitnessScheduledSessionToWire, query),
+          readStampedPage(deps.workouts, fitnessWorkoutLogToWire, query),
+          readStampedPage(deps.skips, fitnessSkipRecordToWire, query),
+          readStampedPage(deps.settings, fitnessUserSettingsToWire, query),
         ]);
-      // Each wire carries the row's server time: the domain rows drop it, which left the
-      // cursor empty, so every pull started over and never got past each table's first page.
-      const templateWires = sessionTemplates.map(stamped(fitnessSessionTemplateToWire));
-      const scheduledWires = scheduledSessions.map(stamped(fitnessScheduledSessionToWire));
-      const workoutWires = workoutLogs.map(stamped(fitnessWorkoutLogToWire));
-      const skipWires = skipRecords.map(stamped(fitnessSkipRecordToWire));
-      const settingsWires = settings.map(stamped(fitnessUserSettingsToWire));
       return {
-        sessionTemplates: templateWires,
-        scheduledSessions: scheduledWires,
-        workoutLogs: workoutWires,
-        skipRecords: skipWires,
-        settings: settingsWires,
-        // A table that filled its page holds the cursor at its last row (015 pullCursor).
+        sessionTemplates: sessionTemplates.rows,
+        scheduledSessions: scheduledSessions.rows,
+        workoutLogs: workoutLogs.rows,
+        skipRecords: skipRecords.rows,
+        settings: settings.rows,
+        // A table with more rows holds the cursor where it resumes (015 pullCursor).
         ...pullCursor(
-          [templateWires, scheduledWires, workoutWires, skipWires, settingsWires],
-          limit,
+          [sessionTemplates, scheduledSessions, workoutLogs, skipRecords, settings],
           since,
+          horizon,
         ),
       };
     },

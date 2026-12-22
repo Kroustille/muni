@@ -18,7 +18,8 @@ import type { PlantCareEvent } from "@/domain/plant-care-event";
 function makeCareEventRepo(initial: PlantCareEvent[] = []): ServerPlantsGardenCareEventRepository {
   const store = new Map(initial.map((e) => [e.id, e]));
   const repo: ServerPlantsGardenCareEventRepository = {
-    transaction: async (fn) => fn(repo),
+    settled: async () => undefined,
+    transaction: async (_userId, fn) => fn(repo),
     findByIds: async (_userId, ids) =>
       ids.map((id) => store.get(id)).filter((e): e is PlantCareEvent => e !== undefined),
     findWaterOnDay: async (_userId, plantId, day, excludeId) =>
@@ -43,7 +44,8 @@ function makeCareEventRepo(initial: PlantCareEvent[] = []): ServerPlantsGardenCa
 function makePlantRepo(initial: Plant[] = []): ServerPlantsGardenPlantRepository {
   const store = new Map(initial.map((p) => [p.id, p]));
   const repo: ServerPlantsGardenPlantRepository = {
-    transaction: async (fn) => fn(repo),
+    settled: async () => undefined,
+    transaction: async (_userId, fn) => fn(repo),
     findByIds: async (_userId, ids) =>
       ids.map((id) => store.get(id)).filter((p): p is Plant => p !== undefined),
     upsert: async (_userId, row) => {
@@ -56,21 +58,24 @@ function makePlantRepo(initial: Plant[] = []): ServerPlantsGardenPlantRepository
 }
 
 const emptyProfileRepo: ServerPlantsGardenCareProfileRepository = {
-  transaction: async (fn) => fn(emptyProfileRepo),
+  settled: async () => undefined,
+  transaction: async (_userId, fn) => fn(emptyProfileRepo),
   findByIds: async () => [],
   upsert: async (_u, row) => row,
   pullSince: async () => [],
 };
 
 const emptyCultureRepo: ServerPlantsGardenCultureRepository = {
-  transaction: async (fn) => fn(emptyCultureRepo),
+  settled: async () => undefined,
+  transaction: async (_userId, fn) => fn(emptyCultureRepo),
   findByIds: async () => [],
   upsert: async (_u, row) => row,
   pullSince: async () => [],
 };
 
 const emptyMilestoneRepo: ServerPlantsGardenMilestoneRepository = {
-  transaction: async (fn) => fn(emptyMilestoneRepo),
+  settled: async () => undefined,
+  transaction: async (_userId, fn) => fn(emptyMilestoneRepo),
   findByIds: async () => [],
   findOnDay: async () => undefined,
   upsert: async (_u, row) => row,
@@ -143,7 +148,13 @@ describe("plants-garden sync service validation", () => {
       fieldsUpdatedAt: { occurredAt: "t" },
     });
     await expect(
-      sync.push("user-1", { plants: [], careEvents: [wire], careProfiles: [], cultures: [], milestones: [] }),
+      sync.push("user-1", {
+        plants: [],
+        careEvents: [wire],
+        careProfiles: [],
+        cultures: [],
+        milestones: [],
+      }),
     ).rejects.toBeInstanceOf(SyncValidationError);
   });
 
@@ -167,7 +178,13 @@ describe("plants-garden sync service validation", () => {
       deletedAt: null,
       fieldsUpdatedAt: { title: "2026-01-01T12:00:00.000Z-0-dev" },
     });
-    await sync.push("user-1", { plants: [wire], careEvents: [], careProfiles: [], cultures: [], milestones: [] });
+    await sync.push("user-1", {
+      plants: [wire],
+      careEvents: [],
+      careProfiles: [],
+      cultures: [],
+      milestones: [],
+    });
     const pulled = await sync.pull("user-1", null, 50);
     expect(pulled.plants.some((p) => p.id === wire.id)).toBe(true);
   });

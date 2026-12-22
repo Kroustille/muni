@@ -4,6 +4,7 @@ import type { ServerItemRepository } from "../../application/ports/server-item-r
 import type { ItemWire } from "../../domain/item";
 import type { DB, Items } from "./db-types";
 import { toJsonColumn } from "./json-row-utils";
+import { pushTransactions } from "./push-transactions";
 
 type DbOrTrx = Kysely<DB> | Transaction<DB>;
 
@@ -178,12 +179,7 @@ function toRow(userId: string, wire: ItemWire): Insertable<Items> {
 
 function createRepo(db: DbOrTrx, inTransaction: boolean): ServerItemRepository {
   return {
-    transaction: (fn) => {
-      if (inTransaction) {
-        return fn(createRepo(db, true));
-      }
-      return db.transaction().execute(async (trx) => fn(createRepo(trx, true)));
-    },
+    ...pushTransactions(db, "items", (trx) => createRepo(trx, true)),
 
     async findByIds(userId, ids) {
       if (!inTransaction) {

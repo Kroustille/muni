@@ -93,13 +93,13 @@ export function createBookQuoteSyncService(deps: BookQuoteSyncServiceDeps): Book
       const validated = validatePushQuotes(incomingQuotes);
 
       const bookIds = [...new Set(validated.map((quote) => quote.book_item_id))];
-      await items.transaction(async (itemRepo) => {
+      await items.transaction(userId, async (itemRepo) => {
         for (const bookId of bookIds) {
           await assertBookParent(userId, bookId, itemRepo);
         }
       });
 
-      return quotes.transaction(async (quoteRepo) => {
+      return quotes.transaction(userId, async (quoteRepo) => {
         const results: BookQuoteWire[] = [];
         for (const incoming of validated) {
           const locked = await quoteRepo.findByIds(userId, [incoming.id]);
@@ -114,7 +114,10 @@ export function createBookQuoteSyncService(deps: BookQuoteSyncServiceDeps): Book
           } else {
             const existingWire = bookQuoteToWire(existing);
             if (JSON.stringify(incoming) === JSON.stringify(existingWire)) {
-              merged = { ...existingWire, server_updated_at: existingWire.server_updated_at ?? null };
+              merged = {
+                ...existingWire,
+                server_updated_at: existingWire.server_updated_at ?? null,
+              };
             } else {
               merged = {
                 ...mergeBookQuote(incoming, existingWire),

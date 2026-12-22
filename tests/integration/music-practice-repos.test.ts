@@ -60,38 +60,38 @@ describe("music practice postgres repositories", () => {
     const log = buildPracticeLog({ id: "f6666666-6666-4666-8666-666666666666" });
     const piece = buildLearningPiece({ id: "ab777777-7777-4777-8777-777777777777" });
 
-    await compositionRepo.transaction(async (repo) => {
+    await compositionRepo.transaction(userId, async (repo) => {
       await repo.upsert(userId, composition);
       await repo.upsert(userId, { ...composition, title: "Updated composition" });
       const rows = await repo.findByIds(userId, [composition.id]);
       expect(rows[0]?.title).toBe("Updated composition");
     });
-    await djRepo.transaction(async (repo) => {
+    await djRepo.transaction(userId, async (repo) => {
       await repo.upsert(userId, dj);
       await repo.upsert(userId, { ...dj, title: "Updated dj" });
       expect((await repo.findByIds(userId, [dj.id]))[0]?.title).toBe("Updated dj");
     });
-    await instrumentRepo.transaction(async (repo) => {
+    await instrumentRepo.transaction(userId, async (repo) => {
       await repo.upsert(userId, instrument);
       await repo.upsert(userId, { ...instrument, name: "Updated instrument" });
       expect((await repo.findByIds(userId, [instrument.id]))[0]?.name).toBe("Updated instrument");
     });
-    await exerciseRepo.transaction(async (repo) => {
+    await exerciseRepo.transaction(userId, async (repo) => {
       await repo.upsert(userId, exercise);
       await repo.upsert(userId, { ...exercise, title: "Updated exercise" });
       expect((await repo.findByIds(userId, [exercise.id]))[0]?.title).toBe("Updated exercise");
     });
-    await planRepo.transaction(async (repo) => {
+    await planRepo.transaction(userId, async (repo) => {
       await repo.upsert(userId, plan);
       await repo.upsert(userId, { ...plan, name: "Updated plan" });
       expect((await repo.findByIds(userId, [plan.id]))[0]?.name).toBe("Updated plan");
     });
-    await logRepo.transaction(async (repo) => {
+    await logRepo.transaction(userId, async (repo) => {
       await repo.upsert(userId, log);
       await repo.upsert(userId, { ...log, notes: "Updated log" });
       expect((await repo.findByIds(userId, [log.id]))[0]?.notes).toBe("Updated log");
     });
-    await pieceRepo.transaction(async (repo) => {
+    await pieceRepo.transaction(userId, async (repo) => {
       await repo.upsert(userId, piece);
       await repo.upsert(userId, { ...piece, title: "Updated piece" });
       expect((await repo.findByIds(userId, [piece.id]))[0]?.title).toBe("Updated piece");

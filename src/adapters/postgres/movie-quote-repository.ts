@@ -8,6 +8,7 @@ import {
   type MovieQuoteWire,
 } from "@/domain/movie-quote";
 import type { DB, MovieQuotes } from "./db-types";
+import { pushTransactions } from "./push-transactions";
 
 type DbOrTrx = Kysely<DB> | Transaction<DB>;
 
@@ -28,7 +29,11 @@ function toDomain(row: Selectable<MovieQuotes>): MovieQuote {
   });
 }
 
-function toRow(userId: string, wire: MovieQuoteWire, serverUpdatedAt: string): Insertable<MovieQuotes> {
+function toRow(
+  userId: string,
+  wire: MovieQuoteWire,
+  serverUpdatedAt: string,
+): Insertable<MovieQuotes> {
   const quote = wireToMovieQuote(wire);
   return {
     user_id: userId,
@@ -45,12 +50,7 @@ function toRow(userId: string, wire: MovieQuoteWire, serverUpdatedAt: string): I
 
 function createRepo(db: DbOrTrx, inTransaction: boolean): ServerMovieQuoteRepository {
   return {
-    transaction: (fn) => {
-      if (inTransaction) {
-        return fn(createRepo(db, true));
-      }
-      return db.transaction().execute(async (trx) => fn(createRepo(trx, true)));
-    },
+    ...pushTransactions(db, "movie-quotes", (trx) => createRepo(trx, true)),
 
     async findByIds(userId, ids) {
       if (!inTransaction) {
@@ -76,7 +76,11 @@ function createRepo(db: DbOrTrx, inTransaction: boolean): ServerMovieQuoteReposi
       }
       const wire = movieQuoteToWire(quote);
       const serverUpdatedAt = wire.server_updated_at ?? new Date().toISOString();
-      const values = toRow(userId, { ...wire, server_updated_at: serverUpdatedAt }, serverUpdatedAt);
+      const values = toRow(
+        userId,
+        { ...wire, server_updated_at: serverUpdatedAt },
+        serverUpdatedAt,
+      );
       await db
         .insertInto("movie_quotes")
         .values(values)

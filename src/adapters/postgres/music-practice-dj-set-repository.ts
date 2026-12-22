@@ -4,6 +4,7 @@ import type { ServerMusicPracticeDjSetRepository } from "@/application/ports/mus
 import { djSetToWire, wireToDjSet, type DjSet, type DjSetWire } from "@/domain/dj-set";
 import type { DB, DjSet as DjSetRow } from "./db-types";
 import { toIso, toJsonArray, toJsonColumn } from "./music-practice-row-utils";
+import { pushTransactions } from "./push-transactions";
 
 type DbOrTrx = Kysely<DB> | Transaction<DB>;
 
@@ -51,10 +52,7 @@ function toRow(userId: string, wire: DjSetWire, serverUpdatedAt: string): Insert
 
 function createRepo(db: DbOrTrx, inTransaction: boolean): ServerMusicPracticeDjSetRepository {
   return {
-    transaction: (fn) => {
-      if (inTransaction) return fn(createRepo(db, true));
-      return db.transaction().execute(async (trx) => fn(createRepo(trx, true)));
-    },
+    ...pushTransactions(db, "music-practice", (trx) => createRepo(trx, true)),
 
     async findByIds(userId, ids) {
       if (!inTransaction) throw new Error("findByIds must run inside transaction");

@@ -8,6 +8,7 @@ import {
   type VegetableMilestoneWire,
 } from "@/domain/vegetable-milestone";
 import type { DB, VegetableMilestone as VegetableMilestoneRow } from "./db-types";
+import { pushTransactions } from "./push-transactions";
 
 type DbOrTrx = Kysely<DB> | Transaction<DB>;
 
@@ -49,10 +50,7 @@ function toRow(
 
 function createRepo(db: DbOrTrx, inTransaction: boolean): ServerPlantsGardenMilestoneRepository {
   return {
-    transaction: (fn) => {
-      if (inTransaction) return fn(createRepo(db, true));
-      return db.transaction().execute(async (trx) => fn(createRepo(trx, true)));
-    },
+    ...pushTransactions(db, "plants-garden", (trx) => createRepo(trx, true)),
 
     async findByIds(userId, ids) {
       if (!inTransaction) throw new Error("findByIds must run inside transaction");
@@ -88,7 +86,11 @@ function createRepo(db: DbOrTrx, inTransaction: boolean): ServerPlantsGardenMile
       if (!inTransaction) throw new Error("upsert must run inside transaction");
       const wire = vegetableMilestoneToWire(milestone);
       const serverUpdatedAt = wire.server_updated_at ?? new Date().toISOString();
-      const values = toRow(userId, { ...wire, server_updated_at: serverUpdatedAt }, serverUpdatedAt);
+      const values = toRow(
+        userId,
+        { ...wire, server_updated_at: serverUpdatedAt },
+        serverUpdatedAt,
+      );
       await db
         .insertInto("vegetable_milestone")
         .values(values)

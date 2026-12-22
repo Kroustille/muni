@@ -1,4 +1,5 @@
 import type { PlantCareEvent } from "@/domain/plant-care-event";
+import type { PushTransactions } from "./push-transactions";
 
 export type Unsubscribe = () => void;
 
@@ -13,10 +14,14 @@ export interface PlantsGardenCareEventRepository {
   clearOutbox(ids: string[]): Promise<void>;
 }
 
-export interface ServerPlantsGardenCareEventRepository {
-  transaction<T>(fn: (repo: ServerPlantsGardenCareEventRepository) => Promise<T>): Promise<T>;
+export interface ServerPlantsGardenCareEventRepository extends PushTransactions<ServerPlantsGardenCareEventRepository> {
   findByIds(userId: string, ids: string[]): Promise<PlantCareEvent[]>;
-  findWaterOnDay(userId: string, plantId: string, day: string, excludeId?: string): Promise<PlantCareEvent | undefined>;
+  findWaterOnDay(
+    userId: string,
+    plantId: string,
+    day: string,
+    excludeId?: string,
+  ): Promise<PlantCareEvent | undefined>;
   upsert(userId: string, event: PlantCareEvent): Promise<PlantCareEvent>;
   pullSince(userId: string, since: Date | null, limit: number): Promise<PlantCareEvent[]>;
   listInRange(userId: string, from: string, to: string): Promise<PlantCareEvent[]>;

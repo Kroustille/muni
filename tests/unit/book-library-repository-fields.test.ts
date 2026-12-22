@@ -98,7 +98,7 @@ describe("PostgreSQL library columns", () => {
       }),
       server_updated_at: isoAt(0),
     };
-    await items.transaction(async (repo) => {
+    await items.transaction(userId, async (repo) => {
       await repo.upsert(userId, [wire]);
       const [stored] = await repo.findByIds(userId, [wire.id]);
       expect(stored?.tags).toEqual(["classique"]);

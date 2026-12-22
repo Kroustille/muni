@@ -7,6 +7,7 @@ import type {
 import { readingDayWireSchema, type ReadingDayWire } from "@/domain/reading-day";
 import type { DB, ReadingDay as ReadingDayTable } from "./db-types";
 import { toJsonColumn } from "./json-row-utils";
+import { pushTransactions } from "./push-transactions";
 
 /**
  * Postgres side of 026 (`reading_day`, `reading_day_start`). Wire keys equal column names, and the
@@ -85,9 +86,7 @@ function transactionRepo(trx: Transaction<DB>): ReadingDaysServerTransaction {
 
 export function createPostgresReadingDaysRepository(db: Kysely<DB>): ReadingDaysServerRepository {
   return {
-    transaction(fn) {
-      return db.transaction().execute((trx) => fn(transactionRepo(trx)));
-    },
+    ...pushTransactions(db, "reading-days", transactionRepo),
 
     async pullDaysSince(userId, since, limit) {
       let query = db

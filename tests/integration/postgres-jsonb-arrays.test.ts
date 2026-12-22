@@ -116,9 +116,9 @@ describe("postgres jsonb array columns", () => {
       fieldsUpdatedAt: { calendarDate: STAMP },
     };
 
-    await repo.transaction((trx) => trx.upsert(userId, scheduled));
+    await repo.transaction(userId, (trx) => trx.upsert(userId, scheduled));
 
-    const [saved] = await repo.transaction((trx) => trx.findByIds(userId, [scheduled.id]));
+    const [saved] = await repo.transaction(userId, (trx) => trx.findByIds(userId, [scheduled.id]));
     expect(saved?.templateExercisesSnapshot).toEqual(EXERCISES);
   });
 
@@ -147,9 +147,9 @@ describe("postgres jsonb array columns", () => {
       fieldsUpdatedAt: { status: STAMP },
     };
 
-    await repo.transaction((trx) => trx.upsert(userId, log));
+    await repo.transaction(userId, (trx) => trx.upsert(userId, log));
 
-    const [saved] = await repo.transaction((trx) => trx.findByIds(userId, [log.id]));
+    const [saved] = await repo.transaction(userId, (trx) => trx.findByIds(userId, [log.id]));
     expect(saved?.loggedExercises).toEqual(log.loggedExercises);
     expect(saved?.recovery).toEqual(log.recovery);
   });
@@ -216,9 +216,9 @@ describe("postgres jsonb array columns", () => {
       fieldsUpdatedAt: { title: STAMP },
     };
 
-    await repo.transaction((trx) => trx.upsert(userId, plant));
+    await repo.transaction(userId, (trx) => trx.upsert(userId, plant));
 
-    const [saved] = await repo.transaction((trx) => trx.findByIds(userId, [plant.id]));
+    const [saved] = await repo.transaction(userId, (trx) => trx.findByIds(userId, [plant.id]));
     expect(saved?.seasonalHints).toEqual(HINTS);
   });
 
@@ -232,9 +232,9 @@ describe("postgres jsonb array columns", () => {
       fieldsUpdatedAt: { title: STAMP },
     };
 
-    await repo.transaction((trx) => trx.upsert(userId, profile));
+    await repo.transaction(userId, (trx) => trx.upsert(userId, profile));
 
-    const [saved] = await repo.transaction((trx) => trx.findByIds(userId, [profile.id]));
+    const [saved] = await repo.transaction(userId, (trx) => trx.findByIds(userId, [profile.id]));
     expect(saved?.seasonalHints).toEqual(HINTS);
   });
 });

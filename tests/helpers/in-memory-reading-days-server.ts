@@ -21,7 +21,9 @@ export function inMemoryReadingDaysRepository(): ReadingDaysServerRepository & {
   return {
     days,
     starts,
-    async transaction(fn) {
+    // One process, writes applied at once: no push is ever half way.
+    settled: async () => undefined,
+    async transaction(_userId, fn) {
       const before = { days: new Map(days), starts: new Map(starts) };
       try {
         return await fn({

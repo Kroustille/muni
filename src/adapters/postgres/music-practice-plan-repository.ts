@@ -9,6 +9,7 @@ import {
 } from "@/domain/practice-plan";
 import type { DB, PracticePlan as PracticePlanRow } from "./db-types";
 import { toIso, toJsonArray, toJsonColumn } from "./music-practice-row-utils";
+import { pushTransactions } from "./push-transactions";
 
 type DbOrTrx = Kysely<DB> | Transaction<DB>;
 
@@ -44,10 +45,7 @@ function toRow(
 
 function createRepo(db: DbOrTrx, inTransaction: boolean): ServerMusicPracticePlanRepository {
   return {
-    transaction: (fn) => {
-      if (inTransaction) return fn(createRepo(db, true));
-      return db.transaction().execute(async (trx) => fn(createRepo(trx, true)));
-    },
+    ...pushTransactions(db, "music-practice", (trx) => createRepo(trx, true)),
 
     async findByIds(userId, ids) {
       if (!inTransaction) throw new Error("findByIds must run inside transaction");

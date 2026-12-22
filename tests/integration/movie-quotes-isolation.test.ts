@@ -65,7 +65,7 @@ describe("movie quote sync isolation", () => {
       item: { type: "movie", title: "Film A" },
       serverUpdatedAt: NOW.toISOString(),
     });
-    await items.transaction(async (repo) => {
+    await items.transaction(userA, async (repo) => {
       await repo.upsert(userA, [movieWire]);
       await repo.upsert(userB, [
         makeServerItemWire({

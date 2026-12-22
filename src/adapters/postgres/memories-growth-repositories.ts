@@ -14,6 +14,7 @@ import {
 import { souvenirWireSchema, type SouvenirWire } from "@/domain/souvenir";
 import type { DB } from "./db-types";
 import { toJsonArray, toJsonColumn } from "./json-row-utils";
+import { pushTransactions } from "./push-transactions";
 
 /**
  * Generic Postgres repository for 015 entities. Wire keys equal column names
@@ -67,12 +68,9 @@ function createRepo<W extends { id: string; server_updated_at?: string | null }>
   config: TableConfig<W>,
 ): ServerSyncedRepository<W> {
   return {
-    transaction(fn) {
-      if (inTransaction) return fn(createRepo(db, true, config));
-      return (db as Kysely<GenericDb>)
-        .transaction()
-        .execute(async (trx) => fn(createRepo(trx, true, config)));
-    },
+    ...pushTransactions(db as Kysely<GenericDb>, "memories-growth", (trx) =>
+      createRepo(trx, true, config),
+    ),
 
     async findByIds(userId, ids) {
       if (!inTransaction) throw new Error("findByIds must run inside transaction");

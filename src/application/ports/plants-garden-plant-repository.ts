@@ -1,4 +1,5 @@
 import type { Plant } from "@/domain/plant";
+import type { PushTransactions } from "./push-transactions";
 
 export type Unsubscribe = () => void;
 
@@ -11,8 +12,7 @@ export interface PlantsGardenPlantRepository {
   clearOutbox(ids: string[]): Promise<void>;
 }
 
-export interface ServerPlantsGardenPlantRepository {
-  transaction<T>(fn: (repo: ServerPlantsGardenPlantRepository) => Promise<T>): Promise<T>;
+export interface ServerPlantsGardenPlantRepository extends PushTransactions<ServerPlantsGardenPlantRepository> {
   findByIds(userId: string, ids: string[]): Promise<Plant[]>;
   upsert(userId: string, plant: Plant): Promise<Plant>;
   pullSince(userId: string, since: Date | null, limit: number): Promise<Plant[]>;

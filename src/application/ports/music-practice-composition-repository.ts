@@ -1,5 +1,6 @@
 import type { MusicComposition } from "@/domain/music-composition";
 import type { ServerStamped } from "./music-practice-remote-store";
+import type { PushTransactions } from "./push-transactions";
 
 export type Unsubscribe = () => void;
 
@@ -14,8 +15,7 @@ export interface MusicPracticeCompositionRepository {
   clearOutbox(ids: string[]): Promise<void>;
 }
 
-export interface ServerMusicPracticeCompositionRepository {
-  transaction<T>(fn: (repo: ServerMusicPracticeCompositionRepository) => Promise<T>): Promise<T>;
+export interface ServerMusicPracticeCompositionRepository extends PushTransactions<ServerMusicPracticeCompositionRepository> {
   findByIds(userId: string, ids: string[]): Promise<MusicComposition[]>;
   /** `serverTime`: when the server writes the row (the pull cursor); now by default. */
   upsert(

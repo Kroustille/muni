@@ -9,6 +9,7 @@ import {
 } from "@/domain/plant-care-profile";
 import type { DB, PlantCareProfile as PlantCareProfileRow } from "./db-types";
 import { toJsonColumn } from "./json-row-utils";
+import { pushTransactions } from "./push-transactions";
 
 type DbOrTrx = Kysely<DB> | Transaction<DB>;
 
@@ -20,7 +21,9 @@ function toDomain(row: Selectable<PlantCareProfileRow>): PlantCareProfile {
   return wireToPlantCareProfile({
     id: row.id,
     title: row.title,
-    seasonal_hints: Array.isArray(row.seasonal_hints) ? (row.seasonal_hints as PlantCareProfileWire["seasonal_hints"]) : [],
+    seasonal_hints: Array.isArray(row.seasonal_hints)
+      ? (row.seasonal_hints as PlantCareProfileWire["seasonal_hints"])
+      : [],
     deleted_at: row.deleted_at === null ? null : toIso(row.deleted_at),
     fields_updated_at: row.fields_updated_at as PlantCareProfileWire["fields_updated_at"],
     server_updated_at: toIso(row.server_updated_at),
@@ -46,10 +49,7 @@ function toRow(
 
 function createRepo(db: DbOrTrx, inTransaction: boolean): ServerPlantsGardenCareProfileRepository {
   return {
-    transaction: (fn) => {
-      if (inTransaction) return fn(createRepo(db, true));
-      return db.transaction().execute(async (trx) => fn(createRepo(trx, true)));
-    },
+    ...pushTransactions(db, "plants-garden", (trx) => createRepo(trx, true)),
 
     async findByIds(userId, ids) {
       if (!inTransaction) throw new Error("findByIds must run inside transaction");
@@ -69,7 +69,11 @@ function createRepo(db: DbOrTrx, inTransaction: boolean): ServerPlantsGardenCare
       if (!inTransaction) throw new Error("upsert must run inside transaction");
       const wire = plantCareProfileToWire(profile);
       const serverUpdatedAt = wire.server_updated_at ?? new Date().toISOString();
-      const values = toRow(userId, { ...wire, server_updated_at: serverUpdatedAt }, serverUpdatedAt);
+      const values = toRow(
+        userId,
+        { ...wire, server_updated_at: serverUpdatedAt },
+        serverUpdatedAt,
+      );
       await db
         .insertInto("plant_care_profile")
         .values(values)

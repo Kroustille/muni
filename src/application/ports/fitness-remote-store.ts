@@ -17,8 +17,7 @@ export type FitnessPullResult = {
   hasMore?: boolean;
 };
 
-/** A row read on the server with the time it was last written there (the pull cursor). */
-export type ServerStamped<T> = T & { serverUpdatedAt: string };
+export type { ServerStamped } from "./push-transactions";
 
 export type FitnessRemoteStore = {
   push(body: {

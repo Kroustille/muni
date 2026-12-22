@@ -14,7 +14,8 @@ import {
   wireToGoal,
 } from "@/domain/goal";
 import { mergeSouvenir, souvenirWireSchema } from "@/domain/souvenir";
-import { pullCursor } from "./pull-cursor";
+import { openPull, pullCursor, readPage } from "./pull-cursor";
+import { createServerClock } from "./server-clock";
 import { SyncAuthError, SyncValidationError, type RowError } from "./sync-service";
 
 /** Server side of `/api/sync/memories-growth/*` (015). Mirrors 013 plants-garden sync. */
@@ -86,15 +87,16 @@ async function pushRows<W extends { id: string; server_updated_at?: string | nul
   repo: ServerSyncedRepository<W>,
   incoming: W[],
   merge: (local: W, remote: W) => W,
-  now: () => Date,
+  nextStamp: () => string,
 ): Promise<W[]> {
-  return repo.transaction(async (tx) => {
+  if (incoming.length === 0) return [];
+  return repo.transaction(userId, async (tx) => {
     const results: W[] = [];
     for (const row of incoming) {
       const [existing] = await tx.findByIds(userId, [row.id]);
       let merged: W;
       if (existing === undefined) {
-        merged = { ...row, server_updated_at: now().toISOString() };
+        merged = { ...row, server_updated_at: nextStamp() };
       } else {
         const { server_updated_at: _incomingStamp, ...incomingRest } = row;
         const { server_updated_at: _existingStamp, ...existingRest } = existing;
@@ -103,7 +105,7 @@ async function pushRows<W extends { id: string; server_updated_at?: string | nul
         merged =
           JSON.stringify(incomingRest) === JSON.stringify(existingRest)
             ? existing
-            : { ...merge(row, existing), server_updated_at: now().toISOString() };
+            : { ...merge(row, existing), server_updated_at: nextStamp() };
       }
       results.push(await tx.upsert(userId, merged));
     }
@@ -111,13 +113,10 @@ async function pushRows<W extends { id: string; server_updated_at?: string | nul
   });
 }
 
-// Moved to a shared module (fitness pages its tables the same way); re-exported unchanged.
-export { pullCursor };
-
 export function createMemoriesGrowthSyncService(
   deps: MemoriesGrowthServerRepositories & { now?: () => Date },
 ): MemoriesGrowthSyncService {
-  const now = deps.now ?? (() => new Date());
+  const clock = createServerClock(deps.now ?? (() => new Date()));
 
   return {
     async push(userId, body) {
@@ -129,10 +128,10 @@ export function createMemoriesGrowthSyncService(
         deps.souvenirs,
         validated.souvenirs,
         mergeSouvenir,
-        now,
+        clock.nextStamp,
       );
       // Goals before check-ins: a batch may create a goal and its first check-in together.
-      const goals = await pushRows(userId, deps.goals, validated.goals, mergeGoal, now);
+      const goals = await pushRows(userId, deps.goals, validated.goals, mergeGoal, clock.nextStamp);
 
       const referenced = [...new Set(validated.goalCheckins.map((c) => c.goal_id))];
       const owned = await deps.goalCheckins.existingGoalIds(userId, referenced);
@@ -145,7 +144,7 @@ export function createMemoriesGrowthSyncService(
         deps.goalCheckins,
         validated.goalCheckins,
         mergeGoalCheckin,
-        now,
+        clock.nextStamp,
       );
 
       const achievements = await pushRows(
@@ -153,26 +152,29 @@ export function createMemoriesGrowthSyncService(
         deps.achievements,
         validated.achievements,
         mergeAchievement,
-        now,
+        clock.nextStamp,
       );
+      await clock.catchUp();
       return { souvenirs, goals, goalCheckins, achievements };
     },
 
     async pull(userId, since, limit) {
       if (!userId) throw new SyncAuthError();
       const sinceDate = since === null ? null : new Date(since);
+      // One lock for the group: any of its repositories waits for the pushes to all four tables.
+      const horizon = await openPull(deps.souvenirs, userId, clock);
       const [souvenirs, goals, goalCheckins, achievements] = await Promise.all([
-        deps.souvenirs.pullSince(userId, sinceDate, limit),
-        deps.goals.pullSince(userId, sinceDate, limit),
-        deps.goalCheckins.pullSince(userId, sinceDate, limit),
-        deps.achievements.pullSince(userId, sinceDate, limit),
+        readPage(limit, (size) => deps.souvenirs.pullSince(userId, sinceDate, size)),
+        readPage(limit, (size) => deps.goals.pullSince(userId, sinceDate, size)),
+        readPage(limit, (size) => deps.goalCheckins.pullSince(userId, sinceDate, size)),
+        readPage(limit, (size) => deps.achievements.pullSince(userId, sinceDate, size)),
       ]);
       return {
-        souvenirs,
-        goals,
-        goalCheckins,
-        achievements,
-        ...pullCursor([souvenirs, goals, goalCheckins, achievements], limit, since),
+        souvenirs: souvenirs.rows,
+        goals: goals.rows,
+        goalCheckins: goalCheckins.rows,
+        achievements: achievements.rows,
+        ...pullCursor([souvenirs, goals, goalCheckins, achievements], since, horizon),
       };
     },
   };

@@ -1,5 +1,6 @@
 import type { BookQuote } from "@/domain/book-quote";
 import type { RemoteRowStore } from "./remote-row-store";
+import type { PushTransactions } from "./push-transactions";
 
 export type Unsubscribe = () => void;
 
@@ -14,9 +15,7 @@ export interface BookQuoteRepository extends RemoteRowStore<BookQuote> {
   clearOutbox(ids: string[]): Promise<void>;
 }
 
-export interface ServerBookQuoteRepository {
-  transaction<T>(fn: (repo: ServerBookQuoteRepository) => Promise<T>): Promise<T>;
-
+export interface ServerBookQuoteRepository extends PushTransactions<ServerBookQuoteRepository> {
   /** `(user_id, id)` row locks for the given ids; omits missing rows. */
   findByIds(userId: string, ids: string[]): Promise<BookQuote[]>;
 

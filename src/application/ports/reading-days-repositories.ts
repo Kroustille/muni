@@ -1,5 +1,6 @@
 import type { ReadingDay, ReadingDayWire } from "@/domain/reading-day";
 import type { RemoteRowStore } from "./remote-row-store";
+import type { PushTransactions } from "./push-transactions";
 
 /** One write to a reading day (026), built by `reading-day-changes.ts`. */
 export type ReadingDayChange = {
@@ -50,8 +51,7 @@ export interface ReadingDaysServerTransaction {
 }
 
 /** Server (Postgres) side of `/api/sync/reading-days/*`; every call is scoped to `userId`. */
-export interface ReadingDaysServerRepository {
-  transaction<R>(fn: (tx: ReadingDaysServerTransaction) => Promise<R>): Promise<R>;
+export interface ReadingDaysServerRepository extends PushTransactions<ReadingDaysServerTransaction> {
   pullDaysSince(userId: string, since: Date | null, limit: number): Promise<ReadingDayWire[]>;
   findStart(userId: string): Promise<string | null>;
 }

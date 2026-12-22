@@ -1,5 +1,6 @@
 import type { FitnessSkipRecord } from "@/domain/fitness/workout-log";
 import type { ServerStamped } from "./fitness-remote-store";
+import type { PushTransactions } from "./push-transactions";
 
 export type Unsubscribe = () => void;
 
@@ -12,8 +13,7 @@ export interface FitnessSkipRepository {
   clearOutbox(ids: string[]): Promise<void>;
 }
 
-export interface ServerFitnessSkipRepository {
-  transaction<T>(fn: (repo: ServerFitnessSkipRepository) => Promise<T>): Promise<T>;
+export interface ServerFitnessSkipRepository extends PushTransactions<ServerFitnessSkipRepository> {
   findByIds(userId: string, ids: string[]): Promise<FitnessSkipRecord[]>;
   /** `serverTime`: when the server writes the row (the pull cursor); now by default. */
   upsert(

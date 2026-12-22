@@ -8,6 +8,7 @@ import { codeProjectWireSchema, type CodeProjectWire } from "@/domain/code-proje
 import { codeProgressWireSchema, type CodeProgressWire } from "@/domain/code-progress";
 import type { DB } from "./db-types";
 import { toJsonArray, toJsonColumn } from "./json-row-utils";
+import { pushTransactions } from "./push-transactions";
 
 /**
  * Postgres side of 020 (`code_project`, `code_progress`). Wire keys equal column names, so rows
@@ -139,9 +140,7 @@ export function createPostgresCodeProjectsRepository(
 ): CodeProjectsServerRepository {
   const db = database as unknown as Kysely<GenericDb>;
   return {
-    transaction(fn) {
-      return db.transaction().execute((trx) => fn(transactionRepo(trx)));
-    },
+    ...pushTransactions(db, "code-projects", transactionRepo),
 
     async pullProjectsSince(userId, since, limit) {
       return (await pullSince(db, "code_project", userId, since, limit)).map(toProject);

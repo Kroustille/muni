@@ -140,7 +140,9 @@ function fakeServerRepo<T extends { id: string }>() {
     seed(row: T, serverUpdatedAt: string) {
       rows.set(row.id, { row: structuredClone(row), serverUpdatedAt });
     },
-    transaction: <R>(fn: (inner: never) => Promise<R>): Promise<R> => fn(repo as never),
+    settled: async () => undefined,
+    transaction: <R>(_userId: string, fn: (inner: never) => Promise<R>): Promise<R> =>
+      fn(repo as never),
     findByIds: async (_userId: string, ids: string[]) =>
       ids.flatMap((id) => (rows.has(id) ? [structuredClone(rows.get(id)!.row)] : [])),
     upsert: async (_userId: string, row: T, serverTime?: string) => {

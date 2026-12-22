@@ -1,0 +1,378 @@
+import { randomUUID } from "node:crypto";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+
+import { createPostgresUserRepository } from "@/adapters/postgres/user-repository";
+import { loadConfig } from "@/composition/config";
+import { createServerContainer, type ServerContainer } from "@/composition/server";
+import { codeProgressToWire } from "@/domain/code-progress";
+import { codeProjectToWire } from "@/domain/code-project";
+import { djSetToWire } from "@/domain/dj-set";
+import { fitnessSessionTemplateToWire } from "@/domain/fitness/session-template";
+import { fitnessWorkoutLogToWire } from "@/domain/fitness/workout-log";
+import { goalToWire } from "@/domain/goal";
+import { musicCompositionToWire } from "@/domain/music-composition";
+import { personToWire } from "@/domain/person";
+import { placeToWire } from "@/domain/place";
+import { readingDayToWire } from "@/domain/reading-day";
+import { souvenirToWire } from "@/domain/souvenir";
+import { createHoldableDatabase, type HoldableDatabase } from "../helpers/held-commits";
+import { createTestDatabase, type TestDatabase } from "../helpers/postgres-test-db";
+import { makeServerItemWire } from "../helpers/server-item-wire";
+import { buildProgress, buildProject } from "../unit/code-projects/fixtures";
+import { template, workoutLog } from "../unit/fitness/fixtures";
+import { buildGoal, buildSouvenir } from "../unit/memories-growth/fixtures";
+import { buildDjSet, buildMusicComposition } from "../unit/music-practice/fixtures";
+import { buildPerson, buildPlace } from "../unit/people-places/fixtures";
+import { buildReadingDay } from "../unit/reading-days/fixtures";
+
+/**
+ * A row gets its server time before its transaction commits. A pull landing in between used to
+ * read a later row, move the device's cursor past the invisible one, and leave it behind for good.
+ *
+ * Three processes on one real PostgreSQL schema, each with its own services, clock and pool: the
+ * phone, whose COMMIT the test holds, the laptop, and the tablet that pulls.
+ */
+
+const NOW = "2026-12-20T10:00:00.000Z";
+
+let testDb: TestDatabase;
+let phoneDb: HoldableDatabase;
+let laptopDb: HoldableDatabase;
+let tabletDb: HoldableDatabase;
+let phone: ServerContainer;
+let laptop: ServerContainer;
+let tablet: ServerContainer;
+
+function container(database: HoldableDatabase): ServerContainer {
+  const config = loadConfig({
+    DATABASE_URL: "postgres://unused@localhost/unused",
+    APP_URL: "http://muni.test",
+    SMTP_HOST: "localhost",
+    SMTP_PORT: "1025",
+    SMTP_FROM: "muni@muni.test",
+    COVER_FETCHER: "fixture",
+  });
+  return createServerContainer(config, database);
+}
+
+beforeAll(async () => {
+  testDb = await createTestDatabase();
+  phoneDb = createHoldableDatabase(testDb.schema);
+  laptopDb = createHoldableDatabase(testDb.schema);
+  tabletDb = createHoldableDatabase(testDb.schema);
+  phone = container(phoneDb);
+  laptop = container(laptopDb);
+  tablet = container(tabletDb);
+});
+
+afterAll(async () => {
+  await Promise.all([phoneDb?.destroy(), laptopDb?.destroy(), tabletDb?.destroy()]);
+  await testDb?.destroy();
+});
+
+async function newAccount(): Promise<string> {
+  const id = randomUUID();
+  await createPostgresUserRepository(testDb.db).create({
+    id,
+    email: `${id}@muni.test`,
+    googleSub: null,
+    createdAt: new Date(NOW),
+  });
+  return id;
+}
+
+/** What one push sends, and the ids a pull must give back for it. */
+type Push = { ids: string[]; run(server: ServerContainer): Promise<unknown> };
+type Pulled = { ids: string[]; cursor: string };
+/** A push body and the id of the row it carries. */
+type Sent<Body> = [body: Body, id: string];
+
+type Case = {
+  group: string;
+  tables: "one table" | "two tables";
+  /** The phone's push (`early`) takes its server time first and commits last. */
+  prepare(userId: string): Promise<{ early: Push; late: Push }>;
+  pull(server: ServerContainer, userId: string, since: string | null): Promise<Pulled>;
+};
+
+/** The ids of every table of a pull answer. */
+function idsOf(answer: Record<string, unknown>): string[] {
+  return Object.values(answer)
+    .filter((value): value is { id: string }[] => Array.isArray(value))
+    .flat()
+    .map((row) => row.id);
+}
+
+/** A group whose service takes `push(userId, body)` and answers its tables and a cursor. */
+function groupCase<Body>(input: {
+  group: string;
+  tables: Case["tables"];
+  service(server: ServerContainer): {
+    push(userId: string, body: Body): Promise<unknown>;
+    pull(userId: string, since: string | null, limit: number): Promise<{ cursor: string }>;
+  };
+  bodies(userId: string): Promise<{ early: Sent<NoInfer<Body>>; late: Sent<NoInfer<Body>> }>;
+}): Case {
+  return {
+    group: input.group,
+    tables: input.tables,
+    async prepare(userId) {
+      const { early, late } = await input.bodies(userId);
+      const push = ([body, id]: Sent<Body>): Push => ({
+        ids: [id],
+        run: (server) => input.service(server).push(userId, body),
+      });
+      return { early: push(early), late: push(late) };
+    },
+    async pull(server, userId, since) {
+      const answer = await input.service(server).pull(userId, since, 100);
+      return { ids: idsOf(answer), cursor: answer.cursor };
+    },
+  };
+}
+
+const NO_FITNESS = {
+  sessionTemplates: [],
+  scheduledSessions: [],
+  workoutLogs: [],
+  skipRecords: [],
+  settings: [],
+};
+const NO_MEMORIES = { souvenirs: [], goals: [], goalCheckins: [], achievements: [] };
+
+const itemRow = () => makeServerItemWire({ id: randomUUID() });
+const compositionRow = () => musicCompositionToWire(buildMusicComposition({ id: randomUUID() }));
+const workoutRow = () => fitnessWorkoutLogToWire(workoutLog({ id: randomUUID() }));
+const souvenirRow = () => souvenirToWire(buildSouvenir({ id: randomUUID() }));
+const personRow = () => personToWire(buildPerson({ id: randomUUID() }));
+
+const CASES: Case[] = [
+  groupCase({
+    group: "items",
+    tables: "one table",
+    service: (server) => server.sync,
+    bodies: async () => {
+      const [a, b] = [itemRow(), itemRow()];
+      return { early: [[a], a.id], late: [[b], b.id] };
+    },
+  }),
+  groupCase({
+    group: "music practice",
+    tables: "one table",
+    service: (server) => server.musicPracticeSync,
+    bodies: async () => {
+      const [a, b] = [compositionRow(), compositionRow()];
+      return { early: [{ compositions: [a] }, a.id], late: [{ compositions: [b] }, b.id] };
+    },
+  }),
+  groupCase({
+    group: "music practice",
+    tables: "two tables",
+    service: (server) => server.musicPracticeSync,
+    bodies: async () => {
+      const a = compositionRow();
+      const b = djSetToWire(buildDjSet({ id: randomUUID() }));
+      return { early: [{ compositions: [a] }, a.id], late: [{ djSets: [b] }, b.id] };
+    },
+  }),
+  groupCase({
+    group: "fitness",
+    tables: "one table",
+    service: (server) => server.fitnessSync,
+    bodies: async () => {
+      const [a, b] = [workoutRow(), workoutRow()];
+      return {
+        early: [{ ...NO_FITNESS, workoutLogs: [a] }, a.id],
+        late: [{ ...NO_FITNESS, workoutLogs: [b] }, b.id],
+      };
+    },
+  }),
+  groupCase({
+    group: "fitness",
+    tables: "two tables",
+    service: (server) => server.fitnessSync,
+    bodies: async () => {
+      const a = fitnessSessionTemplateToWire({ ...template(), id: randomUUID() });
+      const b = workoutRow();
+      return {
+        early: [{ ...NO_FITNESS, sessionTemplates: [a] }, a.id],
+        late: [{ ...NO_FITNESS, workoutLogs: [b] }, b.id],
+      };
+    },
+  }),
+  groupCase({
+    group: "memories and growth",
+    tables: "one table",
+    service: (server) => server.memoriesGrowthSync,
+    bodies: async () => {
+      const [a, b] = [souvenirRow(), souvenirRow()];
+      return {
+        early: [{ ...NO_MEMORIES, souvenirs: [a] }, a.id],
+        late: [{ ...NO_MEMORIES, souvenirs: [b] }, b.id],
+      };
+    },
+  }),
+  groupCase({
+    group: "memories and growth",
+    tables: "two tables",
+    service: (server) => server.memoriesGrowthSync,
+    bodies: async () => {
+      const a = souvenirRow();
+      const b = goalToWire(buildGoal({ id: randomUUID() }));
+      return {
+        early: [{ ...NO_MEMORIES, souvenirs: [a] }, a.id],
+        late: [{ ...NO_MEMORIES, goals: [b] }, b.id],
+      };
+    },
+  }),
+  groupCase({
+    group: "people and places",
+    tables: "one table",
+    service: (server) => server.peoplePlacesSync,
+    bodies: async () => {
+      const [a, b] = [personRow(), personRow()];
+      return { early: [{ persons: [a] }, a.id], late: [{ persons: [b] }, b.id] };
+    },
+  }),
+  groupCase({
+    group: "people and places",
+    tables: "two tables",
+    service: (server) => server.peoplePlacesSync,
+    bodies: async () => {
+      const a = personRow();
+      const b = placeToWire(buildPlace({ id: randomUUID() }));
+      return { early: [{ persons: [a] }, a.id], late: [{ places: [b] }, b.id] };
+    },
+  }),
+  groupCase({
+    group: "code projects",
+    tables: "two tables",
+    service: (server) => server.codeProjectsSync,
+    bodies: async (userId) => {
+      const project = codeProjectToWire(buildProject({ id: randomUUID() }));
+      await laptop.codeProjectsSync.push(userId, { projects: [project], progress: [] });
+      const a = codeProgressToWire(await buildProgress({ projectId: project.id }));
+      const b = codeProjectToWire(buildProject({ id: randomUUID() }));
+      return {
+        early: [{ projects: [], progress: [a] }, a.id],
+        late: [{ projects: [b], progress: [] }, b.id],
+      };
+    },
+  }),
+  groupCase({
+    group: "reading days",
+    tables: "one table",
+    service: (server) => server.readingDaysSync,
+    bodies: async () => {
+      const bookId = randomUUID();
+      const a = readingDayToWire(await buildReadingDay({ bookId, readOn: "2026-12-15" }));
+      const b = readingDayToWire(await buildReadingDay({ bookId, readOn: "2026-12-16" }));
+      return { early: [{ days: [a] }, a.id], late: [{ days: [b] }, b.id] };
+    },
+  }),
+];
+
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+describe("a pull that lands while a push is committing", () => {
+  it.each(CASES)("$group ($tables): the row being committed reaches the device", async (group) => {
+    const userId = await newAccount();
+    const { early, late } = await group.prepare(userId);
+
+    const held = phoneDb.hold();
+    const earlyPush = early.run(phone);
+    await held.reached;
+    await wait(5);
+    await late.run(laptop);
+
+    // The early row has its server time, older than the late row's, and is not visible yet.
+    const firstPull = group.pull(tablet, userId, null);
+    await Promise.race([firstPull, wait(150)]);
+    held.release();
+    await earlyPush;
+
+    const first = await firstPull;
+    const second = await group.pull(tablet, userId, first.cursor || null);
+    const received = new Set([...first.ids, ...second.ids]);
+    for (const id of [...early.ids, ...late.ids]) expect(received).toContain(id);
+
+    // Caught up: nothing is sent again.
+    await wait(2);
+    const third = await group.pull(tablet, userId, second.cursor || null);
+    expect(third).toEqual({ ids: [], cursor: second.cursor });
+  });
+
+  it("makes neither another account nor another group wait", async () => {
+    const [userId, neighbour] = [await newAccount(), await newAccount()];
+    const held = phoneDb.hold();
+    const push = phone.sync.push(userId, [itemRow()]);
+    await held.reached;
+
+    // Would hang here: the phone's push commits only after both answers.
+    expect((await tablet.sync.pull(neighbour, null, 100)).items).toEqual([]);
+    expect((await tablet.musicPracticeSync.pull(userId, null, 100)).compositions).toEqual([]);
+    held.release();
+    await push;
+  });
+
+  it("does not hold up the pull after a push that failed", async () => {
+    const userId = await newAccount();
+    const row = compositionRow();
+    // The database refuses it after the lock was taken: no such account.
+    await expect(
+      phone.musicPracticeSync.push(randomUUID(), { compositions: [row] }),
+    ).rejects.toThrow();
+    await phone.musicPracticeSync.push(userId, { compositions: [row] });
+    expect((await tablet.musicPracticeSync.pull(userId, null, 100)).compositions).toHaveLength(1);
+  });
+});
+
+describe("devices pushing while another pulls page after page", () => {
+  it("lose no row, whatever the order of the commits", async () => {
+    const userId = await newAccount();
+    const sent = new Set<string>();
+    const received = new Set<string>();
+    const delay = () => Math.random() * 12;
+    phoneDb.delayCommits(delay);
+    laptopDb.delayCommits(delay);
+
+    const pushes = async (server: ServerContainer) => {
+      for (let n = 0; n < 25; n++) {
+        const composition = compositionRow();
+        const djSet = djSetToWire(buildDjSet({ id: randomUUID() }));
+        const item = itemRow();
+        await Promise.all([
+          server.musicPracticeSync.push(userId, { compositions: [composition], djSets: [djSet] }),
+          server.sync.push(userId, [item]),
+        ]);
+        for (const row of [composition, djSet, item]) sent.add(row.id);
+      }
+    };
+
+    let [musicCursor, itemCursor]: [string | null, string | null] = [null, null];
+    /** As the client does: small pages, the cursor kept after each one. */
+    const pullOnce = async () => {
+      const [music, items] = await Promise.all([
+        tablet.musicPracticeSync.pull(userId, musicCursor, 4),
+        tablet.sync.pull(userId, itemCursor, 4),
+      ]);
+      for (const id of [...idsOf(music), ...idsOf(items)]) received.add(id);
+      musicCursor = music.cursor || musicCursor;
+      itemCursor = items.cursor || itemCursor;
+      return music.hasMore || items.items.length === 4;
+    };
+
+    let pushing = true;
+    const writers = Promise.all([pushes(phone), pushes(phone), pushes(laptop)]).finally(() => {
+      pushing = false;
+      phoneDb.delayCommits(null);
+      laptopDb.delayCommits(null);
+    });
+    while (pushing) await pullOnce();
+    await writers;
+    while (await pullOnce());
+
+    expect([...sent].filter((id) => !received.has(id))).toEqual([]);
+    expect(sent.size).toBe(225);
+  }, 20_000);
+});

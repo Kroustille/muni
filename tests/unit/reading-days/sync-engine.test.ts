@@ -7,6 +7,7 @@ import { createReadingDaysSyncEngine } from "@/application/reading-days/sync-eng
 import { formatHlc, parseHlc, tickHlc } from "@/domain/clock";
 import { readingDayToWire, type ReadingDay, type ReadingDayWire } from "@/domain/reading-day";
 import { InMemoryItemRepository } from "../../helpers/in-memory-item-repository";
+import { runningClock } from "../../helpers/running-clock";
 import { inMemoryReadingDaysRemote } from "../../helpers/in-memory-reading-days-server";
 import {
   BOOK_ID,
@@ -36,7 +37,7 @@ function device(
   } = {},
 ) {
   const { deviceId = DEVICE_ONE, now = () => NOW, pullLimit = 500 } = options;
-  const remote = options.remote ?? inMemoryReadingDaysRemote({ now: () => new Date(NOW) });
+  const remote = options.remote ?? inMemoryReadingDaysRemote({ now: runningClock(new Date(NOW)) });
   const days = memoryReadingDayStore(options.rows);
   for (const row of options.rows ?? []) days.queued.add(row.id);
   const { meta } = new InMemoryItemRepository();
@@ -70,7 +71,7 @@ const books = (count: number): Promise<ReadingDay[]> =>
 const serverRows = (remote: Remote): ReadingDayWire[] => [...remote.repository.days.values()];
 const sizes = (remote: Remote) => remote.pushes.map((body) => body.days.length);
 
-const serverRemote = () => inMemoryReadingDaysRemote({ now: () => new Date(NOW) });
+const serverRemote = () => inMemoryReadingDaysRemote({ now: runningClock(new Date(NOW)) });
 
 describe("reading days sync: the push", () => {
   it("sends 450 queued rows in three requests, 200 at most each", async () => {

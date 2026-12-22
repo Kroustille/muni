@@ -74,12 +74,14 @@ import type { ServerMusicPracticePlanRepository } from "@/application/ports/musi
 import type { ServerMusicPracticeLogRepository } from "@/application/ports/music-practice-log-repository";
 import type { ServerMusicPracticeLearningPieceRepository } from "@/application/ports/music-practice-learning-piece-repository";
 import type { ServerMusicPracticeCompositionSessionRepository } from "@/application/ports/music-practice-composition-session-repository";
+import type { PushTransactions } from "@/application/ports/push-transactions";
 import type {
   MusicPracticePullResult,
   MusicPracticeSyncPayload,
   ServerStamped,
 } from "@/application/ports/music-practice-remote-store";
-import { pullCursor } from "./pull-cursor";
+import { openPull, pullCursor, readStampedPage } from "./pull-cursor";
+import { createServerClock } from "./server-clock";
 import { SyncAuthError, SyncValidationError, type RowError } from "./sync-service";
 
 /** A push body as the route reads it: any of the eight tables, each an array of raw rows. */
@@ -210,8 +212,7 @@ export function validatePushMusicPractice(
 
 type SyncedServerWire = { id: string; server_updated_at?: string | null };
 
-type ServerRepo<T, R> = {
-  transaction<X>(fn: (inner: R) => Promise<X>): Promise<X>;
+type ServerRepo<T, R> = PushTransactions<R> & {
   findByIds(userId: string, ids: string[]): Promise<T[]>;
   upsert(userId: string, row: T, serverTime?: string): Promise<T>;
   pullSince(userId: string, since: Date | null, limit: number): Promise<ServerStamped<T>[]>;
@@ -240,7 +241,8 @@ async function pushTable<T, W extends SyncedServerWire, R extends ServerRepo<T, 
   incoming: W[],
   serverTime: () => string,
 ): Promise<W[]> {
-  return table.repo.transaction(async (rows) => {
+  if (incoming.length === 0) return [];
+  return table.repo.transaction(userId, async (rows) => {
     const results: W[] = [];
     for (const row of incoming) {
       await table.beforeRow?.(rows, userId, row, serverTime);
@@ -268,26 +270,11 @@ async function pushTable<T, W extends SyncedServerWire, R extends ServerRepo<T, 
   });
 }
 
-async function pullTable<T, W extends SyncedServerWire, R extends ServerRepo<T, R>>(
-  userId: string,
-  table: ServerTable<T, W, R>,
-  since: Date | null,
-  limit: number,
-): Promise<W[]> {
-  const rows = await table.repo.pullSince(userId, since, limit);
-  return rows.map(({ serverUpdatedAt, ...row }) => table.toWire(row as T, serverUpdatedAt));
-}
-
 export function createMusicPracticeSyncService(
   deps: MusicPracticeSyncServiceDeps,
 ): MusicPracticeSyncService {
-  const clock = deps.now ?? (() => new Date());
-  let lastServerMs = 0;
-  // One server time per row written, never repeated (a few rows of one push share a millisecond).
-  const serverTime = (): string => {
-    lastServerMs = Math.max(clock().getTime(), lastServerMs + 1);
-    return new Date(lastServerMs).toISOString();
-  };
+  const now = deps.now ?? (() => new Date());
+  const clock = createServerClock(now);
 
   const tables = {
     compositions: {
@@ -371,7 +358,7 @@ export function createMusicPracticeSyncService(
     async push(userId, body) {
       assertUserId(userId);
       const validated = validatePushMusicPractice(body, {
-        today: musicPracticeServerToday(clock()),
+        today: musicPracticeServerToday(now()),
       });
       const [
         compositions,
@@ -383,15 +370,21 @@ export function createMusicPracticeSyncService(
         learningPieces,
         compositionSessions,
       ] = await Promise.all([
-        pushTable(userId, tables.compositions, validated.compositions, serverTime),
-        pushTable(userId, tables.djSets, validated.djSets, serverTime),
-        pushTable(userId, tables.instruments, validated.instruments, serverTime),
-        pushTable(userId, tables.exercises, validated.exercises, serverTime),
-        pushTable(userId, tables.plans, validated.plans, serverTime),
-        pushTable(userId, tables.logs, validated.logs, serverTime),
-        pushTable(userId, tables.learningPieces, validated.learningPieces, serverTime),
-        pushTable(userId, tables.compositionSessions, validated.compositionSessions, serverTime),
+        pushTable(userId, tables.compositions, validated.compositions, clock.nextStamp),
+        pushTable(userId, tables.djSets, validated.djSets, clock.nextStamp),
+        pushTable(userId, tables.instruments, validated.instruments, clock.nextStamp),
+        pushTable(userId, tables.exercises, validated.exercises, clock.nextStamp),
+        pushTable(userId, tables.plans, validated.plans, clock.nextStamp),
+        pushTable(userId, tables.logs, validated.logs, clock.nextStamp),
+        pushTable(userId, tables.learningPieces, validated.learningPieces, clock.nextStamp),
+        pushTable(
+          userId,
+          tables.compositionSessions,
+          validated.compositionSessions,
+          clock.nextStamp,
+        ),
       ]);
+      await clock.catchUp();
       return {
         compositions,
         djSets,
@@ -406,7 +399,9 @@ export function createMusicPracticeSyncService(
 
     async pull(userId, since, limit) {
       assertUserId(userId);
-      const sinceDate = since === null ? null : new Date(since);
+      const query = { userId, since: since === null ? null : new Date(since), limit };
+      // One lock for the group: any of its repositories waits for the pushes to all eight tables.
+      const horizon = await openPull(deps.compositions, userId, clock);
       const [
         compositions,
         djSets,
@@ -417,24 +412,24 @@ export function createMusicPracticeSyncService(
         learningPieces,
         compositionSessions,
       ] = await Promise.all([
-        pullTable(userId, tables.compositions, sinceDate, limit),
-        pullTable(userId, tables.djSets, sinceDate, limit),
-        pullTable(userId, tables.instruments, sinceDate, limit),
-        pullTable(userId, tables.exercises, sinceDate, limit),
-        pullTable(userId, tables.plans, sinceDate, limit),
-        pullTable(userId, tables.logs, sinceDate, limit),
-        pullTable(userId, tables.learningPieces, sinceDate, limit),
-        pullTable(userId, tables.compositionSessions, sinceDate, limit),
+        readStampedPage(tables.compositions.repo, tables.compositions.toWire, query),
+        readStampedPage(tables.djSets.repo, tables.djSets.toWire, query),
+        readStampedPage(tables.instruments.repo, tables.instruments.toWire, query),
+        readStampedPage(tables.exercises.repo, tables.exercises.toWire, query),
+        readStampedPage(tables.plans.repo, tables.plans.toWire, query),
+        readStampedPage(tables.logs.repo, tables.logs.toWire, query),
+        readStampedPage(tables.learningPieces.repo, tables.learningPieces.toWire, query),
+        readStampedPage(tables.compositionSessions.repo, tables.compositionSessions.toWire, query),
       ]);
       return {
-        compositions,
-        djSets,
-        instruments,
-        exercises,
-        plans,
-        logs,
-        learningPieces,
-        compositionSessions,
+        compositions: compositions.rows,
+        djSets: djSets.rows,
+        instruments: instruments.rows,
+        exercises: exercises.rows,
+        plans: plans.rows,
+        logs: logs.rows,
+        learningPieces: learningPieces.rows,
+        compositionSessions: compositionSessions.rows,
         // A table that filled its page holds the cursor at its last row (pullCursor, as fitness).
         ...pullCursor(
           [
@@ -447,8 +442,8 @@ export function createMusicPracticeSyncService(
             learningPieces,
             compositionSessions,
           ],
-          limit,
           since,
+          horizon,
         ),
       };
     },

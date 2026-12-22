@@ -11,6 +11,7 @@ import {
 import { SyncValidationError, type RowError } from "@/application/server/sync-service";
 import { readingDayId, readingDayToWire, type ReadingDayWire } from "@/domain/reading-day";
 import { createTestDatabase, type TestDatabase } from "../helpers/postgres-test-db";
+import { runningClock } from "../helpers/running-clock";
 import { DEVICE_ONE, DEVICE_TWO, buildReadingDay, stampAt } from "../unit/reading-days/fixtures";
 
 /** 026 T2614: `/api/sync/reading-days/*` over PostgreSQL (plan § Sync). */
@@ -92,13 +93,17 @@ describe("reading days sync (026)", () => {
         deletedAt: stampAt("2026-12-16T19:00:00.000Z"),
       },
     });
-    const pushed = await sync.push(user, { days: [day] });
+    const service = createReadingDaysSyncService({
+      repository: createPostgresReadingDaysRepository(testDb.db),
+      now: runningClock(NOW),
+    });
+    const pushed = await service.push(user, { days: [day] });
     expect(pushed.days).toEqual([{ ...day, server_updated_at: expect.any(String) }]);
 
-    const pulled = await sync.pull(user, null, 500);
+    const pulled = await service.pull(user, null, 500);
     expect(pulled).toMatchObject({ days: pushed.days, hasMore: false });
 
-    const again = await sync.pull(user, pulled.cursor, 500);
+    const again = await service.pull(user, pulled.cursor, 500);
     expect(again).toMatchObject({ days: [], cursor: pulled.cursor, hasMore: false });
   });
 
@@ -256,6 +261,7 @@ describe("reading days sync (026)", () => {
     // One server time for both batches: the stamps must still differ.
     await sync.push(user, { days: rows.slice(0, 310) });
     await sync.push(user, { days: rows.slice(310) });
+    clock = new Date(NOW.getTime() + 60_000);
 
     const first = await sync.pull(user, null, 500);
     expect(first.days).toHaveLength(500);
@@ -264,6 +270,7 @@ describe("reading days sync (026)", () => {
     expect(second.days).toHaveLength(120);
     expect(second.hasMore).toBe(false);
     expect(new Set([...first.days, ...second.days].map((row) => row.id)).size).toBe(620);
+    clock = NOW;
   });
 
   it("keeps accounts apart, days and start date", async () => {
