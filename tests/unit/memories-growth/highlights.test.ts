@@ -78,11 +78,24 @@ describe("selectHighlights", () => {
       souvenirs: [...many, favourite],
       achievements: [],
       goalsCompleted: [],
+      souvenirLimit: HIGHLIGHTS_SOUVENIR_LIMIT,
     });
     expect(HIGHLIGHTS_SOUVENIR_LIMIT).toBe(10);
     expect(highlights?.souvenirs).toHaveLength(10);
     expect(highlights?.souvenirs[0]?.id).toBe(favourite.id);
     expect(highlights?.moreSouvenirs).toBe(4);
+  });
+
+  it("keeps every souvenir without a limit (027: the Fil de vie counts the rest itself)", () => {
+    const many = Array.from({ length: 13 }, () => souvenir("2026-03-10"));
+    const highlights = selectHighlights({
+      ...MARCH,
+      souvenirs: many,
+      achievements: [],
+      goalsCompleted: [],
+    });
+    expect(highlights?.souvenirs).toHaveLength(13);
+    expect(highlights?.moreSouvenirs).toBe(0);
   });
 
   it("adds the réalisations earned and the goals reached in the period, newest first", () => {

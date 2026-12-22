@@ -9,7 +9,7 @@ export type HighlightGoal = { goalId: string; title: string; completedOn: string
  * reached in the period, read from 015 data. Never empty: a period without any is `undefined`.
  */
 export type MemoriesHighlights = {
-  /** Favourites first, then the newest; at most 10 (`HIGHLIGHTS_SOUVENIR_LIMIT`). */
+  /** Favourites first, then the newest; the récap keeps 10 (`HIGHLIGHTS_SOUVENIR_LIMIT`). */
   souvenirs: Souvenir[];
   /** The period's other souvenirs, left for the Fil de vie. */
   moreSouvenirs: number;

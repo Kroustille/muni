@@ -13,7 +13,7 @@ import type { Souvenir } from "@/domain/souvenir";
  * local; 011 renders it.
  */
 
-/** Souvenirs shown in the section; the others wait in the Fil de vie. */
+/** Souvenirs shown in the récap's section; the others wait in the Fil de vie. */
 export const HIGHLIGHTS_SOUVENIR_LIMIT = 10;
 
 type Range = { startDate: string; endDate: string };
@@ -46,12 +46,16 @@ function compareAchievements(a: Achievement, b: Achievement): number {
   return newestFirst(a.earnedOn, b.earnedOn) || newestFirst(a.createdAt, b.createdAt);
 }
 
-/** The period's Moments forts, or undefined when it holds none (the section stays hidden). */
+/**
+ * The period's Moments forts, or undefined when it holds none (the section stays hidden). Every
+ * souvenir, unless `souvenirLimit` keeps the first ones and counts the others.
+ */
 export function selectHighlights(
   input: Range & {
     souvenirs: readonly Souvenir[];
     achievements: readonly Achievement[];
     goalsCompleted: readonly HighlightGoal[];
+    souvenirLimit?: number;
   },
 ): MemoriesHighlights | undefined {
   const souvenirs = input.souvenirs
@@ -64,9 +68,10 @@ export function selectHighlights(
     .filter((row) => inRange(row.completedOn, input))
     .sort((a, b) => newestFirst(a.completedOn, b.completedOn));
   if (souvenirs.length + achievements.length + goalsCompleted.length === 0) return undefined;
+  const shown = souvenirs.slice(0, input.souvenirLimit);
   return {
-    souvenirs: souvenirs.slice(0, HIGHLIGHTS_SOUVENIR_LIMIT),
-    moreSouvenirs: Math.max(0, souvenirs.length - HIGHLIGHTS_SOUVENIR_LIMIT),
+    souvenirs: shown,
+    moreSouvenirs: souvenirs.length - shown.length,
     achievements,
     goalsCompleted,
   };
@@ -85,7 +90,13 @@ export function createMemoriesHighlightsQuery(
         // Goal progress reads every domain: the souvenirs still show if it fails.
         deps.completedGoals ? deps.completedGoals(range).catch(() => []) : Promise.resolve([]),
       ]);
-      return selectHighlights({ ...range, souvenirs, achievements, goalsCompleted });
+      return selectHighlights({
+        ...range,
+        souvenirs,
+        achievements,
+        goalsCompleted,
+        souvenirLimit: HIGHLIGHTS_SOUVENIR_LIMIT,
+      });
     },
   };
 }
