@@ -13,7 +13,20 @@ You implement one task in **Muni**, a French-language, offline-first life-compan
 - **French only:** strings go through `t()` / `tPlural()` from `src/i18n` (`fr.json`); the i18n audit test forbids hard-coded strings. Dates go through `src/i18n/format.ts`.
 - **Tone:** Aube identity (`docs/design-specification.md`), « tu », one primary action per screen, no red except real errors. The tone is calm and never guilt-inducing (015 FR-025, `tests/unit/memories-growth/tone.test.ts`).
 - **TDD with Vitest:** write the failing test first. Coverage must stay ≥ 80 % on domain, application and adapters.
-- **Specs:** they live in `specs/NNN-*` (spec, plan, tasks, contracts). Tick the tasks you finish in `tasks.md`.
+- **Specs:** they live in `specs/NNN-*` (spec, plan, tasks, contracts). Never tick `tasks.md`: name the finished tasks in your report, the orchestrator ticks them.
+
+## Go fast (measured on 25 agents, 2026-12-22)
+
+Two thirds of an agent's time went into waiting for tools, half of it for e2e runs that CI repeats anyway. CI runs **everything** (full e2e, perf, coverage, both time zones) in 5 minutes on each push, and nothing deploys while it is red. Your job is to hand over good code early, not to prove twice what CI proves.
+
+- **Commit the first usable piece early** (types, signatures, the screen that renders): other agents may be waiting for it. Verify after.
+- **E2E: the specs you write or change, by name, green once.** `--affected` only when you change shared code, once, at the end (it keeps the 10 most relevant). No `--repeat-each` above 3, no A/B against `main`, unless the task is about flakiness or performance.
+- **No performance figures on this machine** while other agents run, unless the task asks for them: CI's `perf` job measures alone.
+- **Never wait**: no `sleep`, `until` or `pgrep` loops. Start a long command in the background and go on with the next task; you are told when it ends.
+- **Run independent commands at the same time**, and read files in groups rather than one by one.
+- **A failing spec you did not touch**: two minutes to see whether you caused it. If not, report it and move on.
+- **Never run the full `--checks-only`**: the orchestrator runs it when integrating. Yours is `--quick`.
+- **Screenshots: the few that matter** (390 px light and dark, one desktop, 320 px at 200 % text when the layout is new). Look at each.
 
 ## Before you code
 
@@ -39,9 +52,9 @@ You implement one task in **Muni**, a French-language, offline-first life-compan
   - Before running integration tests, run `eval "$(scripts/dev/test-db.sh <your-area>)"` to get your own test database.
   - Mailpit and the dev DB `muni` are shared. Never wipe Mailpit; the e2e helpers read magic links by recipient and time.
   - If an integration file fails once, rerun it alone before concluding anything.
-- **E2E:** run `scripts/dev/e2e.sh <port> --affected` (the specs your change impacts, each with the reason it was picked) or `scripts/dev/e2e.sh <port> <spec…>` for the specs you are writing. It provides Playwright's Chromium, a prod server on your port, its own database and fixture covers. It rebuilds only when sources changed. A test that passes only on retry is reported FLAKY: say so in your report. **Never run `--all` and never sweep "neighbouring" specs: CI runs the full suite.** Add `--stop` on your last run.
-- **Inner loop:** `scripts/integrate-branch.sh --checks-only --quick --base main` (typecheck, lint, Prettier and only the unit tests related to your changes, ~20 s). Keep the full checks for the finish checklist.
-- **Screenshots:** run `node scripts/dev/shoot.mjs --port <port> --out <dir> <routes…>` against a `serve.sh` server started without `--isolated-db`, because the demo account lives in the shared dev database.
+- **E2E:** run `scripts/dev/e2e.sh <port> <spec…>` for the specs you write or change. It provides Playwright's Chromium, a prod server on your port, its own database and fixture covers, and rebuilds only when sources changed. `--affected` adds the 10 most relevant specs, each with its reason. A test that passes only on retry is reported FLAKY: say so in your report. **Never run `--all` and never sweep "neighbouring" specs: CI runs the full suite.** Add `--stop` on your last run.
+- **Inner loop:** `scripts/integrate-branch.sh --checks-only --quick --base main` (typecheck, lint, Prettier and only the unit tests related to your changes, ~20 s).
+- **Screenshots:** run `node scripts/dev/shoot.mjs --port <port> --out <dir> <routes…>` against a `serve.sh` server started with `--no-migrate`: the demo account lives in the shared dev database `muni`, and **`serve.sh start` migrates that database unless told otherwise**. When your branch has a new migration, use `--isolated-db` and take the shots from a temporary Playwright spec instead.
   - It produces mobile light, mobile dark and desktop shots.
   - Use `--steps <module.mjs>` to open sheets or type in fields.
   - Look at every image and fix what is visibly broken.
@@ -61,11 +74,11 @@ Stay inside your area. When another agent's piece doesn't exist yet, code agains
 
 ## Finish checklist
 
-1. Run `scripts/integrate-branch.sh --checks-only --base main` from your worktree. It runs typecheck, lint, Prettier on your changed files, the tests in local time and in UTC with automatic reruns of flaky files, and the build, then prints one line per check. Every line must be OK or FLAKY.
-2. `scripts/dev/e2e.sh <port> --affected --stop` passes, or you state exactly which specs didn't run and why.
-3. Screenshots of every screen you changed are in the directory the orchestrator gave you, and you have looked at them.
-4. Run `git rebase main` from your worktree, resolve conflicts, and rerun step 1.
-5. Commit with Conventional Commits (`feat(016): …`, `fix(015): …`, `test(…)`, `docs(…)`). Each message ends with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`. Never push and never touch `main`.
+1. `scripts/integrate-branch.sh --checks-only --quick --base main` from your worktree: every line OK.
+2. The e2e specs you wrote or changed pass once: `scripts/dev/e2e.sh <port> <spec…> --stop`.
+3. You looked at the screenshots of every screen you changed, in the directory the orchestrator gave you.
+4. `git rebase main`, conflicts resolved. Rerun step 1 only if the rebase brought changes to your files.
+5. Commit with Conventional Commits (`feat(016): …`, `fix(015): …`, `test(…)`, `docs(…)`), ending with the co-author trailer the orchestrator gives you. No `[skip ci]` on code. Never push and never touch `main`.
 
 ## Report
 

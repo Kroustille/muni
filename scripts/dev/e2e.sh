@@ -6,7 +6,8 @@ set -euo pipefail
 usage() {
   cat <<'EOF'
 Usage: scripts/dev/e2e.sh <port> <spec…|--all|--affected [--base <rev>]> [--workers N]
-                          [--retries N] [--grep RE] [--shared-db] [--real-covers] [--stop]
+                          [--max N] [--perf] [--retries N] [--grep RE] [--shared-db]
+                          [--real-covers] [--stop]
                           [-- <extra playwright args>]
 
 <spec>: tests/e2e/navigation.spec.ts, navigation.spec.ts or navigation (file:line works too).
@@ -22,7 +23,12 @@ and database muni_app_e2e_<port> → playwright test.
                 run (docs/specs/unit tests only) exits 0 without starting a server. Combines
                 with named specs.
   --base <rev>  what --affected compares the working tree with (default: merge-base with main)
-  --workers N   Playwright workers (default 2: other agents share the machine)
+  --max N       with --affected, only the N specs with the strongest reasons (default 10;
+                changed specs always run). CI runs the whole suite in 5 minutes: the local run is
+                a quick look, not a second CI
+  --perf        also run the @perf budgets. Off by default: wall-clock figures mean nothing while
+                other agents load the machine (naming a *-perf spec turns it on)
+  --workers N   Playwright workers (default 4, or 2 when the machine is overloaded)
   --retries N   retries per failing test (default 1); a test that passes on retry is FLAKY
   --grep RE     only tests whose title matches
   --shared-db   use DATABASE_URL (shared dev database) instead of muni_app_e2e_<port>;
@@ -42,7 +48,7 @@ EOF
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-port="" all=0 affected=0 base_rev="" workers=2 retries=1 grep_re="" shared_db=0 stop_after=0 allow_3000=0 covers=fixture
+port="" all=0 affected=0 base_rev="" max=10 perf=0 workers="" retries=1 grep_re="" shared_db=0 stop_after=0 allow_3000=0 covers=fixture
 specs=() extra=()
 while (($#)); do
   case "$1" in
@@ -50,6 +56,8 @@ while (($#)); do
     --all) all=1 ;;
     --affected) affected=1 ;;
     --base) base_rev="${2:?--base needs a revision}"; shift ;;
+    --max) max="${2:?--max needs a number}"; shift ;;
+    --perf) perf=1 ;;
     --workers | -j) workers="${2:?--workers needs a number}"; shift ;;
     --retries) retries="${2:?--retries needs a number}"; shift ;;
     --grep | -g) grep_re="${2:?--grep needs a pattern}"; shift ;;
@@ -73,7 +81,7 @@ root="$(muni_repo_root)"
 cd "$root"
 
 if ((affected)); then
-  affected_args=(--paths)
+  affected_args=(--paths --max "$max")
   [[ -n "$base_rev" ]] && affected_args+=(--base "$base_rev")
   affected_out="$(node "$script_dir/affected-specs.mjs" "${affected_args[@]}")" ||
     muni_die "could not select the affected specs"
@@ -106,11 +114,21 @@ serve_args=(start "$port" --prod --build-if-stale --restart --env "COVER_FETCHER
 ((allow_3000)) && serve_args+=(--allow-3000)
 "$script_dir/serve.sh" "${serve_args[@]}" >&2 || muni_die "could not start the server on $port"
 
+# Four workers took 55 s where two took 77 s, with other agents running (2026-12-22).
+if [[ -z "$workers" ]]; then
+  cores="$(nproc)"
+  load="$(cut -d. -f1 /proc/loadavg 2>/dev/null || echo "$cores")"
+  workers=2
+  ((cores >= 8 && load < cores * 5 / 4)) && workers=4
+fi
+[[ " ${specs[*]} " == *-perf[.\ ]* ]] && ((!affected)) && perf=1
+
 out="$MUNI_TMP/muni-e2e-$port"
 mkdir -p "$out"
 rm -rf "$out/html" "$out/report.json"
 pw_args=(test "${resolved[@]}" --workers "$workers" --retries "$retries" --output "$out/test-results"
   "--reporter=line,json,html")
+((perf)) || pw_args+=(--project=chromium)
 [[ -n "$grep_re" ]] && pw_args+=(--grep "$grep_re")
 ((${#extra[@]} == 0)) || pw_args+=("${extra[@]}")
 

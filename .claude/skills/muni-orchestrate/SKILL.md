@@ -8,7 +8,10 @@ description: How to run a Muni development step with parallel muni-dev agents. C
 The owner wants requests delegated to subagents, then verified and integrated by the orchestrator. Work is pushed **straight to `main`**; never open a PR. Each commit ends with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
 
 **Speed rules** (the owner asked for them, 2026-12-17):
-- Locally, run only the e2e specs a change impacts (`scripts/dev/e2e.sh <port> --affected`). **CI runs the full suite**; never run `--all` locally, and never ask an agent to "rerun every neighbouring spec".
+- **CI is the wide net** (everything in 5 minutes, nothing deploys while red). Agents run the specs they wrote and the quick checks; the full checks run once, in `integrate-branch.sh`; the full e2e runs once, in CI. Never ask an agent for `--affected` sweeps, reruns of neighbouring specs, A/B timings or `--repeat-each`, unless the task is about flakiness or performance.
+- **Unblock early**: ask for the first usable commit (types, signatures, wiring) and launch the agents that wait for it on that commit, while its author goes on verifying.
+- **Small areas**: an agent that would need more than about 20 minutes is two agents. Give long verifications (accessibility, two devices, screenshots) to an agent of their own, after the push.
+- **A red CI costs less than a wide local run**: fix forward from its log.
 - Never repeat in a brief what `muni-dev` already knows (stack, scripts, shared files, finish checklist, report format). The brief is generated; add only what the generator can't know.
 - Integrate finished branches **in batches**, one push per batch: every push cancels the CI run in progress.
 
@@ -49,7 +52,7 @@ The owner wants requests delegated to subagents, then verified and integrated by
    - Then `node scripts/dev/agents.mjs remove <branch>` (or `prune`).
 5. **Do the wiring the reports ask for**, then `scripts/integrate-branch.sh --checks-only` and commit.
 6. **Verify in the real app** after the last batch of a step:
-   - `scripts/dev/e2e.sh <port> --affected --base <commit before the step> --stop` (only what the step touched);
+   - `scripts/dev/e2e.sh <port> <the step's own specs> --stop` (CI has already run the rest);
    - `scripts/dev/serve.sh start <port> --prod --build-if-stale`, `node scripts/dev/shoot.mjs --port <port> --out <dir> <routes…>`, look, then `scripts/dev/serve.sh stop <port>`;
    - apply a new migration to the dev DB with `yarn migrate:up` only once no running agent still lacks it.
 7. **CI:** the full e2e suite runs there. The `perf` job is advisory: a red `perf` doesn't block the deploy, but read its numbers and report a budget miss to the owner.

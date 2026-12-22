@@ -12,7 +12,7 @@ export interface AffectedMap {
   overrides?: AffectedMapRule[];
 }
 export interface AffectedSelection {
-  selected: { spec: string; reasons: string[] }[];
+  selected: AffectedSpec[];
   files: { file: string; outcome: string; specs: string[] }[];
   nothing: string | null;
 }
@@ -50,3 +50,11 @@ export function selectAffectedSpecs(input: {
 }): AffectedSelection;
 export function formatSelection(selection: AffectedSelection, header: string): string;
 export function formatFiles(selection: AffectedSelection): string;
+
+/** `rank`: 0 for a changed spec, then import, map, area and smoke. */
+export type AffectedSpec = { spec: string; reasons: string[]; rank: number };
+export function capSelection(
+  selected: readonly AffectedSpec[],
+  max: number,
+  durations?: Record<string, number>,
+): { kept: AffectedSpec[]; left: AffectedSpec[] };

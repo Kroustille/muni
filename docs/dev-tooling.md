@@ -131,15 +131,18 @@ serves from the same `.next`.
 
 ```
 scripts/dev/e2e.sh <port> <spec…|--all|--affected [--base <rev>]> [--workers N] [--retries N]
-                   [--grep RE] [--shared-db] [--real-covers] [--stop] [-- <extra playwright args>]
+                   [--max N] [--perf] [--grep RE] [--shared-db] [--real-covers] [--stop]
+                   [-- <extra playwright args>]
 ```
 
 Sets up Chromium (`pw-env.sh`), rebuilds when the sources changed since this tree's last
 build, ensures a prod server on the port (`serve.sh --isolated-db --env COVER_FETCHER=fixture
 --env SHARE_LINK_SECRET=<test-only key>`, restarted when stale), then runs Playwright with `PLAYWRIGHT_SKIP_WEBSERVER_BUILD=1`.
 Specs may be given as `navigation`, `navigation.spec.ts` or a path (`file:line` works). Defaults:
-2 workers (the machine is shared) and 1 retry, so a test passing on retry is reported FLAKY.
-The server stays up for the next run unless `--stop`.
+4 workers (2 when the machine is overloaded) and 1 retry, so a test passing on retry is reported FLAKY.
+The server stays up for the next run unless `--stop`. The `@perf` budgets are left out unless
+`--perf` (or a `*-perf` spec) asks for them: timings taken while other agents load the machine
+mean nothing, and CI measures them alone on a runner.
 
 ```
 PASS  tests/e2e/auth.spec.ts  (7 passed)
@@ -159,7 +162,8 @@ budgets in their own advisory `perf` job: a budget miss shows red on the run but
 CI nor blocks the deploy). `--affected` compares
 the working tree (uncommitted and untracked files included) with `--base` (default: the
 merge-base of HEAD with main), prints each selected spec with its strongest reason, then runs
-them; it combines with named specs. The selection lives in `scripts/dev/affected-specs.mjs`
+them; it combines with named specs. At most **10** run (`--max N`): the changed specs, then the
+strongest reasons, shortest first; the rest is left to CI. The selection lives in `scripts/dev/affected-specs.mjs`
 (unit-tested in `tests/unit/dev-tooling/`) and errs on the side of running more:
 
 - **Changed specs** run, and so does **every spec that imports a changed file**: helpers in
@@ -282,7 +286,8 @@ node scripts/dev/brief.mjs 024 T2418-T2422,T2430 --area "project page section" -
 - **Screenshots**: `--shots`, else `$MUNI_SCRATCHPAD/shots/<name>`, else
   `${TMPDIR:-/tmp}/muni-shots/<name>`.
 - **Running alongside**: the other registered agents (area, port, branch).
-- A fixed closing block: commit per task, rebase, no push, tick tasks, `e2e.sh <port> --affected`.
+- A fixed closing block: commit per task, rebase, no push, no ticks, the quick checks and the specs
+  the agent wrote.
 
 `--name` registers the agent (name, port, area) in the registry, shared by every worktree in
 `<git common dir>/muni-agents.json` (never committed):

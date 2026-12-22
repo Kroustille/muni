@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import {
   type AffectedMap,
   areasOf,
+  capSelection,
   expandSpecPatterns,
   formatSelection,
   globToRegExp,
@@ -306,5 +307,27 @@ describe("the repository's affected-map.json", () => {
     expect(
       run(["docs/dev-tooling.md", "specs/024-idees-de-projet/tasks.md", "scripts/dev/e2e.sh"]),
     ).toEqual([]);
+  });
+});
+
+describe("capSelection", () => {
+  const specs = [
+    { spec: "area-long", reasons: ["area"], rank: 3 },
+    { spec: "area-short", reasons: ["area"], rank: 3 },
+    { spec: "changed", reasons: ["changed spec"], rank: 0 },
+    { spec: "imports", reasons: ["import"], rank: 1 },
+  ];
+  const names = (list: { spec: string }[]) => list.map((entry) => entry.spec);
+
+  it("keeps the strongest reasons, then the shortest specs, in the printed order", () => {
+    const { kept, left } = capSelection(specs, 3, { "area-long": 40, "area-short": 2 });
+    expect(names(kept)).toEqual(["area-short", "changed", "imports"]);
+    expect(names(left)).toEqual(["area-long"]);
+  });
+
+  it("never leaves a changed spec out, and keeps everything under the limit", () => {
+    const changed = ["a", "b", "c"].map((name) => ({ spec: name, reasons: [""], rank: 0 }));
+    expect(names(capSelection([...changed, ...specs], 2).kept)).toEqual(["a", "b", "c", "changed"]);
+    expect(capSelection(specs, 4).left).toEqual([]);
   });
 });

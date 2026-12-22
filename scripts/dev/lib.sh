@@ -161,7 +161,8 @@ muni_build() {
     if [[ "${MUNI_FORCE_BUILD:-0}" != 1 ]] && muni_build_fresh "$root"; then
       exit 0
     fi
-    if ! yarn -s build >"$log" 2>&1; then
+    # The type check is integrate-branch.sh's job: 3 to 20 s less on each served build.
+    if ! MUNI_SKIP_BUILD_TYPECHECK=1 yarn -s build >"$log" 2>&1; then
       exit 1
     fi
     printf '%s\n' "$fingerprint" >"$root/$MUNI_BUILD_STAMP"

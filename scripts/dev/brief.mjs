@@ -371,7 +371,7 @@ else {
 push(
   "## Closing",
   "",
-  `Commit per task; rebase on main before your final commit; do NOT push or run integrate-branch; tick finished tasks; run only the e2e specs your change impacts (\`scripts/dev/e2e.sh ${port} --affected\`) — CI runs the rest.`,
+  `Commit per task, the first usable piece early (others may wait for it). Before reporting: \`scripts/integrate-branch.sh --checks-only --quick --base main\`, one green run of the e2e specs you wrote or changed (\`scripts/dev/e2e.sh ${port} <spec…> --stop\`), then rebase on main. Do NOT push, tick \`tasks.md\`, nor run the full checks or a wide e2e run: the orchestrator does the first when integrating, CI the second in 5 minutes.`,
 );
 
 const brief = `${out

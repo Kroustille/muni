@@ -2,7 +2,7 @@
 // Picks the Playwright specs a change impacts (scripts/dev/e2e.sh --affected). It errs on the
 // side of running more: app code that maps to nothing runs the smoke set, never zero specs.
 //
-//   node scripts/dev/affected-specs.mjs [--base <rev>] [--head <rev>] [--files] [--paths]
+//   node scripts/dev/affected-specs.mjs [--base <rev>] [--head <rev>] [--files] [--paths] [--max N]
 //
 // Prints one line per selected spec with why (stderr with --paths, which prints only the spec
 // paths on stdout for e2e.sh). Rules: docs/dev-tooling.md (e2e.sh) and tests/e2e/affected-map.json.
@@ -13,6 +13,8 @@ import { pathToFileURL } from "node:url";
 
 export const E2E_DIR = "tests/e2e";
 export const MAP_FILE = `${E2E_DIR}/affected-map.json`;
+/** Seconds per spec, measured on CI (scripts/e2e-shards.mjs). */
+const DURATIONS_FILE = "scripts/e2e-durations.json";
 
 /** Path segments that name a layer or a technical role, never a feature area. */
 const STOP_KEYS = new Set([
@@ -285,6 +287,7 @@ export function selectAffectedSpecs({ changed, e2eSources, map }) {
     .map(([name, list]) => ({
       spec: specPath(name),
       reasons: [...list].sort((a, b) => RANK[a.kind] - RANK[b.kind]).map((r) => r.why),
+      rank: Math.min(...list.map((r) => RANK[r.kind])),
     }));
   let nothing = null;
   if (changed.length === 0) nothing = "no change since the base";
@@ -292,6 +295,21 @@ export function selectAffectedSpecs({ changed, e2eSources, map }) {
     nothing = "only docs, specs, unit tests or tooling changed";
   else if (selected.length === 0) nothing = "only test support files that no spec imports changed";
   return { selected, files, nothing };
+}
+
+/**
+ * The `max` specs with the strongest reasons (a changed spec, then an imported file, the map, the
+ * area); on a tie the shortest first, so the local run stays short. CI runs them all anyway.
+ */
+export function capSelection(selected, max, durations = {}) {
+  if (selected.length <= max) return { kept: selected, left: [] };
+  const byStrength = [...selected].sort(
+    (a, b) => a.rank - b.rank || (durations[a.spec] ?? 0) - (durations[b.spec] ?? 0),
+  );
+  // Changed specs are what the agent is writing: never left out.
+  const count = Math.max(max, byStrength.filter((s) => s.rank === RANK.spec).length);
+  const kept = new Set(byStrength.slice(0, count));
+  return { kept: selected.filter((s) => kept.has(s)), left: selected.filter((s) => !kept.has(s)) };
 }
 
 /** One line per spec: `tests/e2e/x.spec.ts  ← strongest reason (+N more)`. */
@@ -345,13 +363,15 @@ const USAGE = `Usage: node scripts/dev/affected-specs.mjs [--base <rev>] [--head
   --head <rev>  compare base with this revision instead of the working tree (untracked
                 files then left out), e.g. to replay a range of main
   --files       also print each changed file and what it mapped to
-  --paths       print only the spec paths on stdout (the explanation goes to stderr)`;
+  --paths       print only the spec paths on stdout (the explanation goes to stderr)
+  --max <N>     keep the N specs with the strongest reasons (changed specs always stay)`;
 
 function main(argv) {
   let base = null;
   let head = null;
   let pathsOnly = false;
   let showFiles = false;
+  let max = Infinity;
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === "--base" || arg === "--head") {
@@ -359,6 +379,9 @@ function main(argv) {
       if (!value) throw new Error(`${arg} needs a revision`);
       if (arg === "--base") base = value;
       else head = value;
+    } else if (arg === "--max") {
+      max = Number(argv[++i]);
+      if (!(max >= 1)) throw new Error("--max needs a number of specs");
     } else if (arg === "--paths") pathsOnly = true;
     else if (arg === "--files") showFiles = true;
     else if (arg === "-h" || arg === "--help") {
@@ -387,14 +410,16 @@ function main(argv) {
   }
   const map = JSON.parse(readFileSync(path.join(root, MAP_FILE), "utf8"));
   const result = selectAffectedSpecs({ changed: changedFiles, e2eSources, map });
+  const durations = JSON.parse(readFileSync(path.join(root, DURATIONS_FILE), "utf8"));
+  const { kept, left } = capSelection(result.selected, max, durations);
   const range = `${rev.slice(0, 9)}${head ? `..${head}` : ""}`;
   const header = `affected: ${result.selected.length} spec(s) from ${changedFiles.length} changed file(s) since ${range} (${label})`;
-  let text = formatSelection(result, header);
+  let text = formatSelection({ ...result, selected: kept }, header);
+  if (left.length > 0) text += `\n  … ${left.length} more left to CI (--max ${max})`;
   if (showFiles && result.files.length) text += `\nchanged files:\n${formatFiles(result)}`;
   if (pathsOnly) {
     console.error(text);
-    for (const { spec } of result.selected)
-      if (existsSync(path.join(root, spec))) console.log(spec);
+    for (const { spec } of kept) if (existsSync(path.join(root, spec))) console.log(spec);
   } else {
     console.log(text);
   }
