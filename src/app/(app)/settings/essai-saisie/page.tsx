@@ -93,8 +93,10 @@ export default function TypingTrialPage() {
           title={t("edit.trial.toast.title")}
           what={t("edit.trial.toast.what")}
         >
-          <TrialTitle id="toast" />
-          <TrialBody id="toast" />
+          <div className="flex flex-col gap-4">
+            <TrialTitle id="toast" />
+            <TrialBody id="toast" />
+          </div>
         </TrialBlock>
 
         <TrialBlock
