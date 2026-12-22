@@ -60,7 +60,6 @@ const DESTINATIONS: Destination[] = [
     taps: ["nav-slot-souvenirs", "progression-tab-achievements"],
     url: /\/progression\/realisations$/,
   },
-  { name: "Récap", taps: ["nav-slot-souvenirs", "look-back-recap"], url: /\/recap$/ },
   {
     name: "Statistiques de lecture",
     taps: ["nav-slot-souvenirs", "look-back-books-insights"],
@@ -181,13 +180,13 @@ test.describe("navigation (016)", () => {
     await expect(fitness).toHaveAttribute("href", "/fitness");
   });
 
-  test("Souvenirs holds Récap and the statistics, Bibliothèque the search", async ({ page }) => {
+  test("Souvenirs holds the statistics, Bibliothèque the search", async ({ page }) => {
     await page.setViewportSize(PHONE);
     await signIn(page);
     const bar = bottomBar(page);
 
+    const tiles = page.getByRole("region", { name: t("lookBack.title") }).getByRole("link");
     const lookBack: [string, string, RegExp][] = [
-      ["recap", t("recap.nav"), /\/recap$/],
       ["books-insights", t("lookBack.booksInsights"), /\/books\/insights$/],
       ["movies-insights", t("lookBack.moviesInsights"), /\/movies\/insights$/],
     ];
@@ -195,6 +194,7 @@ test.describe("navigation (016)", () => {
       await bar.getByTestId("nav-slot-souvenirs").click();
       await expect(page).toHaveURL(/\/souvenirs$/);
       // Short tiles on a phone (« Lecture »), full names for assistive tech.
+      await expect(tiles).toHaveCount(lookBack.length);
       const tile = page
         .getByRole("region", { name: t("lookBack.title") })
         .getByTestId(`look-back-${key}`);
@@ -263,7 +263,6 @@ test.describe("navigation (016)", () => {
     const routes: [string, RegExp][] = [
       [t("nav.search"), /\/search$/],
       [t("library.movies"), /\/lists\/movies$/],
-      [t("recap.nav"), /\/recap$/],
       [t("lookBack.booksInsights"), /\/books\/insights$/],
       [t("lookBack.moviesInsights"), /\/movies\/insights$/],
       [t("fitness.nav"), /\/fitness$/],
@@ -320,7 +319,7 @@ test.describe("navigation (016)", () => {
     test(`from ${start}, every destination is at most 2 taps away, its slot lit`, async ({
       page,
     }) => {
-      test.slow(); // 22 destinations, each from a fresh start
+      test.slow(); // 21 destinations, each from a fresh start
       await page.setViewportSize(PHONE);
       await signIn(page);
       let startUrl = "/";

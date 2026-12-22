@@ -1,6 +1,5 @@
 import type { LucideIcon } from "lucide-react";
 import {
-  CalendarRange,
   ChartColumn,
   Feather,
   LibraryBig,
@@ -64,7 +63,10 @@ export const LIBRARY_SEARCH: NavLink = navLink({
   icon: Search,
 });
 
-/** Récap and the statistics (under /books and /movies): « Regarder en arrière », in Souvenirs. */
+/**
+ * The statistics (under /books and /movies): « Regarder en arrière », in Souvenirs. `/recap` was a
+ * page: it now leads to the Fil de vie (027), whose slot stays lit on the way.
+ */
 export const LOOK_BACK_ROUTES = ["/recap", "/books/insights", "/movies/insights"];
 
 export const LIBRARY_SECTION_ROOTS = [
@@ -199,16 +201,9 @@ function hubLink<T extends HubLink>(link: Omit<T, "match">): T {
 }
 
 /** « Regarder en arrière » on Souvenirs: compact tiles, full labels in the sidebar. */
-export type LookBackEntry = HubLink & { shortLabelKey: MessageKey };
+export type LookBackEntry = HubLink & { shortLabelKey: MessageKey; domain: DomainId };
 
 export const LOOK_BACK_ENTRIES: readonly LookBackEntry[] = [
-  hubLink<LookBackEntry>({
-    key: "recap",
-    href: "/recap",
-    labelKey: "recap.nav",
-    shortLabelKey: "recap.nav",
-    icon: CalendarRange,
-  }),
   hubLink<LookBackEntry>({
     key: "books-insights",
     href: "/books/insights",
@@ -350,6 +345,7 @@ export const ROUTE_ENTRY_POINTS: Readonly<Record<string, string>> = {
   "/books": "/lists/books",
   "/movies": "/lists/movies",
   "/more": "/pratiques",
+  "/recap": "/souvenirs",
   "/souvenirs/liste": "/souvenirs",
   "/progression": "/souvenirs",
   "/progression/objectifs/nouveau": "/progression",

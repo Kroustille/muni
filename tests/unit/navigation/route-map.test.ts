@@ -54,7 +54,6 @@ const TOP_LEVEL = [
   "/souvenirs/liste",
   "/progression",
   "/progression/realisations",
-  "/recap",
   "/books/insights",
   "/movies/insights",
   "/people",
@@ -172,6 +171,12 @@ describe("route map", () => {
     expect(ROUTE_ENTRY_POINTS["/more"]).toBe("/pratiques");
   });
 
+  it("keeps /recap as a way into the Fil de vie for old links (027)", () => {
+    expect(KNOWN_ROUTES).toContain("/recap");
+    expect(ROUTE_ENTRY_POINTS["/recap"]).toBe("/souvenirs");
+    expect([...firstTap, ...secondTap]).not.toContain("/recap");
+  });
+
   it("lists only existing routes", () => {
     const routes = new Set(KNOWN_ROUTES);
     const targets = [
@@ -199,9 +204,8 @@ describe("hubs", () => {
     }
   });
 
-  it("gathers Récap and the statistics under Souvenirs (« Regarder en arrière »)", () => {
+  it("gathers the statistics under Souvenirs (« Regarder en arrière »)", () => {
     expect(LOOK_BACK_ENTRIES.map((entry) => [entry.key, entry.href])).toEqual([
-      ["recap", "/recap"],
       ["books-insights", "/books/insights"],
       ["movies-insights", "/movies/insights"],
     ]);

@@ -5,12 +5,12 @@ import type { WeekSentence } from "@/application/today/week-sentence";
 import { weekSentenceSegments } from "@/components/today/week-sentence-text";
 import { t } from "@/i18n";
 
-/** « Ta semaine » in one sentence (FR-042); the whole card opens the week's récap. */
+/** « Ta semaine » in one sentence (FR-042); the whole card opens the Fil de vie, on this week. */
 export function WeekCard({ week }: { week: WeekSentence | null }) {
   if (week === null) return null;
   return (
     <Link
-      href="/recap"
+      href="/souvenirs"
       data-testid="today-week"
       className="group flex flex-col gap-1.5 rounded-card border border-trait bg-carte p-4 transition-colors duration-150 hover:border-controle"
     >
