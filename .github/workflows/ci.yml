@@ -5,6 +5,10 @@ on:
     branches: [main]
   pull_request:
 
+# Every job reads the code only; `docker` and `publish` also write packages.
+permissions:
+  contents: read
+
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
@@ -12,8 +16,13 @@ concurrency:
 env:
   REGISTRY: ghcr.io
   IMAGE_NAME: ghcr.io/kroustille/muni
+
 # Runners are pinned to ubuntu-24.04: since ubuntu-latest moved to 26.04, `playwright install
-# --with-deps` fails there on some images (Playwright 1.65 does not list 26.04 yet).
+# --with-deps` fails there on some images (Playwright 1.65 does not list 26.04 yet). The jobs also
+# count on this image having Chromium's system libraries (.github/actions/setup installs none).
+#
+# Everything starts at once except what needs the e2e build: `build` → `e2e` and `perf`. `publish`
+# waits for every required job; it is the only one that gives the image a name.
 jobs:
   checks:
     name: Static checks
@@ -21,16 +30,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v7
+      - uses: ./.github/actions/setup
         with:
-          node-version: "22"
-          cache: yarn
-
-      - name: Enable Corepack
-        run: corepack enable
-
-      - name: Install dependencies
-        run: yarn install --frozen-lockfile
+          save: "true"
 
       - name: Typecheck
         run: yarn typecheck
@@ -44,23 +46,16 @@ jobs:
   build:
     name: Build app
     runs-on: ubuntu-24.04
-    needs: checks
     steps:
       - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v7
-        with:
-          node-version: "22"
-          cache: yarn
-
-      - name: Enable Corepack
-        run: corepack enable
-
-      - name: Install dependencies
-        run: yarn install --frozen-lockfile
+      - uses: ./.github/actions/setup
 
       - name: Build Next.js app
         run: yarn build
+        env:
+          # `docker` runs the same build with its type check; both must be green to publish.
+          MUNI_SKIP_BUILD_TYPECHECK: "1"
 
       - name: Upload Next.js build
         uses: actions/upload-artifact@v7
@@ -68,14 +63,16 @@ jobs:
           name: next-build
           path: |
             .next
+            !.next/cache/**
+            !.next/standalone/**
             public
           include-hidden-files: true
+          compression-level: 3
           retention-days: 1
 
   unit:
     name: Unit & integration (coverage)
     runs-on: ubuntu-24.04
-    needs: checks
     services:
       postgres:
         image: postgres:16
@@ -86,10 +83,10 @@ jobs:
         ports:
           - 5432:5432
         options: >-
-          --health-cmd "pg_isready -U muni -d muni"
-          --health-interval 5s
+          --health-cmd "pg_isready -h localhost -U muni -d muni"
+          --health-interval 1s
           --health-timeout 5s
-          --health-retries 10
+          --health-retries 50
       mailpit:
         image: axllent/mailpit
         ports:
@@ -105,16 +102,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v7
-        with:
-          node-version: "22"
-          cache: yarn
-
-      - name: Enable Corepack
-        run: corepack enable
-
-      - name: Install dependencies
-        run: yarn install --frozen-lockfile
+      - uses: ./.github/actions/setup
 
       - name: Create test database
         run: |
@@ -137,8 +125,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
-        total: [4]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+        total: [8]
     services:
       postgres:
         image: postgres:16
@@ -149,10 +137,10 @@ jobs:
         ports:
           - 5432:5432
         options: >-
-          --health-cmd "pg_isready -U muni -d muni"
-          --health-interval 5s
+          --health-cmd "pg_isready -h localhost -U muni -d muni"
+          --health-interval 1s
           --health-timeout 5s
-          --health-retries 10
+          --health-retries 50
       mailpit:
         image: axllent/mailpit
         ports:
@@ -172,16 +160,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v7
+      - uses: ./.github/actions/setup
         with:
-          node-version: "22"
-          cache: yarn
-
-      - name: Enable Corepack
-        run: corepack enable
-
-      - name: Install dependencies
-        run: yarn install --frozen-lockfile
+          playwright: "true"
 
       - name: Download Next.js build
         uses: actions/download-artifact@v8
@@ -194,11 +175,12 @@ jobs:
       - name: Build and run migrations
         run: yarn migrate:up
 
-      - name: Install Playwright browsers
-        run: npx playwright install --with-deps chromium
-
       - name: End-to-end tests (shard)
-        run: yarn playwright test --project=chromium --shard=${{ matrix.shard }}/${{ matrix.total }}
+        # Whole spec files, spread by their measured time (Playwright's --shard counts tests).
+        run: |
+          specs=$(node scripts/e2e-shards.mjs ${{ matrix.shard }}/${{ matrix.total }})
+          mapfile -t files <<< "$specs"
+          yarn playwright test --project=chromium "${files[@]}"
 
       - name: Upload Playwright traces
         if: failure()
@@ -227,10 +209,10 @@ jobs:
         ports:
           - 5432:5432
         options: >-
-          --health-cmd "pg_isready -U muni -d muni"
-          --health-interval 5s
+          --health-cmd "pg_isready -h localhost -U muni -d muni"
+          --health-interval 1s
           --health-timeout 5s
-          --health-retries 10
+          --health-retries 50
       mailpit:
         image: axllent/mailpit
         ports:
@@ -249,16 +231,10 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v7
+      - uses: ./.github/actions/setup
         with:
-          node-version: "22"
-          cache: yarn
-
-      - name: Enable Corepack
-        run: corepack enable
-
-      - name: Install dependencies
-        run: yarn install --frozen-lockfile
+          playwright: "true"
+          save: "true"
 
       - name: Download Next.js build
         uses: actions/download-artifact@v8
@@ -271,9 +247,6 @@ jobs:
       - name: Build and run migrations
         run: yarn migrate:up
 
-      - name: Install Playwright browsers
-        run: npx playwright install --with-deps chromium
-
       - name: Performance budgets
         run: yarn playwright test --project=perf
 
@@ -285,14 +258,24 @@ jobs:
           path: test-results/
           retention-days: 7
 
+  # Runs next to the tests, so the image is ready long before they end (hence no layer cache: it
+  # would save about 20 s nobody waits for, and take 290 MB of the repository's cache). On main it
+  # is pushed by digest only: no tag names it, so Deploy cannot pull it before `publish`.
   docker:
-    needs: [checks, build, unit, e2e]
+    name: Docker image
     runs-on: ubuntu-24.04
     permissions:
       contents: read
       packages: write
+    outputs:
+      digest: ${{ steps.image.outputs.digest }}
     steps:
       - uses: actions/checkout@v7
+
+      # The default Docker driver cannot push by digest.
+      - uses: docker/setup-buildx-action@v4
+        with:
+          cleanup: false
 
       - name: Log in to GHCR
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
@@ -307,17 +290,42 @@ jobs:
         uses: docker/metadata-action@v6
         with:
           images: ${{ env.IMAGE_NAME }}
-          tags: |
-            type=sha,prefix=
-            type=raw,value=latest,enable={{is_default_branch}}
+          tags: type=sha,prefix=
 
       - name: Build production image
+        id: image
         uses: docker/build-push-action@v7
         with:
           context: .
-          push: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
-          tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           # 023: the image's build id is the commit CI tested (Next's build id and the revision
           # of the pages the service worker stores). The `build` job reads GITHUB_SHA itself.
           build-args: MUNI_BUILD_ID=${{ github.sha }}
+          # One plain manifest, as Deploy has always pulled (no attestation index around it).
+          provenance: false
+          outputs: type=image,name=${{ env.IMAGE_NAME }},push-by-digest=true,name-canonical=true,push=${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+
+  # The only job that names an image: `<short sha>` (the tag Deploy pulls) and `latest` appear once
+  # every required job is green. It copies the manifest, nothing is rebuilt.
+  publish:
+    name: Publish image tags
+    needs: [checks, build, unit, e2e, docker]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      packages: write
+    steps:
+      - name: Log in to GHCR
+        uses: docker/login-action@v4
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Tag the tested image
+        env:
+          DIGEST: ${{ needs.docker.outputs.digest }}
+        run: |
+          [[ "$DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "No image digest: '$DIGEST'"; exit 1; }
+          docker buildx imagetools create --prefer-index=false \
+            --tag "$IMAGE_NAME:${GITHUB_SHA::7}" --tag "$IMAGE_NAME:latest" "$IMAGE_NAME@$DIGEST"

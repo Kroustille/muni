@@ -1,0 +1,80 @@
+# Node 22, Yarn and node_modules, the same way in every job (after actions/checkout).
+#
+# The cache holds node_modules itself, not Yarn's download cache (1.4 GB, slower to restore than to
+# download). Exact key only: OS image, architecture, Node version and yarn.lock. A stale tree is
+# never used. The install then always runs: on a hit it only compares node_modules with
+# package.json and yarn.lock (under a second) and still fails when the lockfile is out of date; on
+# a miss it installs everything, so each job works alone on the first run after a lockfile change.
+name: Set up Node and dependencies
+description: Node 22, Yarn, node_modules and (optionally) Playwright's headless Chromium, cached
+inputs:
+  playwright:
+    description: '"true" also installs the headless Chromium the e2e and perf specs run in'
+    default: "false"
+  save:
+    description: >-
+      "true" writes the caches this job missed. One job per cache is enough: twelve jobs
+      compressing the same tree would only race for the same key.
+    default: "false"
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v7
+      with:
+        node-version: "22"
+        package-manager-cache: false
+
+    - name: Enable Corepack
+      shell: bash
+      run: corepack enable
+
+    - name: Compute the cache key
+      id: node
+      shell: bash
+      run: echo "key=node-modules-${ImageOS:-$RUNNER_OS}-$RUNNER_ARCH-node$(node -p process.versions.node)" >> "$GITHUB_OUTPUT"
+
+    - name: Restore node_modules
+      id: modules
+      uses: actions/cache/restore@v6
+      with:
+        path: node_modules
+        key: ${{ steps.node.outputs.key }}-${{ hashFiles('yarn.lock') }}
+
+    - name: Install dependencies
+      shell: bash
+      run: yarn install --frozen-lockfile
+
+    - name: Save node_modules
+      if: inputs.save == 'true' && steps.modules.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v6
+      with:
+        path: node_modules
+        key: ${{ steps.modules.outputs.cache-primary-key }}
+
+    - name: Find the Playwright version
+      if: inputs.playwright == 'true'
+      id: playwright
+      shell: bash
+      run: echo "version=$(node -p "require('playwright-core/package.json').version")" >> "$GITHUB_OUTPUT"
+
+    - name: Restore Playwright's Chromium
+      if: inputs.playwright == 'true'
+      id: browser
+      uses: actions/cache/restore@v6
+      with:
+        path: ~/.cache/ms-playwright
+        key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ steps.playwright.outputs.version }}-headless-shell
+
+    # No --with-deps: the ubuntu-24.04 image already has Chromium's system libraries, and the apt
+    # mirrors made this step last from 20 s to 7 min. On a cache hit this only checks the files.
+    - name: Install Playwright's headless Chromium
+      if: inputs.playwright == 'true'
+      shell: bash
+      run: npx playwright install --only-shell chromium
+
+    - name: Save Playwright's Chromium
+      if: inputs.playwright == 'true' && inputs.save == 'true' && steps.browser.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v6
+      with:
+        path: ~/.cache/ms-playwright
+        key: ${{ steps.browser.outputs.cache-primary-key }}

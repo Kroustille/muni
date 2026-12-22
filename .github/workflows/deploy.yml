@@ -1,4 +1,4 @@
-# Deploys main to a server once CI has passed: CI's `docker` job has then pushed
+# Deploys main to a server once CI has passed: CI's `publish` job has then tagged the image
 # ghcr.io/kroustille/muni:<short sha> (and :latest). This workflow copies deploy/docker-compose.yml
 # to ~/muni on the server, pins IMAGE_TAG in ~/muni/.env, pulls and restarts (migrations run first,
 # in the `migrate` service), then waits for the health check. See deploy/README.md.

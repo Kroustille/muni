@@ -26,6 +26,9 @@ const nextConfig: NextConfig = {
   turbopack: {},
   output: "standalone",
   poweredByHeader: false,
+  // CI's `build` job only (the e2e build): the `docker` job type-checks the same commit during the
+  // image's own build, and `publish` waits for it. Everywhere else a type error fails the build.
+  typescript: { ignoreBuildErrors: process.env.MUNI_SKIP_BUILD_TYPECHECK === "1" },
   // Next's build id, the revision of the pages the worker stores and its page cache names.
   generateBuildId: async () => buildId,
   // Inlined in the bundles, the service worker's included (`process.env.MUNI_BUILD_ID`).

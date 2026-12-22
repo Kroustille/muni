@@ -17,9 +17,11 @@ Nothing in the stack publishes a port on the host: only the reverse proxy faces 
 
 ## How a deploy happens
 
-1. A push to `main` runs **CI** (`.github/workflows/ci.yml`): checks, unit and integration tests, e2e,
-   then its `docker` job builds the image and pushes `ghcr.io/kroustille/muni:<short sha>` and
-   `:latest`. A red CI publishes nothing and deploys nothing.
+1. A push to `main` runs **CI** (`.github/workflows/ci.yml`): checks, unit and integration tests,
+   e2e and, next to them, its `docker` job, which builds the image and pushes it to
+   `ghcr.io/kroustille/muni` without a tag (by digest). Once all of them are green, its `publish` job
+   tags that same image `:<short sha>` and `:latest`. A red CI tags nothing and deploys nothing: at
+   most it leaves an untagged version in the registry, which no deploy can name.
 2. When CI succeeds on a push to `main`, **Deploy** (`.github/workflows/deploy.yml`) starts:
    - copies `deploy/docker-compose.yml` to `~/muni/` on the server;
    - pins `IMAGE_TAG=<short sha>` in `~/muni/.env`;

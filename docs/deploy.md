@@ -137,7 +137,7 @@ Test restore on a staging instance before relying on it in production.
 
 | Where | What |
 |-------|------|
-| GitHub Actions (`ci.yml`) | `verify`: typecheck, lint, build, migrations against CI Postgres, unit/integration tests. `docker` (after `verify`): build the production image on every run; push `ghcr.io/kroustille/muni` (`:latest` and `:<git-sha>`) only on push to `main` (PRs build only, no push) |
+| GitHub Actions (`ci.yml`) | `checks`, `build`, `unit` and `e2e`: typecheck, lint, app build, migrations against CI Postgres, unit/integration tests with coverage, Playwright. `docker` (in parallel): build the production image on every run; on push to `main` only, push it to `ghcr.io/kroustille/muni` without a tag. `publish` (push to `main`, once all of these are green): tag that image `:latest` and `:<short sha>` |
 | VPS | `docker compose pull`, `.env`, TLS proxy, SMTP, backups, firewall |
 
 End-to-end Playwright tests and the 80% coverage gate are defined in spec task T111; run them in CI when that workflow is extended, or locally before releases.

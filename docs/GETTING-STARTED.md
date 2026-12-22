@@ -67,9 +67,11 @@ Google sign-in requires valid `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in `
 | **E2E** | `yarn test:e2e` | Docker stack up; Playwright browsers (`npx playwright install` on first run); app reachable at `APP_URL` (default `http://localhost:3000`) — start with `yarn dev` or CI equivalent |
 | **CI parity** | `yarn verify:ci` | Same checks as GitHub Actions, run sequentially — use before pushing to `main` (`yarn db:up` first) |
 
-GitHub Actions splits work into parallel jobs: **static checks** (typecheck, lint), **build** (uploads `.next` for e2e), **unit** (migrations, codegen check, Vitest coverage), and **four e2e shards** (`playwright test --project=chromium --shard=k/4`), plus an advisory **perf** job that runs the wall-clock budgets alone on its own runner (`playwright test --project=perf`, `continue-on-error`: a budget miss shows red on the run but never fails CI nor blocks the deploy). The **docker** job runs after checks, build, unit and the e2e shards pass.
+GitHub Actions splits work into parallel jobs: **static checks** (typecheck, lint), **build** (uploads `.next` for e2e), **unit** (migrations, codegen check, Vitest coverage), and **eight e2e shards** (each runs the spec files `node scripts/e2e-shards.mjs k/8` lists, spread by measured duration), plus an advisory **perf** job that runs the wall-clock budgets alone on its own runner (`playwright test --project=perf`, `continue-on-error`: a budget miss shows red on the run but never fails CI nor blocks the deploy). They all start at once; only e2e and perf wait for the build. The **docker** job builds the image next to them, and on `main` **publish** tags it once checks, build, unit, the e2e shards and docker pass.
 
-To run one e2e shard locally (after `yarn build`): `PLAYWRIGHT_SKIP_WEBSERVER_BUILD=1 yarn playwright test --project=chromium --shard=1/4`.
+Every job sets itself up with `.github/actions/setup`: `node_modules` is cached as is (key: OS image, Node version, `yarn.lock`), and so is Playwright's headless Chromium.
+
+To run one e2e shard locally (after `yarn build`): `PLAYWRIGHT_SKIP_WEBSERVER_BUILD=1 yarn playwright test --project=chromium $(node scripts/e2e-shards.mjs 1/8)`. When one shard lasts much longer than the others, measure again from green CI runs and commit the result: `node scripts/e2e-shards.mjs --update <run id…>` (a new spec always runs, measured or not).
 
 `yarn test` runs **all** Vitest suites (unit + integration). CI-style quick gate on a clean VM: `yarn typecheck` then `yarn vitest run tests/unit`.
 
