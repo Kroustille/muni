@@ -24,7 +24,9 @@ export type ReadingDaysQuery = {
  * Distinct days for « {n} jours de lecture » (FR-016): 0 when the only days are finish days, so
  * « 1 livre terminé » is never followed by « 1 jour de lecture » for the same evening.
  */
-export function countReadingDays(lines: readonly ReadingDayLine[]): number {
+export function countReadingDays(
+  lines: readonly Pick<ReadingDayLine, "day" | "finished">[],
+): number {
   if (lines.every((line) => line.finished)) return 0;
   return new Set(lines.map((line) => line.day)).size;
 }

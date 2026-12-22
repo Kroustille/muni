@@ -6,6 +6,7 @@ import {
   impressionsKeys,
   informationRows,
   itemCoverSrc,
+  pagesReadPatch,
   pagesStepperApplies,
   quickStatusOptions,
   ratingApplies,
@@ -185,6 +186,30 @@ describe("quick status", () => {
     expect(clampPagesRead(-3, 100)).toBe(0);
     expect(clampPagesRead(120, 100)).toBe(100);
     expect(clampPagesRead(42.4, null)).toBe(42);
+  });
+});
+
+describe("pagesReadPatch (026 FR-003)", () => {
+  const book = (pagesRead: number | null) => ({ pagesRead, pageCount: 640 });
+
+  it("saves a new page, up or down, within the book", () => {
+    expect(pagesReadPatch(book(null), 1)).toEqual({ pagesRead: 1 });
+    expect(pagesReadPatch(book(212), 200)).toEqual({ pagesRead: 200 });
+    expect(pagesReadPatch(book(1), 0)).toEqual({ pagesRead: 0 });
+    expect(pagesReadPatch(book(212), 999)).toEqual({ pagesRead: 640 });
+  });
+
+  it("saves nothing when the page stays, leaving the empty field included", () => {
+    expect(pagesReadPatch(book(212), 212)).toBeNull();
+    expect(pagesReadPatch(book(640), 999)).toBeNull();
+    for (const stored of [null, 0]) {
+      expect(pagesReadPatch(book(stored), null)).toBeNull();
+      expect(pagesReadPatch(book(stored), 0)).toBeNull();
+    }
+  });
+
+  it("clears the page of an emptied field, which is no reading", () => {
+    expect(pagesReadPatch(book(212), null)).toEqual({ pagesRead: null });
   });
 });
 

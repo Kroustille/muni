@@ -157,6 +157,19 @@ export function clampPagesRead(value: number, pageCount: number | null): number 
   return pageCount != null ? Math.min(floor, pageCount) : floor;
 }
 
+/**
+ * What the page stepper saves for `value` (null = an emptied field), or null when nothing
+ * changes. No page counts as 0, so leaving the empty field saves nothing; and an emptied field
+ * clears the page instead of writing 0, which would record a reading day (026 FR-003).
+ */
+export function pagesReadPatch(
+  item: Pick<Item, "pagesRead" | "pageCount">,
+  value: number | null,
+): { pagesRead: number | null } | null {
+  const next = value === null ? null : clampPagesRead(value, item.pageCount);
+  return (next ?? 0) === (item.pagesRead ?? 0) ? null : { pagesRead: next };
+}
+
 export type InformationRow = { key: string; label: string; value: string };
 
 const row = (key: string, labelKey: MessageKey, value: string | number | null | undefined) =>

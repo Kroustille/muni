@@ -10,6 +10,13 @@ import { finishDateChoiceOf, finishDatePatch, finishedStatusFor } from "@/domain
 import { localCalendarDate } from "@/domain/music-practice-dates";
 import { domainColor, LIST_TYPE_VISUAL } from "@/components/list-type-visual";
 import { LinkedSection } from "@/components/links/linked-section";
+import { ReadTodayButton } from "@/components/reading-days/read-today-button";
+import { ReadingDaysSection } from "@/components/reading-days/reading-days-section";
+import {
+  useBookReadingDays,
+  type BookReadingDays,
+} from "@/components/reading-days/use-book-reading-days";
+import { useReadToday } from "@/components/reading-days/use-read-today";
 import { MovieStreamingSection } from "@/components/movies/movie-streaming-section";
 import { ExternalLinkActions } from "@/components/music/external-link-actions";
 import { RecipeCookedActions } from "@/components/recipes/recipe-cooked-actions";
@@ -28,13 +35,13 @@ import { ItemEpisodes, NextEpisodeAction } from "./item-episodes";
 import { ItemQuotes } from "./item-quotes";
 import { ShoppingQuantityFiche } from "./shopping-quantity-fiche";
 import {
-  clampPagesRead,
   creatorLine,
   heroRecommenderLine,
   impressionsKeys,
   informationRows,
   itemCoverSrc,
   itemDomain,
+  pagesReadPatch,
   pagesStepperApplies,
   quickStatusOptions,
   ratingApplies,
@@ -76,14 +83,22 @@ export function ItemReadView({
   const ctx = readContext();
   // 017: « Conseillé par » and « Prêté à » show the person's current name.
   const shown = withPersonNames(item, usePersonNames());
+  const readingDays = useBookReadingDays(item);
 
   return (
     <div className="flex flex-col gap-6">
       <ItemHero item={shown} ctx={ctx} onSave={onSave} headingLevel={headingLevel} />
-      <QuickActions item={item} ctx={ctx} onSave={onSave} onReload={onReload} />
+      <QuickActions
+        item={item}
+        ctx={ctx}
+        onSave={onSave}
+        onReload={onReload}
+        readingDays={readingDays}
+      />
       <Impressions item={item} onEdit={onEdit} />
       {item.type === "recipe" ? <RecipeContent item={item} /> : null}
       {item.type === "book" || item.type === "movie" ? <ItemQuotes item={item} /> : null}
+      {readingDays.section !== null ? <ReadingDaysSection {...readingDays.section} /> : null}
       {item.type === "movie" && item.mediaKind === "series" ? (
         <ItemEpisodes item={item} onSave={onSave} />
       ) : null}
@@ -198,11 +213,13 @@ function QuickActions({
   ctx,
   onSave,
   onReload,
+  readingDays,
 }: {
   item: Item;
   ctx: ReadContext;
   onSave: ItemReadViewProps["onSave"];
   onReload?: () => void;
+  readingDays: BookReadingDays;
 }) {
   const options = quickStatusOptions(item);
   const series = item.type === "movie" && item.mediaKind === "series";
@@ -240,6 +257,7 @@ function QuickActions({
       ) : null}
       {showsNotOwnedChip(item) ? <GotItButton item={item} onSave={onSave} /> : null}
       {pagesStepperApplies(item) ? <PagesStepper item={item} onSave={onSave} /> : null}
+      {item.type === "book" ? <ReadTodayAction book={item} today={readingDays.today} /> : null}
       {series ? <NextEpisodeAction item={item} onSave={onSave} /> : null}
       {item.type === "shopping" ? <ShoppingQuantityFiche item={item} /> : null}
       {item.type === "shopping" ? (
@@ -294,6 +312,35 @@ function GotItButton({ item, onSave }: { item: Item; onSave: ItemReadViewProps["
   );
 }
 
+/**
+ * « J'ai lu aujourd'hui » (026 FR-007). Pressing it while the page field has the focus saves the
+ * typed page first, which records today: that same tap must not then open « Où en es-tu ? ».
+ */
+function ReadTodayAction({ book, today }: { book: Item; today: BookReadingDays["today"] }) {
+  const { pressed, onPress, sheet } = useReadToday({ book, ...today });
+  const pressedAtStart = useRef<boolean | null>(null);
+  return (
+    <div
+      // Hidden, with its place kept, until the days are read: it never shows the wrong state.
+      className={today.loaded ? "flex" : "invisible flex"}
+      onPointerDown={() => {
+        pressedAtStart.current = pressed;
+      }}
+    >
+      <ReadTodayButton
+        title={book.title}
+        pressed={pressed}
+        onPress={() => {
+          const recordedMeanwhile = pressedAtStart.current === false && pressed;
+          pressedAtStart.current = null;
+          if (!recordedMeanwhile) onPress();
+        }}
+      />
+      {sheet}
+    </div>
+  );
+}
+
 function PagesStepper({ item, onSave }: { item: Item; onSave: ItemReadViewProps["onSave"] }) {
   const stored = item.pagesRead ?? 0;
   const [draft, setDraft] = useState(String(stored));
@@ -307,12 +354,13 @@ function PagesStepper({ item, onSave }: { item: Item; onSave: ItemReadViewProps[
     if (!typing.current) setDraft(String(item.pagesRead ?? 0));
   }, [item.pagesRead]);
 
-  const commit = (value: number) => {
+  const commit = (value: number | null) => {
     typing.current = false;
-    const next = clampPagesRead(value, total);
-    setDraft(String(next));
-    if (next !== item.pagesRead) void onSave({ pagesRead: next });
+    const patch = pagesReadPatch(item, value);
+    setDraft(String((patch ?? item).pagesRead ?? 0));
+    if (patch !== null) void onSave(patch);
   };
+  const commitDraft = () => commit(draft === "" ? null : Number(draft));
 
   const percent = total ? Math.min(100, Math.round((stored / total) * 100)) : null;
 
@@ -340,11 +388,11 @@ function PagesStepper({ item, onSave }: { item: Item; onSave: ItemReadViewProps[
               typing.current = true;
               setDraft(event.target.value.replace(/\D/g, ""));
             }}
-            onBlur={() => commit(Number(draft || 0))}
+            onBlur={commitDraft}
             onKeyDown={(event) => {
               if (event.key === "Enter") {
                 event.preventDefault();
-                commit(Number(draft || 0));
+                commitDraft();
               }
             }}
             className="min-h-11 w-16 rounded-control border border-controle bg-carte text-center text-base tabular-nums"
