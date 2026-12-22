@@ -76,6 +76,8 @@ describe("IndexedDB schema", () => {
         "plants",
         "plantsOutbox",
         "quoteOutbox",
+        "readingDayOutbox",
+        "readingDays",
         "souvenirOutbox",
         "souvenirs",
         "vegetableCultureOutbox",

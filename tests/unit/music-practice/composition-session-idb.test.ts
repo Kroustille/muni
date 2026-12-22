@@ -11,7 +11,7 @@ import { buildComposition, buildSession } from "./fixtures";
 let counter = 0;
 const freshName = (): string => `composition-session-idb-${(counter += 1)}`;
 
-describe("IndexedDB version 13 (022)", () => {
+describe("IndexedDB stores of version 13 (022)", () => {
   it("upgrading from 12 adds the session stores and index, and keeps the rows already there", async () => {
     const name = freshName();
     const legacy = buildComposition("legacy_idea") as Record<string, unknown>;
@@ -26,7 +26,7 @@ describe("IndexedDB version 13 (022)", () => {
     previous.close();
 
     const db = await openMuniDb(name);
-    expect(db.version).toBe(13);
+    expect(db.version).toBe(14);
     expect([...db.objectStoreNames]).toEqual(
       expect.arrayContaining([
         "musicPracticeCompositions",

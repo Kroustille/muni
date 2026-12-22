@@ -25,6 +25,7 @@ import type { CodeProgress } from "../../domain/code-progress";
 import type { Person } from "../../domain/person";
 import type { Place } from "../../domain/place";
 import type { Plant } from "../../domain/plant";
+import type { ReadingDay } from "../../domain/reading-day";
 import type { PlantCareEvent } from "../../domain/plant-care-event";
 import type { PlantCareProfile } from "../../domain/plant-care-profile";
 import type { VegetableCulture } from "../../domain/vegetable-culture";
@@ -166,12 +167,19 @@ export interface MuniDbSchema extends DBSchema {
   places: { key: string; value: Place };
   personOutbox: { key: string; value: { id: string } };
   placeOutbox: { key: string; value: { id: string } };
+  /** 026 Jours de lecture: one row per book and day, read by day range and by book. */
+  readingDays: {
+    key: string;
+    value: ReadingDay;
+    indexes: { bookId: string; readOn: string };
+  };
+  readingDayOutbox: { key: string; value: { id: string } };
 }
 
 export type MuniDb = IDBPDatabase<MuniDbSchema>;
 
-// 12: people and places (017); 13: composition sessions (022).
-const DB_VERSION = 13;
+// 12: people and places (017); 13: composition sessions (022); 14: reading days (026).
+const DB_VERSION = 14;
 
 export type OpenMuniDbOptions = {
   /**
@@ -311,6 +319,12 @@ export function openMuniDb(name: string, options: OpenMuniDbOptions = {}): Promi
         });
         sessions.createIndex("compositionId", "compositionId");
         db.createObjectStore("musicPracticeCompositionSessionOutbox", { keyPath: "id" });
+      }
+      if (oldVersion < 14) {
+        const readingDays = db.createObjectStore("readingDays", { keyPath: "id" });
+        readingDays.createIndex("bookId", "bookId");
+        readingDays.createIndex("readOn", "readOn");
+        db.createObjectStore("readingDayOutbox", { keyPath: "id" });
       }
     },
   });

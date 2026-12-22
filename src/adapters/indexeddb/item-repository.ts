@@ -10,6 +10,7 @@ import {
 } from "../../domain/item";
 import type { MuniDb } from "./db";
 import { compareHlc } from "../../domain/clock";
+import { applyReadingDayChanges, readingDayChannel } from "./reading-days-repository";
 
 /** The later of two HLC clocks; a malformed stored one gives way. */
 function laterClock(stored: string | undefined, next: string): string {
@@ -67,8 +68,15 @@ export function createIndexedDbItemRepository(
       const item = await db.get("items", id);
       return item !== undefined && holdsUnknownChanges(unknownItemEntries(item, known));
     },
-    async put(item: Item, { enqueue }) {
-      const tx = db.transaction(["items", "outbox"], "readwrite");
+    async put(item: Item, { enqueue, readingDays = [] }) {
+      // 026 D3: the item and its reading days are written together, or not at all.
+      const tx = db.transaction(
+        readingDays.length > 0
+          ? ["items", "outbox", "readingDays", "readingDayOutbox"]
+          : ["items", "outbox"],
+        "readwrite",
+      );
+      let daysChanged = false;
       try {
         const items = tx.objectStore("items");
         const stored = await items.get(item.id);
@@ -78,6 +86,13 @@ export function createIndexedDbItemRepository(
             : withUnknownItemEntries(item, unknownItemEntries(stored, known)),
         );
         if (enqueue) await tx.objectStore("outbox").put({ id: item.id });
+        if (readingDays.length > 0) {
+          daysChanged = await applyReadingDayChanges(
+            tx.objectStore("readingDays"),
+            tx.objectStore("readingDayOutbox"),
+            readingDays,
+          );
+        }
         await tx.done;
       } catch (error) {
         try {
@@ -89,6 +104,7 @@ export function createIndexedDbItemRepository(
         throw error;
       }
       notify();
+      if (daysChanged) readingDayChannel(db).notify();
     },
     async resolveRemote(id, resolve) {
       const tx = db.transaction(["items", "outbox"], "readwrite");

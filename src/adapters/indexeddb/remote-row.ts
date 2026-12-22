@@ -34,6 +34,7 @@ const OUTBOX_OF = {
   codeProgress: "codeProgressOutbox",
   persons: "personOutbox",
   places: "placeOutbox",
+  readingDays: "readingDayOutbox",
 } as const satisfies Partial<Record<keyof MuniDbSchema, keyof MuniDbSchema>>;
 
 export type SyncedRowStore = keyof typeof OUTBOX_OF;
