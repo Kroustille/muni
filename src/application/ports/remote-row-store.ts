@@ -9,6 +9,7 @@ export type RemoteRowStore<T> = {
   /**
    * Reads row `id`, then stores what `resolve` returns and queues it for a push (`queued`) or
    * takes it out of the outbox. `resolve` runs inside the transaction: it must be synchronous.
+   * Listeners hear only of a row that changed, never of one received again as it is.
    */
   resolveRemote(
     id: string,

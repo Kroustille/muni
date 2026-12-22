@@ -1,6 +1,7 @@
 import type { IDBPDatabase } from "idb";
 import type { RemoteRowResolution } from "@/application/ports/remote-row-store";
 import type { MuniDb, MuniDbSchema } from "./db";
+import { sameStoredRow } from "./same-row";
 
 /** Each synced row store and the outbox that queues its rows for a push. */
 const OUTBOX_OF = {
@@ -41,30 +42,55 @@ export type SyncedRowStore = keyof typeof OUTBOX_OF;
 
 type RowOf<S extends SyncedRowStore> = MuniDbSchema[S]["value"];
 
+type Rows = { put(row: never): Promise<unknown> };
+type Outbox = {
+  getKey(id: string): Promise<unknown>;
+  put(entry: never): Promise<unknown>;
+  delete(id: string): Promise<unknown>;
+};
+
+/**
+ * Stores what a server row became, and queues or dequeues it. Writes only what differs, and tells
+ * whether anything did: a row received again as it is must wake no screen, since each one reads
+ * its whole list again.
+ */
+export async function writeResolved(
+  rows: Rows,
+  outbox: Outbox,
+  stored: object | undefined,
+  next: { id: string },
+  queued: boolean,
+): Promise<boolean> {
+  const changed = stored === undefined || !sameStoredRow(stored, next);
+  const requeued = ((await outbox.getKey(next.id)) !== undefined) !== queued;
+  if (changed) await rows.put(next as never);
+  if (requeued && queued) await outbox.put({ id: next.id } as never);
+  else if (requeued) await outbox.delete(next.id);
+  return changed || requeued;
+}
+
 /**
  * Reads row `id` of `store` and writes what `resolve` returns in one readwrite transaction over
  * the rows and their outbox: a local write issued meanwhile waits for it, so it is never
- * overwritten. Returns what was written.
+ * overwritten.
  */
 export async function resolveRemoteRow<S extends SyncedRowStore>(
   db: MuniDb,
   store: S,
   id: string,
   resolve: (local: RowOf<S> | undefined) => RemoteRowResolution<RowOf<S>>,
-): Promise<RemoteRowResolution<RowOf<S>>> {
+): Promise<{ row: RowOf<S>; written: boolean }> {
   // The store names are checked by the signature; idb cannot type a transaction over a union.
   const outboxStore = OUTBOX_OF[store];
   const tx = (db as unknown as IDBPDatabase).transaction([store, outboxStore], "readwrite");
   const done = tx.done;
-  let resolution: RemoteRowResolution<RowOf<S>>;
+  let result: { row: RowOf<S>; written: boolean };
   try {
     const rows = tx.objectStore(store);
     const outbox = tx.objectStore(outboxStore);
-    resolution = resolve((await rows.get(id)) as RowOf<S> | undefined);
-    const { row, queued } = resolution;
-    await rows.put(row);
-    if (queued) await outbox.put({ id: row.id });
-    else await outbox.delete(row.id);
+    const stored = (await rows.get(id)) as RowOf<S> | undefined;
+    const { row, queued } = resolve(stored);
+    result = { row, written: await writeResolved(rows, outbox, stored, row, queued) };
   } catch (error) {
     try {
       tx.abort(); // nothing of this resolution is written
@@ -75,5 +101,5 @@ export async function resolveRemoteRow<S extends SyncedRowStore>(
     throw error;
   }
   await done;
-  return resolution;
+  return result;
 }

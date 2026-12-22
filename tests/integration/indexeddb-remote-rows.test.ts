@@ -19,6 +19,8 @@ import { createIndexedDbItemRepository } from "@/adapters/indexeddb/item-reposit
 import { createIndexedDbBookQuoteRepository } from "@/adapters/indexeddb/book-quote-repository";
 import { createIndexedDbMovieQuoteRepository } from "@/adapters/indexeddb/movie-quote-repository";
 import { createIndexedDbCookbookRepository } from "@/adapters/indexeddb/cookbook-repository";
+import type { Item } from "@/domain/item";
+import { makeItem } from "../helpers/item-repository.contract";
 import type { RemoteRowResolution } from "@/application/ports/remote-row-store";
 
 /** A row in any synced store: the adapters store it as given (quotes notify by their item). */
@@ -156,6 +158,30 @@ describe.each(STORES)("IndexedDB %s: server rows", (_name, create) => {
     db.close();
   });
 
+  it("tells nobody when the row comes back as it is stored", async () => {
+    const db = await openMuniDb(freshName());
+    const store = create(db);
+    let notified = 0;
+    store.subscribe(() => notified++);
+    await store.write(edited);
+    // As the store reads it: some fill in the fields these rows lack.
+    const stored = (await store.get(ID))!;
+    await store.resolveRemote(ID, () => ({ row: structuredClone(stored), queued: true }));
+    notified = 0;
+
+    await store.resolveRemote(ID, () => ({ row: structuredClone(stored), queued: true }));
+    expect(notified).toBe(0);
+    expect(await store.outbox()).toEqual([ID]);
+
+    // Leaving the outbox is a change.
+    await store.resolveRemote(ID, () => ({ row: structuredClone(stored), queued: false }));
+    expect(notified).toBe(1);
+    expect(await store.outbox()).toEqual([]);
+    await store.resolveRemote(ID, () => ({ row: structuredClone(stored), queued: false }));
+    expect(notified).toBe(1);
+    db.close();
+  });
+
   it("writes nothing when the resolution throws", async () => {
     const db = await openMuniDb(freshName());
     const store = create(db);
@@ -170,5 +196,66 @@ describe.each(STORES)("IndexedDB %s: server rows", (_name, create) => {
     expect((await store.get(ID))?.title).toBe("edited here");
     expect(await store.outbox()).toEqual([ID]);
     db.close();
+  });
+});
+
+describe("IndexedDB list items: a full pull again", () => {
+  const received = (overrides: Partial<Item> = {}): Item => ({
+    ...makeItem({ type: "book", id: ID, title: "Dune", tags: ["sf", "relire"] }),
+    fieldsUpdatedAt: { title: "1766300000000-0-device-b", tags: "1766300000000-1-device-b" },
+    ...overrides,
+  });
+
+  async function receive(stored: Item, next: Item) {
+    const db = await openMuniDb(freshName());
+    await db.put("items", stored);
+    const store = createIndexedDbItemRepository(db);
+    let notified = 0;
+    store.subscribe(() => notified++);
+    await store.resolveRemote(ID, () => ({ row: next, queued: false }));
+    const row = await db.get("items", ID);
+    db.close();
+    return { notified, row };
+  }
+
+  it("leaves a row an older build stored without the later fields, which read the same", async () => {
+    const {
+      notOwned: _notOwned,
+      finishDateUnknown: _unknown,
+      projectId: _project,
+      quantityUnit: _unit,
+      ...old
+    } = received();
+    expect(await receive(old as Item, received())).toEqual({
+      notified: 0,
+      row: old,
+    });
+  });
+
+  it("writes what such an old row lacked, a page 0 included", async () => {
+    const { pagesRead: _pages, notOwned: _notOwned, ...old } = received();
+    for (const change of [{ pagesRead: 0 }, { notOwned: true }]) {
+      const next = received(change);
+      expect(await receive(old as Item, next)).toMatchObject({ notified: 1, row: next });
+    }
+  });
+
+  it.each([
+    ["a value", { title: "Dune, tome 1" }],
+    ["a flag", { notOwned: true }],
+    ["an entry of a list", { tags: ["sf"] }],
+    ["the order of a list", { tags: ["relire", "sf"] }],
+    ["a cleared value", { tags: null }],
+    [
+      "a stamp alone",
+      { fieldsUpdatedAt: { ...received().fieldsUpdatedAt, title: "1766300000001-0-device-c" } },
+    ],
+    [
+      "a new stamp",
+      { fieldsUpdatedAt: { ...received().fieldsUpdatedAt, notes: "1766300000001-0-device-c" } },
+    ],
+  ] as [string, Partial<Item>][])("writes and tells %s that changed", async (_name, change) => {
+    const next = received(change);
+    expect(await receive(received(), next)).toEqual({ notified: 1, row: next });
   });
 });

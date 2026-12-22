@@ -43,8 +43,8 @@ export function createIndexedDbPlantsGardenCultureRepository(
     },
 
     async resolveRemote(id, resolve) {
-      await resolveRemoteRow(db, "vegetableCultures", id, resolve);
-      notify();
+      const { written } = await resolveRemoteRow(db, "vegetableCultures", id, resolve);
+      if (written) notify();
     },
 
     async clearOutbox(ids) {

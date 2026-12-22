@@ -56,8 +56,8 @@ export function createIndexedDbCookbookRepository(db: MuniDb): CookbookRepositor
     },
 
     async resolveRemote(id, resolve) {
-      await resolveRemoteRow(db, "cookbooks", id, resolve);
-      notify();
+      const { written } = await resolveRemoteRow(db, "cookbooks", id, resolve);
+      if (written) notify();
     },
 
     async clearOutbox(ids) {

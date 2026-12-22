@@ -55,8 +55,8 @@ function createStore<T extends { id: string; deletedAt: string | null }>(
 
     async resolveRemote(id: string, resolve: (local: T | undefined) => RemoteRowResolution<T>) {
       // The row type of `store` is T: paired in createIndexedDbPeoplePlacesStores.
-      await resolveRemoteRow(db, store, id, resolve as never);
-      notify();
+      const { written } = await resolveRemoteRow(db, store, id, resolve as never);
+      if (written) notify();
     },
   };
 }

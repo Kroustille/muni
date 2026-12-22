@@ -48,8 +48,8 @@ export function createIndexedDbBookQuoteRepository(db: MuniDb): BookQuoteReposit
     },
 
     async resolveRemote(id, resolve) {
-      const { row } = await resolveRemoteRow(db, "bookQuotes", id, resolve);
-      notify(row.bookItemId);
+      const { row, written } = await resolveRemoteRow(db, "bookQuotes", id, resolve);
+      if (written) notify(row.bookItemId);
     },
 
     subscribe(bookItemId, listener) {

@@ -50,8 +50,8 @@ function createSyncedStore<T extends { id: string; deletedAt: string | null }>(
 
     async resolveRemote(id, resolve) {
       // The row type of `store` is T: the caller pairs them in createIndexedDbMemoriesGrowthStores.
-      await resolveRemoteRow(db, store, id, resolve as never);
-      notify();
+      const { written } = await resolveRemoteRow(db, store, id, resolve as never);
+      if (written) notify();
     },
 
     async clearOutbox(ids) {

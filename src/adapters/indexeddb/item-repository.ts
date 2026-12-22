@@ -11,6 +11,7 @@ import {
 import type { MuniDb } from "./db";
 import { compareHlc } from "../../domain/clock";
 import { applyReadingDayChanges, readingDayChannel } from "./reading-days-repository";
+import { writeResolved } from "./remote-row";
 
 /** The later of two HLC clocks; a malformed stored one gives way. */
 function laterClock(stored: string | undefined, next: string): string {
@@ -109,6 +110,7 @@ export function createIndexedDbItemRepository(
     async resolveRemote(id, resolve) {
       const tx = db.transaction(["items", "outbox"], "readwrite");
       const done = tx.done;
+      let written: boolean;
       try {
         const items = tx.objectStore("items");
         const outbox = tx.objectStore("outbox");
@@ -120,9 +122,8 @@ export function createIndexedDbItemRepository(
           holdsUnknownChanges(unknown) &&
           (await outbox.getKey(id)) !== undefined;
         const { row, queued } = resolve(stored === undefined ? undefined : read(stored));
-        await items.put(unknown === null ? row : withUnknownItemEntries(row, unknown));
-        if (queued || heldBack) await outbox.put({ id: row.id });
-        else await outbox.delete(row.id);
+        const next = unknown === null ? row : withUnknownItemEntries(row, unknown);
+        written = await writeResolved(items, outbox, stored, next, queued || heldBack);
       } catch (error) {
         try {
           tx.abort(); // nothing of this resolution is written
@@ -133,7 +134,7 @@ export function createIndexedDbItemRepository(
         throw error;
       }
       await done;
-      notify();
+      if (written) notify();
     },
     async query(query: ItemQuery = {}) {
       const all = query.type

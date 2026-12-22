@@ -48,8 +48,8 @@ export function createIndexedDbMovieQuoteRepository(db: MuniDb): MovieQuoteRepos
     },
 
     async resolveRemote(id, resolve) {
-      const { row } = await resolveRemoteRow(db, "movieQuotes", id, resolve);
-      notify(row.movieItemId);
+      const { row, written } = await resolveRemoteRow(db, "movieQuotes", id, resolve);
+      if (written) notify(row.movieItemId);
     },
 
     subscribe(movieItemId, listener) {

@@ -42,8 +42,8 @@ export function createIndexedDbFitnessSkipRepository(
     },
 
     async resolveRemote(id, resolve) {
-      await resolveRemoteRow(db, "fitnessSkipRecords", id, resolve);
-      notify();
+      const { written } = await resolveRemoteRow(db, "fitnessSkipRecords", id, resolve);
+      if (written) notify();
     },
 
     async clearOutbox(ids) {

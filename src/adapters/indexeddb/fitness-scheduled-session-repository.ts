@@ -52,8 +52,8 @@ export function createIndexedDbFitnessScheduledSessionRepository(
     },
 
     async resolveRemote(id, resolve) {
-      await resolveRemoteRow(db, "fitnessScheduledSessions", id, resolve);
-      notify();
+      const { written } = await resolveRemoteRow(db, "fitnessScheduledSessions", id, resolve);
+      if (written) notify();
     },
 
     async clearOutbox(ids) {

@@ -121,8 +121,8 @@ export function createIndexedDbReadingDayStore(db: MuniDb): ReadingDaySyncStore 
     },
 
     async resolveRemote(id, resolve) {
-      await resolveRemoteRow(db, "readingDays", id, resolve);
-      channel.notify();
+      const { written } = await resolveRemoteRow(db, "readingDays", id, resolve);
+      if (written) channel.notify();
     },
   };
 }

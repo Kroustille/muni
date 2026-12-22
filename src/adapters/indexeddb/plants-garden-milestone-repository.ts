@@ -57,8 +57,8 @@ export function createIndexedDbPlantsGardenMilestoneRepository(
     },
 
     async resolveRemote(id, resolve) {
-      await resolveRemoteRow(db, "vegetableMilestones", id, resolve);
-      notify();
+      const { written } = await resolveRemoteRow(db, "vegetableMilestones", id, resolve);
+      if (written) notify();
     },
 
     async clearOutbox(ids) {

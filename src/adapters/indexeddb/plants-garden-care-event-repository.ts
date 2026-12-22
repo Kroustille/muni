@@ -57,8 +57,8 @@ export function createIndexedDbPlantsGardenCareEventRepository(
     },
 
     async resolveRemote(id, resolve) {
-      await resolveRemoteRow(db, "plantCareEvents", id, resolve);
-      notify();
+      const { written } = await resolveRemoteRow(db, "plantCareEvents", id, resolve);
+      if (written) notify();
     },
 
     async clearOutbox(ids) {

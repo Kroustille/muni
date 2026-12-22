@@ -47,8 +47,8 @@ export function createIndexedDbMusicPracticePlanRepository(
     },
 
     async resolveRemote(id, resolve) {
-      await resolveRemoteRow(db, "musicPracticePlans", id, resolve);
-      notify();
+      const { written } = await resolveRemoteRow(db, "musicPracticePlans", id, resolve);
+      if (written) notify();
     },
 
     async clearOutbox(ids) {
