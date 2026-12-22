@@ -9,31 +9,19 @@ import type { ReadingDaysQuery } from "@/application/reading-days/reading-days-q
 import { DEFAULT_ACTIVITY_TIMEZONE } from "@/application/shared/activity-days";
 import type { BookMood } from "@/domain/item-book";
 import type { Item } from "@/domain/item";
-import { RECAP_DOMAIN_IDS, type RecapAchievement, type RecapDomainId } from "@/domain/recap";
+import type { RecapAchievement } from "@/domain/recap";
 import type { SouvenirLink } from "@/domain/souvenir";
 import type { DomainEventsQuery } from "./domain-events";
 import { souvenirCalendarDay } from "./souvenir-use-cases";
+import { parseTimelineFilter, type TimelineFilter } from "./timeline-filter";
+
+export { ALL_TIMELINE_FILTER, isAllTimelineFilter, type TimelineFilter } from "./timeline-filter";
 
 /**
  * Fil de vie (015 US2, contract timeline-and-progress): one month of the user's life, derived
  * on every read from souvenirs, réalisations, completed goals and the récap (011) domain events
  * — never a stored copy, so an edit, a deletion or a book marked unread shows at once (FR-008).
  */
-
-/** What the timeline shows. `domains` are récap domains; the three flags are 015 sources. */
-export type TimelineFilter = {
-  souvenirs: boolean;
-  achievements: boolean;
-  goals: boolean;
-  domains: RecapDomainId[];
-};
-
-export const ALL_TIMELINE_FILTER: TimelineFilter = {
-  souvenirs: true,
-  achievements: true,
-  goals: true,
-  domains: [...RECAP_DOMAIN_IDS],
-};
 
 export type TimelineEntry =
   | {
@@ -149,49 +137,6 @@ export function previousMonth({ year, month }: TimelineMonthKey): TimelineMonthK
 
 function lastDayOfMonth({ year, month }: TimelineMonthKey): number {
   return new Date(Date.UTC(year, month, 0)).getUTCDate();
-}
-
-/** Validates a stored filter; anything unusable falls back to « Tout ». */
-export function parseTimelineFilter(value: unknown): TimelineFilter {
-  if (typeof value !== "object" || value === null) return ALL_TIMELINE_FILTER;
-  const raw = value as Record<string, unknown>;
-  const flag = (key: string): boolean | null =>
-    typeof raw[key] === "boolean" ? (raw[key] as boolean) : null;
-  const [souvenirs, achievements, goals] = [flag("souvenirs"), flag("achievements"), flag("goals")];
-  if (
-    souvenirs === null ||
-    achievements === null ||
-    goals === null ||
-    !Array.isArray(raw.domains)
-  ) {
-    return ALL_TIMELINE_FILTER;
-  }
-  const stored = raw.domains as unknown[];
-  const domains = RECAP_DOMAIN_IDS.filter((id) => stored.includes(id));
-  // Every domain of an earlier version: the domains added since are in too (020 « Code »).
-  if (EARLIER_FULL_DOMAIN_LISTS.some((list) => sameDomains(list, domains))) {
-    return { souvenirs, achievements, goals, domains: [...RECAP_DOMAIN_IDS] };
-  }
-  return { souvenirs, achievements, goals, domains };
-}
-
-/** `RECAP_DOMAIN_IDS` as earlier versions stored it with every domain chosen. */
-const EARLIER_FULL_DOMAIN_LISTS: readonly (readonly RecapDomainId[])[] = [
-  ["book", "movie", "music_track", "recipe", "fitness", "plants"],
-];
-
-function sameDomains(a: readonly RecapDomainId[], b: readonly RecapDomainId[]): boolean {
-  return a.length === b.length && a.every((id) => b.includes(id));
-}
-
-/** True when the filter shows everything (the « Tout » chip). */
-export function isAllTimelineFilter(filter: TimelineFilter): boolean {
-  return (
-    filter.souvenirs &&
-    filter.achievements &&
-    filter.goals &&
-    RECAP_DOMAIN_IDS.every((id) => filter.domains.includes(id))
-  );
 }
 
 /**

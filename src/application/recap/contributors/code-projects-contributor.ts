@@ -6,6 +6,7 @@ import type { DomainRecapContributor } from "@/application/recap/contributor-typ
  * « Code » (020 US5): one line per day of code on a live project. The title is the project, the
  * subtitle its note for that day, or « Avancée ». 024: the line counts the project ideas realized
  * on that day, for the summary « 12 jours de code, 5 idées réalisées » (FR-021).
+ * 027: it also names them and says when nobody recorded the day, for the life ledger.
  */
 export const codeProjectsRecapContributor: DomainRecapContributor = {
   domainId: "code",
@@ -16,7 +17,7 @@ export const codeProjectsRecapContributor: DomainRecapContributor = {
     for (const row of rows) {
       if (row.parentDeleted) continue;
       if (!recapDateInRange(row.progressOn, range.startDate, range.endDate)) continue;
-      const ideas = row.realizedIdeas?.length ?? 0;
+      const ideas = row.realizedIdeas ?? [];
       achievements.push({
         domainId: "code",
         occurredOn: row.progressOn,
@@ -26,7 +27,8 @@ export const codeProjectsRecapContributor: DomainRecapContributor = {
         sourceCodeProgressId: row.id,
         sourceCodeProjectId: row.projectId,
         deepLinkHref: `/projects/${row.projectId}`,
-        ...(ideas > 0 ? { codeIdeasRealized: ideas } : {}),
+        ...(ideas.length > 0 ? { codeIdeasRealized: ideas.length, codeIdeas: ideas } : {}),
+        ...(row.recorded ? {} : { codeDayRecorded: false as const }),
       });
     }
     return achievements;

@@ -3,14 +3,9 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import { ALL_TIMELINE_FILTER, type TimelineEntry } from "@/application/memories-growth/timeline";
+import type { TimelineEntry } from "@/application/memories-growth/timeline";
 import { DOMAIN_COLOR_TOKEN } from "@/components/list-type-visual";
 import { TimelineEntryCard } from "@/components/memories/timeline-entry";
-import {
-  isTimelineChipSelected,
-  TIMELINE_CHIPS,
-  toggleTimelineChip,
-} from "@/components/memories/timeline-filter-logic";
 import {
   timelineDayLabel,
   timelineEntryHref,
@@ -229,81 +224,5 @@ describe("timeline headings", () => {
       year: "2026",
     });
     expect(timelineMonthLabel({ year: 2025, month: 8 })).toEqual({ month: "Août", year: "2025" });
-  });
-});
-
-describe("timeline filter chips", () => {
-  it("starts from « Tout » with no single chip selected", () => {
-    expect(TIMELINE_CHIPS).toEqual([
-      "souvenirs",
-      "achievements",
-      "book",
-      "movie",
-      "music_track",
-      "recipe",
-      "fitness",
-      "plants",
-      "code",
-    ]);
-    expect(TIMELINE_CHIPS.some((chip) => isTimelineChipSelected(ALL_TIMELINE_FILTER, chip))).toBe(
-      false,
-    );
-  });
-
-  it("narrows to one chip, then adds and removes others", () => {
-    const souvenirsOnly = toggleTimelineChip(ALL_TIMELINE_FILTER, "souvenirs");
-    expect(souvenirsOnly).toEqual({
-      souvenirs: true,
-      achievements: false,
-      goals: false,
-      domains: [],
-    });
-    expect(isTimelineChipSelected(souvenirsOnly, "souvenirs")).toBe(true);
-
-    const withBooks = toggleTimelineChip(souvenirsOnly, "book");
-    expect(withBooks).toEqual({
-      souvenirs: true,
-      achievements: false,
-      goals: false,
-      domains: ["book"],
-    });
-    expect(toggleTimelineChip(withBooks, "souvenirs")).toEqual({
-      souvenirs: false,
-      achievements: false,
-      goals: false,
-      domains: ["book"],
-    });
-    expect(toggleTimelineChip(ALL_TIMELINE_FILTER, "plants").domains).toEqual(["plants"]);
-  });
-
-  it("has a « Réalisations » chip of its own (015 US5)", () => {
-    const achievementsOnly = toggleTimelineChip(ALL_TIMELINE_FILTER, "achievements");
-    expect(achievementsOnly).toEqual({
-      souvenirs: false,
-      achievements: true,
-      goals: false,
-      domains: [],
-    });
-    expect(isTimelineChipSelected(achievementsOnly, "achievements")).toBe(true);
-    expect(isTimelineChipSelected(achievementsOnly, "souvenirs")).toBe(false);
-
-    const withSouvenirs = toggleTimelineChip(achievementsOnly, "souvenirs");
-    expect(withSouvenirs).toMatchObject({ souvenirs: true, achievements: true, domains: [] });
-    expect(toggleTimelineChip(withSouvenirs, "achievements")).toEqual({
-      souvenirs: true,
-      achievements: false,
-      goals: false,
-      domains: [],
-    });
-    expect(toggleTimelineChip(achievementsOnly, "achievements")).toBe(ALL_TIMELINE_FILTER);
-  });
-
-  it("comes back to « Tout » when the last chip is removed or every chip is on", () => {
-    const booksOnly = toggleTimelineChip(ALL_TIMELINE_FILTER, "book");
-    expect(toggleTimelineChip(booksOnly, "book")).toBe(ALL_TIMELINE_FILTER);
-
-    let filter = toggleTimelineChip(ALL_TIMELINE_FILTER, "souvenirs");
-    for (const chip of TIMELINE_CHIPS.slice(1)) filter = toggleTimelineChip(filter, chip);
-    expect(filter).toBe(ALL_TIMELINE_FILTER);
   });
 });

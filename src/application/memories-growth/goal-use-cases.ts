@@ -19,6 +19,8 @@ import {
   type GoalPeriodKind,
   type GoalTargetKind,
 } from "@/domain/goal";
+import type { RecapAchievement } from "@/domain/recap";
+import type { Souvenir } from "@/domain/souvenir";
 import type { DomainEventsQuery } from "./domain-events";
 import {
   computeGoalsProgress,
@@ -152,6 +154,12 @@ export type GoalUseCasesDeps = {
   subscriptions?: readonly ((listener: () => void) => Unsubscribe)[];
 };
 
+/** Every event and souvenir up to today: a partial list would move the days goals were reached. */
+export type CompletedGoalSources = {
+  domainEvents?: readonly RecapAchievement[];
+  souvenirs?: readonly Souvenir[];
+};
+
 export type GoalUseCases = {
   /** Today's calendar day (`YYYY-MM-DD`). */
   today(): string;
@@ -172,8 +180,14 @@ export type GoalUseCases = {
   /** Trimmed; blank clears it. Allowed at any time (FR-016). */
   saveReflection(id: string, text: string | null): Promise<Goal>;
   dismissReflectionPrompt(id: string): Promise<Goal>;
-  /** Stored goals (archived included) whose target was reached in `range` (Fil de vie). */
-  listCompleted(range: { startDate: string; endDate: string }): Promise<CompletedGoal[]>;
+  /**
+   * Stored goals (archived included) whose target was reached in `range` (Fil de vie). What the
+   * caller already holds in `sources` is not read again.
+   */
+  listCompleted(
+    range: { startDate: string; endDate: string },
+    sources?: CompletedGoalSources,
+  ): Promise<CompletedGoal[]>;
   /** Active stored goals with their progress (goal-reached celebrations). */
   listActiveProgress(): Promise<GoalSummary[]>;
   subscribe(listener: () => void): Unsubscribe;
@@ -293,8 +307,12 @@ export function createGoalUseCases(deps: GoalUseCasesDeps): GoalUseCases {
     timeZone,
   });
 
-  async function summarize(goals: readonly Goal[], day: string): Promise<GoalSummary[]> {
-    const progress = await computeGoalsProgress(goals, progressDeps(day));
+  async function summarize(
+    goals: readonly Goal[],
+    day: string,
+    held: Partial<GoalProgressDeps> = {},
+  ): Promise<GoalSummary[]> {
+    const progress = await computeGoalsProgress(goals, { ...progressDeps(day), ...held });
     return goals.map((goal) => {
       const phase = goalPeriodPhase(goal, day);
       return {
@@ -599,8 +617,11 @@ export function createGoalUseCases(deps: GoalUseCasesDeps): GoalUseCases {
       return applyChanges(current, { reflectionPromptDismissedAt: nowIso() });
     },
 
-    async listCompleted(range) {
-      const summaries = await summarize(await liveGoals(), today());
+    async listCompleted(range, { domainEvents, souvenirs } = {}) {
+      const summaries = await summarize(await liveGoals(), today(), {
+        ...(domainEvents ? { domainEvents: { list: async () => [...domainEvents] } } : {}),
+        ...(souvenirs ? { souvenirs: { list: async () => [...souvenirs] } } : {}),
+      });
       return summaries
         .filter(
           ({ progress }) =>

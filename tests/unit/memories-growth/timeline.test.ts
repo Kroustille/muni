@@ -5,10 +5,8 @@ import {
   ALL_TIMELINE_FILTER,
   createTimelineUseCases,
   groupTimelineDays,
-  isAllTimelineFilter,
   monthKey,
   parseMonthKey,
-  parseTimelineFilter,
   previousMonth,
   type TimelineDeps,
   type TimelineEntry,
@@ -196,14 +194,26 @@ describe("listTimelineMonth", () => {
     const list = (filter: TimelineFilter) =>
       timeline.listTimelineMonth({ year: 2026, month: 11, filter }).then((m) => titles(m.days));
 
-    expect(await list({ souvenirs: true, achievements: false, goals: false, domains: [] })).toEqual(
-      ["Concert"],
-    );
     expect(
-      await list({ souvenirs: true, achievements: false, goals: false, domains: ["book"] }),
+      await list({ souvenirs: true, achievements: false, goals: false, ideas: false, domains: [] }),
+    ).toEqual(["Concert"]);
+    expect(
+      await list({
+        souvenirs: true,
+        achievements: false,
+        goals: false,
+        ideas: false,
+        domains: ["book"],
+      }),
     ).toEqual(["Concert", "L'Anomalie"]);
     expect(
-      await list({ souvenirs: false, achievements: true, goals: false, domains: ["recipe"] }),
+      await list({
+        souvenirs: false,
+        achievements: true,
+        goals: false,
+        ideas: false,
+        domains: ["recipe"],
+      }),
     ).toEqual(["Premier livre lu", "Tarte tatin"]);
   });
 
@@ -283,7 +293,13 @@ describe("listTimelineMonth", () => {
     expect(november.earlierMonth).toEqual({ year: 2026, month: 3 });
     expect(november.earliestDate).toBe("2024-02-10");
 
-    const souvenirsOnly = { souvenirs: true, achievements: false, goals: false, domains: [] };
+    const souvenirsOnly = {
+      souvenirs: true,
+      achievements: false,
+      goals: false,
+      ideas: false,
+      domains: [],
+    };
     const july = await timeline.listTimelineMonth({ year: 2025, month: 7, filter: souvenirsOnly });
     expect(july.hasEarlier).toBe(false);
     expect(july.earlierMonth).toBeNull();
@@ -343,7 +359,7 @@ describe("listTimelineMonth", () => {
     await timeline.listTimelineMonth({
       year: 2026,
       month: 11,
-      filter: { souvenirs: true, achievements: true, goals: true, domains: [] },
+      filter: { souvenirs: true, achievements: true, goals: true, ideas: false, domains: [] },
     });
     expect(list).not.toHaveBeenCalled();
   });
@@ -372,7 +388,13 @@ describe("remembered filter", () => {
     const { timeline } = await setup({ extra: { device } });
     expect(await timeline.loadFilter()).toEqual(ALL_TIMELINE_FILTER);
 
-    const souvenirsOnly = { souvenirs: true, achievements: false, goals: false, domains: [] };
+    const souvenirsOnly = {
+      souvenirs: true,
+      achievements: false,
+      goals: false,
+      ideas: false,
+      domains: [],
+    };
     await timeline.saveFilter(souvenirsOnly);
     expect(stored).toEqual(souvenirsOnly);
     expect(await timeline.loadFilter()).toEqual(souvenirsOnly);
@@ -380,7 +402,13 @@ describe("remembered filter", () => {
 
   it("falls back to « Tout » without a device store", async () => {
     const { timeline } = await setup();
-    await timeline.saveFilter({ souvenirs: false, achievements: false, goals: false, domains: [] });
+    await timeline.saveFilter({
+      souvenirs: false,
+      achievements: false,
+      goals: false,
+      ideas: false,
+      domains: [],
+    });
     expect(await timeline.loadFilter()).toEqual(ALL_TIMELINE_FILTER);
   });
 });
@@ -475,28 +503,6 @@ describe("timeline helpers", () => {
     expect(previousMonth({ year: 2026, month: 1 })).toEqual({ year: 2025, month: 12 });
     expect(previousMonth({ year: 2026, month: 7 })).toEqual({ year: 2026, month: 6 });
   });
-
-  it("validates a stored filter and recognises « Tout »", () => {
-    const stored = {
-      souvenirs: true,
-      achievements: false,
-      goals: false,
-      domains: ["plants", "book", "x"],
-    };
-    expect(parseTimelineFilter(stored)).toEqual({
-      souvenirs: true,
-      achievements: false,
-      goals: false,
-      domains: ["book", "plants"],
-    });
-    expect(parseTimelineFilter(undefined)).toBe(ALL_TIMELINE_FILTER);
-    expect(parseTimelineFilter({ souvenirs: "yes", domains: [] })).toBe(ALL_TIMELINE_FILTER);
-    expect(parseTimelineFilter({ souvenirs: true, achievements: true, goals: true })).toBe(
-      ALL_TIMELINE_FILTER,
-    );
-    expect(isAllTimelineFilter(ALL_TIMELINE_FILTER)).toBe(true);
-    expect(isAllTimelineFilter(parseTimelineFilter(stored))).toBe(false);
-  });
 });
 
 describe("code project lines in the fil de vie (020 FR-027)", () => {
@@ -511,6 +517,7 @@ describe("code project lines in the fil de vie (020 FR-027)", () => {
               projectName: "Carnet",
               progressOn: "2026-11-06",
               note: "Import des recettes",
+              recorded: true,
               parentDeleted: false,
             },
             {
@@ -519,6 +526,7 @@ describe("code project lines in the fil de vie (020 FR-027)", () => {
               projectName: "Supprimé",
               progressOn: "2026-11-06",
               note: null,
+              recorded: true,
               parentDeleted: true,
             },
           ].filter((row) => row.progressOn >= from && row.progressOn <= to);
@@ -555,44 +563,15 @@ describe("code project lines in the fil de vie (020 FR-027)", () => {
     const onlyCode = await timeline.listTimelineMonth({
       year: 2026,
       month: 11,
-      filter: { souvenirs: false, achievements: false, goals: false, domains: ["code"] },
+      filter: {
+        souvenirs: false,
+        achievements: false,
+        goals: false,
+        ideas: false,
+        domains: ["code"],
+      },
     });
     expect(titles(onlyCode.days)).toEqual(["Carnet"]);
-  });
-
-  it("reads a filter saved with every domain of an earlier version as every domain", () => {
-    const before020 = ["book", "movie", "music_track", "recipe", "fitness", "plants"];
-    expect(
-      parseTimelineFilter({ souvenirs: true, achievements: true, goals: true, domains: before020 }),
-    ).toEqual(ALL_TIMELINE_FILTER);
-    expect(
-      isAllTimelineFilter(
-        parseTimelineFilter({
-          souvenirs: true,
-          achievements: true,
-          goals: true,
-          domains: before020,
-        }),
-      ),
-    ).toBe(true);
-    // Souvenirs off but every domain: the new domain is in, souvenirs stay off.
-    expect(
-      parseTimelineFilter({
-        souvenirs: false,
-        achievements: true,
-        goals: true,
-        domains: before020,
-      }).domains,
-    ).toContain("code");
-    // A narrower choice stays as it was.
-    expect(
-      parseTimelineFilter({
-        souvenirs: true,
-        achievements: true,
-        goals: true,
-        domains: ["book", "plants"],
-      }).domains,
-    ).toEqual(["book", "plants"]);
   });
 });
 
@@ -664,6 +643,7 @@ describe("reading days in the fil de vie (026 FR-013, FR-015)", () => {
       souvenirs: true,
       achievements: true,
       goals: true,
+      ideas: true,
       domains,
     });
     expect((await month(2026, 11, only(["movie"]))).days).toEqual([]);

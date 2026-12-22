@@ -560,6 +560,41 @@ describe("listCompleted (Fil de vie)", () => {
       await useCases.listCompleted({ startDate: "2026-11-01", endDate: "2026-11-30" }),
     ).toEqual([{ goalId: november.id, title: november.title, completedOn: "2026-11-02" }]);
   });
+
+  it("does not read again the events and souvenirs it is given (027)", async () => {
+    const books = buildGoal({ id: "b0000000-0000-4000-8000-000000000001", targetCount: 2 });
+    const moments = buildGoal({
+      id: "b0000000-0000-4000-8000-000000000002",
+      title: "Un souvenir",
+      metric: "souvenirs",
+      targetCount: 1,
+    });
+    const souvenir = buildSouvenir({ occurredOn: "2026-11-05" });
+    // An event outside the goal's period, another domain's, and one after today count for nothing.
+    const events = [
+      bookEvent("2026-10-30"),
+      bookEvent("2026-11-02"),
+      { ...bookEvent("2026-11-03"), domainId: "movie" as const },
+      bookEvent("2026-11-09"),
+      bookEvent("2026-11-21"),
+    ];
+    const range = { startDate: "0001-01-01", endDate: TODAY };
+    const goals = [books, moments];
+    const expected = await setup({ goals, events, souvenirs: [souvenir] }).useCases.listCompleted(
+      range,
+    );
+    expect(expected.map((goal) => goal.completedOn)).toEqual(["2026-11-05", "2026-11-09"]);
+
+    const list = vi.fn(async () => []);
+    const { useCases } = setup({
+      goals,
+      overrides: { domainEvents: { list }, souvenirs: { list, subscribe: () => () => {} } },
+    });
+    expect(
+      await useCases.listCompleted(range, { domainEvents: events, souvenirs: [souvenir] }),
+    ).toEqual(expected);
+    expect(list).not.toHaveBeenCalled();
+  });
 });
 
 describe("subscribe", () => {

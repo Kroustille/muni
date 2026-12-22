@@ -2,13 +2,16 @@
 
 import { useState } from "react";
 
+import { monthKey, type TimelineMonthKey } from "@/application/memories-growth/timeline";
 import {
   ALL_TIMELINE_FILTER,
   isAllTimelineFilter,
-  monthKey,
+  isTimelineChipSelected,
+  TIMELINE_CHIPS,
+  toggleTimelineChip,
+  type TimelineChip,
   type TimelineFilter,
-  type TimelineMonthKey,
-} from "@/application/memories-growth/timeline";
+} from "@/application/memories-growth/timeline-filter";
 import { Sheet } from "@/components/ui/Sheet";
 import { FilterChip } from "@/components/ui/Chip";
 import { filterChipClasses } from "@/components/ui/chip-styles";
@@ -16,17 +19,12 @@ import { t, type MessageKey } from "@/i18n";
 import { formatMonthShortFr, formatMonthYearFr } from "@/i18n/format";
 import { capitalize } from "./souvenir-format";
 import { timelineDotColor } from "./timeline-entry";
-import {
-  isTimelineChipSelected,
-  TIMELINE_CHIPS,
-  toggleTimelineChip,
-  type TimelineChip,
-} from "./timeline-filter-logic";
 import { RECAP_DOMAIN_VISUAL } from "./timeline-format";
 
 const CHIP_LABEL: Record<TimelineChip, MessageKey> = {
   souvenirs: "memories.timeline.filter.souvenirs",
   achievements: "memories.timeline.filter.achievements",
+  ideas: "memories.timeline.filter.ideas",
   book: "memories.timeline.filter.book",
   movie: "memories.timeline.filter.movie",
   music_track: "memories.timeline.filter.music_track",
@@ -39,6 +37,7 @@ const CHIP_LABEL: Record<TimelineChip, MessageKey> = {
 function chipColor(chip: TimelineChip): string {
   // Réalisations share the aube moment motif; the label tells them apart (never colour alone).
   if (chip === "achievements") return "var(--aube-texte)";
+  if (chip === "ideas") return timelineDotColor("idea");
   return timelineDotColor(chip === "souvenirs" ? "souvenirs" : RECAP_DOMAIN_VISUAL[chip].domain);
 }
 

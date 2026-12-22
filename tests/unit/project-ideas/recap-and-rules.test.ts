@@ -74,6 +74,21 @@ describe("the récap's code line (FR-021)", () => {
     ]);
   });
 
+  it("names those ideas and says which days nobody recorded (027 FR-006)", async () => {
+    const csv = realizedOn("2026-11-10", LIVE_PROJECT_ID, "Export CSV");
+    const footer = realizedOn("2026-11-20", ARCHIVED_PROJECT_ID, "Pied de page");
+    const { query } = await recapQuery([csv, footer]);
+    const lines = await codeProjectsRecapContributor.collectAchievements(
+      createRecapTestDeps({ codeProjects: query }),
+      NOVEMBER,
+    );
+    expect(lines.map((line) => [line.occurredOn, line.codeIdeas, line.codeDayRecorded])).toEqual([
+      ["2026-11-03", undefined, undefined],
+      ["2026-11-10", [{ id: csv.id, title: "Export CSV" }], undefined],
+      ["2026-11-20", [{ id: footer.id, title: "Pied de page" }], false],
+    ]);
+  });
+
   const line = (occurredOn: string, ideas?: number, project = "p1"): RecapAchievement => ({
     domainId: "code",
     occurredOn,

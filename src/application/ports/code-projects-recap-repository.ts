@@ -5,6 +5,8 @@ export type CodeProgressRecapRow = {
   projectName: string;
   progressOn: string;
   note: string | null;
+  /** 027: the owner recorded the day; false when only realized ideas hold it. */
+  recorded: boolean;
   /** The project was deleted: the row counts nowhere (FR-017). */
   parentDeleted: boolean;
   /** 024: the project's ideas realized on that day (none on a day only recorded). */

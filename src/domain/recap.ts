@@ -61,6 +61,10 @@ export type RecapAchievement = {
   sourceCodeProjectId?: string;
   /** 024: the project ideas realized on that day of code (absent when none). */
   codeIdeasRealized?: number;
+  /** 027: those ideas, each a line of its own in the Fil de vie. */
+  codeIdeas?: readonly { id: string; title: string }[];
+  /** 027: present when nobody recorded the day: only its ideas hold it. */
+  codeDayRecorded?: false;
   deepLinkHref?: string;
 };
 

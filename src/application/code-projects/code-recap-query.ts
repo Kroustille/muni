@@ -5,6 +5,7 @@ import type {
 } from "@/application/ports/code-projects-recap-repository";
 import type { ItemRepository } from "@/application/ports/item-repository";
 import { codeProgressId } from "@/domain/code-progress";
+import { ideaDisplayTitle } from "@/domain/ideas/idea-text";
 import { daysByProject } from "./project-days";
 
 /**
@@ -44,8 +45,9 @@ export function createCodeProjectsRecapQuery(stores: {
             projectName: project?.name ?? "",
             progressOn: day,
             note: row?.note ?? null,
+            recorded: row !== undefined,
             parentDeleted: project === undefined || project.deletedAt !== null,
-            realizedIdeas: realized.map((idea) => ({ id: idea.id, title: idea.title })),
+            realizedIdeas: realized.map((idea) => ({ id: idea.id, title: ideaDisplayTitle(idea) })),
           });
         }
       }

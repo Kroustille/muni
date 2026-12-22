@@ -51,6 +51,7 @@ describe("code projects récap (020 US5)", () => {
       ["2026-12-03", "Supprimé", null, true],
       ["2026-12-05", "Carnet", "Import des recettes", false],
     ]);
+    expect(rows.every((row) => row.recorded)).toBe(true);
   });
 
   it("gives one line per live progress: name, note or « Avancée », link and source ids", async () => {
@@ -71,6 +72,10 @@ describe("code projects récap (020 US5)", () => {
     const plain = lines.find((line) => line.occurredOn === "2026-12-02")!;
     expect(plain.subtitle).toBeUndefined();
     expect(plain.subtitleKey).toBe("recap.code.line");
+    // Both days were recorded, without any idea: 027 adds nothing to them.
+    for (const added of ["codeIdeasRealized", "codeIdeas", "codeDayRecorded"]) {
+      expect(plain).not.toHaveProperty(added);
+    }
     // Two lines of one project on two days have two keys.
     expect(new Set(lines.map(recapAchievementKey)).size).toBe(2);
   });
