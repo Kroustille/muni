@@ -47,6 +47,8 @@ export function wireClientMemoriesResurfacing(deps: {
   subscriptions?: readonly ((listener: () => void) => Unsubscribe)[];
   /** Goals reached in a range (015 US3 `GoalUseCases.listCompleted`). */
   completedGoals?: TimelineDeps["completedGoals"];
+  /** 026: the days a book was read, and their own change notifications. */
+  readingDays?: TimelineDeps["readingDays"];
   now: () => number;
 }): ClientMemoriesResurfacingBundle {
   const recapDeps: RecapDeps = {
@@ -72,6 +74,7 @@ export function wireClientMemoriesResurfacing(deps: {
     device,
     subscriptions: [(listener) => deps.items.subscribe(listener), ...(deps.subscriptions ?? [])],
     completedGoals: deps.completedGoals,
+    readingDays: deps.readingDays,
     now: deps.now,
   });
 

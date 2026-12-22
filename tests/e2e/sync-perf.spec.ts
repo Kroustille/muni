@@ -18,7 +18,7 @@ import {
 // context.route must see every sync request; a service worker would make each one twice.
 test.use({ serviceWorkers: "block" });
 
-const GROUPS = 10;
+const GROUPS = 11;
 const RUNS = 3;
 const BUDGETS = [
   { delayMs: 400, budgetMs: 1_500 },

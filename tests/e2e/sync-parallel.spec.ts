@@ -29,7 +29,7 @@ import {
 test.use({ serviceWorkers: "block", viewport: { width: 390, height: 844 } });
 
 const SYNC = "**/api/sync/**";
-const GROUPS = 10;
+const GROUPS = 11;
 /** 023 D3 and SC-003: one group out of time, the line gone within D3 + 2 s. */
 const REQUEST_LIMIT_MS = 20_000;
 

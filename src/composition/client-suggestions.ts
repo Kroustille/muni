@@ -14,6 +14,8 @@ import type { SuggestionsDeps } from "@/application/suggestions/build-daily-sugg
 export function wireClientSuggestions(input: {
   db: MuniDb;
   items: ItemRepository;
+  /** 026: a book is measured from its last reading day. */
+  readingDays?: SuggestionsDeps["readingDays"];
   idGenerator: IdGenerator;
   now: () => number;
 }): { suggestionsUseCases: SuggestionsUseCases; deps: SuggestionsDeps } {
@@ -24,6 +26,7 @@ export function wireClientSuggestions(input: {
     fitnessSessionTemplates: createIndexedDbFitnessSessionTemplateRepository(input.db),
     fitnessWorkouts: createIndexedDbFitnessWorkoutRepository(input.db),
     fitnessSkips: createIndexedDbFitnessSkipRepository(input.db),
+    readingDays: input.readingDays,
     idGenerator: input.idGenerator,
     now: input.now,
   };

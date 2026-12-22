@@ -14,6 +14,7 @@ import { createIndexedDbPlantsGardenCareEventRepository } from "@/adapters/index
 import { createIndexedDbPlantsGardenCultureRepository } from "@/adapters/indexeddb/plants-garden-culture-repository";
 import { createIndexedDbPlantsGardenMilestoneRepository } from "@/adapters/indexeddb/plants-garden-milestone-repository";
 import { createIndexedDbPlantsGardenPlantRepository } from "@/adapters/indexeddb/plants-garden-plant-repository";
+import { createIndexedDbReadingDayStore } from "@/adapters/indexeddb/reading-days-repository";
 import { createPlantsRecapRepository } from "@/application/plants-garden/plants-recap-query";
 import { createClientMusicPracticeRecap } from "./client-music-practice-recap";
 import { createClientCodeProjectsRecap } from "./client-code-projects-recap";
@@ -29,6 +30,7 @@ import {
   getMusicCompositionUseCases,
   getIdeaUseCases,
   getItemUseCases,
+  getReadingDaysQuery,
   getSouvenirUseCases,
 } from "./client";
 
@@ -78,6 +80,8 @@ async function buildTodayUseCases(): Promise<TodayUseCases> {
       listProjects: () => codeProjects.projects.list(),
       listProgress: () => codeProjects.progress.list(),
     },
+    // 026: « Ta semaine », and the tiles' state and order.
+    readingDays: createIndexedDbReadingDayStore(db),
     now: () => Date.now(),
     resurfacing: {
       resurface: async (rows, today) => (await getResurfacingUseCase()).resurface(rows, today),
@@ -105,20 +109,28 @@ export function getTodayUseCases(): Promise<TodayUseCases> {
 }
 
 /**
- * Calls `listener` when items, souvenirs, code projects or compositions change on this device or arrive
- * through sync, so Aujourd'hui follows quick-add and the first pull after sign-in. Returns the
+ * Calls `listener` when items, souvenirs, code projects, compositions or reading days change on this
+ * device or arrive through sync, so Aujourd'hui follows quick-add and the first pull after sign-in. Returns the
  * unsubscribe.
  */
 export async function subscribeToday(listener: () => void): Promise<() => void> {
-  const [items, souvenirs, codeProjects, codeProgress, compositions, compositionSessions] =
-    await Promise.all([
-      getItemUseCases(),
-      getSouvenirUseCases(),
-      getCodeProjectUseCases(),
-      getCodeProgressUseCases(),
-      getMusicCompositionUseCases(),
-      getCompositionSessionUseCases(),
-    ]);
+  const [
+    items,
+    souvenirs,
+    codeProjects,
+    codeProgress,
+    compositions,
+    compositionSessions,
+    readingDays,
+  ] = await Promise.all([
+    getItemUseCases(),
+    getSouvenirUseCases(),
+    getCodeProjectUseCases(),
+    getCodeProgressUseCases(),
+    getMusicCompositionUseCases(),
+    getCompositionSessionUseCases(),
+    getReadingDaysQuery(),
+  ]);
   const unsubscribers = [
     items.subscribe(listener),
     souvenirs.subscribe(listener),
@@ -127,6 +139,8 @@ export async function subscribeToday(listener: () => void): Promise<() => void> 
     // 022: the focus tile follows sessions, pins and stages, here or synced.
     compositions.subscribe(listener),
     compositionSessions.subscribe(listener),
+    // 026: a day marked or removed, here or synced (the reload gathers calls close together).
+    readingDays.subscribe(listener),
   ];
   return () => {
     for (const unsubscribe of unsubscribers) unsubscribe();

@@ -22,6 +22,9 @@ import { wireClientPlantsGardenSync } from "./client-plants-garden-sync";
 import { wireClientMemoriesGrowthSync } from "./client-memories-growth-sync";
 import { wireClientCodeProjects } from "./client-code-projects";
 import { wireClientPeoplePlaces, type ClientPeoplePlacesBundle } from "./client-people-places";
+import { wireClientReadingDays } from "./client-reading-days";
+import type { ReadingDayUseCases } from "../application/reading-days/reading-day-use-cases";
+import type { ReadingDaysQuery } from "../application/reading-days/reading-days-query";
 import type { PeoplePlacesUseCases } from "../application/people-places/people-places-use-cases";
 import type { PeopleLinkActions } from "../application/people-places/link-actions";
 import type { CodeProjectUseCases } from "../application/code-projects/project-use-cases";
@@ -172,6 +175,10 @@ export type ClientContext = {
   /** Projets de code (020): projects and their one-per-day progress. */
   codeProjectUseCases: CodeProjectUseCases;
   codeProgressUseCases: CodeProgressUseCases;
+  /** Jours de lecture (026): the gestures, what was read when, and the days of `/books/insights`. */
+  readingDayUseCases: ReadingDayUseCases;
+  readingDaysQuery: ReadingDaysQuery;
+  readingInsightDays: () => Promise<Set<string>>;
   /** Personnes & lieux (017): writes sync in the background. */
   peoplePlacesUseCases: PeoplePlacesUseCases;
   /** 017: links written on their owner (items, souvenirs) from either side of the picker. */
@@ -196,6 +203,7 @@ let plantsGardenSyncEngine: PausableSyncEngine | undefined;
 let memoriesGrowthSyncEngine: PausableSyncEngine | undefined;
 let codeProjectsSyncEngine: PausableSyncEngine | undefined;
 let peoplePlacesSyncEngine: PausableSyncEngine | undefined;
+let readingDaysSyncEngine: PausableSyncEngine | undefined;
 let syncStarted = false;
 
 function publishSyncStatus(next: SyncStatusState): void {
@@ -265,7 +273,7 @@ function buildClientContext(): Promise<ClientContext> {
       openedDb?.close();
       window.location.reload();
     },
-  }).then((db) => {
+  }).then(async (db) => {
     openedDb = db;
     const repository = createIndexedDbItemRepository(db);
     const connectivity = createBrowserConnectivity();
@@ -297,6 +305,18 @@ function buildClientContext(): Promise<ClientContext> {
       achievementTriggers?.localWrite();
     };
 
+    const readingDays = wireClientReadingDays({
+      db,
+      items: repository,
+      idGenerator,
+      now: nowMs,
+      scheduleSync,
+    });
+    readingDaysSyncEngine = readingDays.readingDaysEngine;
+    // 026: one small read, and once per device the statuses as they are before any write.
+    // Awaited below, so nothing can change a book before.
+    const readingHistoryReady = readingDays.prepareHistory();
+
     const cookbookSync = wireClientCookbookSync({
       db,
       items: repository,
@@ -310,6 +330,7 @@ function buildClientContext(): Promise<ClientContext> {
       idGenerator,
       now: nowMs,
       cookbooks: cookbookSync.cookbookUseCases,
+      recordsReadingDays: true,
     });
 
     syncEngine = createSyncEngine({
@@ -439,6 +460,8 @@ function buildClientContext(): Promise<ClientContext> {
       }
       // 017: the start pass's rewritten items and souvenirs leave with this push.
       await peoplePlaces.idle();
+      // 026: a pull may replace a page stamp that no reading day holds yet.
+      await readingDays.keepHistory();
       // 023: every group at once; a recipe and a quote still leave after the row they point at.
       await runSyncEngines({
         dependencies: crossGroupReferences(
@@ -461,6 +484,7 @@ function buildClientContext(): Promise<ClientContext> {
           memoriesEngine,
           ...(codeProjectsSyncEngine ? [codeProjectsSyncEngine] : []),
           ...(peoplePlacesSyncEngine ? [peoplePlacesSyncEngine] : []),
+          ...(readingDaysSyncEngine ? [readingDaysSyncEngine] : []),
         ],
         connectivity,
         onStatus: publishSyncStatus,
@@ -470,6 +494,8 @@ function buildClientContext(): Promise<ClientContext> {
       if (connectivity.isOnline()) void achievementTriggers?.syncPulled();
       // 017: legacy text pulled from older app versions becomes people and places.
       void peoplePlaces.maintain();
+      // 026: page changes pulled from older app versions, and the past once its date is known.
+      void readingDays.keepAfterSync();
     }
 
     // Scheduler triggers join a run in progress; sign-out flushes through the same runs.
@@ -557,6 +583,7 @@ function buildClientContext(): Promise<ClientContext> {
     const { suggestionsUseCases } = wireClientSuggestions({
       db,
       items: repository,
+      readingDays: readingDays.wholeReadingDaysQuery,
       idGenerator,
       now: nowMs,
     });
@@ -574,6 +601,8 @@ function buildClientContext(): Promise<ClientContext> {
       ],
       // Goals whose target was reached appear in Fil de vie (015 US3).
       completedGoals: (range) => goals.goalUseCases.listCompleted(range),
+      // 026: it subscribes to the items and the days by itself.
+      readingDays: readingDays.readingDaysQuery,
       now: nowMs,
     });
 
@@ -639,6 +668,9 @@ function buildClientContext(): Promise<ClientContext> {
       now: nowMs,
     });
 
+    await readingHistoryReady;
+    void readingDays.keepHistory();
+
     return {
       itemUseCases,
       bookQuoteUseCases,
@@ -695,6 +727,9 @@ function buildClientContext(): Promise<ClientContext> {
       links,
       codeProjectUseCases: codeProjects.codeProjectUseCases,
       codeProgressUseCases: codeProjects.codeProgressUseCases,
+      readingDayUseCases: readingDays.readingDayUseCases(itemUseCases),
+      readingDaysQuery: readingDays.readingDaysQuery,
+      readingInsightDays: () => readingDays.insightDays(),
       peoplePlacesUseCases: peoplePlaces.peoplePlacesUseCases,
       peopleLinkActions: peoplePlaces.peopleLinkActions,
       peopleMergeActions: peoplePlaces.peopleMergeActions,
@@ -890,6 +925,21 @@ export function getCodeProgressUseCases(): Promise<CodeProgressUseCases> {
   return getClientContext().then((ctx) => ctx.codeProgressUseCases);
 }
 
+/** 026: « J'ai lu aujourd'hui », past days, « Où en es-tu ? », and a book's days. */
+export function getReadingDayUseCases(): Promise<ReadingDayUseCases> {
+  return getClientContext().then((ctx) => ctx.readingDayUseCases);
+}
+
+/** 026: which book was read on which day, live books only (Fil de vie, « Ta semaine », 027). */
+export function getReadingDaysQuery(): Promise<ReadingDaysQuery> {
+  return getClientContext().then((ctx) => ctx.readingDaysQuery);
+}
+
+/** 026: the days `/books/insights` shows, right from the first opening, offline included. */
+export function getReadingInsightDays(): Promise<Set<string>> {
+  return getClientContext().then((ctx) => ctx.readingInsightDays());
+}
+
 /** Personnes & lieux (017): create, find by name, rename, note, delete with undo. */
 export function getPeoplePlacesUseCases(): Promise<PeoplePlacesUseCases> {
   return getClientContext().then((ctx) => ctx.peoplePlacesUseCases);
@@ -966,6 +1016,7 @@ export function startClientSync(): Promise<void> {
     memoriesGrowthSyncEngine?.resume();
     codeProjectsSyncEngine?.resume();
     peoplePlacesSyncEngine?.resume();
+    readingDaysSyncEngine?.resume();
     syncScheduler?.resume();
     if (!syncStarted) {
       syncStarted = true;
