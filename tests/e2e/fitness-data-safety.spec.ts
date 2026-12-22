@@ -298,7 +298,10 @@ test("A4: deletes a logged workout from the history, with undo, on both devices"
     () => pageB.reload().then(() => undefined),
   );
 
-  // Delete for good: gone from the history, home, progression, Aujourd'hui and the récap.
+  // Delete for good: gone from the history, home, progression, Aujourd'hui and the fil de vie.
+  const threadWorkouts = pageA
+    .getByTestId("timeline-entry")
+    .locator('a[href^="/fitness/workout/"]');
   await pageA.goto("/fitness");
   await expect(doneDays(pageA)).toHaveCount(1);
   await expect(pageA.getByTestId("fitness-week-count")).toHaveText(
@@ -308,8 +311,8 @@ test("A4: deletes a logged workout from the history, with undo, on both devices"
   await expect(pageA.getByTestId("today-week")).toContainText("1 séance");
   await pageA.goto("/fitness/exercises/squat-barre/progression");
   await expect(pageA.getByTestId("fitness-progression-session")).toHaveCount(1);
-  await pageA.goto("/recap");
-  await expect(pageA.locator('a[href^="/fitness/workout/"]')).toHaveCount(1);
+  await pageA.goto("/souvenirs");
+  await expect(threadWorkouts).toHaveCount(1);
   await pageA.goto("/fitness/history");
   const deletePushed = pageA.waitForResponse(
     (response) => response.url().includes("/api/sync/fitness/push") && response.ok(),
@@ -339,9 +342,9 @@ test("A4: deletes a logged workout from the history, with undo, on both devices"
   await pageA.goto("/");
   await expect(pageA.getByTestId("today-greeting")).toBeVisible();
   await expect(pageA.getByTestId("today-week")).toHaveCount(0);
-  await pageA.goto("/recap");
-  await expect(pageA.getByTestId("recap-period-prev")).toBeVisible();
-  await expect(pageA.locator('a[href^="/fitness/workout/"]')).toHaveCount(0);
+  await pageA.goto("/souvenirs");
+  await expect(pageA.getByTestId("timeline-period-prev")).toBeVisible();
+  await expect(threadWorkouts).toHaveCount(0);
 
   await pageB.goto("/fitness/history");
   await eventually(

@@ -51,12 +51,11 @@ test("every project flow stays on the app's origin, on both devices (020 SC-004)
   await page.getByTestId("project-menu-unarchive").click();
   await expect(archivedLabel).toHaveCount(0);
 
-  // The screens that read projects: Aujourd'hui, Récap, fil de vie, search.
+  // The screens that read projects: Aujourd'hui, fil de vie (by the old Récap's address), search.
   await page.goto("/");
   await expect(page.getByTestId("today-projects")).toContainText("Carnet de code");
   await page.goto("/recap");
-  await expect(page.getByRole("main")).toBeVisible();
-  await page.goto("/souvenirs");
+  await expect(page).toHaveURL(/\/souvenirs$/);
   await expect(page.getByTestId("timeline-filter-code")).toBeVisible();
   await page.goto("/search");
   await page.getByPlaceholder(t("search.placeholder")).fill("carnet");

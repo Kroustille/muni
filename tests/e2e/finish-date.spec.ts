@@ -34,22 +34,63 @@ async function addFinished(page: Page, kind: "book" | "movie", title: string): P
   return row;
 }
 
-async function expectNotThisWeek(page: Page, title: string): Promise<void> {
+/** The lines of the Fil de vie that show `title`. */
+const threadLines = (page: Page, title: string) =>
+  page.getByTestId("timeline-entry").filter({ hasText: title });
+
+/** A part of the period's summary: `book`, `movie`… */
+const summaryPart = (page: Page, kind: string) =>
+  page.locator(`[data-testid="timeline-summary-part"][data-kind="${kind}"]`);
+
+/**
+ * Not in « Ta semaine », nor in this week on the Fil de vie. The thread goes on into the past: a
+ * title dated in an older period stands once, under « Plus tôt »; one without a day, nowhere.
+ */
+async function expectNotThisWeek(
+  page: Page,
+  title: string,
+  where: "nowhere" | "earlier",
+): Promise<void> {
   await page.goto("/");
   await waitForTodayReady(page);
   await expect(page.getByTestId("today-week")).toHaveCount(0);
-  await page.goto("/recap");
-  await expect(page.getByRole("heading", { name: t("recap.title") })).toBeVisible();
-  await expect(page.getByText(title)).toHaveCount(0);
+
+  await page.goto("/souvenirs");
+  // Loaded: the period, or the message of an account whose thread holds nothing yet.
+  await expect(
+    page.getByTestId("timeline-period").or(page.getByTestId("memories-timeline-empty")),
+  ).toBeVisible();
+  await expect(threadLines(page, title)).toHaveCount(where === "earlier" ? 1 : 0);
+  for (const kind of ["book", "movie"]) await expect(summaryPart(page, kind)).toHaveCount(0);
+  if (where === "earlier") {
+    const mark = page.getByTestId("timeline-earlier");
+    await expect(mark).toHaveCount(1);
+    const above = page.locator(
+      'xpath=//*[@data-testid="timeline-entry"][following::*[@data-testid="timeline-earlier"]]',
+    );
+    await expect(above.filter({ hasText: title })).toHaveCount(0);
+  }
 }
 
-async function expectInRecapYear(page: Page, year: number, title: string): Promise<void> {
-  await page.goto(`/recap?period=year&date=${year}-06-15`);
-  await expect(page.getByRole("link", { name: new RegExp(title) })).toBeVisible();
+/** The year's summary counts it, and its line opens the thread. */
+async function expectInYear(
+  page: Page,
+  year: number,
+  kind: "book" | "movie",
+  title: string,
+): Promise<void> {
+  await page.goto(`/souvenirs?period=year&date=${year}-06-15`);
+  await expect(page.getByTestId("timeline-period-label")).toHaveText(`Année ${year}`);
+  await expect(summaryPart(page, kind)).toHaveText(
+    kind === "book" ? "1 livre terminé" : "1 film vu",
+  );
+  await expect(
+    threadLines(page, title).getByRole("link", { name: new RegExp(title) }),
+  ).toBeVisible();
 }
 
 test.describe("finish date of books and films", () => {
-  test("a book read « Je ne sais plus » is in Lus, but not in Ta semaine nor the récap", async ({
+  test("a book read « Je ne sais plus » is in Lus, but not in Ta semaine nor the fil de vie", async ({
     page,
   }) => {
     await signIn(page);
@@ -66,10 +107,10 @@ test.describe("finish date of books and films", () => {
     await page.getByTestId("list-tab-read").click();
     await expect(page.getByRole("link", { name: new RegExp(title) })).toBeVisible();
 
-    await expectNotThisWeek(page, title);
+    await expectNotThisWeek(page, title, "nowhere");
   });
 
-  test("« Une autre date » 12 mars 2019: the detail says it and the 2019 récap counts it", async ({
+  test("« Une autre date » 12 mars 2019: the detail says it and 2019 counts it", async ({
     page,
   }) => {
     await signIn(page);
@@ -87,8 +128,8 @@ test.describe("finish date of books and films", () => {
     await expect(page.getByTestId("detail-status-chip")).toHaveText("Lu le 12 mars 2019");
     await expect(finish(page, "other")).toHaveAttribute("aria-pressed", "true");
 
-    await expectNotThisWeek(page, title);
-    await expectInRecapYear(page, 2019, title);
+    await expectNotThisWeek(page, title, "earlier");
+    await expectInYear(page, 2019, "book", title);
   });
 
   test("« Aujourd'hui » stays one tap and counts this week", async ({ page }) => {
@@ -133,7 +174,7 @@ test.describe("finish date of books and films", () => {
 });
 
 test.describe("« Vu quand ? » for films", () => {
-  test("an old film « Je ne sais plus » is in Vus, not in Ta semaine nor the récap", async ({
+  test("an old film « Je ne sais plus » is in Vus, not in Ta semaine nor the fil de vie", async ({
     page,
   }) => {
     await signIn(page);
@@ -150,10 +191,12 @@ test.describe("« Vu quand ? » for films", () => {
     await page.getByTestId("list-tab-watched").click();
     await expect(page.getByRole("link", { name: new RegExp(title) })).toBeVisible();
 
-    await expectNotThisWeek(page, title);
+    await expectNotThisWeek(page, title, "nowhere");
   });
 
-  test("« Une autre date » dates the film: detail, then the 2019 récap", async ({ page }) => {
+  test("« Une autre date » dates the film: detail, then 2019 on the fil de vie", async ({
+    page,
+  }) => {
     await signIn(page);
     const title = `Film 2019 ${Date.now()}`;
     const row = await addFinished(page, "movie", title);
@@ -168,7 +211,7 @@ test.describe("« Vu quand ? » for films", () => {
     await openItem(page, title);
     await expect(page.getByTestId("detail-status-chip")).toHaveText("Vu le 12 mars 2019");
 
-    await expectNotThisWeek(page, title);
-    await expectInRecapYear(page, 2019, title);
+    await expectNotThisWeek(page, title, "earlier");
+    await expectInYear(page, 2019, "movie", title);
   });
 });
