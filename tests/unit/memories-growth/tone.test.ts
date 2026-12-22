@@ -183,3 +183,18 @@ describe("reading days copy tone (026)", () => {
     ]);
   });
 });
+
+/** 028: editing in the page informs, it never scolds about a text left unfinished or refused. */
+const EDIT_DENY_LIST = [...DENY_LIST, "dois", "manqué", "pas assez", "honte", "vous "];
+
+const editKeys = Object.keys(fr).filter((key) => key.startsWith("edit."));
+
+describe("direct edit copy tone (028)", () => {
+  it("defines edit keys", () => {
+    expect(editKeys.length).toBeGreaterThan(0);
+  });
+
+  it.each(editKeys)("%s avoids guilt and « vous »", (key) => {
+    expect(toneViolations(catalog[key]!, EDIT_DENY_LIST), `"${key}"`).toEqual([]);
+  });
+});
