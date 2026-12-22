@@ -13,10 +13,14 @@ import {
   removeDay,
   setDayPage,
 } from "@/application/reading-days/reading-day-changes";
+import { createReadingDaysSyncEngine } from "@/application/reading-days/sync-engine";
 import { STORED_ITEM_FIELDS, type StoredItemFields } from "@/domain/item";
 import type { ReadingDay } from "@/domain/reading-day";
+import { inMemoryReadingDaysRemote } from "../helpers/in-memory-reading-days-server";
 import {
   BOOK_ID,
+  DEVICE_ONE,
+  DEVICE_TWO,
   OTHER_BOOK_ID,
   buildBook,
   buildReadingDay,
@@ -389,5 +393,56 @@ describe("ItemRepository.put with reading days (026 D3)", () => {
     });
     expect(await store.outbox()).toEqual([removed.id]);
     db.close();
+  });
+});
+
+describe("two devices on IndexedDB, through the sync engine (026)", () => {
+  async function device(remote: ReturnType<typeof inMemoryReadingDaysRemote>, id: string) {
+    const db = await freshDb();
+    const items = createIndexedDbItemRepository(db);
+    const days = createIndexedDbReadingDayStore(db);
+    const engine = createReadingDaysSyncEngine({
+      meta: items.meta,
+      remote,
+      days,
+      idGenerator: { newId: () => id },
+      pullLimit: 500,
+      now: () => Date.parse("2026-12-16T21:30:00.000Z"),
+      sleep: async () => undefined,
+    });
+    return { db, items, days, engine };
+  }
+
+  it("converge on one row, nothing left to send", async () => {
+    const remote = inMemoryReadingDaysRemote({ now: () => new Date("2026-12-16T21:30:00.000Z") });
+    const one = await device(remote, DEVICE_ONE);
+    const two = await device(remote, DEVICE_TWO);
+
+    // The phone changes the page, the iPad taps « J'ai lu aujourd'hui », both offline.
+    await one.items.put(buildBook({ pagesRead: 212 }), {
+      enqueue: true,
+      readingDays: [await recordDay({ bookId: BOOK_ID, readOn: DAY, stamp: STAMP, page: 212 })],
+    });
+    await two.days.write([
+      await recordDay({
+        bookId: BOOK_ID,
+        readOn: DAY,
+        stamp: stampAt("2026-12-16T21:00:00.000Z", DEVICE_TWO),
+      }),
+    ]);
+    await one.engine.run();
+    await two.engine.run();
+    await one.engine.run();
+
+    const [onOne, onTwo] = [await one.days.list(), await two.days.list()];
+    expect(onOne).toHaveLength(1);
+    expect(onOne[0]).toMatchObject({ page: 212, createdAt: "2026-12-16T20:00:00.000Z" });
+    expect(onTwo).toEqual(onOne);
+    expect(remote.repository.days.size).toBe(1);
+    expect([await one.days.outbox(), await two.days.outbox()]).toEqual([[], []]);
+    // The item's own outbox belongs to another group.
+    expect(await one.items.outbox()).toEqual([BOOK_ID]);
+    one.db.close();
+    two.db.close();
   });
 });

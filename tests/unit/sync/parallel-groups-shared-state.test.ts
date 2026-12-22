@@ -9,12 +9,15 @@ import { createIndexedDbItemRepository } from "@/adapters/indexeddb/item-reposit
 import { createIndexedDbMemoriesGrowthStores } from "@/adapters/indexeddb/memories-growth-repositories";
 import { createIndexedDbMovieQuoteRepository } from "@/adapters/indexeddb/movie-quote-repository";
 import { createIndexedDbPeoplePlacesStores } from "@/adapters/indexeddb/people-places-repositories";
+import { createIndexedDbReadingDayStore } from "@/adapters/indexeddb/reading-days-repository";
 import { createBookQuoteUseCases } from "@/application/books/book-quotes";
 import { createCodeProjectsSyncEngine } from "@/application/code-projects/sync-engine";
 import { createCookbookSyncEngine } from "@/application/cookbook-sync";
 import { createItemUseCases } from "@/application/items";
 import type { MetaKey, MetaStore } from "@/application/ports/item-repository";
 import { RemoteStoreError } from "@/application/ports/remote-store";
+import { recordDay } from "@/application/reading-days/reading-day-changes";
+import { createReadingDaysSyncEngine } from "@/application/reading-days/sync-engine";
 import { createBookQuotesSyncEngine } from "@/application/sync/book-quotes-engine";
 import { createSyncEngine } from "@/application/sync/engine";
 import { createFitnessSyncEngine } from "@/application/sync/fitness-sync-engine";
@@ -32,6 +35,7 @@ import {
 } from "@/composition/sync-run";
 import { compareHlc, parseHlc } from "@/domain/clock";
 import { itemToWire, type ItemWire } from "@/domain/item";
+import { readingDayToWire } from "@/domain/reading-day";
 import { InMemoryItemRepository } from "../../helpers/in-memory-item-repository";
 import { makeItem } from "../../helpers/item-repository.contract";
 
@@ -83,6 +87,43 @@ describe("the HLC clock (meta « hlcState »), shared by every group that applie
     expect(compareHlc(clock!, farAhead)).toBeGreaterThan(0);
   });
 
+  it("keeps the latest stamp when reading days and items arrive at once (026)", async () => {
+    const db = await freshDb();
+    const repository = createIndexedDbItemRepository(db);
+    const items = createItemUseCases({ repository, idGenerator: ids(), now: () => NOW });
+    const day = await recordDay({
+      bookId: "d0000000-0000-4000-8000-000000000001",
+      readOn: "2026-12-17",
+      stamp: `${NOW + 86_400_000}-0-device-b`,
+    });
+    const engine = createReadingDaysSyncEngine({
+      meta: repository.meta,
+      remote: {
+        push: vi.fn(),
+        pull: async () => ({
+          days: [readingDayToWire(day.apply(undefined)!)],
+          cursor: "",
+          hasMore: false,
+          started_at: null,
+        }),
+      },
+      days: createIndexedDbReadingDayStore(db),
+      idGenerator: ids(),
+      pullLimit: 500,
+      now: () => NOW,
+      sleep: async () => undefined,
+    });
+    const book: ItemWire = {
+      ...itemToWire(makeItem({ type: "book" })),
+      fields_updated_at: { title: `${NOW - 1_000}-0-device-c` },
+    };
+
+    await Promise.all([engine.run(), items.applyRemote([book])]);
+
+    const clock = await repository.meta.get("hlcState");
+    expect(compareHlc(clock!, `${NOW + 86_400_000}-0-device-b`)).toBeGreaterThan(0);
+  });
+
   it("never moves back when an older clock is written after a newer one", async () => {
     const { meta } = createIndexedDbItemRepository(await freshDb());
     await meta.set("hlcState", `${NOW + 5_000}-3-device-a`);
@@ -117,7 +158,7 @@ describe("the device id (meta « deviceId »), created by whichever group needs 
 });
 
 describe("pull cursors: one meta key per group", () => {
-  it("lets ten groups pulling at once each keep its own cursor", async () => {
+  it("lets eleven groups pulling at once each keep its own cursor", async () => {
     const db = await freshDb();
     const realMeta = createIndexedDbItemRepository(db).meta;
     const written = new Map<MetaKey, unknown[]>();
@@ -238,6 +279,15 @@ describe("pull cursors: one meta key per group", () => {
         pullLimit: 50,
         sleep,
       }),
+      createReadingDaysSyncEngine({
+        meta,
+        remote: { push: noPush, pull: page("reading-days", { days: [], started_at: null }) },
+        days: createIndexedDbReadingDayStore(db),
+        idGenerator: ids(),
+        pullLimit: 500,
+        now: () => NOW,
+        sleep,
+      }),
     ];
 
     await runSyncEngines({
@@ -248,7 +298,7 @@ describe("pull cursors: one meta key per group", () => {
     });
 
     expect(noPush).not.toHaveBeenCalled();
-    // Ten keys, one per group, each written only with its own group's cursor.
+    // Eleven keys, one per group, each written only with its own group's cursor.
     expect(Object.fromEntries(written)).toEqual({
       pullCursor: ["items-cursor"],
       cookbookPullCursor: ["cookbooks-cursor"],
@@ -260,6 +310,7 @@ describe("pull cursors: one meta key per group", () => {
       memoriesGrowthPullCursor: ["memories-cursor"],
       codeProjectsPullCursor: ["code-projects-cursor"],
       peoplePlacesPullCursor: ["people-places-cursor"],
+      readingDaysPullCursor: ["reading-days-cursor"],
     });
     expect(await realMeta.get("quotePullCursor")).toBe("book-quotes-cursor");
   });

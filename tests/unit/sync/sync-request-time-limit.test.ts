@@ -14,6 +14,7 @@ import {
 } from "@/adapters/http/network-failure";
 import { createHttpPeoplePlacesRemoteStore } from "@/adapters/http/people-places-remote-store";
 import { createHttpPlantsGardenRemoteStore } from "@/adapters/http/plants-garden-remote-store";
+import { createHttpReadingDaysRemoteStore } from "@/adapters/http/reading-days-remote-store";
 import { createHttpRemoteStore } from "@/adapters/http/remote-store";
 import { RemoteStoreError, RequestTimeoutError } from "@/application/ports/remote-store";
 
@@ -37,6 +38,7 @@ const STORES: [string, (deps: Deps) => SyncStore][] = [
   ["memories and growth", createHttpMemoriesGrowthRemoteStore],
   ["code projects", createHttpCodeProjectsRemoteStore],
   ["people and places", createHttpPeoplePlacesRemoteStore],
+  ["reading days", createHttpReadingDaysRemoteStore],
 ];
 
 /** A network that never answers: the request ends only when its signal aborts. */
