@@ -6,7 +6,7 @@
 
 **Created**: 2026-12-22
 
-**Status**: Specified. The owner locked the product decisions on **2026-12-22** ([Clarifications](#clarifications)). The owner accepted every proposal of the former open points on **2026-12-22** ([Accepted proposals](#accepted-proposals)): they are locked too.
+**Status**: Specified. The owner locked the product decisions on **2026-12-22** ([Clarifications](#clarifications)). The owner accepted every proposal of the former open points on **2026-12-22** ([Accepted proposals](#accepted-proposals)): they are locked too. The [plan](plan.md) and the [tasks](tasks.md) exist.
 
 If the change needs a schema migration, it takes the **next free migration number at merge time** (**0033** today, after 025's 0032). If an IndexedDB store is needed, it takes the next IndexedDB version (**14** today; the code is at 13).
 
