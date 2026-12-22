@@ -49,7 +49,13 @@
     "catalog": ["*-catalog-*", "catalog-*"],
     "item": ["item-detail", "lists*", "library-*"],
     "today": ["today", "*-today", "*-today-*"],
-    "recap": ["recap", "*-recap", "*-recap-*"],
+    "recap": ["fil-de-vie-*", "*-recap", "*-recap-*", "finish-date"],
+    "timeline": ["fil-de-vie-*", "memories-timeline"],
+    "squares": ["fil-de-vie-*", "memories-timeline"],
+    "activity-squares": ["fil-de-vie-*", "memories-timeline"],
+    "life": ["fil-de-vie-*", "memories-timeline"],
+    "period": ["fil-de-vie-*", "memories-timeline"],
+    "reading-place": ["fil-de-vie-*", "memories-timeline"],
     "suggestions": ["activity-suggestions"],
     "plants-garden": ["plants-garden"],
     "vegetable": ["plants-garden"],
@@ -132,6 +138,11 @@
         "src/app/(app)/more/**"
       ],
       "specs": ["navigation"]
+    },
+    {
+      "why": "the old Récap address",
+      "files": ["src/app/(app)/recap/**"],
+      "specs": ["navigation", "fil-de-vie-links"]
     },
     {
       "why": "safe area and viewport",
