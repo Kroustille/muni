@@ -12,9 +12,8 @@ const SENTENCE_KEY: Record<1 | 2 | 3, MessageKey> = {
 
 const SLOTS = ["a", "b", "c"] as const;
 
-/** « **2 films** vus » → the bold count and the plain rest, from the catalog's `**` marks. */
-function activitySegments(activity: WeekActivity): SentenceSegment[] {
-  const text = tPlural(`today.week.${activity.kind}`, activity.count);
+/** « **2 films** vus » → the bold count and the plain rest, from the text's `**` marks. */
+export function markedSegments(text: string): SentenceSegment[] {
   return text
     .split(/(\*\*[^*]+\*\*)/u)
     .filter((part) => part !== "")
@@ -23,6 +22,11 @@ function activitySegments(activity: WeekActivity): SentenceSegment[] {
         ? { text: part.slice(2, -2), strong: true }
         : { text: part, strong: false },
     );
+}
+
+/** One part of the week, as the Fil de vie's summary also says it (027). */
+export function activitySegments(activity: WeekActivity): SentenceSegment[] {
+  return markedSegments(tPlural(`today.week.${activity.kind}`, activity.count));
 }
 
 /** Joins neighbouring plain runs so the sentence renders as few nodes as possible. */
