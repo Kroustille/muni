@@ -92,6 +92,8 @@ describe("listStaticAppRoutes", () => {
       "/recap",
       "/search",
       "/settings",
+      // 028 T2822, until T2832.
+      "/settings/essai-saisie",
       "/souvenirs",
       "/souvenirs/liste",
     ]);

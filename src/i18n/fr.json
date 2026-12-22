@@ -2092,7 +2092,7 @@
   "edit.trial.keyboard": "clavier vu en {ms} ms",
   "edit.trial.noKeyboard": "clavier pas vu",
   "edit.trial.moved": "texte déplacé de {px} px, agrandi de {grown} px",
-  "edit.trial.zoom": "zoom {zoom} %",
+  "edit.trial.zoom": "zoom {zoom} %",
   "edit.trial.innerMargin": "Marge intérieure du champ : {px} px",
   "edit.trial.copy": "Copier les résultats",
   "edit.trial.copied": "Copié",
