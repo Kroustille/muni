@@ -26,6 +26,9 @@ export type TextSession = {
   revert(): void;
 };
 
+/** Each opening keeps its own copy. */
+let sessions = 0;
+
 /** One text being edited, from the touch that opens it until it is left (028). */
 export function createTextSession(deps: {
   ref: FieldRef;
@@ -37,6 +40,8 @@ export function createTextSession(deps: {
   save(value: string | null): Promise<AppliedEdit | null>;
 }): TextSession {
   const { ref, rules, unfinished } = deps;
+  sessions += 1;
+  const session = sessions;
   let text = deps.stored;
   let touched = false;
   /** The last stored text known here. */
@@ -52,11 +57,11 @@ export function createTextSession(deps: {
   let leaving: Promise<LeaveOutcome> | null = null;
 
   const keep = (options?: { refused: true }) =>
-    unfinished.keep(ref, text, textFingerprint(base), options);
+    unfinished.keep(ref, text, textFingerprint(base), { ...options, session });
 
   /** The copy goes only once the save has finished, and never with words typed meanwhile. */
   function settle(typed: string): void {
-    if (text === typed) unfinished.forget(ref, typed);
+    if (text === typed) unfinished.forget(ref, { text: typed, session });
     else keep();
   }
 
@@ -119,13 +124,13 @@ export function createTextSession(deps: {
       }
     }
     touched = false;
-    unfinished.forget(ref);
+    unfinished.forget(ref, { session });
     return { kind: "restored" };
   }
 
   async function runLeave(): Promise<LeaveOutcome> {
     if (!touched || (undo === null && sameText(text, base, rules))) {
-      if (touched) unfinished.forget(ref);
+      if (touched) unfinished.forget(ref, { session });
       return { kind: "unchanged" };
     }
     const verdict = readTyped(text, rules);
@@ -203,7 +208,7 @@ export function createTextSession(deps: {
         base = latest;
         previous = latest;
         touched = false;
-        unfinished.forget(ref);
+        unfinished.forget(ref, { session });
         return;
       }
       text = previous;

@@ -31,7 +31,7 @@ function open(options: { stored?: string; rules?: TextRules; resumed?: string } 
     flush: () => {
       state.flushes += 1;
     },
-    forget: (_ref, text) => {
+    forget: (_ref, { text } = {}) => {
       if (text === undefined || state.copy?.text === text) state.copy = null;
     },
     leftovers: async () => [],

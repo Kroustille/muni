@@ -7,15 +7,23 @@ import type {
 import type { FieldRef } from "./types";
 
 export type UnfinishedTexts = {
-  /** Written at most every 500 ms. */
-  keep(ref: FieldRef, text: string, from: string, options?: { refused?: boolean }): void;
+  /**
+   * Written at most every 500 ms. `session` tells two openings of one field apart: words refused
+   * in the first are not written over by the second.
+   */
+  keep(
+    ref: FieldRef,
+    text: string,
+    from: string,
+    options?: { refused?: boolean; session?: number },
+  ): void;
   flush(): void;
   /**
    * Removes this tab's copy. With `text`, only while it still holds these words: a save that ends
    * must not take away what was typed since.
    */
-  forget(ref: FieldRef, text?: string): void;
-  /** Copies of closed tabs, and the words refused here once their field is left. */
+  forget(ref: FieldRef, options?: { text?: string; session?: number }): void;
+  /** Copies of closed tabs, and the words refused in this one (to offer once their field is left). */
   leftovers(): Promise<UnfinishedText[]>;
   drop(copy: UnfinishedText): void;
   close(): void;
@@ -29,6 +37,9 @@ const fieldKey = ({ owner, field }: FieldRef): string => `${owner.kind}:${owner.
 
 const sameCopy = (a: UnfinishedText, b: UnfinishedText): boolean =>
   a.tab === b.tab && a.at === b.at && a.text === b.text && fieldKey(a) === fieldKey(b);
+
+/** The tab a copy belongs to: « tab.3 » is the third text opened in « tab ». */
+const pageOf = (copy: UnfinishedText): string => copy.tab.split(".", 1)[0]!;
 
 /** The copies of what is typed and not saved yet (028 US4): this tab's, and those left behind. */
 export function createUnfinishedTexts(deps: {
@@ -53,28 +64,31 @@ export function createUnfinishedTexts(deps: {
     writtenAt = now();
   }
 
-  /** Refused words are no longer being typed: they may be offered. */
+  const copyTab = (session: number | undefined): string =>
+    session === undefined ? presence.id : `${presence.id}.${session}`;
+  const keptKey = (ref: FieldRef, tab: string): string => `${tab}:${fieldKey(ref)}`;
+
+  /** Another tab must not take words this one still answers for. */
   function tellPresence(): void {
-    if ([...kept.values()].some((copy) => !copy.refused)) presence.hold();
+    if (kept.size > 0) presence.hold();
     else presence.release();
   }
 
-  function forget(ref: FieldRef, text?: string): void {
-    const key = fieldKey(ref);
-    if (text !== undefined && kept.has(key) && kept.get(key)!.text !== text) return;
+  function remove(ref: FieldRef, tab: string): void {
+    const key = keptKey(ref, tab);
     kept.delete(key);
     waiting.delete(key);
-    store.remove(ref, presence.id);
+    store.remove(ref, tab);
     tellPresence();
   }
 
   return {
-    keep(ref, text, from, options = {}) {
+    keep(ref, text, from, { refused = false, session } = {}) {
       if (closed) return;
-      const key = fieldKey(ref);
+      const tab = copyTab(session);
+      const key = keptKey(ref, tab);
       const { owner, field } = ref;
-      const refused = options.refused ?? false;
-      kept.set(key, { owner, field, tab: presence.id, text, from, at: now(), refused });
+      kept.set(key, { owner, field, tab, text, from, at: now(), refused });
       waiting.add(key);
       tellPresence();
       const elapsed = now() - writtenAt;
@@ -82,22 +96,27 @@ export function createUnfinishedTexts(deps: {
       else timer ??= setTimeout(flush, WRITE_EVERY_MS - elapsed);
     },
     flush,
-    forget,
+    forget(ref, { text, session } = {}) {
+      const tab = copyTab(session);
+      const copy = kept.get(keptKey(ref, tab));
+      if (text === undefined || copy === undefined || copy.text === text) remove(ref, tab);
+    },
     async leftovers() {
       // Listed before asking who is open: a tab opened in between is not mistaken for a closed one.
       const listed = store.list();
       if (listed.length === 0) return [];
       const open = await presence.open();
       const isLeft = (copy: UnfinishedText): boolean => {
-        if (copy.tab === presence.id) return copy.refused;
-        return open === null ? now() - copy.at >= PRESUMED_OPEN_MS : !open.has(copy.tab);
+        if (pageOf(copy) === presence.id) return copy.refused;
+        return open === null ? now() - copy.at >= PRESUMED_OPEN_MS : !open.has(pageOf(copy));
       };
       const still = store.list();
       return listed.filter((copy) => isLeft(copy) && still.some((other) => sameCopy(copy, other)));
     },
     drop(copy) {
-      if (copy.tab === presence.id) forget(copy, copy.text);
-      else store.remove(copy, copy.tab);
+      const current = kept.get(keptKey(copy, copy.tab));
+      // Typed again since it was offered: those words are no longer the ones to drop.
+      if (current === undefined || sameCopy(current, copy)) remove(copy, copy.tab);
     },
     close() {
       closed = true;

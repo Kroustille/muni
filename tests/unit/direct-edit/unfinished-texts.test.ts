@@ -113,10 +113,10 @@ describe("keeping the words being typed", () => {
     const texts = tab("a");
     texts.keep(title, "Dîner", "f");
     texts.keep(title, "Dîner chez", "f");
-    texts.forget(title, "Dîner");
+    texts.forget(title, { text: "Dîner" });
     vi.advanceTimersByTime(1_000);
     expect(words()).toMatchObject([{ text: "Dîner chez" }]);
-    texts.forget(title, "Dîner chez");
+    texts.forget(title, { text: "Dîner chez" });
     expect(words()).toEqual([]);
   });
 
@@ -190,7 +190,25 @@ describe("the words left behind", () => {
     texts.drop(refused!);
     texts.keep(title, "encore", "f", { refused: true });
     texts.flush();
-    expect(await texts.leftovers()).toMatchObject([{ text: "encore" }]);
+    const [again] = await texts.leftovers();
+    expect(again).toMatchObject({ text: "encore" });
+    texts.drop(again!);
+    expect(await texts.leftovers()).toEqual([]);
+  });
+
+  it("keep refused words apart from those typed when the field is opened again", async () => {
+    const { tab, words, held } = browser();
+    const texts = tab("a");
+    texts.keep(title, "trop long", "f", { session: 1, refused: true });
+    texts.keep(title, "autre", "f", { session: 2 });
+    texts.flush();
+    expect(words().map((copy) => copy.text)).toEqual(["trop long", "autre"]);
+    expect(await texts.leftovers()).toMatchObject([{ text: "trop long" }]);
+    texts.forget(title, { session: 2 });
+    // This tab still answers for them: no other one takes them.
+    expect(await tab("b").leftovers()).toEqual([]);
+    held.delete("a");
+    expect(await tab("b").leftovers()).toMatchObject([{ text: "trop long" }]);
   });
 
   it("wait a minute when the browser can't tell which tabs are open", async () => {
