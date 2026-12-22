@@ -135,41 +135,76 @@ function MilestoneEntry({
   );
 }
 
+/** Domain icon on its soft tint, for the lines without a cover. */
+function IconTile({ visual }: { visual: TimelineEntryVisual }) {
+  const Icon = visual.icon;
+  return (
+    <span
+      aria-hidden
+      className="flex size-9 shrink-0 items-center justify-center rounded-[10px]"
+      style={{ backgroundColor: domainTint(visual.domain), color: domainColor(visual.domain) }}
+    >
+      <Icon className="size-[1.125rem]" strokeWidth={1.75} />
+    </span>
+  );
+}
+
+/** What happened, its title on two lines at most, and its secondary line when it has one. */
+function LineText({
+  visual,
+  title,
+  meta,
+}: {
+  visual: TimelineEntryVisual;
+  title: string;
+  meta: string | null;
+}) {
+  return (
+    <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+      <KindLabel visual={visual} />
+      <span className="line-clamp-2 text-[0.9375rem] leading-snug font-semibold break-words">
+        {title}
+      </span>
+      {meta ? <span className="truncate text-[0.8125rem] text-sourdine">{meta}</span> : null}
+    </span>
+  );
+}
+
+const LINE = `flex items-center gap-3 px-3 py-2.5 text-encre ${PLAIN}`;
+
 function DomainEntry({ entry }: { entry: Extract<TimelineEntry, { kind: "domain" }> }) {
   const visual = timelineEntryVisual(entry);
-  const Icon = visual.icon;
   const { achievement, item } = entry;
-  const meta = timelineEntryMeta(entry);
   const showCover = item !== null && (item.type === "book" || item.type === "movie");
   const rating = item?.rating ?? null;
   return (
-    <EntryLink
-      href={timelineEntryHref(entry)}
-      className={`flex items-center gap-3 px-3 py-2.5 text-encre ${PLAIN}`}
-    >
+    <EntryLink href={timelineEntryHref(entry)} className={LINE}>
       {showCover ? (
         <Cover title={achievement.title} domain={visual.domain} src={coverPathFor(item)} />
       ) : (
-        <span
-          aria-hidden
-          className="flex size-9 shrink-0 items-center justify-center rounded-[10px]"
-          style={{ backgroundColor: domainTint(visual.domain), color: domainColor(visual.domain) }}
-        >
-          <Icon className="size-[1.125rem]" strokeWidth={1.75} />
-        </span>
+        <IconTile visual={visual} />
       )}
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <KindLabel visual={visual} />
-        <span className="line-clamp-2 text-[0.9375rem] leading-snug font-semibold break-words">
-          {achievement.title}
-        </span>
-        {meta ? <span className="truncate text-[0.8125rem] text-sourdine">{meta}</span> : null}
-      </span>
+      <LineText visual={visual} title={achievement.title} meta={timelineEntryMeta(entry)} />
       {rating !== null && rating > 0 ? (
         <span className="shrink-0">
           <Stars value={rating} size="sm" />
         </span>
       ) : null}
+    </EntryLink>
+  );
+}
+
+/** « Idée réalisée », the idea, and its project when it has one (027 FR-005). */
+function IdeaRealizedEntry({
+  entry,
+}: {
+  entry: Extract<TimelineEntry, { kind: "idea_realized" }>;
+}) {
+  const visual = timelineEntryVisual(entry);
+  return (
+    <EntryLink href={timelineEntryHref(entry)} className={LINE}>
+      <IconTile visual={visual} />
+      <LineText visual={visual} title={entry.title} meta={timelineEntryMeta(entry)} />
     </EntryLink>
   );
 }
@@ -211,6 +246,8 @@ export function TimelineEntryCard({
       return <MilestoneEntry entry={entry} />;
     case "domain":
       return <DomainEntry entry={entry} />;
+    case "idea_realized":
+      return <IdeaRealizedEntry entry={entry} />;
     case "reading":
       return <ReadingEntry entry={entry} />;
   }

@@ -432,6 +432,39 @@ describe("timeline helpers", () => {
     ]);
   });
 
+  it("puts realised ideas between the domain lines and reading, newest first (027)", () => {
+    const idea = (title: string, sortInstant: string): TimelineEntry => ({
+      kind: "idea_realized",
+      occurredOn: "2026-11-04",
+      sortInstant,
+      ideaId: title,
+      title,
+      project: null,
+    });
+    const film: TimelineEntry = {
+      kind: "domain",
+      occurredOn: "2026-11-04",
+      sortInstant: "2026-11-04T08:00:00.000Z",
+      item: null,
+      achievement: {
+        domainId: "movie",
+        occurredOn: "2026-11-04",
+        sortInstant: "2026-11-04T08:00:00.000Z",
+        title: "Film",
+      },
+    };
+    const [day] = groupTimelineDays([
+      { kind: "reading", occurredOn: "2026-11-04", bookId: "b", title: "Dune", page: null },
+      idea("Zoé", "2026-11-04T10:00:00.000Z"),
+      idea("Bébé", "2026-11-04T10:00:00.000Z"),
+      idea("Tardive", "2026-11-04T20:00:00.000Z"),
+      film,
+    ]);
+    expect(
+      day!.entries.map((entry) => ("title" in entry ? entry.title : entry.achievement.title)),
+    ).toEqual(["Film", "Tardive", "Bébé", "Zoé", "Dune"]);
+  });
+
   it("reads and writes month keys", () => {
     expect(monthKey({ year: 2026, month: 3 })).toBe("2026-03");
     expect(parseMonthKey("2026-03")).toEqual({ year: 2026, month: 3 });

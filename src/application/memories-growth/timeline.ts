@@ -60,7 +60,16 @@ export type TimelineEntry =
   | { kind: "achievement"; occurredOn: string; achievementId: string; title: string }
   | { kind: "goal_completed"; occurredOn: string; goalId: string; title: string }
   /** A day a book was read (026 FR-015); its finish day is a `domain` line instead. */
-  | { kind: "reading"; occurredOn: string; bookId: string; title: string; page: number | null };
+  | { kind: "reading"; occurredOn: string; bookId: string; title: string; page: number | null }
+  /** An idea realised that day (027 FR-005); `project` is null for a free idea. */
+  | {
+      kind: "idea_realized";
+      occurredOn: string;
+      sortInstant: string;
+      ideaId: string;
+      title: string;
+      project: { id: string; name: string } | null;
+    };
 
 export type TimelineDay = { date: string; entries: TimelineEntry[] };
 
@@ -185,13 +194,17 @@ export function isAllTimelineFilter(filter: TimelineFilter): boolean {
   );
 }
 
-/** Within a day: souvenirs, réalisations, goals, domain lines (data-model), then reading (026). */
+/**
+ * Within a day: souvenirs, réalisations, goals, domain lines (data-model), realised ideas (027),
+ * then reading (026).
+ */
 const KIND_RANK: Record<TimelineEntry["kind"], number> = {
   souvenir: 0,
   achievement: 1,
   goal_completed: 2,
   domain: 3,
-  reading: 4,
+  idea_realized: 4,
+  reading: 5,
 };
 
 function compareWithinDay(a: TimelineEntry, b: TimelineEntry): number {
@@ -200,7 +213,10 @@ function compareWithinDay(a: TimelineEntry, b: TimelineEntry): number {
     if (a.createdAt !== b.createdAt) return a.createdAt < b.createdAt ? 1 : -1;
     return a.souvenirId < b.souvenirId ? -1 : 1;
   }
-  if (a.kind === "domain" && b.kind === "domain") {
+  if (
+    (a.kind === "domain" && b.kind === "domain") ||
+    (a.kind === "idea_realized" && b.kind === "idea_realized")
+  ) {
     if (a.sortInstant !== b.sortInstant) return a.sortInstant < b.sortInstant ? 1 : -1;
   }
   const titleA = "title" in a ? a.title : "";

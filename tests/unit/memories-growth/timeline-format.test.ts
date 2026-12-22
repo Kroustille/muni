@@ -1,8 +1,10 @@
+import { Lightbulb } from "lucide-react";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import { ALL_TIMELINE_FILTER, type TimelineEntry } from "@/application/memories-growth/timeline";
+import { DOMAIN_COLOR_TOKEN } from "@/components/list-type-visual";
 import { TimelineEntryCard } from "@/components/memories/timeline-entry";
 import {
   isTimelineChipSelected,
@@ -163,6 +165,53 @@ describe("a reading day in the thread (026 FR-015)", () => {
   it("leaves out a page of 0 or none", () => {
     expect(text(render(null))).toBe("Lecture · Le Nom de la rose");
     expect(text(render(0))).toBe("Lecture · Le Nom de la rose");
+  });
+});
+
+describe("a realised idea in the thread (027 FR-005)", () => {
+  const idea = (project: { id: string; name: string } | null): TimelineEntry => ({
+    kind: "idea_realized",
+    occurredOn: "2026-12-16",
+    sortInstant: "2026-12-16T12:00:00.000Z",
+    ideaId: "i1",
+    title: "Refaire l'accueil",
+    project,
+  });
+  const muni = { id: "p1", name: "Muni" };
+  const render = (project: { id: string; name: string } | null) =>
+    renderToStaticMarkup(
+      createElement(TimelineEntryCard, { entry: idea(project), resolvedLinks: new Map() }),
+    );
+  const text = (html: string) =>
+    html
+      .replace(/<[^>]*>/g, "|")
+      .replace(/\|+/g, "|")
+      .replace(/^\||\|$/g, "");
+
+  it("is « Idée réalisée », a light bulb in plume, and opens the idea", () => {
+    expect(timelineEntryVisual(idea(null))).toEqual({
+      domain: "idea",
+      icon: Lightbulb,
+      label: "Idée réalisée",
+    });
+    expect(DOMAIN_COLOR_TOKEN.idea).toBe("--plume");
+    expect(timelineEntryHref(idea(muni))).toBe("/items/i1");
+  });
+
+  it("names its project, when it has one", () => {
+    const meta = (entry: TimelineEntry) =>
+      entry.kind === "idea_realized" ? timelineEntryMeta(entry) : undefined;
+    expect(meta(idea(muni))).toBe("Muni");
+    expect(meta(idea(null))).toBeNull();
+  });
+
+  it("is a card like the other lines: the kind, the title, then the project", () => {
+    const html = render(muni);
+    expect(text(html)).toBe("Idée réalisée|Refaire l&#x27;accueil|Muni");
+    expect(html).toContain('href="/items/i1"');
+    expect(html).toContain("var(--plume)");
+    expect(html).toContain("bg-carte");
+    expect(text(render(null))).toBe("Idée réalisée|Refaire l&#x27;accueil");
   });
 });
 

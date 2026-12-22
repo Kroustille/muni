@@ -6,6 +6,7 @@ import {
   Feather,
   Flag,
   Leaf,
+  Lightbulb,
   Music,
   Sprout,
 } from "lucide-react";
@@ -91,6 +92,8 @@ export function timelineEntryVisual(entry: TimelineEntry): TimelineEntryVisual {
         entry.achievement.sourceVegetableMilestoneId !== undefined ? Sprout : visual.icon;
       return { domain: visual.domain, icon, label: domainLabel(entry) };
     }
+    case "idea_realized":
+      return { domain: "idea", icon: Lightbulb, label: t("memories.timeline.kind.ideaRealized") };
     case "reading":
       return { ...RECAP_DOMAIN_VISUAL.book, label: t("memories.timeline.kind.reading") };
   }
@@ -107,15 +110,18 @@ export function timelineEntryHref(entry: TimelineEntry): string | null {
       return `/progression/objectifs/${entry.goalId}`;
     case "domain":
       return entry.achievement.deepLinkHref ?? null;
+    case "idea_realized":
+      return `/items/${entry.ideaId}`;
     case "reading":
       return `/items/${entry.bookId}`;
   }
 }
 
-/** Secondary line of a domain entry: author, episode, practice details… */
+/** Secondary line of an entry: author, episode, practice details, an idea's project… */
 export function timelineEntryMeta(
-  entry: Extract<TimelineEntry, { kind: "domain" }>,
+  entry: Extract<TimelineEntry, { kind: "domain" | "idea_realized" }>,
 ): string | null {
+  if (entry.kind === "idea_realized") return entry.project?.name || null;
   const { achievement, item } = entry;
   const parts: string[] = [];
   const practice =
