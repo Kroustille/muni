@@ -107,9 +107,13 @@ test("one tap records today, offline, and « Annuler » takes it back; the tile 
   context,
 }) => {
   const { rose, dune } = await openSeeded(page);
+  await page.waitForLoadState("networkidle"); // the opening's own sync and prefetches
   await context.setOffline(true);
   const requests: string[] = [];
-  page.on("request", (request) => requests.push(request.url()));
+  page.on("request", (request) => {
+    // The other pages' code, fetched ahead at idle moments, has nothing to do with the tap.
+    if (!request.url().includes("/_next/static/")) requests.push(request.url());
+  });
 
   await expectMarked(page, ROSE, false);
   await readButton(page, ROSE).tap();
@@ -166,9 +170,7 @@ test("a second tap adds nothing and opens « Où en es-tu ? »: a page, or « Re
     .getByRole("button", { name: t("action.cancel") })
     .tap();
   await expectMarked(page, ROSE, true);
-  await expect
-    .poll(() => storedDays(page, rose.id))
-    .toEqual([{ day: parisDateKey(), page: 212 }]);
+  await expect.poll(() => storedDays(page, rose.id)).toEqual([{ day: parisDateKey(), page: 212 }]);
 });
 
 test("the rest of the tile opens the fiche; a series has no button", async ({ page }) => {
@@ -193,9 +195,12 @@ test("the marked tile stays in place, and comes first at the next opening", asyn
   await openSeeded(page);
   await context.setOffline(true);
   await expectOrder(page, [DUNE, SERIES, ROSE]);
+  const boxes = () => tiles(page).evaluateAll((all) => all.map((li) => li.getBoundingClientRect()));
+  const before = await boxes();
 
   await readButton(page, ROSE).tap();
   await expect(toast(page)).toBeVisible();
+  expect(await boxes()).toEqual(before);
   await readButton(page, ROSE).tap();
   await page.getByTestId("where-are-you-page").fill("212");
   await page.getByTestId("where-are-you-save").tap();

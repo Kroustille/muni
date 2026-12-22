@@ -1,10 +1,19 @@
+"use client";
+
 import Link from "next/link";
 
 import { coverPathFor } from "@/application/covers/cover-path";
 import type { CompositionFocusCard } from "@/application/music-practice/composition-focus";
-import type { InProgressCard, InProgressWorkoutCard } from "@/application/today/in-progress";
+import type {
+  InProgressBookCard,
+  InProgressCard,
+  InProgressWorkoutCard,
+} from "@/application/today/in-progress";
 import { CompositionFocusTile } from "@/components/today/composition-focus-tile";
 import { TodayWorkoutTile } from "@/components/fitness/today-workout-tile";
+import { useReadToday } from "@/components/reading-days/use-read-today";
+import { ReadTodayButton } from "@/components/reading-days/read-today-button";
+import { useTodayGreeting } from "@/components/today/use-today-greeting";
 import { domainColor, type DomainId } from "@/components/list-type-visual";
 import { Cover } from "@/components/ui/Cover";
 import { t } from "@/i18n";
@@ -26,18 +35,22 @@ function progressLine(card: InProgressCard): string | null {
   return card.item.author;
 }
 
-function InProgressTile({ card }: { card: InProgressCard }) {
+/** Across the row; in the one-column grid, a span of two would make a second column. */
+const ACROSS = "col-span-2 min-w-0 @max-[19rem]:col-span-1";
+
+const TILE_LINK = "grid grid-cols-[34px_minmax(0,1fr)] items-center gap-2.5 rounded-card p-2.5";
+const TILE_CARD = "h-full border border-trait bg-carte transition-colors duration-150";
+
+/** Cover, title, progress line and gauge: what a tile's link holds. */
+function TileContent({ card }: { card: InProgressCard }) {
   const domain: DomainId = card.kind === "book" ? "book" : "movie";
   const line = progressLine(card);
   const percent = card.kind === "book" ? card.percent : null;
   return (
-    <Link
-      href={`/items/${card.item.id}`}
-      className="grid h-full grid-cols-[34px_minmax(0,1fr)] items-center gap-2.5 rounded-card border border-trait bg-carte p-2.5 transition-colors duration-150 hover:border-controle"
-    >
+    <>
       <Cover title={card.item.title} domain={domain} src={coverPathFor(card.item)} size="s" />
       <span className="flex min-w-0 flex-col gap-0.5">
-        <span className="line-clamp-2 text-sm leading-tight font-semibold text-encre">
+        <span className="line-clamp-2 text-sm leading-tight font-semibold break-words text-encre">
           {card.item.title}
         </span>
         {line ? <span className="truncate text-xs text-sourdine">{line}</span> : null}
@@ -51,26 +64,70 @@ function InProgressTile({ card }: { card: InProgressCard }) {
           </span>
         ) : null}
       </span>
+    </>
+  );
+}
+
+/**
+ * A book being read (026 FR-006): the link to its fiche and, under it, « J'ai lu aujourd'hui ».
+ * `today` is the day the card was read for: past midnight its mark no longer speaks for the
+ * button, even before the new day's data is there.
+ */
+function BookTile({ card, today }: { card: InProgressBookCard; today: string }) {
+  const current = useTodayGreeting()?.dateKey === today;
+  const recorded = current && card.readToday;
+  const { pressed, onPress, sheet } = useReadToday({
+    book: card.item,
+    recorded,
+    todayPage: current ? card.todayPage : null,
+    // A book « En cours » has no finish day: its day today is always one that was recorded.
+    canRemove: recorded,
+  });
+  return (
+    <>
+      <div className={`flex flex-col rounded-card has-[a:hover]:border-controle ${TILE_CARD}`}>
+        <Link href={`/items/${card.item.id}`} className={`flex-1 ${TILE_LINK}`}>
+          <TileContent card={card} />
+        </Link>
+        {/* Two lines high from the start: « Lu aujourd'hui » is shorter, and a tap must not resize the tile. */}
+        <div className="grid auto-rows-[minmax(3.125rem,auto)] px-2.5 pb-2.5">
+          <ReadTodayButton title={card.item.title} pressed={pressed} onPress={onPress} fullWidth />
+        </div>
+      </div>
+      {sheet}
+    </>
+  );
+}
+
+function InProgressTile({ card, today }: { card: InProgressCard; today: string }) {
+  if (card.kind === "book") return <BookTile card={card} today={today} />;
+  return (
+    <Link
+      href={`/items/${card.item.id}`}
+      className={`${TILE_LINK} ${TILE_CARD} hover:border-controle`}
+    >
+      <TileContent card={card} />
     </Link>
   );
 }
 
 /**
- * « En cours »: up to four books being read and series in progress, two per row. A séance in
- * progress or planned today (019 FR-064) comes first, across the row. The composition in focus
- * (022 US3) sits above them all; it never counts in the four tiles.
+ * « En cours »: up to four books being read and series in progress, two per row, or one when
+ * the grid is narrower than 19 rem (026 SC-007: a 320 px screen, large text). A séance in progress
+ * or planned today (019 FR-064) comes first, across the row. The composition in focus (022 US3)
+ * sits above them all; it never counts in the four tiles.
  */
 export function InProgressSection({
   cards,
   workout = null,
   compositionFocus = null,
-  today = "",
+  today,
 }: {
   cards: readonly InProgressCard[];
   workout?: InProgressWorkoutCard | null;
   compositionFocus?: CompositionFocusCard | null;
-  /** Europe/Paris day, for the focus tile's « il y a 2 jours ». */
-  today?: string;
+  /** Europe/Paris day of the cards: « Lu aujourd'hui », the focus tile's « il y a 2 jours ». */
+  today: string;
 }) {
   if (cards.length === 0 && workout === null && compositionFocus === null) return null;
   return (
@@ -82,23 +139,25 @@ export function InProgressSection({
       <h2 id="today-in-progress-title" className="surtitre">
         {t("today.inProgress.title")}
       </h2>
-      <ul className="grid grid-cols-2 gap-2">
-        {compositionFocus !== null ? (
-          <li className="col-span-2 min-w-0">
-            <CompositionFocusTile card={compositionFocus} today={today} />
-          </li>
-        ) : null}
-        {workout !== null ? (
-          <li className="col-span-2 min-w-0">
-            <TodayWorkoutTile card={workout} />
-          </li>
-        ) : null}
-        {cards.map((card) => (
-          <li key={card.item.id} className="min-w-0">
-            <InProgressTile card={card} />
-          </li>
-        ))}
-      </ul>
+      <div className="@container">
+        <ul className="grid grid-cols-2 gap-2 @max-[19rem]:grid-cols-1">
+          {compositionFocus !== null ? (
+            <li className={ACROSS}>
+              <CompositionFocusTile card={compositionFocus} today={today} />
+            </li>
+          ) : null}
+          {workout !== null ? (
+            <li className={ACROSS}>
+              <TodayWorkoutTile card={workout} />
+            </li>
+          ) : null}
+          {cards.map((card) => (
+            <li key={card.item.id} className="min-w-0">
+              <InProgressTile card={card} today={today} />
+            </li>
+          ))}
+        </ul>
+      </div>
     </section>
   );
 }

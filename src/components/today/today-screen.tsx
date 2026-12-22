@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
+import { keepShownOrder, type InProgressCard } from "@/application/today/in-progress";
 import { selectGentleNudges, type GentleNudge } from "@/application/today/gentle-nudges";
 import { useDailySuggestions } from "@/components/home/use-daily-suggestions";
 import { TodayProjectsBlock } from "@/components/code-projects/today-projects-block";
@@ -31,6 +32,7 @@ export function TodayScreen() {
   const greeting = useTodayGreeting();
   const snapshot = useToday(greeting?.dateKey ?? null);
   const suggestions = useDailySuggestions();
+  const inProgress = useShownOrder(snapshot?.inProgress, snapshot?.greeting.dateKey ?? null);
   const marked = useRef(false);
 
   const ready = snapshot !== null && !suggestions.loading;
@@ -63,7 +65,7 @@ export function TodayScreen() {
         // Blocks wait for the first local reads together, so none pushes another down later.
         <>
           <InProgressSection
-            cards={snapshot.inProgress}
+            cards={inProgress}
             workout={snapshot.workout}
             compositionFocus={snapshot.compositionFocus}
             today={snapshot.greeting.dateKey}
@@ -87,6 +89,27 @@ export function TodayScreen() {
       ) : null}
     </main>
   );
+}
+
+const NO_CARDS: readonly InProgressCard[] = [];
+
+/**
+ * The « En cours » tiles in the order this opening of the screen first showed them, so none moves
+ * under the finger that marks it (026 FR-010). The next opening, or the next day, takes the new
+ * order.
+ */
+function useShownOrder(
+  latest: readonly InProgressCard[] = NO_CARDS,
+  day: string | null,
+): readonly InProgressCard[] {
+  const [shown, setShown] = useState<{ day: string | null; ids: readonly string[] }>({
+    day: null,
+    ids: [],
+  });
+  const cards = keepShownOrder(shown.day === day ? shown.ids : [], latest);
+  const ids = cards.map((card) => card.item.id);
+  if (shown.day !== day || ids.join() !== shown.ids.join()) setShown({ day, ids });
+  return cards;
 }
 
 /** The suggestion block would render (contracts § Gentle-nudge cap: a non-empty daily list). */
