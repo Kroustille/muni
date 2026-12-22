@@ -83,7 +83,7 @@ The owner opens Souvenirs. At the top of the Fil de vie, twelve weeks of orange 
 
 ### User Story 2 — A period, its summary, then the thread (Priority: P1)
 
-The owner chooses « Mois », then ◀ to November. The summary reads « 4 souvenirs · 2 livres terminés · 9 jours de lecture · 6 films vus · 12 jours de code, 5 idées réalisées », then « Moments forts ». The thread starts on 30 November and, as they scroll, goes on into October.
+The owner chooses « Mois », then ◀ to November. The summary reads « 4 souvenirs · 6 films vus · 2 livres terminés · 9 jours de lecture · 12 jours de code, 5 idées réalisées », then « Moments forts ». The thread starts on 30 November and, as they scroll, goes on into October.
 
 **Why this priority**: this is the merge itself.
 
@@ -176,7 +176,7 @@ A week with three souvenirs and no film is no longer an empty récap: it reads �
 
 **The summary**
 
-- **FR-016**: The summary MUST count the period by kind, in one flowing line with real plurals and only non-zero parts: souvenirs first, then the kinds of « Ta semaine » in their order (without its three-part limit), « {n} jours de lecture » _(with 026)_, « {n} jours de code, {m} idées réalisées » (020, 024; « {n} projets avancés » for a single day) and « {n} idées notées, {m} réalisées » (021). Each part that has a chip MUST be a button that applies it.
+- **FR-016**: The summary MUST count the period by kind, in one flowing line with real plurals and only non-zero parts: souvenirs first, then the kinds of « Ta semaine » in their order (without its three-part limit), with « {n} jours de lecture » right after the finished books _(with 026)_, « {n} jours de code, {m} idées réalisées » (020, 024; « {n} projets avancés » for a single day) and « {n} idées notées, {m} réalisées » (021). Each part that has a chip MUST be a button that applies it.
 - **FR-017**: « Moments forts » MUST show for a month or a year, under the counts, with at most **5** rows (favourites first, as in 015), then « et {n} autres dans le fil ». The « Composition » summary (022) MUST show as one folded line « Composition : {n} séances · {durée} » that opens on the rest.
 - **FR-018**: The domain sections and the « Idées » list MUST go. Everything they listed MUST be in the thread.
 - **FR-019**: The summary MUST NOT compare with another period, and MUST NOT name a busiest or an empty day.

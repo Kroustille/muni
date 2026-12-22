@@ -171,7 +171,7 @@ After the update, `/books/insights` still shows every day it showed the day befo
 - **FR-019**: `/books/insights` (grid, « Série actuelle », « Plus longue série ») MUST read the reading days, finish days included.
 - **FR-020**: Once, when 026 first runs on the account, the days the stamps still tell about real reading (the last page change of a book that has a page, and the day an « En cours » book was started) MUST be kept as reading days, so later changes no longer erase them. This MUST be safe to run on several devices, and MUST NOT bring back a removed day.
 - **FR-021**: The other days the old rule told before the update (moves to « À lire » or « En pause ») MUST keep showing on `/books/insights`, and nowhere else: they are not reading, so they get no thread line and no square. After the update, a status change alone MUST NOT make a reading day.
-- **FR-022**: A page change made by an older build MUST count as a reading day once synced, unless that day was recorded or removed. An older build MUST keep working without errors while 026 devices sync.
+- **FR-022**: A page change made by an older build MUST count as a reading day once synced. The later gesture wins: a day removed **after** that change stays removed. An older build MUST keep working without errors while 026 devices sync.
 - **FR-023**: 014's book suggestion MUST measure « 14 days without reading » from the last reading day.
 - **FR-024**: A streak MUST only ever be shown when it exists. While today is not marked, « Série actuelle » counts up to yesterday. When it ends, the line disappears; nothing announces it, on any screen.
 
