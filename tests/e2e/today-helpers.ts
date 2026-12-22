@@ -59,7 +59,22 @@ type LocalStore =
   | "activity_suggestion_snapshot"
   // 022: compositions and their sessions (SC-010 extended).
   | "musicPracticeCompositions"
-  | "musicPracticeCompositionSessions";
+  | "musicPracticeCompositionSessions"
+  // 027: what the Fil de vie gathers (fil-de-vie-helpers.ts).
+  | "musicPracticeDjSets"
+  | "musicPracticeExercises"
+  | "musicPracticeLogs"
+  | "fitnessWorkoutLogs"
+  | "plants"
+  | "plantCareEvents"
+  | "vegetableCultures"
+  | "vegetableMilestones"
+  | "goals"
+  | "goalCheckins"
+  | "achievements"
+  | "codeProjects"
+  | "codeProgress"
+  | "readingDays";
 
 /** Waits until Aujourd'hui has done its first local reads (and stored today's 014 snapshot). */
 export async function waitForTodayReady(page: Page): Promise<void> {

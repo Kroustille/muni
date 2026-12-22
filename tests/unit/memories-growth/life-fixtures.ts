@@ -798,10 +798,11 @@ export async function seededYear(): Promise<LifeRows> {
 
 /**
  * Five years of a busy life (015 SC-002): a souvenir every other day, a book a week, a film every
- * three days, a recipe cooked twice a week, a réalisation a month.
+ * three days, a recipe cooked twice a week, a réalisation a month. The e2e history ends on the real
+ * `today`.
  */
-export function fiveYears(): LifeRows {
-  const every = (step: number) => daysBack(LIFE_TODAY, Math.ceil((5 * 365) / step), step);
+export function fiveYears(today: string = LIFE_TODAY): LifeRows {
+  const every = (step: number) => daysBack(today, Math.ceil((5 * 365) / step), step);
   return {
     ...emptyLife(),
     souvenirs: every(2).map((day, n) =>
@@ -829,8 +830,8 @@ export function fiveYears(): LifeRows {
         }),
       ),
       ...Array.from({ length: 20 }, (_, n) =>
-        lifeItem("recipe", lifeId("4", n + 1), `Recette ${n}`, "2021-12-10", {
-          cookedDates: daysBack(dayBefore(n), 26, 70),
+        lifeItem("recipe", lifeId("4", n + 1), `Recette ${n}`, every(1).at(-1)!, {
+          cookedDates: daysBack(every(1)[n]!, 26, 70),
         }),
       ),
     ],
