@@ -1,4 +1,23 @@
-import type { AppliedEdit, FieldEdit, FieldRef, OwnerRef, UndoPlan } from "./types";
+import type { BookQuote } from "@/domain/book-quote";
+import type { MovieQuote } from "@/domain/movie-quote";
+
+import type { BookQuoteUseCases } from "../books/book-quotes";
+import type { ItemUseCases } from "../items";
+import type { SouvenirUseCases } from "../memories-growth/souvenir-use-cases";
+import type { MovieQuoteUseCases } from "../movies/movie-quotes";
+import { storedText } from "./text-rules";
+import {
+  EditTargetGoneError,
+  type AppliedEdit,
+  type FieldEdit,
+  type FieldRef,
+  type OwnerKind,
+  type OwnerRef,
+  type UndoPlan,
+  type UndoStep,
+} from "./types";
+
+export { mergeUndo } from "./undo-plan";
 
 export type DirectEdits = {
   /** Null when nothing changed: nothing was written. */
@@ -8,4 +27,158 @@ export type DirectEdits = {
   textOf(ref: FieldRef): Promise<{ state: "live" | "deleted"; text: string } | null>;
 };
 
-export { mergeUndo } from "./undo-plan";
+type QuoteEdits<
+  Q,
+  U extends { editQuote: unknown; deleteQuote: unknown; restoreQuote: unknown },
+> = Pick<U, "editQuote" | "deleteQuote" | "restoreQuote"> & {
+  /** Deleted ones included. */
+  getQuote(id: string): Promise<Q | undefined>;
+};
+
+export type DirectEditsDeps = {
+  /** As the screens write them: each write schedules a sync, and « Lu » celebrates. */
+  items: Pick<ItemUseCases, "getItem" | "editItem" | "deleteItem" | "restoreItem">;
+  souvenirs: Pick<
+    SouvenirUseCases,
+    "getSouvenir" | "editSouvenir" | "deleteSouvenir" | "restoreSouvenir"
+  >;
+  bookQuotes: QuoteEdits<BookQuote, BookQuoteUseCases>;
+  movieQuotes: QuoteEdits<MovieQuote, MovieQuoteUseCases>;
+  removeIfUnused(entity: "person" | "place", id: string): Promise<void>;
+  /** Runs « Annuler »: it restores, it never celebrates (D8). */
+  withoutCelebrations<T>(task: () => Promise<T>): Promise<T>;
+};
+
+type Row = { deletedAt: string | null };
+type Values = Readonly<Record<string, unknown>>;
+type OwnerEdits = {
+  /** Deleted ones included. */
+  get(id: string): Promise<Row | undefined>;
+  edit(
+    id: string,
+    change: (current: Row) => Values,
+    undoing: boolean,
+  ): Promise<{ before: Row; after: Row }>;
+  remove(id: string): Promise<unknown>;
+  restore(id: string): Promise<unknown>;
+};
+
+/** The exact values a write replaced, side effects of the rules included. */
+function replacedValues(before: Row, after: Row): Values {
+  const old = before as Values;
+  return Object.fromEntries(
+    Object.entries(after)
+      .filter(
+        ([field, value]) =>
+          field !== "fieldsUpdatedAt" && JSON.stringify(value) !== JSON.stringify(old[field]),
+      )
+      // A row stored before a field existed lacks it: it reads as null, or false.
+      .map(([field, value]) => [
+        field,
+        old[field] === undefined ? (typeof value === "boolean" ? false : null) : old[field],
+      ]),
+  );
+}
+
+/** One door for every change made in a page (028): it returns what « Annuler » puts back. */
+export function createDirectEdits(deps: DirectEditsDeps): DirectEdits {
+  const { items, souvenirs, bookQuotes, movieQuotes } = deps;
+  const owners: Record<OwnerKind, OwnerEdits> = {
+    souvenir: {
+      get: (id) => souvenirs.getSouvenir(id, { includeDeleted: true }),
+      edit: (id, change) => souvenirs.editSouvenir(id, change),
+      remove: (id) => souvenirs.deleteSouvenir(id),
+      restore: (id) => souvenirs.restoreSouvenir(id),
+    },
+    item: {
+      get: (id) => items.getItem(id),
+      // 026: a page put back is not a page read.
+      edit: (id, change, undoing) =>
+        undoing
+          ? items.editItem(id, change, { reading: { kind: "undo" } })
+          : items.editItem(id, change),
+      remove: (id) => items.deleteItem(id),
+      restore: (id) => items.restoreItem(id),
+    },
+    book_quote: {
+      get: (id) => bookQuotes.getQuote(id),
+      edit: (id, change) => bookQuotes.editQuote(id, change),
+      remove: (id) => bookQuotes.deleteQuote(id),
+      restore: (id) => bookQuotes.restoreQuote(id),
+    },
+    movie_quote: {
+      get: (id) => movieQuotes.getQuote(id),
+      edit: (id, change) => movieQuotes.editQuote(id, change),
+      remove: (id) => movieQuotes.deleteQuote(id),
+      restore: (id) => movieQuotes.restoreQuote(id),
+    },
+  };
+
+  async function isGone(owner: OwnerRef): Promise<boolean> {
+    const row = await owners[owner.kind].get(owner.id);
+    return row === undefined || row.deletedAt !== null;
+  }
+
+  async function write(
+    owner: OwnerRef,
+    change: (current: Row) => Values,
+    undoing: boolean,
+  ): Promise<{ before: Row; after: Row }> {
+    try {
+      return await owners[owner.kind].edit(
+        owner.id,
+        (current) => {
+          if (current.deletedAt !== null) throw new EditTargetGoneError();
+          return change(current);
+        },
+        undoing,
+      );
+    } catch (error) {
+      if (error instanceof EditTargetGoneError) throw error;
+      // Each use case refuses a deleted thing in its own words.
+      if (await isGone(owner).catch(() => false)) throw new EditTargetGoneError();
+      throw error;
+    }
+  }
+
+  async function runStep(step: UndoStep): Promise<void> {
+    if (step.kind === "restore") {
+      await owners[step.owner.kind].restore(step.owner.id);
+    } else if (step.kind === "fields") {
+      await write(step.owner, () => step.values, true);
+    } else {
+      await deps.removeIfUnused(step.entity, step.id);
+    }
+  }
+
+  return {
+    async apply({ owner, change }) {
+      // The union pairs each kind of owner with its own `change`; the use case checks the patch.
+      const { before, after } = await write(owner, change as (current: Row) => Values, false);
+      if (after === before) return null;
+      const values = replacedValues(before, after);
+      if (Object.keys(values).length === 0) return null;
+      return { before: values, undo: [{ kind: "fields", owner, values }] };
+    },
+
+    async remove(owner) {
+      if (await isGone(owner)) throw new EditTargetGoneError();
+      await owners[owner.kind].remove(owner.id);
+      return [{ kind: "restore", owner }];
+    },
+
+    undo: (plan) =>
+      deps.withoutCelebrations(async () => {
+        for (const step of plan) await runStep(step);
+      }),
+
+    async textOf({ owner, field }) {
+      const row = await owners[owner.kind].get(owner.id);
+      if (row === undefined) return null;
+      return {
+        state: row.deletedAt === null ? "live" : "deleted",
+        text: storedText((row as Values)[field]),
+      };
+    },
+  };
+}

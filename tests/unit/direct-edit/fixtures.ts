@@ -1,0 +1,93 @@
+import { createBookQuoteUseCases } from "@/application/books/book-quotes";
+import { createDirectEdits } from "@/application/direct-edit/direct-edits";
+import { createRemoveIfUnused } from "@/application/direct-edit/remove-if-unused";
+import { createItemUseCases } from "@/application/items";
+import { createSouvenirUseCases } from "@/application/memories-growth/souvenir-use-cases";
+import { createMovieQuoteUseCases } from "@/application/movies/movie-quotes";
+import { createPeoplePlacesUseCases } from "@/application/people-places/people-places-use-cases";
+import type { Achievement } from "@/domain/achievement";
+import type { Person } from "@/domain/person";
+import type { Place } from "@/domain/place";
+import type { Souvenir } from "@/domain/souvenir";
+
+import { InMemoryBookQuoteRepository } from "../../helpers/in-memory-book-quote-repository";
+import { InMemoryItemRepository } from "../../helpers/in-memory-item-repository";
+import { InMemoryMovieQuoteRepository } from "../../helpers/in-memory-movie-quote-repository";
+import { memorySyncedStore } from "../../helpers/memory-synced-store";
+import { memoryReadingDayStore } from "../reading-days/fixtures";
+
+export const NOW = Date.parse("2026-12-22T10:00:00.000Z");
+export const TODAY = "2026-12-22";
+
+/** Direct edits over the real use cases and in-memory stores. */
+export function editWorld() {
+  let ids = 0;
+  let clock = NOW;
+  const idGenerator = {
+    newId: () => `00000000-0000-4000-8000-${String(++ids).padStart(12, "0")}`,
+  };
+  const now = () => (clock += 1_000);
+  const readingDays = memoryReadingDayStore();
+  const repository = new InMemoryItemRepository(readingDays);
+  const { meta } = repository;
+  const bookQuoteRepository = new InMemoryBookQuoteRepository();
+  const movieQuoteRepository = new InMemoryMovieQuoteRepository();
+  const souvenirStore = memorySyncedStore<Souvenir>();
+  const achievements = memorySyncedStore<Achievement>();
+
+  const items = createItemUseCases({ repository, idGenerator, now, recordsReadingDays: true });
+  const souvenirs = createSouvenirUseCases({ souvenirs: souvenirStore, meta, idGenerator, now });
+  const quoteDeps = { items: repository, idGenerator, now };
+  const bookQuotes = createBookQuoteUseCases({ ...quoteDeps, quotes: bookQuoteRepository });
+  const movieQuotes = createMovieQuoteUseCases({ ...quoteDeps, quotes: movieQuoteRepository });
+  const { people, places } = createPeoplePlacesUseCases({
+    stores: { persons: memorySyncedStore<Person>(), places: memorySyncedStore<Place>() },
+    meta,
+    idGenerator,
+    now,
+  });
+  /** Whether « without celebrations » is running, seen at each item write. */
+  const quiet = { now: false, atItemWrites: [] as boolean[] };
+  const edits = createDirectEdits({
+    items: {
+      ...items,
+      editItem: (id, change, options) => {
+        quiet.atItemWrites.push(quiet.now);
+        return items.editItem(id, change, options);
+      },
+    },
+    souvenirs,
+    bookQuotes: { ...bookQuotes, getQuote: (id) => bookQuoteRepository.get(id) },
+    movieQuotes: { ...movieQuotes, getQuote: (id) => movieQuoteRepository.get(id) },
+    removeIfUnused: createRemoveIfUnused({
+      people,
+      places,
+      souvenirs: souvenirStore,
+      items: { list: () => repository.query() },
+      achievements,
+    }),
+    async withoutCelebrations(task) {
+      quiet.now = true;
+      try {
+        return await task();
+      } finally {
+        quiet.now = false;
+      }
+    },
+  });
+  return {
+    edits,
+    items,
+    souvenirs,
+    bookQuotes,
+    movieQuotes,
+    people,
+    places,
+    readingDays,
+    repository,
+    souvenirStore,
+    bookQuoteRepository,
+    achievements,
+    quiet,
+  };
+}

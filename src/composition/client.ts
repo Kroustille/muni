@@ -25,6 +25,7 @@ import { wireClientPlantsGardenSync } from "./client-plants-garden-sync";
 import { wireClientMemoriesGrowthSync } from "./client-memories-growth-sync";
 import { wireClientCodeProjects } from "./client-code-projects";
 import { wireClientPeoplePlaces, type ClientPeoplePlacesBundle } from "./client-people-places";
+import { wireClientDirectEdits } from "./client-direct-edits";
 import { wireClientReadingDays } from "./client-reading-days";
 import type { ReadingDayUseCases } from "../application/reading-days/reading-day-use-cases";
 import type { ReadingDaysQuery } from "../application/reading-days/reading-days-query";
@@ -112,6 +113,7 @@ import {
 } from "../application/project-ideas/project-idea-use-cases";
 import { createHttpQuickAddCatalog } from "../application/quick-add/quick-add-catalog";
 import { createShoppingAdd, type ShoppingAddUseCases } from "../application/shopping/shopping-add";
+import type { DirectEdits } from "../application/direct-edit/direct-edits";
 import { EDIT_HINT_STORAGE_KEY } from "../application/direct-edit/hint-key";
 import {
   createUnfinishedTexts,
@@ -198,6 +200,8 @@ export type ClientContext = {
   peopleLinkActions: PeopleLinkActions;
   /** 017: « Fusionner » people or places. */
   peopleMergeActions: ClientPeoplePlacesBundle["peopleMergeActions"];
+  /** 028: every change made in a page, with what « Annuler » puts back. */
+  directEdits: DirectEdits;
   /** Livres envies (018): the share link (online, nothing stored) and its offline preview. */
   wishlistShareClient: WishlistShareClient;
 };
@@ -788,6 +792,17 @@ function buildClientContext(): Promise<ClientContext> {
       peoplePlacesUseCases: peoplePlaces.peoplePlacesUseCases,
       peopleLinkActions: peoplePlaces.peopleLinkActions,
       peopleMergeActions: peoplePlaces.peopleMergeActions,
+      directEdits: wireClientDirectEdits({
+        db,
+        repository,
+        items: itemUseCases,
+        souvenirs: memoriesGrowthSync.souvenirUseCases,
+        bookQuotes: bookQuoteUseCases,
+        movieQuotes: movieQuoteUseCases,
+        peoplePlaces: peoplePlaces.peoplePlacesUseCases,
+        stores: memoriesGrowthSync.memoriesGrowthStores,
+        withoutCelebrations: runWithoutCelebrations,
+      }),
       wishlistShareClient: createWishlistShareClient({
         gateway: createHttpWishlistShareGateway({
           fetch: globalThis.fetch.bind(globalThis),
@@ -1011,6 +1026,11 @@ export function getPeopleLinkActions(): Promise<PeopleLinkActions> {
 
 export function getPeopleMergeActions(): Promise<ClientContext["peopleMergeActions"]> {
   return getClientContext().then((ctx) => ctx.peopleMergeActions);
+}
+
+/** 028: saves a change made in a page, and undoes it. */
+export function getDirectEdits(): Promise<DirectEdits> {
+  return getClientContext().then((ctx) => ctx.directEdits);
 }
 
 export function getWishlistShareClient(): Promise<WishlistShareClient> {
