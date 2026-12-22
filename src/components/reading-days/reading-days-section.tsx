@@ -54,7 +54,7 @@ export function ReadingDaysSection({
       className="flex flex-col gap-2"
       data-testid="reading-days-section"
     >
-      <h2 id={titleId} className="surtitre">
+      <h2 id={titleId} className="surtitre leading-tight">
         {t("readingDays.section")}
       </h2>
       {count > 0 ? (
