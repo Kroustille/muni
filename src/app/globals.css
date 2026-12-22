@@ -54,6 +54,13 @@
   --souvenir: #ff7a45;
   --code: #5b6b8c;
 
+  /* The squares of the Fil de vie (027): one colour, four shades by the day's activities. */
+  --carre-1: #ffc2a3;
+  --carre-2: #ff9361;
+  --carre-3: #e25a24;
+  --carre-4: #a83d12;
+  --carre-bord: #c94f1e;
+
   --ombre: 0 1px 2px rgb(23 26 47 / 0.06), 0 8px 24px rgb(23 26 47 / 0.08);
   --voile: rgb(11 12 22 / 0.45);
 }
@@ -87,6 +94,12 @@
   --sport: #f07db9;
   --souvenir: #ff8e5e;
   --code: #9aaed0;
+
+  --carre-1: #6b3823;
+  --carre-2: #a4532f;
+  --carre-3: #e0733f;
+  --carre-4: #ffa67f;
+  --carre-bord: #d9744a;
 
   --ombre: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px rgb(0 0 0 / 0.35);
   --voile: rgb(0 0 0 / 0.6);
@@ -156,6 +169,12 @@
     --souvenir: #ff8e5e;
     --code: #9aaed0;
 
+    --carre-1: #6b3823;
+    --carre-2: #a4532f;
+    --carre-3: #e0733f;
+    --carre-4: #ffa67f;
+    --carre-bord: #d9744a;
+
     --ombre: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px rgb(0 0 0 / 0.35);
     --voile: rgb(0 0 0 / 0.6);
   }
@@ -190,6 +209,13 @@
   --color-sport: var(--sport);
   --color-souvenir: var(--souvenir);
   --color-code: var(--code);
+
+  /* Squares of the Fil de vie: a shade, and the outline of every active one */
+  --color-carre-1: var(--carre-1);
+  --color-carre-2: var(--carre-2);
+  --color-carre-3: var(--carre-3);
+  --color-carre-4: var(--carre-4);
+  --color-carre-bord: var(--carre-bord);
 
   /* Type: Gabarito for titles and numbers, Figtree for the interface. Newsreader italic
      ("the user's own words") is the font-voice utility below. */
