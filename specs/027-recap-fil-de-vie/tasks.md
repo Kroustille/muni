@@ -181,14 +181,14 @@
 
 ## Phase 6: Polish and rollout (wave 4)
 
-- [ ] T2741 [P] Write `tests/e2e/fil-de-vie-perf.spec.ts`, tagged `@perf` ([plan § Performance](plan.md#performance)), with `seedFiveYears`:
+- [x] T2741 [P] Write `tests/e2e/fil-de-vie-perf.spec.ts`, tagged `@perf` ([plan § Performance](plan.md#performance)), with `seedFiveYears`:
   - offline at 4× CPU: squares, summary and first day under 1 s; a period change under 300 ms, with no request;
   - page requests held 5 s: from the Souvenirs tab and from « Ta semaine », under 1 s.
 
   Rerun `pages-perf` and `launch-perf`. Record the measures in the spec's header.
-- [ ] T2742 [P] Write `tests/e2e/fil-de-vie-a11y.spec.ts` (SC-007): axe in light and dark on the page (a day selected, « Mois » with « Moments forts », composition open, a filter on, the jump sheet, the empty account); 44 px targets; visible focus; at 320 px and at 200 % text, nothing cut and no sideways scroll except the chips; the grid at 768 px with the sidebar scrolls and opens on today.
-- [ ] T2743 Fix what T2741 and T2742 reveal. If nothing, tick this task with « none needed ».
-- [ ] T2744 Take and review screenshots (mobile light, mobile dark, desktop): the page on this week, a past month with « Moments forts », a year, a selected day, a filter on, an empty period, the empty account; 320 px and 200 % text. Check by eye that the four shades read as one scale in both themes, and tune the tokens within the contrast test if they don't.
+- [x] T2742 [P] Write `tests/e2e/fil-de-vie-a11y.spec.ts` (SC-007): axe in light and dark on the page (a day selected, « Mois » with « Moments forts », composition open, a filter on, the jump sheet, the empty account); 44 px targets; visible focus; at 320 px and at 200 % text, nothing cut and no sideways scroll except the chips; the grid at 768 px with the sidebar scrolls and opens on today.
+- [x] T2743 Fix what T2741 and T2742 reveal. If nothing, tick this task with « none needed ».
+- [x] T2744 Take and review screenshots (mobile light, mobile dark, desktop): the page on this week, a past month with « Moments forts », a year, a selected day, a filter on, an empty period, the empty account; 320 px and 200 % text. Check by eye that the four shades read as one scale in both themes, and tune the tokens within the contrast test if they don't.
 - [ ] T2745 Delete the code nothing uses ([plan § What is deleted](plan.md#what-is-deleted)): `src/components/recap/` (the kept texts move first), `src/components/code-projects/code-recap-summary-line.tsx` keeps only its text, the application, domain and composition parts of the table. Move each rule still true from a deleted test to the ledger, thread or summary test **before** deleting it. The characterization test of T2703 stays green. Depends on T2740.
 - [ ] T2746 Delete the `fr.json` keys of the same table, after checking with a search that nothing uses each one. No « récap » is left in the texts. Depends on T2745.
 - [ ] T2747 [P] Add a dated amendment note (« Amended by 027 ») to every spec of the « Amends » table in [spec.md](spec.md), beside the item it changes:
