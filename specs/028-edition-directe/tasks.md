@@ -101,8 +101,9 @@
   - markup: the heading stays a heading, one button named « Modifier le titre », `aria-label` on the field, `data-field`, `data-pattern`, no `maxlength`.
 - [x] T2820 [S0] [US1] Implement `src/components/direct-edit/direct-edit-scope.tsx`, `src/components/direct-edit/open-field.ts`, `src/components/direct-edit/direct-text.tsx`, `src/components/direct-edit/direct-text-logic.ts` and `src/components/direct-edit/field-button.tsx` ([plan § Text editing in place](plan.md#text-editing-in-place)). `src/components/settings/sign-out-setting.tsx` leaves the open text first. Depends on T2803 and T2819; uses the stubs until T2805 and T2811 are on `main`.
 - [x] T2821 [P] [S0] In `src/components/nav-visibility.ts`, `src/components/AppShell.tsx` and `src/app/globals.css`: `useHideBottomNav(active, { keepRoom: true })` (D16), the pressed and hovered ground, the ring outside the box, the scroll margin above the keyboard.
-- [ ] T2822 [S0] **Try it on the iPhone.** Add an unlinked trial page `src/app/(app)/settings/essai-saisie/page.tsx` on data kept in memory: a two-line title, a 10 000 character text in Newsreader, a « + » button, a link and a button under the text, the toast. Declare it in `ROUTE_ENTRY_POINTS` (`src/components/nav-config.ts`, after 027's T2740). Depends on T2820 and T2821.
+- [x] T2822 [S0] **Try it on the iPhone.** Add an unlinked trial page `src/app/(app)/settings/essai-saisie/page.tsx` on data kept in memory: a two-line title, a 10 000 character text in Newsreader, a « + » button, a link and a button under the text, the toast. Declare it in `ROUTE_ENTRY_POINTS` (`src/components/nav-config.ts`, after 027's T2740). Depends on T2820 and T2821.
   - **Owner half**, on the installed app, about five minutes: the keyboard on the first touch, for a text and for « + »; no zoom, no jump; the cursor at the touched word, in the middle of the long text; tapping empty ground, the link and the button; scrolling from a text; selecting and copying; autocorrect and dictation; the toast above the keyboard, and « Annuler » without closing the keyboard; the app killed while typing.
+  - **Answer (2026-12-23, iOS, installed app)**: good. Keyboard on the first touch (141–460 ms), no zoom, the cursor in 42–73 ms, no move when a text opens; nothing opens by itself while scrolling or on a long press; no jump felt between two texts with the keyboard up. **Not tried: the app killed while typing**, to check on the souvenir page (T2841).
   - **T2838 waits for this answer.** If the keyboard doesn't open, apply the fallback of [plan § Risks](plan.md#risks) in T2820 before anything else.
   - T2832 deletes the page, and its temporary link « Essai de saisie » in Réglages (`src/app/(app)/settings/page.tsx`): an installed app has no address bar.
 
@@ -141,7 +142,7 @@ Agent **patterns-fields**:
 
 Agent **souvenir-page**:
 
-- [ ] T2830 [S1] [US1] [US2] [US3] Write e2e `tests/e2e/direct-edit-souvenir.spec.ts` (failing first), covering US1 scenarios 1–6, US2 1–4, US3 1, 2 and 4, FR-003, FR-009 and SC-005:
+- [x] T2830 [S1] [US1] [US2] [US3] Write e2e `tests/e2e/direct-edit-souvenir.spec.ts` (failing first), covering US1 scenarios 1–6, US2 1–4, US3 1, 2 and 4, FR-003, FR-009 and SC-005:
   - title by Return and by a tap elsewhere; the story with « OK », Return adding a line; the cursor at the touched word; **every other element keeps its position** when a text opens and closes;
   - an emptied title comes back with its message; a text too long stays open, uncut, with « Rétablir »;
   - a touch drag and a selection open nothing;
@@ -149,20 +150,20 @@ Agent **souvenir-page**:
   - the date in two taps; « Autre jour… » saved on leaving; the picker of « Avec » saves at each pick, and one « Annuler » undoes the whole sheet, the person created included; « Changer »;
   - **a tap on the heart while the title is open saves both**;
   - 100 openings without a change leave the outbox empty.
-- [ ] T2831 [S1] [US1] [US2] [US3] Rewrite `src/components/memories/souvenir-detail.tsx` ([plan § Souvenir page (stage 1)](plan.md#souvenir-page-stage-1)), with `src/components/memories/souvenir-entity-row.tsx` (Avec, Où) and `src/components/memories/souvenir-mood-field.tsx`. The page keeps the last live souvenir while a text is open, and offers « Restaurer » when it was deleted elsewhere. Depends on T2824, T2825, T2826 and T2830.
-- [ ] T2832 [S1] Clean up behind it, depending on T2831:
+- [x] T2831 [S1] [US1] [US2] [US3] Rewrite `src/components/memories/souvenir-detail.tsx` ([plan § Souvenir page (stage 1)](plan.md#souvenir-page-stage-1)), with `src/components/memories/souvenir-entity-row.tsx` (Avec, Où) and `src/components/memories/souvenir-mood-field.tsx`. The page keeps the last live souvenir while a text is open, and offers « Restaurer » when it was deleted elsewhere. Depends on T2824, T2825, T2826 and T2830.
+- [x] T2832 [S1] Clean up behind it, depending on T2831:
   - `src/components/memories/souvenir-sheet.tsx` keeps creation only; `src/components/people-places/souvenir-entity-field.tsx` keeps its form side;
   - the strings of the page in `src/i18n/fr.json`; `memories.saved` and `memories.sheet.edit` go; `memories.error.tooManyLinks` says 20, with a unit test that compares it with `MAX_LINKS`;
   - delete the trial page of T2822 and its route entry.
-- [ ] T2833 [S1] Update the specs that edited a souvenir the old way: `memories-souvenirs` (« edits and deletes a souvenir offline »), `item-detail` (the picker opened from a souvenir), `people-places-helpers.ts` (`addSouvenirPerson` and `addSouvenirPlace` on a page), and the souvenir rows of `direct-edit-taps`. Run `memories-timeline`, `memories-a11y`, `memories-on-this-day`, `people-souvenirs`, `people-search`, `people-tidy`, `places-souvenirs`, `code-projects-links`, `fitness-linked`, and fix what the page breaks. Depends on T2831.
+- [x] T2833 [S1] Update the specs that edited a souvenir the old way: `memories-souvenirs` (« edits and deletes a souvenir offline »), `item-detail` (the picker opened from a souvenir), `people-places-helpers.ts` (`addSouvenirPerson` and `addSouvenirPlace` on a page), and the souvenir rows of `direct-edit-taps`. Run `memories-timeline`, `memories-a11y`, `memories-on-this-day`, `people-souvenirs`, `people-search`, `people-tidy`, `places-souvenirs`, `code-projects-links`, `fitness-linked`, and fix what the page breaks. Depends on T2831.
 
 Agent **edit-checks** (tests only; writes against the interfaces, then rebases on `souvenir-page`):
 
-- [ ] T2834 [S1] [US4] Write e2e `tests/e2e/direct-edit-words.spec.ts` (SC-004), 300 typed characters each time: back, a tapped link, « Échap », a reload, the background, a kill, a sync that changes the same text, a deletion on another device, a text too long left by going back, a second tab, a sign-out from a page with an unfinished text (nothing left in local storage). « Annuler » shows on the next page, **offline with a full navigation too**.
-- [ ] T2835 [S1] Write `tests/e2e/direct-edit-table.ts` (the rows of FR-040, those of later stages marked with their stage) and `tests/e2e/direct-edit-table.spec.ts` (SC-002, SC-003), with the souvenir's rows.
-- [ ] T2836 [S1] Write e2e `tests/e2e/direct-edit-a11y.spec.ts` (SC-008, SC-009): axe in light and dark, reading, with a text open, the choices open, a date sheet open; 44 px targets; the keyboard alone through every field, with the focus back on the field's button or the next « + »; 320 px and 200 % text, nothing cut, no sideways scroll.
-- [ ] T2837 [P] [S1] Write `tests/e2e/direct-edit-perf.spec.ts`, tagged `@perf` (SC-007): at 4× CPU, from the touch to the cursor under 100 ms for a title and for a 10 000 character text; no task over 50 ms while typing; one copy written in under 4 ms.
-- [ ] T2838 [S1] Integrate **both branches in one call**: `scripts/integrate-branch.sh <souvenir-page> <edit-checks>`. Needs T2832–T2837 green on the two branches together, and **the owner's answer to T2822**. Don't run it during 027's page swap (T2740).
+- [x] T2834 [S1] [US4] Write e2e `tests/e2e/direct-edit-words.spec.ts` (SC-004), 300 typed characters each time: back, a tapped link, « Échap », a reload, the background, a kill, a sync that changes the same text, a deletion on another device, a text too long left by going back, a second tab, a sign-out from a page with an unfinished text (nothing left in local storage). « Annuler » shows on the next page, **offline with a full navigation too**.
+- [x] T2835 [S1] Write `tests/e2e/direct-edit-table.ts` (the rows of FR-040, those of later stages marked with their stage) and `tests/e2e/direct-edit-table.spec.ts` (SC-002, SC-003), with the souvenir's rows.
+- [x] T2836 [S1] Write e2e `tests/e2e/direct-edit-a11y.spec.ts` (SC-008, SC-009): axe in light and dark, reading, with a text open, the choices open, a date sheet open; 44 px targets; the keyboard alone through every field, with the focus back on the field's button or the next « + »; 320 px and 200 % text, nothing cut, no sideways scroll.
+- [x] T2837 [P] [S1] Write `tests/e2e/direct-edit-perf.spec.ts`, tagged `@perf` (SC-007): at 4× CPU, from the touch to the cursor under 100 ms for a title and for a 10 000 character text; no task over 50 ms while typing; one copy written in under 4 ms.
+- [x] T2838 [S1] Integrate **both branches in one call**: `scripts/integrate-branch.sh <souvenir-page> <edit-checks>`. Needs T2832–T2837 green on the two branches together, and **the owner's answer to T2822**. Don't run it during 027's page swap (T2740).
 
 ---
 
