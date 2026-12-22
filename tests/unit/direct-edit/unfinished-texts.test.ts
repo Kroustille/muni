@@ -221,6 +221,17 @@ describe("the words left behind", () => {
     expect(await other.leftovers()).toHaveLength(1);
   });
 
+  it("are not dropped when their tab was not closed after all, and typed more", async () => {
+    const { tab, words } = browser(false);
+    const typing = tab("a");
+    typing.keep(title, "D", "f");
+    vi.advanceTimersByTime(60_000);
+    const [presumed] = await tab("b").leftovers();
+    typing.keep(title, "Dîner", "f");
+    tab("b").drop(presumed!);
+    expect(words()).toMatchObject([{ text: "Dîner" }]);
+  });
+
   it("skip a copy saved while asking which tabs are open", async () => {
     const { tab, held } = browser();
     const closing = tab("a");

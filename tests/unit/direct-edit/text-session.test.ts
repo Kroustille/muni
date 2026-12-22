@@ -159,6 +159,21 @@ describe("leaving a text", () => {
     expect(save).toHaveBeenCalledTimes(1);
   });
 
+  it("saves too the words typed while it was saving", async () => {
+    const { session, state, undoing } = open();
+    session.type("Dîner chez");
+    const leaving = session.leave();
+    session.type("Dîner chez Léa");
+    expect(await leaving).toMatchObject({
+      kind: "saved",
+      value: "Dîner chez Léa",
+      undo: undoing("Dîner"),
+      elsewhere: false,
+    });
+    expect(state.stored).toBe("Dîner chez Léa");
+    expect(state.copy).toBeNull();
+  });
+
   it("removes the copy only once the save has finished", async () => {
     const { session, state } = open();
     let release = () => {};
@@ -357,6 +372,18 @@ describe("taking words back or up again", () => {
     session.type("Dîner chez Léa");
     await session.checkpoint();
     session.revert();
+    expect(session.text).toBe("Dîner");
+    expect(await session.leave()).toEqual({ kind: "unchanged" });
+    expect(state.stored).toBe("Dîner");
+  });
+
+  it("reverts what a checkpoint is still saving", async () => {
+    const { session, state } = open();
+    session.type("Dîner chez Léa");
+    const checkpoint = session.checkpoint();
+    session.revert();
+    await checkpoint;
+    session.follow("Dîner chez Léa");
     expect(session.text).toBe("Dîner");
     expect(await session.leave()).toEqual({ kind: "unchanged" });
     expect(state.stored).toBe("Dîner");

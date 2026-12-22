@@ -114,9 +114,11 @@ export function createUnfinishedTexts(deps: {
       return listed.filter((copy) => isLeft(copy) && still.some((other) => sameCopy(copy, other)));
     },
     drop(copy) {
-      const current = kept.get(keptKey(copy, copy.tab));
-      // Typed again since it was offered: those words are no longer the ones to drop.
-      if (current === undefined || sameCopy(current, copy)) remove(copy, copy.tab);
+      // Typed again since it was read, here or in a tab thought closed: not the words to drop.
+      const current =
+        kept.get(keptKey(copy, copy.tab)) ??
+        store.list().find((other) => other.tab === copy.tab && fieldKey(other) === fieldKey(copy));
+      if (current !== undefined && sameCopy(current, copy)) remove(copy, copy.tab);
     },
     close() {
       closed = true;

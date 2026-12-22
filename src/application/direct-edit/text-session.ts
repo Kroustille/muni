@@ -68,7 +68,10 @@ export function createTextSession(deps: {
   async function save(value: string | null): Promise<void> {
     const typed = text;
     const applied = await deps.save(value);
-    if (applied !== null) {
+    if (applied === null) {
+      // Another tab or a sync wrote these very words: they are the stored text from now on.
+      if (undo === null) previous = value ?? "";
+    } else {
       const replaced =
         applied.before[ref.field] === undefined ? base : storedText(applied.before[ref.field]);
       if (sameText(replaced, base, rules)) {
@@ -136,13 +139,15 @@ export function createTextSession(deps: {
     const verdict = readTyped(text, rules);
     if (verdict.kind === "blank") return restore();
     if (verdict.kind === "too_long") return kept("too_long");
-    unfinished.flush();
+    const typed = text;
     try {
       // Also after a checkpoint saved these very words: a sync may have replaced them since.
       await save(verdict.value);
     } catch (error) {
       return kept(error instanceof EditTargetGoneError ? "gone" : "failed", error);
     }
+    // A key pressed while it was saving, before the field folds: those words are saved too.
+    if (text !== typed) return runLeave();
     if (undo === null || sameText(previous, verdict.value ?? "", rules)) {
       return { kind: "unchanged" };
     }
@@ -194,6 +199,8 @@ export function createTextSession(deps: {
     },
     leave() {
       if (leaving !== null) return leaving;
+      // At once, even when a checkpoint is still saving: the page may be going.
+      if (touched) unfinished.flush();
       const run = afterSaving(runLeave).then((outcome) => {
         // Still open: the next way out is a new one.
         if (outcome.kind === "kept") leaving = null;
@@ -203,7 +210,7 @@ export function createTextSession(deps: {
       return run;
     },
     revert() {
-      if (undo === null) {
+      if (undo === null && saving === null) {
         text = latest;
         base = latest;
         previous = latest;
@@ -211,6 +218,7 @@ export function createTextSession(deps: {
         unfinished.forget(ref, { session });
         return;
       }
+      // A checkpoint wrote, or is writing: leaving puts the previous text back.
       text = previous;
       keep();
     },
