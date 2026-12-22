@@ -3,6 +3,23 @@ import { parseHlc } from "@/domain/clock";
 
 export const DEFAULT_ACTIVITY_TIMEZONE = "Europe/Paris";
 
+const dayFormats = new Map<string, Intl.DateTimeFormat>();
+
+/** One formatter per zone: building one costs far more than using it, and a pass dates every book. */
+function dayFormat(timeZone: string): Intl.DateTimeFormat {
+  let format = dayFormats.get(timeZone);
+  if (format === undefined) {
+    format = new Intl.DateTimeFormat("en-CA", {
+      timeZone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    });
+    dayFormats.set(timeZone, format);
+  }
+  return format;
+}
+
 const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
 
 /** Epoch ms from item `fieldsUpdatedAt` values (HLC), ISO instants, or YYYY-MM-DD. */
@@ -24,12 +41,7 @@ export function fieldStampToEpochMs(stamp: string): number | null {
 export function fieldStampToLocalDateKey(stamp: string, timeZone: string): string | null {
   const ms = fieldStampToEpochMs(stamp);
   if (ms == null) return null;
-  return new Intl.DateTimeFormat("en-CA", {
-    timeZone,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(new Date(ms));
+  return dayFormat(timeZone).format(new Date(ms));
 }
 
 export function fieldStampToSortInstant(stamp: string): string {
@@ -42,12 +54,7 @@ export function fieldStampToSortInstant(stamp: string): string {
 export function toLocalDateKey(iso: string, timeZone: string): string | null {
   const ms = Date.parse(iso);
   if (!Number.isFinite(ms)) return null;
-  return new Intl.DateTimeFormat("en-CA", {
-    timeZone,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(new Date(ms));
+  return dayFormat(timeZone).format(new Date(ms));
 }
 
 export function addFieldStampActivityDay(days: Set<string>, stamp: string, timeZone: string): void {
