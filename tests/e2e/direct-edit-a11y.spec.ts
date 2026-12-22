@@ -31,11 +31,21 @@ async function open(page: Page, id: string): Promise<void> {
   await expect(field(page, "title")).toBeVisible();
 }
 
+/** A text being edited is touched on its whole ground: a line of words is lower than 44 px. */
+const GROUND = ".direct-edit-ground";
+
+async function expectTargets(page: Page): Promise<void> {
+  await expectTargetsAtLeast44(page, { exclude: ["[data-testid=edit-input]"] });
+  for (const input of await page.getByTestId("edit-input").all()) {
+    const box = await page.locator(GROUND).filter({ has: input }).boundingBox();
+    expect(box!.height, "the ground of the open text").toBeGreaterThanOrEqual(43.5);
+  }
+}
+
 /** What a finger can touch never overlaps its neighbour (FR-033). */
 async function expectApart(page: Page, where: string): Promise<void> {
-  const overlaps = await page.evaluate(() => {
-    const TOUCHED =
-      "main [data-testid=edit-read], main button, main a[href], main [data-testid=edit-input]";
+  const overlaps = await page.evaluate((ground) => {
+    const TOUCHED = `main [data-testid=edit-read], main ${ground}, main button, main a[href]`;
     const shown = [...document.querySelectorAll<HTMLElement>(TOUCHED)]
       .filter((element) => element.checkVisibility({ visibilityProperty: true }))
       .map((element) => ({ element, box: element.getBoundingClientRect() }))
@@ -52,7 +62,7 @@ async function expectApart(page: Page, where: string): Promise<void> {
       }
     }
     return out;
-  });
+  }, GROUND);
   expect(overlaps, `${where}: targets on top of each other`).toEqual([]);
 }
 
@@ -65,7 +75,7 @@ test.describe("on a phone", () => {
     const check = async (where: string) => {
       await test.step(where, async () => {
         await expectNoSeriousA11yViolations(page);
-        await expectTargetsAtLeast44(page);
+        await expectTargets(page);
       });
     };
 
