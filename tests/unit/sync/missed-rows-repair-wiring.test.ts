@@ -333,6 +333,9 @@ describe("what the rows received again set off", () => {
       if (current !== null) shown.push(current.key);
     });
     const before = { ...(await lists()), achievements: await achievements() };
+    const woken = vi.fn();
+    (await client.getItemUseCases()).subscribe(woken);
+    (await client.getReadingDaysQuery()).subscribe(woken);
     online.state.requests.length = 0;
 
     await client.startClientSync();
@@ -347,13 +350,15 @@ describe("what the rows received again set off", () => {
     expect(online.itemPulls()).toEqual(["GET /api/sync/pull?limit=100"]);
     await vi.advanceTimersByTimeAsync(20_000);
     await settle();
-    return { before, shown, goals };
+    return { before, shown, woken, goals };
   }
 
-  it("unchanged: no toast, no réalisation, no reading day, nothing sent back", async () => {
-    const { before, shown } = await syncAgain([]);
+  it("unchanged: nobody hears of them, no toast, no réalisation, no reading day, nothing sent back", async () => {
+    const { before, shown, woken } = await syncAgain([]);
     expect(before.achievements).toBeGreaterThan(0);
 
+    // Every reader of the lists hears of a change this way: goals, réalisations, screens, days.
+    expect(woken).not.toHaveBeenCalled();
     expect(shown).toEqual([]);
     expect(await achievements()).toBe(before.achievements);
     expect(await lists()).toEqual({
