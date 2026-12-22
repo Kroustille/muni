@@ -1,0 +1,426 @@
+"use client";
+
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type KeyboardEvent,
+  type MouseEvent,
+  type PointerEvent,
+  type ReactNode,
+} from "react";
+
+import type { LeaveOutcome, TextSession } from "@/application/direct-edit/text-session";
+import type { TextRules } from "@/application/direct-edit/text-rules";
+import type { FieldEdit } from "@/application/direct-edit/types";
+import { useHideBottomNav } from "@/components/nav-visibility";
+import { Button } from "@/components/ui/Button";
+import { t } from "@/i18n";
+
+import { useDirectEditBackend } from "./direct-edit-backend";
+import { useDirectEdit, useFieldTools } from "./direct-edit-scope";
+import {
+  caretOffset,
+  coveredBy,
+  endsTyping,
+  fieldLabel,
+  insertsLineBreak,
+  mirrored,
+  movedAway,
+  onOneLine,
+  opensOnClick,
+} from "./direct-text-logic";
+import { FieldButton } from "./field-button";
+import { useLeaving, type LeftBy } from "./use-leaving";
+
+export type DirectTextProps = {
+  field: string;
+  /** « le titre » */
+  name: string;
+  value: string | null;
+  rules: TextRules;
+  className: string;
+  as?: "h1" | "h2" | "p" | "span";
+  inputMode?: "text" | "url" | "numeric";
+  placeholder?: string;
+  edit(value: string | null): FieldEdit;
+  messages: { changed: string; added?: string; removed?: string; blank?: string; tooLong: string };
+  readTestId?: string;
+  /** Guillemets, left rule: drawn around the words, read or edited. */
+  frame?(text: ReactNode): ReactNode;
+};
+
+type Notice = "too_long" | "failed" | "gone" | "restored";
+type Typing = { session: TextSession; initial: string; wasEmpty: boolean };
+
+/** Room kept between the cursor's line and the keyboard. */
+const CARET_MARGIN_PX = 24;
+
+/**
+ * A text read as plain text, and edited in the same place once touched (028 FR-006 to FR-010).
+ * Nothing shows while it is empty and closed: its « + » button opens it.
+ */
+export function DirectText({
+  field,
+  name,
+  value,
+  rules,
+  className,
+  as: Tag = "p",
+  inputMode = "text",
+  placeholder,
+  edit,
+  messages,
+  readTestId = "edit-read",
+  frame = (text) => text,
+}: DirectTextProps): ReactNode {
+  const { owner, openField, open: openThis, shut, show } = useDirectEdit();
+  const { resumed, applyEdit } = useFieldTools();
+  const backend = useDirectEditBackend();
+  const open = openField === field;
+
+  const rootRef = useRef<HTMLDivElement>(null);
+  const readRef = useRef<HTMLElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+  const messageId = useId();
+  const [draft, setDraft] = useState<string | null>(null);
+  const [notice, setNotice] = useState<Notice | null>(null);
+  const [pressed, setPressed] = useState(false);
+  /** Saved, but not read back from the device yet: the old text must not flash. */
+  const [ahead, setAhead] = useState<{ from: string | null; to: string | null } | null>(null);
+  const press = useRef<{ x: number; y: number; selected: boolean } | null>(null);
+
+  const latest = useRef({ value, edit });
+  latest.current = { value, edit };
+
+  // The session starts with the first render of the open field, so its words are there when the
+  // focus comes, in the same task. It outlives the field when the words couldn't be saved.
+  const typing = useRef<Typing | null>(null);
+  if (open && typing.current === null) {
+    const stored = value ?? "";
+    const session = backend.createSession({
+      ref: { owner, field },
+      stored,
+      rules,
+      resumed,
+      unfinished: backend.unfinished(),
+      save: (next) => applyEdit(latest.current.edit(next)),
+    });
+    typing.current = { session, initial: session.text, wasEmpty: stored.trim() === "" };
+  }
+  const session = typing.current?.session ?? null;
+
+  const onLeft = (outcome: LeaveOutcome, by: LeftBy) => {
+    if (outcome.kind === "kept") {
+      setNotice(outcome.reason);
+      return;
+    }
+    const wasEmpty = typing.current?.wasEmpty ?? false;
+    typing.current = null;
+    setDraft(null);
+    setNotice(outcome.kind === "restored" ? "restored" : null);
+    if (outcome.kind === "saved") setAhead({ from: latest.current.value, to: outcome.value });
+    shut(field, { focus: by === "key" });
+    if (outcome.kind !== "saved") return;
+    const said =
+      outcome.value === null
+        ? (messages.removed ?? messages.changed)
+        : wasEmpty
+          ? (messages.added ?? messages.changed)
+          : messages.changed;
+    show(outcome.undo, outcome.elsewhere ? `${said}. ${t("edit.elsewhere")}` : said);
+  };
+
+  const { leave } = useLeaving({
+    active: open,
+    fieldRef: { owner, field },
+    root: rootRef,
+    leave: () => typing.current?.session.leave() ?? Promise.resolve({ kind: "unchanged" }),
+    checkpoint: () => typing.current?.session.checkpoint() ?? Promise.resolve(),
+    stuck: () => (typing.current?.session.text.trim().length ?? 0) > rules.max,
+    onLeft,
+  });
+  useHideBottomNav(open, { keepRoom: true });
+
+  useEffect(() => {
+    setAhead(null);
+  }, [value]);
+
+  /** The words change under the field: a sync before the first key, « Rétablir ». */
+  const showSession = (next: TextSession) => {
+    if (inputRef.current !== null && inputRef.current.value !== next.text)
+      inputRef.current.value = next.text;
+    setDraft(next.text);
+  };
+
+  useEffect(() => {
+    const current = typing.current?.session;
+    if (current === undefined) return;
+    current.follow(value ?? "");
+    if (!current.touched) showSession(current);
+  }, [value]);
+
+  // Android's Return has no key; React's own `onBeforeInput` doesn't say which input it is.
+  const { lines } = rules;
+  const leaveRef = useRef(leave);
+  leaveRef.current = leave;
+  useEffect(() => {
+    const input = inputRef.current;
+    if (!open || input === null || lines === "many") return;
+    const onBeforeInput = (event: InputEvent) => {
+      if (!insertsLineBreak(event)) return;
+      event.preventDefault();
+      leaveRef.current("key");
+    };
+    input.addEventListener("beforeinput", onBeforeInput);
+    return () => input.removeEventListener("beforeinput", onBeforeInput);
+  }, [open, lines]);
+
+  // The keyboard is up: one scroll at most, and only when it covers the cursor's line.
+  useLayoutEffect(() => {
+    const viewport = window.visualViewport;
+    if (!open || !viewport) return;
+    const onResize = () => {
+      const input = inputRef.current;
+      const read = readRef.current;
+      if (input === null || read === null || document.activeElement !== input) return;
+      const line = lineAt(read, input.selectionEnd);
+      if (line === null) return;
+      const band = { top: viewport.offsetTop, height: viewport.height };
+      const by = coveredBy(line, band, CARET_MARGIN_PX);
+      if (by === 0) return;
+      viewport.removeEventListener("resize", onResize);
+      window.scrollBy({ top: by });
+    };
+    viewport.addEventListener("resize", onResize);
+    return () => viewport.removeEventListener("resize", onResize);
+  }, [open]);
+
+  const stored = ahead !== null && ahead.from === value ? ahead.to : value;
+  const text = session === null ? (stored ?? "") : (draft ?? session.text);
+  if (!open && text.trim() === "" && notice === null) return null;
+
+  const openHere = (caret?: number) => {
+    setNotice(null);
+    openThis(field, { caret });
+  };
+
+  const onPointerDown = (event: PointerEvent) => {
+    if (open) return;
+    press.current = { x: event.clientX, y: event.clientY, selected: wordsSelected() };
+    setPressed(true);
+  };
+  const release = () => setPressed(false);
+
+  const onClick = (event: MouseEvent) => {
+    if (open || readRef.current === null) return;
+    const start = press.current;
+    press.current = null;
+    const point = { x: event.clientX, y: event.clientY };
+    const opens = opensOnClick({
+      selected: wordsSelected(),
+      selectedAtStart: start?.selected ?? false,
+      moved: start !== null && movedAway(start, point),
+      onLink: event.target instanceof Element && event.target.closest("a") !== null,
+    });
+    if (opens) openHere(offsetAtPoint(readRef.current, point));
+  };
+
+  const onChange = (event: ChangeEvent<HTMLTextAreaElement>) => {
+    const input = event.currentTarget;
+    if (lines === "one" && /[\r\n]/u.test(input.value)) {
+      const at = onOneLine(input.value.slice(0, input.selectionEnd)).length;
+      input.value = onOneLine(input.value);
+      input.setSelectionRange(at, at);
+    }
+    typing.current?.session.type(input.value);
+    setDraft(input.value);
+    setNotice(null);
+  };
+
+  const onKeyDown = (event: KeyboardEvent) => {
+    const { key, keyCode } = event;
+    if (!endsTyping({ key, keyCode, isComposing: event.nativeEvent.isComposing }, lines)) return;
+    event.preventDefault();
+    // Échap ends the typing only: not the panel or the sheet around it.
+    event.stopPropagation();
+    leave("key");
+  };
+
+  const revert = () => {
+    if (session === null) return;
+    session.revert();
+    setNotice(null);
+    if (open) {
+      showSession(session);
+      inputRef.current?.focus({ preventScroll: true });
+    } else {
+      typing.current = null;
+      setDraft(null);
+    }
+  };
+
+  const restore = async () => {
+    const edits = await backend.edits();
+    await edits.undo([{ kind: "restore", owner }]);
+    setNotice(null);
+    if (open) leave("elsewhere");
+    else openHere();
+  };
+
+  return (
+    <div
+      ref={rootRef}
+      className="direct-edit"
+      data-field={field}
+      data-pattern={lines === "one" ? "line" : "text"}
+      data-open={open ? "" : undefined}
+    >
+      <div
+        className="direct-edit-ground"
+        data-pressed={pressed && !open ? "" : undefined}
+        onPointerDown={onPointerDown}
+        onPointerUp={release}
+        onPointerCancel={release}
+        onPointerLeave={release}
+        onClick={onClick}
+      >
+        {frame(
+          <div className="direct-edit-box">
+            <Tag
+              ref={(node: HTMLElement | null) => {
+                readRef.current = node;
+              }}
+              className={`${className} direct-edit-text`}
+              data-testid={readTestId}
+            >
+              {open ? mirrored(text) : text}
+            </Tag>
+            {open ? (
+              <textarea
+                ref={inputRef}
+                className={`${className} direct-edit-text placeholder:text-sourdine`}
+                data-like={Tag}
+                data-testid="edit-input"
+                rows={1}
+                defaultValue={typing.current?.initial}
+                placeholder={placeholder}
+                enterKeyHint={lines === "one" ? "done" : undefined}
+                inputMode={inputMode}
+                autoCapitalize={inputMode === "url" ? "none" : undefined}
+                spellCheck={inputMode === "url" ? false : undefined}
+                aria-label={fieldLabel(name)}
+                aria-invalid={notice !== null && notice !== "restored" ? true : undefined}
+                aria-describedby={notice !== null ? messageId : undefined}
+                onChange={onChange}
+                onKeyDown={onKeyDown}
+              />
+            ) : null}
+          </div>,
+        )}
+      </div>
+
+      {open ? null : <FieldButton name={name} onOpen={() => openHere()} />}
+
+      {notice !== null ? (
+        <div className="flex flex-wrap items-center gap-x-2 pt-1 text-sm">
+          <p
+            id={messageId}
+            role={notice === "restored" ? "status" : "alert"}
+            data-testid={notice === "gone" ? "edit-gone" : "edit-message"}
+            className={notice === "restored" ? "text-sourdine" : "font-medium text-erreur"}
+          >
+            {noticeText(notice, messages)}
+          </p>
+          {notice === "gone" ? (
+            <Button
+              variant="quiet"
+              size="sm"
+              data-testid="edit-gone-restore"
+              onClick={() => void restore()}
+            >
+              {t("edit.gone.restore")}
+            </Button>
+          ) : null}
+          {notice === "too_long" || notice === "failed" ? (
+            <Button variant="quiet" size="sm" data-testid="edit-revert" onClick={revert}>
+              {t("edit.revert")}
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
+
+      {open && lines === "many" ? (
+        <div className="flex justify-end">
+          <Button
+            variant="quiet"
+            size="sm"
+            data-testid="edit-ok"
+            // Tab leaves the text at once; the keyboard ends it with Échap.
+            tabIndex={-1}
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={() => leave("key")}
+          >
+            {t("edit.ok")}
+          </Button>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function noticeText(notice: Notice, messages: DirectTextProps["messages"]): string {
+  if (notice === "too_long") return messages.tooLong;
+  if (notice === "restored") return messages.blank ?? t("edit.titleBack");
+  return t(notice === "gone" ? "edit.gone" : "edit.failed");
+}
+
+function wordsSelected(): boolean {
+  const selection = window.getSelection();
+  return selection !== null && !selection.isCollapsed;
+}
+
+/** The place in the words of the point touched; their end when the browser can't tell. */
+function offsetAtPoint(read: HTMLElement, { x, y }: { x: number; y: number }): number {
+  const nodes = textNodes(read);
+  const pieces = nodes.map((node) => ({ length: node.length, words: true }));
+  const hit = pointedAt(x, y);
+  const piece = hit === null ? -1 : nodes.findIndex((node) => node === hit.node);
+  if (hit === null || piece !== -1)
+    return caretOffset(pieces, hit === null ? null : { piece, offset: hit.offset });
+  const before =
+    (read.compareDocumentPosition(hit.node) & Node.DOCUMENT_POSITION_PRECEDING) !== 0 ||
+    (hit.node === read && hit.offset === 0);
+  return before ? 0 : caretOffset(pieces, null);
+}
+
+function pointedAt(x: number, y: number): { node: Node; offset: number } | null {
+  if ("caretPositionFromPoint" in document) {
+    const position = document.caretPositionFromPoint(x, y);
+    if (position !== null) return { node: position.offsetNode, offset: position.offset };
+  }
+  // Older Safari.
+  const range = (document as Document).caretRangeFromPoint?.(x, y);
+  return range ? { node: range.startContainer, offset: range.startOffset } : null;
+}
+
+function textNodes(read: HTMLElement): Text[] {
+  const walker = document.createTreeWalker(read, NodeFilter.SHOW_TEXT);
+  const nodes: Text[] = [];
+  while (walker.nextNode() !== null) nodes.push(walker.currentNode as Text);
+  return nodes;
+}
+
+/** Where the cursor's line is on the screen, read on the hidden text. */
+function lineAt(read: HTMLElement, offset: number): DOMRect | null {
+  const node = textNodes(read)[0];
+  if (node === undefined || node.length === 0) return null;
+  const start = Math.min(offset, node.length - 1);
+  const range = document.createRange();
+  range.setStart(node, start);
+  range.setEnd(node, start + 1);
+  return range.getBoundingClientRect();
+}

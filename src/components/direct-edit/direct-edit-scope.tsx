@@ -1,8 +1,23 @@
 "use client";
 
-import type { ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import { flushSync } from "react-dom";
 
-import type { FieldEdit, OwnerRef, UndoPlan } from "@/application/direct-edit/types";
+import type { AppliedEdit, FieldEdit, OwnerRef, UndoPlan } from "@/application/direct-edit/types";
+import { useUndoDelete } from "@/components/UndoToast";
+import { Toast } from "@/components/ui/Toast";
+import { t } from "@/i18n";
+
+import { useDirectEditBackend } from "./direct-edit-backend";
+import { getOpenField, leaveOpenField } from "./open-field";
 
 export type DirectEditHandle = {
   owner: OwnerRef;
@@ -17,16 +32,156 @@ export type DirectEditHandle = {
   show(undo: UndoPlan, message: string): void;
 };
 
-/** Stub (T2803), implemented by T2820. */
-export function DirectEditScope(_props: {
+const HandleContext = createContext<DirectEditHandle | null>(null);
+
+/** For the components with a text session of their own; pages use the handle. */
+export type FieldTools = {
+  /** « Reprendre »: the words the open field starts with. */
+  resumed: string | undefined;
+  /** Applies, without a toast nor an alert: the session decides what to say. */
+  applyEdit(edit: FieldEdit): Promise<AppliedEdit | null>;
+};
+const ToolsContext = createContext<FieldTools | null>(null);
+
+const FAILURE_MS = 5000;
+
+type Opening = { field: string; resumed?: string };
+
+/** A page, or the split panel: one owner, at most one field open, one way to save and undo. */
+export function DirectEditScope({
+  owner,
+  onSaved,
+  children,
+}: {
   owner: OwnerRef;
   onSaved?(): void;
   children: ReactNode;
 }): ReactNode {
-  throw new Error("not implemented");
+  const backend = useDirectEditBackend();
+  const { showUndo } = useUndoDelete();
+  const [opening, setOpening] = useState<Opening | null>(null);
+  const [failed, setFailed] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+  // Read by the callbacks, which outlive a render (a save ends after the page is gone).
+  const latest = useRef({ backend, showUndo, onSaved, opening });
+  latest.current = { backend, showUndo, onSaved, opening };
+
+  useEffect(() => {
+    if (!failed) return;
+    const timer = setTimeout(() => setFailed(false), FAILURE_MS);
+    return () => clearTimeout(timer);
+  }, [failed]);
+
+  const { kind, id } = owner;
+  const { open, shut, save, apply, show, applyEdit } = useMemo(() => {
+    const inField = (field: string, testId: string) =>
+      rootRef.current?.querySelector<HTMLElement>(
+        `[data-field="${CSS.escape(field)}"] [data-testid="${testId}"]`,
+      ) ?? null;
+
+    const focusInput = (field: string, caret?: number) => {
+      const input = inField(field, "edit-input");
+      if (input === null) return;
+      input.focus({ preventScroll: true });
+      if (input instanceof HTMLTextAreaElement) {
+        const at = Math.min(caret ?? input.value.length, input.value.length);
+        input.setSelectionRange(at, at);
+      }
+    };
+
+    const show = (undo: UndoPlan, message: string) => {
+      latest.current.showUndo({
+        message,
+        actionLabel: t("action.cancel"),
+        onUndo: async () => {
+          await (await latest.current.backend.edits()).undo(undo);
+          latest.current.onSaved?.();
+        },
+      });
+    };
+
+    const applyEdit = async (edit: FieldEdit): Promise<AppliedEdit | null> => {
+      const applied = await (await latest.current.backend.edits()).apply(edit);
+      if (applied !== null) latest.current.onSaved?.();
+      return applied;
+    };
+    const apply = async (edit: FieldEdit) => (await applyEdit(edit))?.undo ?? null;
+
+    return {
+      open(field: string, options: { caret?: number; resumed?: string } = {}) {
+        // iOS opens the keyboard only when the focus is given in the gesture's own task: no
+        // promise, no effect and no timer may come before `focusInput`.
+        if (latest.current.opening?.field !== field) {
+          if (getOpenField()?.stuck?.()) return;
+          void leaveOpenField();
+          flushSync(() => setOpening({ field, resumed: options.resumed }));
+        }
+        focusInput(field, options.caret);
+      },
+      shut(field: string, options: { focus?: boolean } = {}) {
+        if (latest.current.opening?.field !== field) return;
+        flushSync(() => setOpening(null));
+        if (options.focus !== true) return;
+        // The field is gone when it was emptied: its « + » takes the focus, or the next one.
+        const next =
+          inField(field, "edit-open") ??
+          rootRef.current?.querySelector<HTMLElement>(`[data-add="${CSS.escape(field)}"]`) ??
+          rootRef.current?.querySelector<HTMLElement>("[data-add]");
+        if (!next) return;
+        // Return on a phone's keyboard also comes here: the button must not appear for it.
+        next.dataset.returned = "";
+        next.addEventListener("blur", () => delete next.dataset.returned, { once: true });
+        next.focus({ preventScroll: true });
+      },
+      applyEdit,
+      apply,
+      show,
+      async save(edit: FieldEdit, message: string) {
+        try {
+          const undo = await apply(edit);
+          if (undo !== null) show(undo, message);
+          setFailed(false);
+          return true;
+        } catch {
+          setFailed(true);
+          return false;
+        }
+      },
+    };
+  }, []);
+
+  const openField = opening?.field ?? null;
+  const handle = useMemo<DirectEditHandle>(
+    () => ({ owner: { kind, id }, openField, open, shut, save, apply, show }),
+    [kind, id, openField, open, shut, save, apply, show],
+  );
+  const resumed = opening?.resumed;
+  const tools = useMemo<FieldTools>(() => ({ resumed, applyEdit }), [resumed, applyEdit]);
+
+  return (
+    <HandleContext.Provider value={handle}>
+      <ToolsContext.Provider value={tools}>
+        <div ref={rootRef} className="contents">
+          {children}
+        </div>
+        {failed ? (
+          <div role="alert" data-testid="edit-failed">
+            <Toast message={t("edit.failed")} />
+          </div>
+        ) : null}
+      </ToolsContext.Provider>
+    </HandleContext.Provider>
+  );
 }
 
-/** Stub (T2803), implemented by T2820. */
 export function useDirectEdit(): DirectEditHandle {
-  throw new Error("not implemented");
+  const handle = useContext(HandleContext);
+  if (handle === null) throw new Error("useDirectEdit must be used within DirectEditScope");
+  return handle;
+}
+
+export function useFieldTools(): FieldTools {
+  const tools = useContext(ToolsContext);
+  if (tools === null) throw new Error("useFieldTools must be used within DirectEditScope");
+  return tools;
 }

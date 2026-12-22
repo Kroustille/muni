@@ -292,16 +292,20 @@ body {
 }
 
 @layer base {
+  /* data-like: a text edited in place looks like the heading it covers (028). */
   h1,
   h2,
-  h3 {
+  h3,
+  [data-like="h1"],
+  [data-like="h2"] {
     font-family: var(--font-display);
     line-height: 1.25;
     text-wrap: balance;
   }
 
   /* Screen title: Gabarito 800, 26/1.1, −0.02em. */
-  h1 {
+  h1,
+  [data-like="h1"] {
     font-size: 1.625rem;
     font-weight: 800;
     line-height: 1.1;
@@ -309,7 +313,8 @@ body {
   }
 
   /* Card and section titles: Gabarito 700, 18/1.25 by default. */
-  h2 {
+  h2,
+  [data-like="h2"] {
     font-size: 1.125rem;
     font-weight: 700;
   }
@@ -345,6 +350,111 @@ body {
   select:focus-visible,
   textarea:focus-visible {
     outline-offset: 0;
+  }
+}
+
+/*
+ * A text edited where it is read (028). The read text stays in the page and gives its size; the
+ * field covers it, letter for letter. So both wrap alike, and nothing here may change the box:
+ * the ground is a shadow and the ring an outline.
+ */
+.direct-edit {
+  position: relative;
+}
+
+.direct-edit-ground {
+  border-radius: 0.25rem;
+  cursor: text;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* `brume` made visible on `brume` too: most pages have no card behind their title. */
+.direct-edit-ground[data-pressed] {
+  --ground: color-mix(in srgb, var(--encre) 7%, transparent);
+  background: var(--ground);
+  box-shadow: 0 0 0 0.25rem var(--ground);
+}
+
+@media (hover: hover) {
+  .direct-edit:not([data-open]) .direct-edit-ground:hover {
+    --ground: color-mix(in srgb, var(--encre) 7%, transparent);
+    background: var(--ground);
+    box-shadow: 0 0 0 0.25rem var(--ground);
+  }
+}
+
+.direct-edit-box {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
+  min-height: 2.75rem;
+}
+
+.direct-edit-text {
+  grid-area: 1 / 1;
+  min-width: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  text-wrap: wrap;
+}
+
+.direct-edit[data-open] .direct-edit-text:not(textarea) {
+  visibility: hidden;
+}
+
+textarea.direct-edit-text {
+  display: block;
+  width: 100%;
+  /* A fraction of a pixel in the line height must not make the field scroll in its own box. */
+  height: calc(100% + 0.25rem);
+  margin: 0 0 -0.25rem;
+  padding: 0;
+  resize: none;
+  overflow: hidden;
+  scroll-margin-bottom: calc(var(--keyboard-inset) + 5rem);
+}
+
+textarea.direct-edit-text:focus-visible {
+  outline: none;
+}
+
+/* iOS draws the words of a textarea 3 px inside it, on both sides. */
+@supports (-webkit-touch-callout: none) {
+  textarea.direct-edit-text {
+    width: calc(100% + 6px);
+    margin-inline: -3px;
+  }
+}
+
+.direct-edit:has(textarea:focus) .direct-edit-ground {
+  outline: 2px solid var(--plume);
+  outline-offset: 0.25rem;
+}
+
+/* The field's own button, for the keyboard and screen readers: seen only when focused. */
+.direct-edit-open {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 1;
+}
+
+.direct-edit-open:not(:focus-visible) {
+  width: 1px;
+  height: 1px;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Return on a phone gives it the focus back, for VoiceOver: nothing shows. */
+@media (hover: none) {
+  .direct-edit-open[data-returned] {
+    opacity: 0;
+    pointer-events: none;
   }
 }
 
