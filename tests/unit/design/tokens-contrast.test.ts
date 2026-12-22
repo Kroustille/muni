@@ -77,7 +77,15 @@ const PALETTE = [
   "--sport",
   "--souvenir",
   "--code",
+  "--carre-1",
+  "--carre-2",
+  "--carre-3",
+  "--carre-4",
+  "--carre-bord",
 ];
+
+/** 027 FR-025: the four shades of a square, from few activities to many. */
+const SQUARE_SHADES = ["--carre-1", "--carre-2", "--carre-3", "--carre-4"];
 
 /** Foreground, background, minimum ratio: text needs 4.5, non-text UI and graphics need 3. */
 const CONTRAST_PAIRS: readonly (readonly [string, string, number])[] = [
@@ -105,6 +113,10 @@ const CONTRAST_PAIRS: readonly (readonly [string, string, number])[] = [
   // 020 « ardoise »: the code domain colour, always next to its icon and label.
   ["--code", "--carte", 3],
   ["--code", "--brume", 3],
+  // 027 FR-025: the outline separates an active square from the ground and from an empty one.
+  ["--carre-bord", "--brume", 3],
+  ["--carre-bord", "--carte", 3],
+  ["--carre-bord", "--trait", 3],
 ];
 
 describe("Aube design tokens (016)", () => {
@@ -144,6 +156,31 @@ describe("Aube design tokens (016)", () => {
       expect(failures).toEqual([]);
     },
   );
+
+  it.each(["light", "dark"] as const)(
+    "tells each shade of a square from the next in %s (027 FR-025)",
+    (name) => {
+      const tokens = name === "light" ? light : dark;
+      const steps = SQUARE_SHADES.slice(1).map((shade, i) => ({
+        pair: `${SQUARE_SHADES[i]} / ${shade}`,
+        ratio: contrast(tokens[SQUARE_SHADES[i]!]!, tokens[shade]!),
+      }));
+      expect(steps.filter(({ ratio }) => ratio < 1.3)).toEqual([]);
+    },
+  );
+
+  it("goes from pale to deep in light, and from dim to bright in dark (027 FR-025)", () => {
+    const lightScale = SQUARE_SHADES.map((shade) => luminance(light[shade]!));
+    const darkScale = SQUARE_SHADES.map((shade) => luminance(dark[shade]!));
+    expect(lightScale).toEqual([...lightScale].sort((a, b) => b - a));
+    expect(darkScale).toEqual([...darkScale].sort((a, b) => a - b));
+  });
+
+  it("exposes the squares' colours as utilities (027)", () => {
+    for (const token of [...SQUARE_SHADES, "--carre-bord"]) {
+      expect(theme[`--color-${token.slice(2)}`]).toBe(`var(${token})`);
+    }
+  });
 
   it("colours cover placeholder titles per domain and theme", () => {
     for (const [name, tokens] of [
