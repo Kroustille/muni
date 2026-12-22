@@ -13,6 +13,7 @@ import { createUuidIdGenerator } from "../adapters/browser/id-generator";
 import { openMuniDb, type MuniDb } from "../adapters/indexeddb/db";
 import { createIndexedDbItemRepository } from "../adapters/indexeddb/item-repository";
 import { createIndexedDbPendingWriteCounter } from "../adapters/indexeddb/pending-write-counter";
+import { createIndexedDbPullCursorReset } from "../adapters/indexeddb/pull-cursor-reset";
 import { wireClientQuoteSync } from "./client-quote-sync";
 import { wireClientCookbookSync } from "./client-cookbook-sync";
 import { wireClientFitnessSync } from "./client-fitness-sync";
@@ -81,6 +82,7 @@ import type { AuthGateway } from "../application/ports/auth-gateway";
 import type { Unsubscribe } from "../application/ports/item-repository";
 import { createSessionUseCases, type SessionUseCases } from "../application/session";
 import { createSyncEngine } from "../application/sync/engine";
+import { createMissedRowsRepair } from "../application/sync/missed-rows-repair";
 import { createSyncScheduler } from "../application/sync/scheduler";
 import type { SuggestionsUseCases } from "../application/suggestions/use-cases";
 import type { SouvenirUseCases } from "../application/memories-growth/souvenir-use-cases";
@@ -439,6 +441,8 @@ function buildClientContext(): Promise<ClientContext> {
     });
     goalsLocalWrite = () => goals.goalReachedEvents.localWriteHappened();
 
+    const missedRowsRepair = createMissedRowsRepair(createIndexedDbPullCursorReset(db));
+
     async function runSync(): Promise<void> {
       const cookbookEngine = cookbookSyncEngine;
       const engine = syncEngine;
@@ -464,6 +468,8 @@ function buildClientContext(): Promise<ClientContext> {
       await peoplePlaces.idle();
       // 026: a pull may replace a page stamp that no reading day holds yet.
       await readingDays.keepHistory();
+      // Once per device, before any group reads its cursor: rows an old pull skipped come back.
+      await missedRowsRepair.beforeSync();
       // 023: every group at once; a recipe and a quote still leave after the row they point at.
       await runSyncEngines({
         dependencies: crossGroupReferences(

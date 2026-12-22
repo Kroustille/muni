@@ -41,6 +41,8 @@ export type MetaValues = {
   readingDaysStart: string;
   /** 026: the status evidence this device held at that first opening, until it is kept. */
   readingDaysSnapshot: ReadingEvidence[];
+  /** Rows missed before the 2026-12-22 cursor fix were asked for again (`missed-rows-repair.ts`). */
+  missedRowsRepair: "done";
 };
 
 export type MetaKey = keyof MetaValues;
