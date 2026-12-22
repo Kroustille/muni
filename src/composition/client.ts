@@ -85,6 +85,7 @@ import { createSyncScheduler } from "../application/sync/scheduler";
 import type { SuggestionsUseCases } from "../application/suggestions/use-cases";
 import type { SouvenirUseCases } from "../application/memories-growth/souvenir-use-cases";
 import type { ResolvedSouvenirLink } from "../application/memories-growth/souvenir-links";
+import type { LifeLedgerUseCases } from "../application/memories-growth/life-ledger";
 import type { TimelineUseCases } from "../application/memories-growth/timeline";
 import type { OnThisDayUseCases } from "../application/memories-growth/on-this-day";
 import type { GoalUseCases } from "../application/memories-growth/goal-use-cases";
@@ -152,6 +153,7 @@ export type ClientContext = {
   resolveSouvenirLinks(links: readonly SouvenirLink[]): Promise<ResolvedSouvenirLink[]>;
   /** Fil de vie (015 US2) and Ce jour-là (015 US4), derived from local data. */
   timelineUseCases: TimelineUseCases;
+  lifeLedger: LifeLedgerUseCases;
   onThisDayUseCases: OnThisDayUseCases;
   /** Objectifs (015 US3): goals, check-ins, reflections and the 002/003 year goals. */
   goalUseCases: GoalUseCases;
@@ -599,8 +601,12 @@ function buildClientContext(): Promise<ClientContext> {
         (listener) => codeProjects.codeProjectUseCases.subscribe(listener),
         (listener) => codeProjects.codeProgressUseCases.subscribe(listener),
       ],
+      ledgerSubscriptions: [
+        (listener) => musicCompositionUseCases.subscribe(listener),
+        (listener) => compositionSessionUseCases.subscribe(listener),
+      ],
       // Goals whose target was reached appear in Fil de vie (015 US3).
-      completedGoals: (range) => goals.goalUseCases.listCompleted(range),
+      completedGoals: (range, sources) => goals.goalUseCases.listCompleted(range, sources),
       // 026: it subscribes to the items and the days by itself.
       readingDays: readingDays.readingDaysQuery,
       now: nowMs,
@@ -710,6 +716,7 @@ function buildClientContext(): Promise<ClientContext> {
       souvenirUseCases: memoriesGrowthSync.souvenirUseCases,
       resolveSouvenirLinks: (links) => memoriesGrowthSync.resolveSouvenirLinks(links),
       timelineUseCases: resurfacing.timelineUseCases,
+      lifeLedger: resurfacing.lifeLedger,
       onThisDayUseCases: resurfacing.onThisDayUseCases,
       goalUseCases: goals.goalUseCases,
       achievementUseCases: achievements.achievementUseCases,
@@ -899,6 +906,11 @@ export function resolveSouvenirLinks(
 /** Fil de vie (015 US2): one month at a time, refreshed on local writes and sync pulls. */
 export function getTimelineUseCases(): Promise<TimelineUseCases> {
   return getClientContext().then((ctx) => ctx.timelineUseCases);
+}
+
+/** The whole life in one read (027): the squares, the summary and the thread derive from it. */
+export function getLifeLedger(): Promise<LifeLedgerUseCases> {
+  return getClientContext().then((ctx) => ctx.lifeLedger);
 }
 
 /** Ce jour-là (015 US4): today's card, its per-day dismissal and the Réglages switch. */

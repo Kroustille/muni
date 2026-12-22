@@ -156,7 +156,7 @@ export type LifeLedgerDeps = {
   souvenirs: Pick<SouvenirStore, "list" | "subscribe">;
   achievements: Pick<AchievementStore, "list" | "subscribe">;
   completedGoals: (range: DayRange, sources: CompletedGoalSources) => Promise<CompletedGoal[]>;
-  readingDays?: ReadingDaysQuery;                                // (026)
+  readingDays?: (items: Pick<ItemRepository, "query">) => ReadingDaysQuery;  // (026), on the same items
   subscriptions?: readonly ((listener: () => void) => Unsubscribe)[];
   now: () => number;
 };
