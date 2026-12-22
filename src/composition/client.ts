@@ -801,7 +801,7 @@ function buildClientContext(): Promise<ClientContext> {
         movieQuotes: movieQuoteUseCases,
         peoplePlaces: peoplePlaces.peoplePlacesUseCases,
         stores: memoriesGrowthSync.memoriesGrowthStores,
-        withoutCelebrations: runWithoutCelebrations,
+        withoutCelebrations: runAsUndo,
       }),
       wishlistShareClient: createWishlistShareClient({
         gateway: createHttpWishlistShareGateway({

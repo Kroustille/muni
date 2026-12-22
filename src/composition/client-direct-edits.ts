@@ -26,7 +26,7 @@ export function wireClientDirectEdits(deps: {
   movieQuotes: MovieQuoteUseCases;
   peoplePlaces: PeoplePlacesUseCases;
   stores: Pick<MemoriesGrowthLocalStores, "souvenirs" | "achievements">;
-  /** Runs « Annuler » without celebrating. */
+  /** Runs « Annuler »: it celebrates nothing, and takes back a goal it had reached. */
   withoutCelebrations: DirectEditsDeps["withoutCelebrations"];
 }): DirectEdits {
   // Read only: a deleted citation is found by its id, which its use cases don't offer.
