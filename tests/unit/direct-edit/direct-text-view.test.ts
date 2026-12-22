@@ -9,6 +9,7 @@ import { FieldButton } from "@/components/direct-edit/field-button";
 const scope = vi.hoisted(() => ({ openField: null as string | null }));
 
 vi.mock("@/composition/client", () => ({
+  getDirectEdits: async () => ({}),
   getUnfinishedTexts: () => ({ keep() {}, flush() {}, forget() {} }),
 }));
 vi.mock("@/components/direct-edit/direct-edit-scope", () => ({
