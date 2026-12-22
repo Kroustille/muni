@@ -16,8 +16,8 @@ import { parisDateKey } from "./today-helpers";
 
 /**
  * 028 SC-001 (T2801): how many taps one change takes, keyboard excluded, on a phone. `today` is
- * what the page takes now and what each test checks; `direct` is what it must take once the page
- * is edited in place. A page's swap (T2833, T2862) rewrites its steps and checks `direct`.
+ * what the page took before, `direct` what it must take once the page is edited in place: the
+ * souvenir's is (T2833), the book's still checks `today` until its swap (T2862).
  */
 const TAPS = {
   souvenirTitle: { today: 2, direct: 1 },
@@ -69,8 +69,10 @@ const storedSouvenir = (page: Page, id: string) => storedRow<Souvenir>(page, "so
 const storedBook = (page: Page, id: string) => storedRow<Item>(page, "items", id);
 
 test.describe("a souvenir", () => {
-  const sheet = (page: Page) => page.getByTestId("souvenir-sheet");
-  const save = (page: Page) => sheet(page).getByTestId("souvenir-submit");
+  /** What a finger touches to open a field that is filled. */
+  const read = (page: Page, field: string) =>
+    page.locator(`[data-field="${field}"]`).getByTestId("edit-read");
+  const add = (page: Page, field: string) => page.locator(`[data-add="${field}"]`);
 
   test("its title", async ({ page }) => {
     await signInReady(page);
@@ -78,15 +80,16 @@ test.describe("a souvenir", () => {
     await openSouvenir(page, souvenir);
 
     const hand = finger();
-    await hand.tap(page.getByTestId("souvenir-edit"));
-    // The sheet opens with the cursor in the title: no tap for it.
-    await expect(sheet(page).getByLabel(t("field.title"), { exact: true })).toBeFocused();
+    await hand.tap(read(page, "title"));
+    await expect(page.getByTestId("edit-input")).toBeFocused();
     await page.keyboard.press("ControlOrMeta+a");
     await page.keyboard.type("Dîner chez Léa et Tom");
-    await hand.tap(save(page));
+    // The keyboard's own key ends it.
+    await page.keyboard.press("Enter");
 
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Dîner chez Léa et Tom");
-    expect(hand.taps).toBe(TAPS.souvenirTitle.today);
+    await expect(page.getByTestId("undo-toast")).toContainText(t("edit.saved.title"));
+    expect((await storedSouvenir(page, souvenir.id))?.title).toBe("Dîner chez Léa et Tom");
+    expect(hand.taps).toBe(TAPS.souvenirTitle.direct);
   });
 
   test("its mood", async ({ page }) => {
@@ -95,14 +98,11 @@ test.describe("a souvenir", () => {
     await openSouvenir(page, souvenir);
 
     const hand = finger();
-    await hand.tap(page.getByTestId("souvenir-edit"));
-    await hand.tap(
-      sheet(page).getByRole("button", { name: t("books.mood.apaisant"), exact: true }),
-    );
-    await hand.tap(save(page));
+    await hand.tap(add(page, "mood"));
+    await hand.tap(page.getByRole("button", { name: t("books.mood.apaisant"), exact: true }));
 
     await expect(page.getByTestId("souvenir-mood")).toHaveText(t("books.mood.apaisant"));
-    expect(hand.taps).toBe(TAPS.souvenirMood.today);
+    expect(hand.taps).toBe(TAPS.souvenirMood.direct);
   });
 
   test("a person", async ({ page }) => {
@@ -112,13 +112,15 @@ test.describe("a souvenir", () => {
     await openSouvenir(page, souvenir);
 
     const hand = finger();
-    await hand.tap(page.getByTestId("souvenir-add-person"));
+    await hand.tap(add(page, "with"));
     const picker = page.getByTestId("link-picker");
     await hand.tap(picker.getByTestId("link-picker-result").filter({ hasText: person.name }));
-    await hand.tap(picker.getByTestId("link-picker-done"));
 
-    await expect(page.getByTestId("souvenir-entity-chip")).toHaveText(person.name);
-    expect(hand.taps).toBe(TAPS.souvenirPerson.today);
+    // Saved already: closing the sheet, in any way, only shows it.
+    await expect
+      .poll(async () => (await storedSouvenir(page, souvenir.id))?.links)
+      .toEqual([{ kind: "person", id: person.id }]);
+    expect(hand.taps).toBe(TAPS.souvenirPerson.direct);
   });
 
   test("its date, moved to yesterday", async ({ page }) => {
@@ -127,16 +129,12 @@ test.describe("a souvenir", () => {
     await openSouvenir(page, souvenir);
 
     const hand = finger();
-    await hand.tap(page.getByTestId("souvenir-edit"));
-    const date = sheet(page).getByLabel(t("memories.field.date"));
-    await hand.tap(date);
-    // The first of a month, the calendar needs one more tap to turn back a page: not counted.
-    await hand.pick(() => date.fill(parisDateKey(-1)));
-    await hand.tap(save(page));
+    await hand.tap(read(page, "date"));
+    await hand.tap(page.getByTestId("date-sheet-yesterday"));
 
-    await expect(sheet(page)).toHaveCount(0);
+    await expect(page.getByTestId("undo-toast")).toContainText(t("edit.saved.date"));
     expect((await storedSouvenir(page, souvenir.id))?.occurredOn).toBe(parisDateKey(-1));
-    expect(hand.taps).toBe(TAPS.souvenirYesterday.today);
+    expect(hand.taps).toBe(TAPS.souvenirYesterday.direct);
   });
 });
 
