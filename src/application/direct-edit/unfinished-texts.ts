@@ -7,7 +7,11 @@ export type UnfinishedTexts = {
   /** Written at most every 500 ms. */
   keep(ref: FieldRef, text: string, from: string, options?: { refused?: boolean }): void;
   flush(): void;
-  forget(ref: FieldRef): void;
+  /**
+   * Removes this tab's copy. With `text`, only while it still holds these words: a save that ends
+   * must not take away what was typed since.
+   */
+  forget(ref: FieldRef, text?: string): void;
   /** Copies of closed tabs. */
   leftovers(): Promise<UnfinishedText[]>;
   drop(copy: UnfinishedText): void;

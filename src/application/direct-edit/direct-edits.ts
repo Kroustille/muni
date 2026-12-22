@@ -8,10 +8,4 @@ export type DirectEdits = {
   textOf(ref: FieldRef): Promise<{ state: "live" | "deleted"; text: string } | null>;
 };
 
-/**
- * A whole sheet, undone at once: the first value of each field wins.
- * Stub (T2803), implemented by T2811.
- */
-export function mergeUndo(_first: UndoPlan, _next: UndoPlan): UndoPlan {
-  throw new Error("not implemented");
-}
+export { mergeUndo } from "./undo-plan";

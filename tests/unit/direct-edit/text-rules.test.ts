@@ -1,0 +1,114 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  readTyped,
+  sameText,
+  storedText,
+  TEXT_RULES,
+  textFingerprint,
+  textRulesOf,
+  type TextRules,
+} from "@/application/direct-edit/text-rules";
+import type { OwnerKind } from "@/application/direct-edit/types";
+import { createItemUseCases } from "@/application/items";
+import { createSouvenirUseCases } from "@/application/memories-growth/souvenir-use-cases";
+import { newBookQuote } from "@/domain/book-quote";
+import { newMovieQuote } from "@/domain/movie-quote";
+
+import { InMemoryItemRepository } from "../../helpers/in-memory-item-repository";
+import { memorySyncedStore } from "../../helpers/memory-synced-store";
+
+const title: TextRules = { required: true, max: 10, lines: "one" };
+const story: TextRules = { required: false, max: 10, lines: "many" };
+
+describe("readTyped", () => {
+  it("trims, and keeps the words as typed", () => {
+    expect(readTyped("  Léa  ", title)).toEqual({ kind: "ok", value: "Léa" });
+    expect(readTyped("\n a\n\n b \n", story)).toEqual({ kind: "ok", value: "a\n\n b" });
+  });
+
+  it("reads a blank text as nothing, or as blank when it is required", () => {
+    expect(readTyped(" \n ", story)).toEqual({ kind: "ok", value: null });
+    expect(readTyped(" \n ", title)).toEqual({ kind: "blank" });
+  });
+
+  it("accepts the limit, spaces around it aside, and refuses one over without cutting", () => {
+    expect(readTyped(` ${"a".repeat(10)} `, title)).toEqual({ kind: "ok", value: "a".repeat(10) });
+    expect(readTyped("a".repeat(11), title)).toEqual({ kind: "too_long", max: 10 });
+  });
+
+  it("turns a line break into a space on one line, and keeps it in a long text", () => {
+    expect(readTyped("un\r\ndeux", title)).toEqual({ kind: "ok", value: "un deux" });
+    expect(readTyped("un\r\ndeux", story)).toEqual({ kind: "ok", value: "un\ndeux" });
+  });
+});
+
+describe("the limits of the fields", () => {
+  const ID = "a1111111-2222-4333-8444-555555555555";
+  const OWNER = "b1111111-2222-4333-8444-555555555555";
+  const createdAt = "2026-12-22T10:00:00.000Z";
+  const now = () => Date.parse(createdAt);
+
+  /** Saves `value` in a field through its use case (its schema for a quote). */
+  const saves: Record<OwnerKind, (field: string, value: string) => Promise<unknown>> = {
+    async souvenir(field, value) {
+      const useCases = createSouvenirUseCases({
+        souvenirs: memorySyncedStore(),
+        meta: new InMemoryItemRepository().meta,
+        idGenerator: { newId: () => ID },
+        now,
+      });
+      return useCases.createSouvenir({ title: "Dîner", [field]: value });
+    },
+    async item(field, value) {
+      const useCases = createItemUseCases({
+        repository: new InMemoryItemRepository(),
+        idGenerator: { newId: () => ID },
+        now,
+      });
+      const book = await useCases.createItem("book", "La Peste");
+      return useCases.updateItem(book.id, { [field]: value });
+    },
+    async book_quote(field, value) {
+      return newBookQuote({ id: ID, bookItemId: OWNER, text: "Mots", createdAt, [field]: value });
+    },
+    async movie_quote(field, value) {
+      return newMovieQuote({ id: ID, movieItemId: OWNER, text: "Mots", createdAt, [field]: value });
+    },
+  };
+
+  const fields = (Object.keys(TEXT_RULES) as OwnerKind[]).flatMap((kind) =>
+    Object.entries(TEXT_RULES[kind]).map(([field, rules]) => ({ kind, field, rules })),
+  );
+
+  it.each(fields)("$kind.$field is the limit of its use case", async ({ kind, field, rules }) => {
+    const longest = "a".repeat(rules.max);
+    await expect(saves[kind](field, longest)).resolves.toMatchObject({ [field]: longest });
+    await expect(saves[kind](field, `${longest}a`)).rejects.toThrow();
+    if (rules.required) await expect(saves[kind](field, "")).rejects.toThrow();
+  });
+
+  it("has no rule for a field it does not know", () => {
+    expect(textRulesOf("souvenir", "title")).toBe(TEXT_RULES.souvenir.title);
+    expect(textRulesOf("souvenir", "mood")).toBeUndefined();
+    expect(textRulesOf("item", "toString")).toBeUndefined();
+  });
+});
+
+describe("comparing texts", () => {
+  it("ignores the spaces around, and only them", () => {
+    expect(sameText(" Léa ", "Léa", title)).toBe(true);
+    expect(sameText("Léa", "Lea", title)).toBe(false);
+    expect(sameText("a\r\nb", "a\nb", story)).toBe(true);
+  });
+
+  it("shows nothing stored as an empty text", () => {
+    expect([null, undefined, 12, "a"].map(storedText)).toEqual(["", "", "12", "a"]);
+  });
+
+  it("gives the same fingerprint to the same text only", () => {
+    const texts = ["", " ", "Lea", "Léa", "éLa", "a".repeat(10_000), `${"a".repeat(9_999)}b`];
+    expect(new Set(texts.map(textFingerprint)).size).toBe(texts.length);
+    expect(textFingerprint("Léa")).toBe(textFingerprint(["L", "é", "a"].join("")));
+  });
+});
