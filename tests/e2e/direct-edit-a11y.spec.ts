@@ -143,7 +143,9 @@ test.describe("on a phone", () => {
 
   /** No sideways scroll, nothing outside the screen, no words cut by their box. */
   async function expectWhole(page: Page, where: string): Promise<void> {
-    const found = await page.evaluate(() => {
+    const found = await page.evaluate(async () => {
+      // A sheet still sliding in goes past its own dialog.
+      await Promise.allSettled(document.getAnimations().map(({ finished }) => finished));
       const root = document.documentElement;
       const out: string[] = [];
       if (root.scrollWidth > root.clientWidth + 1) out.push(`page ${root.scrollWidth} px wide`);
@@ -234,12 +236,16 @@ test.describe("with the keyboard alone", () => {
     }
     throw new Error(`Tab never reaches ${selector}`);
   }
+  /** On a miss, says where the focus is. */
   const expectFocusOn = (page: Page, selector: string) =>
     expect
-      .poll(() => page.evaluate((to) => document.activeElement?.matches(to) ?? false, selector), {
-        message: `the focus is on ${selector}`,
-      })
-      .toBe(true);
+      .poll(() =>
+        page.evaluate((to) => {
+          const active = document.activeElement;
+          return active?.matches(to) === true ? to : (active?.outerHTML.slice(0, 200) ?? "nowhere");
+        }, selector),
+      )
+      .toBe(selector);
 
   const button = (name: string) => `[data-field="${name}"] [data-testid=edit-open]`;
   const changeButton = (name: string) => `[data-field="${name}"] [data-testid=edit-change]`;
@@ -375,6 +381,21 @@ test.describe("with the keyboard alone", () => {
     await expectFocusOn(page, `${changeButton("with")}, [data-add]`);
 
     // Emptied: the « + » is back, with the focus.
+    await tabTo(page, button("body"));
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("ControlOrMeta+a");
+    await page.keyboard.press("Delete");
+    await page.keyboard.press("Escape");
+    await expectFocusOn(page, add("body"));
+  });
+
+  test("a text emptied on a full souvenir gives the focus to its « + », come back alone", async ({
+    page,
+  }) => {
+    await signInReady(page);
+    const { souvenir } = await seedFullSouvenir(page);
+    await open(page, souvenir.id);
+    await expect(page.locator("[data-add]")).toHaveCount(0);
     await tabTo(page, button("body"));
     await page.keyboard.press("Enter");
     await page.keyboard.press("ControlOrMeta+a");
