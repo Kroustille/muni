@@ -8,6 +8,7 @@ import {
 import type { SouvenirStore } from "@/application/ports/memories-growth-repositories";
 import { compareHlc } from "@/domain/clock";
 import type { Souvenir, SouvenirLink } from "@/domain/souvenir";
+import { updateStoredRow } from "../../helpers/memory-synced-store";
 import { buildSouvenir } from "./fixtures";
 
 /** 2026-11-11 at 23:30 UTC is already 2026-11-12 in Europe/Paris. */
@@ -42,6 +43,8 @@ function memoryStore(initial: Souvenir[] = []): SouvenirStore & { rows: Map<stri
       for (const listener of listeners) listener();
       return row;
     },
+    update: async (id, change) =>
+      updateStoredRow(rows, id, change, () => listeners.forEach((listener) => listener())),
     subscribe: (listener) => {
       listeners.add(listener);
       return () => listeners.delete(listener);
@@ -390,6 +393,100 @@ describe("souvenir use cases — update", () => {
     const created = await useCases.createSouvenir({ title: "Concert" });
     const updated = await useCases.updateSouvenir(created.id, { favourite: true });
     expect(updated.favourite).toBe(true);
+  });
+});
+
+describe("souvenir use cases — writes that cross (028)", () => {
+  /** A sync writes `row` right after the next read, before the use case writes. */
+  function landAfterNextRead(
+    souvenirs: ReturnType<typeof setup>["souvenirs"],
+    change: (row: Souvenir) => Souvenir,
+  ) {
+    const read = souvenirs.get;
+    souvenirs.get = async (id) => {
+      souvenirs.get = read;
+      const row = await read(id);
+      souvenirs.rows.set(id, change(row!));
+      return row;
+    };
+  }
+
+  it("keeps two edits started together, each with its own stamp", async () => {
+    const { useCases, souvenirs } = setup();
+    const { id } = await useCases.createSouvenir({ title: "Concert" });
+    await Promise.all([
+      useCases.updateSouvenir(id, { title: "Concert au Zénith" }),
+      useCases.updateSouvenir(id, { favourite: true }),
+    ]);
+    const stored = souvenirs.rows.get(id)!;
+    expect(stored).toMatchObject({ title: "Concert au Zénith", favourite: true });
+    expect(
+      compareHlc(stored.fieldsUpdatedAt.favourite!, stored.fieldsUpdatedAt.title!),
+    ).toBeGreaterThan(0);
+  });
+
+  it("keeps the last of two edits of one field, even when it puts the first value back", async () => {
+    const { useCases, souvenirs } = setup();
+    const { id } = await useCases.createSouvenir({ title: "Concert" });
+    await Promise.all([
+      useCases.updateSouvenir(id, { favourite: true }),
+      useCases.updateSouvenir(id, { favourite: false }),
+    ]);
+    expect(souvenirs.rows.get(id)!.favourite).toBe(false);
+  });
+
+  it("keeps two links added together, an edit started with a removal, and one with a deletion", async () => {
+    const { useCases, souvenirs } = setup();
+    const { id } = await useCases.createSouvenir({ title: "Biarritz" });
+    const film: SouvenirLink = { kind: "item", id: FILM_ID };
+    const plant: SouvenirLink = { kind: "plant", id: PLANT_ID };
+    await Promise.all([useCases.addSouvenirLink(id, film), useCases.addSouvenirLink(id, plant)]);
+    expect(souvenirs.rows.get(id)!.links).toEqual([film, plant]);
+
+    await Promise.all([
+      useCases.removeSouvenirLink(id, film),
+      useCases.updateSouvenir(id, { mood: "joyeux" }),
+    ]);
+    expect(souvenirs.rows.get(id)).toMatchObject({ links: [plant], mood: "joyeux" });
+
+    await Promise.all([
+      useCases.updateSouvenir(id, { body: "La mer." }),
+      useCases.deleteSouvenir(id),
+    ]);
+    expect(await useCases.restoreSouvenir(id)).toMatchObject({ body: "La mer.", deletedAt: null });
+  });
+
+  it("keeps what a sync brought between the read and the write", async () => {
+    const { useCases, souvenirs } = setup();
+    const { id } = await useCases.createSouvenir({ title: "Biarritz" });
+    const plant: SouvenirLink = { kind: "plant", id: PLANT_ID };
+    const film: SouvenirLink = { kind: "item", id: FILM_ID };
+
+    landAfterNextRead(souvenirs, (row) => ({ ...row, body: "Écrit ailleurs.", links: [plant] }));
+    await useCases.addSouvenirLink(id, film);
+    expect(souvenirs.rows.get(id)).toMatchObject({
+      body: "Écrit ailleurs.",
+      links: [plant, film],
+    });
+  });
+
+  it("refuses an edit when a sync deletes the souvenir meanwhile", async () => {
+    const { useCases, souvenirs } = setup();
+    const { id } = await useCases.createSouvenir({ title: "Biarritz" });
+    landAfterNextRead(souvenirs, (row) => ({ ...row, deletedAt: "2026-11-11T23:00:00.000Z" }));
+    await expectCode(useCases.updateSouvenir(id, { favourite: true }), "not_found");
+    expect(souvenirs.rows.get(id)!.favourite).toBe(false);
+  });
+
+  it("goes on after a refused edit", async () => {
+    const { useCases } = setup();
+    const { id } = await useCases.createSouvenir({ title: "Biarritz" });
+    const [refused, saved] = await Promise.allSettled([
+      useCases.updateSouvenir(id, { title: " " }),
+      useCases.updateSouvenir(id, { favourite: true }),
+    ]);
+    expect(refused.status).toBe("rejected");
+    expect(saved).toMatchObject({ status: "fulfilled", value: { favourite: true } });
   });
 });
 

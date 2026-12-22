@@ -15,6 +15,7 @@ import { achievementTitle } from "@/composition/achievement-titles";
 import type { Achievement } from "@/domain/achievement";
 import type { Item } from "@/domain/item";
 
+import { updateStoredRow } from "../../helpers/memory-synced-store";
 import { buildIdea } from "../ideas/fixtures";
 
 /** 021 T2143 (FR-048): the réalisation rule `ideas_realized`. */
@@ -57,6 +58,7 @@ function memoryAchievements(): AchievementStore & { rows: Map<string, Achievemen
       rows.set(row.id, row);
       return row;
     },
+    update: async (id, change) => updateStoredRow(rows, id, change),
     subscribe: () => () => undefined,
     outbox: async () => [...rows.keys()],
     clearOutbox: async () => undefined,

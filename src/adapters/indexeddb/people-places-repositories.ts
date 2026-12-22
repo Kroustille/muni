@@ -6,7 +6,7 @@ import type { RemoteRowResolution } from "@/application/ports/remote-row-store";
 import type { Person } from "@/domain/person";
 import type { Place } from "@/domain/place";
 import type { MuniDb } from "./db";
-import { resolveRemoteRow } from "./remote-row";
+import { localRowUpdate, resolveRemoteRow } from "./remote-row";
 
 type RowStore = "persons" | "places";
 type OutboxStore = "personOutbox" | "placeOutbox";
@@ -38,6 +38,8 @@ function createStore<T extends { id: string; deletedAt: string | null }>(
       notify();
       return row;
     },
+
+    update: localRowUpdate<T>(db, store, notify),
 
     subscribe(listener: () => void): Unsubscribe {
       listeners.add(listener);

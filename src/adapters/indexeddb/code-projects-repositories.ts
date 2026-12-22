@@ -7,7 +7,7 @@ import type { RemoteRowResolution } from "@/application/ports/remote-row-store";
 import type { CodeProgress } from "@/domain/code-progress";
 import type { CodeProject } from "@/domain/code-project";
 import type { MuniDb } from "./db";
-import { resolveRemoteRow } from "./remote-row";
+import { localRowUpdate, resolveRemoteRow } from "./remote-row";
 
 type RowStore = "codeProjects" | "codeProgress";
 type OutboxStore = "codeProjectOutbox" | "codeProgressOutbox";
@@ -39,6 +39,8 @@ function createStore<T extends { id: string; deletedAt: string | null }>(
       notify();
       return row;
     },
+
+    update: localRowUpdate<T>(db, store, notify),
 
     subscribe(listener: () => void): Unsubscribe {
       listeners.add(listener);

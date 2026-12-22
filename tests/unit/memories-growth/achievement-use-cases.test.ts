@@ -9,6 +9,7 @@ import type { AchievementStore } from "@/application/ports/memories-growth-repos
 import type { Achievement } from "@/domain/achievement";
 import { compareHlc } from "@/domain/clock";
 import type { SouvenirLink } from "@/domain/souvenir";
+import { updateStoredRow } from "../../helpers/memory-synced-store";
 import { buildAchievement } from "./fixtures";
 
 /** 2026-11-11 at 23:30 UTC is already 2026-11-12 in Europe/Paris. */
@@ -46,6 +47,8 @@ function memoryStore(initial: Achievement[] = []): AchievementStore & {
       for (const listener of listeners) listener();
       return row;
     },
+    update: async (id: string, change: (current: Achievement) => Achievement | null) =>
+      updateStoredRow(rows, id, change, () => listeners.forEach((listener) => listener())),
     subscribe: (listener: () => void) => {
       listeners.add(listener);
       return () => listeners.delete(listener);

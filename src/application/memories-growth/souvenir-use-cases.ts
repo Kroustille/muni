@@ -162,6 +162,35 @@ const sameLinks = (a: readonly SouvenirLink[], b: readonly SouvenirLink[]): bool
   a.length === b.length && a.every((link, index) => sameSouvenirLink(link, b[index]!));
 
 type EditableField = "title" | "occurredOn" | "body" | "mood" | "place" | "favourite" | "links";
+type SouvenirFields = Partial<Pick<Souvenir, EditableField | "deletedAt">>;
+type SouvenirWrite = { before: Souvenir; after: Souvenir };
+
+/** The fields of `changes` whose value differs from what `current` holds. */
+function changedFields(current: Souvenir, changes: SouvenirFields): (keyof SouvenirFields)[] {
+  return (Object.keys(changes) as (keyof SouvenirFields)[]).filter((field) =>
+    field === "links"
+      ? !sameLinks(current.links, changes.links!)
+      : changes[field] !== current[field],
+  );
+}
+
+/** `current` with `changes`, stamping only what changed; null when nothing did. */
+function withChanges(current: Souvenir, changes: SouvenirFields, stamp: string): Souvenir | null {
+  const changed = changedFields(current, changes);
+  if (changed.length === 0) return null;
+  return souvenirSchema.parse({
+    ...current,
+    ...Object.fromEntries(changed.map((field) => [field, changes[field]])),
+    fieldsUpdatedAt: {
+      ...current.fieldsUpdatedAt,
+      ...Object.fromEntries(changed.map((field) => [field, stamp])),
+    },
+  });
+}
+
+function assertLive(souvenir: Souvenir): void {
+  if (souvenir.deletedAt !== null) throw new SouvenirError("not_found");
+}
 
 export function createSouvenirUseCases(deps: SouvenirUseCasesDeps): SouvenirUseCases {
   const hlc = createFitnessHlc(deps.meta, deps.idGenerator, deps.now);
@@ -177,43 +206,55 @@ export function createSouvenirUseCases(deps: SouvenirUseCasesDeps): SouvenirUseC
     }
   }
 
-  async function cleanLinks(links: readonly SouvenirLink[]): Promise<SouvenirLink[]> {
-    const deduped = dedupeLinks(links);
-    await checkLinkTargets(deduped);
-    return deduped;
-  }
+  let queue: Promise<unknown> = Promise.resolve();
+  const serialized = <T>(task: () => Promise<T>): Promise<T> => {
+    const run = queue.then(task, task);
+    queue = run.catch(() => undefined);
+    return run;
+  };
 
-  async function requireLive(id: string): Promise<Souvenir> {
-    const current = await deps.souvenirs.get(id);
-    if (current === undefined || current.deletedAt !== null) throw new SouvenirError("not_found");
-    return current;
-  }
-
-  /** Writes only the fields whose value changed, each with a fresh HLC stamp. */
-  async function applyChanges(
-    current: Souvenir,
-    changes: Partial<Pick<Souvenir, EditableField | "deletedAt">>,
-  ): Promise<Souvenir> {
-    const changed = (Object.keys(changes) as (keyof typeof changes)[]).filter((field) => {
-      const next = changes[field];
-      const previous = current[field];
-      if (field === "links") return !sameLinks(previous as SouvenirLink[], next as SouvenirLink[]);
-      return next !== previous;
+  /**
+   * Every write to an existing souvenir. Two protections, against two kinds of concurrent write:
+   * - one at a time on this page, so an edit reads what the previous one wrote, and stamps follow
+   *   the order of the gestures;
+   * - the store's transaction applies `fieldsOf` again to the row as it is then, so what a sync
+   *   or another tab wrote since the first read stays.
+   * The first read draws no stamp when nothing changes, and checks what a transaction can't wait
+   * for: the stamp and the link targets live in other stores.
+   */
+  const write = (
+    id: string,
+    fieldsOf: (current: Souvenir) => SouvenirFields,
+  ): Promise<SouvenirWrite> =>
+    serialized(async () => {
+      const seen = await deps.souvenirs.get(id);
+      if (seen === undefined) throw new SouvenirError("not_found");
+      const planned = fieldsOf(seen);
+      if (changedFields(seen, planned).length === 0) return { before: seen, after: seen };
+      await checkLinkTargets(
+        (planned.links ?? []).filter(
+          (link) => !seen.links.some((held) => sameSouvenirLink(held, link)),
+        ),
+      );
+      const stamp = await hlc.nextFieldStamp();
+      const written = await deps.souvenirs.update(id, (current) =>
+        withChanges(current, fieldsOf(current), stamp),
+      );
+      if (written === undefined) throw new SouvenirError("not_found");
+      return written;
     });
-    if (changed.length === 0) return current;
-    const stamp = await hlc.nextFieldStamp();
-    const next: Souvenir = {
-      ...current,
-      ...Object.fromEntries(changed.map((field) => [field, changes[field]])),
-      fieldsUpdatedAt: {
-        ...current.fieldsUpdatedAt,
-        ...Object.fromEntries(changed.map((field) => [field, stamp])),
-      },
-    };
-    return deps.souvenirs.upsert(souvenirSchema.parse(next));
-  }
 
-  async function cleanPatch(patch: SouvenirPatch): Promise<Partial<Pick<Souvenir, EditableField>>> {
+  /** `write`, refused on a deleted souvenir. */
+  const writeLive = (
+    id: string,
+    fieldsOf: (current: Souvenir) => SouvenirFields,
+  ): Promise<SouvenirWrite> =>
+    write(id, (current) => {
+      assertLive(current);
+      return fieldsOf(current);
+    });
+
+  function cleanPatch(patch: SouvenirPatch): Partial<Pick<Souvenir, EditableField>> {
     const changes: Partial<Pick<Souvenir, EditableField>> = {};
     if (patch.title !== undefined) changes.title = cleanTitle(patch.title);
     if (patch.occurredOn !== undefined) changes.occurredOn = cleanDate(patch.occurredOn, today());
@@ -224,7 +265,7 @@ export function createSouvenirUseCases(deps: SouvenirUseCasesDeps): SouvenirUseC
     }
     if (patch.mood !== undefined) changes.mood = patch.mood;
     if (patch.favourite !== undefined) changes.favourite = patch.favourite;
-    if (patch.links !== undefined) changes.links = await cleanLinks(patch.links);
+    if (patch.links !== undefined) changes.links = dedupeLinks(patch.links);
     return changes;
   }
 
@@ -248,11 +289,12 @@ export function createSouvenirUseCases(deps: SouvenirUseCasesDeps): SouvenirUseC
     },
 
     async createSouvenir(input) {
-      const fields = await cleanPatch({
+      const fields = cleanPatch({
         ...input,
         title: input.title ?? "",
         occurredOn: input.occurredOn ?? today(),
       });
+      await checkLinkTargets(fields.links ?? []);
       const stamp = await hlc.nextFieldStamp();
       const souvenir = souvenirSchema.parse({
         id: deps.idGenerator.newId(),
@@ -278,36 +320,32 @@ export function createSouvenirUseCases(deps: SouvenirUseCasesDeps): SouvenirUseC
       return deps.souvenirs.upsert(souvenir);
     },
 
-    async updateSouvenir(id, patch) {
-      const current = await requireLive(id);
-      return applyChanges(current, await cleanPatch(patch));
-    },
+    updateSouvenir: async (id, patch) => (await writeLive(id, () => cleanPatch(patch))).after,
 
     async deleteSouvenir(id) {
-      const current = await deps.souvenirs.get(id);
-      if (current === undefined) throw new SouvenirError("not_found");
-      if (current.deletedAt !== null) return current;
-      return applyChanges(current, { deletedAt: new Date(deps.now()).toISOString() });
+      const deletedAt = new Date(deps.now()).toISOString();
+      const { after } = await write(id, (current) =>
+        current.deletedAt === null ? { deletedAt } : {},
+      );
+      return after;
     },
 
-    async restoreSouvenir(id) {
-      const current = await deps.souvenirs.get(id);
-      if (current === undefined) throw new SouvenirError("not_found");
-      if (current.deletedAt === null) return current;
-      return applyChanges(current, { deletedAt: null });
-    },
+    restoreSouvenir: async (id) => (await write(id, () => ({ deletedAt: null }))).after,
 
     async addSouvenirLink(id, link) {
-      const current = await requireLive(id);
-      if (current.links.some((existing) => sameSouvenirLink(existing, link))) return current;
-      return applyChanges(current, { links: await cleanLinks([...current.links, link]) });
+      const { after } = await writeLive(id, ({ links }) =>
+        links.some((existing) => sameSouvenirLink(existing, link))
+          ? {}
+          : { links: dedupeLinks([...links, link]) },
+      );
+      return after;
     },
 
     async removeSouvenirLink(id, link) {
-      const current = await requireLive(id);
-      return applyChanges(current, {
-        links: current.links.filter((existing) => !sameSouvenirLink(existing, link)),
-      });
+      const { after } = await writeLive(id, ({ links }) => ({
+        links: links.filter((existing) => !sameSouvenirLink(existing, link)),
+      }));
+      return after;
     },
 
     async listSouvenirsLinkedTo(target) {

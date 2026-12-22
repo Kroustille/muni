@@ -11,6 +11,15 @@ export interface SyncedLocalStore<T extends { id: string; deletedAt: string | nu
   get(id: string): Promise<T | undefined>;
   list(includeDeleted?: boolean): Promise<T[]>;
   upsert(row: T, options?: { enqueue?: boolean }): Promise<T>;
+  /**
+   * Reads and writes in one transaction, the outbox included, so no other write is lost between
+   * the two. `change` returns null to write nothing: `after` is then `before`, and nobody is
+   * told. `change` must not await anything. Undefined when there is no such row.
+   */
+  update(
+    id: string,
+    change: (current: T) => T | null,
+  ): Promise<{ before: T; after: T } | undefined>;
   subscribe(listener: () => void): Unsubscribe;
   outbox(): Promise<string[]>;
   clearOutbox(ids: string[]): Promise<void>;

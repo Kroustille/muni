@@ -15,6 +15,7 @@ import type { AchievementStore } from "@/application/ports/memories-growth-repos
 import { achievementTitle } from "@/composition/achievement-titles";
 import type { Achievement } from "@/domain/achievement";
 import type { RecapAchievement } from "@/domain/recap";
+import { updateStoredRow } from "../../helpers/memory-synced-store";
 
 /** 022 FR-079, FR-080: three réalisation rules for compositions. */
 
@@ -79,6 +80,7 @@ function memoryAchievements(): AchievementStore & { rows: Map<string, Achievemen
       rows.set(row.id, row);
       return row;
     },
+    update: async (id, change) => updateStoredRow(rows, id, change),
     subscribe: () => () => undefined,
     outbox: async () => [...rows.keys()],
     clearOutbox: async () => undefined,

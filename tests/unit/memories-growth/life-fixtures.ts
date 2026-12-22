@@ -31,6 +31,7 @@ import type {
 } from "@/domain/music-practice/recap-types";
 import type { ReadingDay } from "@/domain/reading-day";
 import type { Souvenir } from "@/domain/souvenir";
+import { updateStoredRow } from "../../helpers/memory-synced-store";
 import { InMemoryItemRepository } from "../../helpers/in-memory-item-repository";
 import { buildProgress, buildProject, daysBack } from "../code-projects/fixtures";
 import { workoutLog } from "../fitness/fixtures";
@@ -161,6 +162,12 @@ export class CountingStore<
     this.rows.set(row.id, row);
     for (const listener of [...this.listeners]) listener();
     return row;
+  }
+
+  async update(id: string, change: (current: T) => T | null) {
+    return updateStoredRow(this.rows, id, change, () =>
+      this.listeners.forEach((listener) => listener()),
+    );
   }
 
   subscribe(listener: () => void) {

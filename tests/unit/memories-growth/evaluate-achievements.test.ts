@@ -20,6 +20,7 @@ import { deterministicUuid, MEMORIES_NAMESPACE } from "@/domain/deterministic-uu
 import { updateItem, type Item } from "@/domain/item";
 import type { RecapAchievement, RecapDomainId } from "@/domain/recap";
 import type { Souvenir } from "@/domain/souvenir";
+import { updateStoredRow } from "../../helpers/memory-synced-store";
 import { makeItem } from "../../helpers/item-repository.contract";
 import { createRecapTestDeps } from "../recap/recap-fixtures";
 import { buildAchievement, buildSouvenir } from "./fixtures";
@@ -47,6 +48,8 @@ function memoryAchievements(initial: Achievement[] = []): AchievementStore & {
       rows.set(row.id, row);
       return row;
     },
+    update: async (id: string, change: (current: Achievement) => Achievement | null) =>
+      updateStoredRow(rows, id, change, () => (store.writes += 1)),
     subscribe: () => () => undefined,
     outbox: async () => [...rows.keys()],
     clearOutbox: async () => undefined,

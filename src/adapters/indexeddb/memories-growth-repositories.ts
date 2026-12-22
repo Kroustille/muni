@@ -5,7 +5,7 @@ import type {
 } from "@/application/ports/memories-growth-repositories";
 import type { RemoteRowStore } from "@/application/ports/remote-row-store";
 import type { MuniDb } from "./db";
-import { resolveRemoteRow } from "./remote-row";
+import { localRowUpdate, resolveRemoteRow } from "./remote-row";
 
 type EntityStore = "souvenirs" | "goals" | "goalCheckins" | "achievements";
 type OutboxStore = "souvenirOutbox" | "goalOutbox" | "goalCheckinOutbox" | "achievementOutbox";
@@ -38,6 +38,8 @@ function createSyncedStore<T extends { id: string; deletedAt: string | null }>(
       notify();
       return row;
     },
+
+    update: localRowUpdate<T>(db, store, notify),
 
     subscribe(listener): Unsubscribe {
       listeners.add(listener);

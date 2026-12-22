@@ -10,6 +10,7 @@ import { compareHlc } from "@/domain/clock";
 import type { Goal, GoalCheckin } from "@/domain/goal";
 import type { RecapAchievement } from "@/domain/recap";
 import type { Souvenir } from "@/domain/souvenir";
+import { updateStoredRow } from "../../helpers/memory-synced-store";
 import { buildGoal, buildGoalCheckin, buildSouvenir } from "./fixtures";
 
 /** 2026-11-19 at 23:30 UTC is already 2026-11-20 in Europe/Paris. */
@@ -34,6 +35,11 @@ class MemoryStore<
     this.rows.set(row.id, row);
     for (const listener of this.listeners) listener();
     return row;
+  }
+  async update(id: string, change: (current: T) => T | null) {
+    return updateStoredRow(this.rows, id, change, () =>
+      this.listeners.forEach((listener) => listener()),
+    );
   }
   subscribe(listener: () => void) {
     this.listeners.add(listener);

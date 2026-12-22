@@ -1,6 +1,25 @@
 import type { RemoteRowResolution } from "@/application/ports/remote-row-store";
 
 /**
+ * `SyncedLocalStore.update` over a map: reads and writes in one step, like the IndexedDB
+ * transaction. `written` runs after a write, not when `change` returned null.
+ */
+export function updateStoredRow<T extends { id: string }>(
+  rows: Map<string, T>,
+  id: string,
+  change: (current: T) => T | null,
+  written: () => void = () => undefined,
+): { before: T; after: T } | undefined {
+  const before = rows.get(id);
+  if (before === undefined) return undefined;
+  const after = change(before);
+  if (after === null) return { before, after: before };
+  rows.set(id, structuredClone(after));
+  written();
+  return { before, after };
+}
+
+/**
  * An in-memory synced store with its outbox. `resolveRemote` reads, resolves and writes in one
  * step, like the IndexedDB transaction, so a test can tell a store that keeps local edits.
  */
@@ -22,6 +41,8 @@ export function memorySyncedStore<T extends { id: string }>() {
       if (options.enqueue !== false) queued.add(row.id);
       return row;
     },
+    update: async (id: string, change: (current: T) => T | null) =>
+      updateStoredRow(rows, id, change, () => queued.add(id)),
     subscribe: () => () => undefined,
     outbox: async () => [...queued],
     clearOutbox: async (ids: string[]) => {

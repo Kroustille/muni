@@ -70,30 +70,24 @@ export async function writeResolved(
 }
 
 /**
- * Reads row `id` of `store` and writes what `resolve` returns in one readwrite transaction over
- * the rows and their outbox: a local write issued meanwhile waits for it, so it is never
- * overwritten.
+ * Runs `task` in one readwrite transaction over the rows of `store` and their outbox. When it
+ * throws, nothing it did is written. `task` may await only what it asks of `rows` and `outbox`.
  */
-export async function resolveRemoteRow<S extends SyncedRowStore>(
+async function inRowTransaction<S extends SyncedRowStore, R>(
   db: MuniDb,
   store: S,
-  id: string,
-  resolve: (local: RowOf<S> | undefined) => RemoteRowResolution<RowOf<S>>,
-): Promise<{ row: RowOf<S>; written: boolean }> {
+  task: (rows: Rows & { get(id: string): Promise<unknown> }, outbox: Outbox) => Promise<R>,
+): Promise<R> {
   // The store names are checked by the signature; idb cannot type a transaction over a union.
   const outboxStore = OUTBOX_OF[store];
   const tx = (db as unknown as IDBPDatabase).transaction([store, outboxStore], "readwrite");
   const done = tx.done;
-  let result: { row: RowOf<S>; written: boolean };
+  let result: R;
   try {
-    const rows = tx.objectStore(store);
-    const outbox = tx.objectStore(outboxStore);
-    const stored = (await rows.get(id)) as RowOf<S> | undefined;
-    const { row, queued } = resolve(stored);
-    result = { row, written: await writeResolved(rows, outbox, stored, row, queued) };
+    result = await task(tx.objectStore(store), tx.objectStore(outboxStore));
   } catch (error) {
     try {
-      tx.abort(); // nothing of this resolution is written
+      tx.abort();
     } catch {
       // Already aborted by the failed request.
     }
@@ -102,4 +96,46 @@ export async function resolveRemoteRow<S extends SyncedRowStore>(
   }
   await done;
   return result;
+}
+
+/**
+ * Reads row `id` of `store` and writes what `resolve` returns in one readwrite transaction over
+ * the rows and their outbox: a local write issued meanwhile waits for it, so it is never
+ * overwritten.
+ */
+export function resolveRemoteRow<S extends SyncedRowStore>(
+  db: MuniDb,
+  store: S,
+  id: string,
+  resolve: (local: RowOf<S> | undefined) => RemoteRowResolution<RowOf<S>>,
+): Promise<{ row: RowOf<S>; written: boolean }> {
+  return inRowTransaction(db, store, async (rows, outbox) => {
+    const stored = (await rows.get(id)) as RowOf<S> | undefined;
+    const { row, queued } = resolve(stored);
+    return { row, written: await writeResolved(rows, outbox, stored, row, queued) };
+  });
+}
+
+/**
+ * `SyncedLocalStore.update` of `store`, whose row type is T: reads the row, writes what `change`
+ * makes of it and queues it for a push, in one transaction, then calls `onWritten`. A null or an
+ * identical row writes and queues nothing.
+ */
+export function localRowUpdate<T extends { id: string }>(
+  db: MuniDb,
+  store: SyncedRowStore,
+  onWritten: () => void,
+): (id: string, change: (current: T) => T | null) => Promise<{ before: T; after: T } | undefined> {
+  return async (id, change) => {
+    const updated = await inRowTransaction(db, store, async (rows, outbox) => {
+      const before = (await rows.get(id)) as T | undefined;
+      if (before === undefined) return undefined;
+      const after = change(before);
+      if (after === null || sameStoredRow(before, after)) return { before, after: before };
+      await writeResolved(rows, outbox, before, after, true);
+      return { before, after };
+    });
+    if (updated !== undefined && updated.after !== updated.before) onWritten();
+    return updated;
+  };
 }

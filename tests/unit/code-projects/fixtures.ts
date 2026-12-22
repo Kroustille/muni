@@ -1,5 +1,6 @@
 import type { CodeProject } from "@/domain/code-project";
 import { codeProgressId, type CodeProgress } from "@/domain/code-progress";
+import { updateStoredRow } from "../../helpers/memory-synced-store";
 
 /** Fixtures for 020 Projets de code (T2002). */
 
@@ -85,6 +86,12 @@ export function memoryCodeProjectStores(
         for (const listener of [...listeners]) listener();
         return row;
       },
+      update: async (id: string, change: (current: T) => T | null) =>
+        updateStoredRow(byId, id, change, () => {
+          writes += 1;
+          queued.add(id);
+          for (const listener of [...listeners]) listener();
+        }),
       subscribe: (listener: () => void) => {
         listeners.add(listener);
         return () => listeners.delete(listener);
