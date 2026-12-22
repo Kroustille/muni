@@ -88,6 +88,8 @@ function OpenDateSheet({
     flushSync(() => setTyping(true));
     const input = inputRef.current?.querySelector("input");
     input?.focus({ preventScroll: true });
+    // On a computer the open calendar would keep the keys from the field.
+    if (!window.matchMedia("(hover: none)").matches) return;
     try {
       input?.showPicker();
     } catch {
@@ -174,7 +176,10 @@ function OpenDateSheet({
               }}
               onBlur={onBlur}
               onKeyDown={(event: KeyboardEvent) => {
-                if (event.key === "Enter") leaveInput();
+                if (event.key !== "Enter") return;
+                // The button that takes the focus back must not receive the same key.
+                event.preventDefault();
+                leaveInput();
               }}
               data-testid={`${testId}-input`}
             />
