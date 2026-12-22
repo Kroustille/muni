@@ -107,12 +107,13 @@ test("one tap records today, offline, and « Annuler » takes it back; the tile 
   context,
 }) => {
   const { rose, dune } = await openSeeded(page);
-  await page.waitForLoadState("networkidle"); // the opening's own sync and prefetches
+  await page.waitForLoadState("networkidle"); // the opening's own sync
   await context.setOffline(true);
   const requests: string[] = [];
   page.on("request", (request) => {
-    // The other pages' code, fetched ahead at idle moments, has nothing to do with the tap.
-    if (!request.url().includes("/_next/static/")) requests.push(request.url());
+    // The router fetches the pages of links ahead, « Ta semaine »'s too, which the day has just
+    // brought: only a call to the server's data would come from the gesture.
+    if (new URL(request.url()).pathname.startsWith("/api/")) requests.push(request.url());
   });
 
   await expectMarked(page, ROSE, false);
