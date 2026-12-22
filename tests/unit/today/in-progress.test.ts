@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   IN_PROGRESS_LIMIT,
+  keepShownOrder,
   lastTouchedMs,
   selectInProgress,
   selectTodayWorkout,
@@ -9,6 +10,12 @@ import {
 import { formatHlc } from "@/domain/clock";
 import { updateItem, type Item } from "@/domain/item";
 import { makeItem } from "../../helpers/item-repository.contract";
+import {
+  buildReadingDay,
+  insightsOnlyDay,
+  removedReadingDay,
+  stampAt,
+} from "../reading-days/fixtures";
 import { scheduledSession, skipRecord, template, workoutLog } from "../fitness/fixtures";
 
 const touched = (item: Item, iso: string): Item =>
@@ -18,7 +25,15 @@ describe("selectInProgress (016 US7 scenario 2)", () => {
   it("shows a book being read with « p. 212 sur 580 » and its gauge", () => {
     const book = makeItem({ type: "book", status: "reading", pagesRead: 212, pageCount: 580 });
     expect(selectInProgress([book])).toEqual([
-      { kind: "book", item: book, pagesRead: 212, pageCount: 580, percent: 37 },
+      {
+        kind: "book",
+        item: book,
+        pagesRead: 212,
+        pageCount: 580,
+        percent: 37,
+        readToday: false,
+        todayPage: null,
+      },
     ]);
   });
 
@@ -32,6 +47,8 @@ describe("selectInProgress (016 US7 scenario 2)", () => {
       pagesRead: null,
       pageCount: null,
       percent: null,
+      readToday: false,
+      todayPage: null,
     });
     expect(cards).toContainEqual({
       kind: "book",
@@ -39,6 +56,8 @@ describe("selectInProgress (016 US7 scenario 2)", () => {
       pagesRead: 40,
       pageCount: null,
       percent: null,
+      readToday: false,
+      todayPage: null,
     });
   });
 
@@ -220,5 +239,112 @@ describe("selectTodayWorkout (019 FR-064, US6 scenario 4)", () => {
         dateKey: TODAY,
       }),
     ).toBeNull();
+  });
+});
+
+describe("selectInProgress: reading days (026 FR-010)", () => {
+  const TODAY = "2026-12-16";
+  const book = (title: string, day: string) =>
+    touched(makeItem({ type: "book", status: "reading", title }), `${day}T10:00:00.000Z`);
+
+  it("tells whether today is marked, and today's page", async () => {
+    const rose = book("Le Nom de la rose", "2026-12-03");
+    const dune = book("Dune", "2026-12-02");
+    const emma = book("Emma", "2026-12-01");
+    const rows = new Map([
+      [
+        rose.id,
+        [
+          await buildReadingDay({ bookId: rose.id, readOn: "2026-12-10", page: 100 }),
+          await buildReadingDay({ bookId: rose.id, readOn: TODAY, page: 212 }),
+        ],
+      ],
+      [dune.id, [await buildReadingDay({ bookId: dune.id, readOn: "2026-12-15", page: 40 })]],
+      [emma.id, [await buildReadingDay({ bookId: emma.id, readOn: TODAY })]],
+    ]);
+    const cards = selectInProgress([rose, dune, emma], undefined, { today: TODAY, rows });
+    const states = cards.map((card) => [
+      card.item.title,
+      card.kind === "book" && [card.readToday, card.todayPage],
+    ]);
+    expect(Object.fromEntries(states)).toEqual({
+      "Le Nom de la rose": [true, 212],
+      Dune: [false, null],
+      Emma: [true, null],
+    });
+  });
+
+  it("does not take a removed day, or one kept for the statistics alone, for today's mark", async () => {
+    const rose = book("Le Nom de la rose", "2026-12-01");
+    const dune = book("Dune", "2026-12-03");
+    const rows = new Map([
+      [
+        rose.id,
+        [
+          await removedReadingDay({ bookId: rose.id, readOn: TODAY }),
+          await insightsOnlyDay({ bookId: rose.id, readOn: TODAY }),
+        ],
+      ],
+    ]);
+    const cards = selectInProgress([rose, dune], undefined, { today: TODAY, rows });
+    // Not touched either: Dune stays first.
+    expect(cards.map((card) => card.item.title)).toEqual(["Dune", "Le Nom de la rose"]);
+    expect(cards[1]).toMatchObject({ readToday: false, todayPage: null });
+  });
+
+  it("counts a mark as touching the book, by the moment it was made", async () => {
+    const rose = book("Le Nom de la rose", "2026-12-01");
+    const dune = book("Dune", "2026-12-14");
+    // « Hier », marked today: the gesture is today's.
+    const yesterday = await buildReadingDay({
+      bookId: rose.id,
+      readOn: "2026-12-15",
+      fieldsUpdatedAt: { deletedAt: stampAt("2026-12-16T08:00:00.000Z") },
+    });
+    const rows = new Map([[rose.id, [yesterday]]]);
+    expect(lastTouchedMs(rose, [yesterday])).toBe(Date.parse("2026-12-16T08:00:00.000Z"));
+    const order = (reading?: Parameters<typeof selectInProgress>[2]) =>
+      selectInProgress([rose, dune], undefined, reading).map((card) => card.item.title);
+    expect(order()).toEqual(["Dune", "Le Nom de la rose"]);
+    expect(order({ today: TODAY, rows })).toEqual(["Le Nom de la rose", "Dune"]);
+  });
+});
+
+describe("keepShownOrder (026 FR-010)", () => {
+  const cards = ["a", "b", "c", "d", "e"].map((title, index) =>
+    makeItem({
+      id: `00000000-0000-4000-8000-0000000001${index}0`,
+      type: "book",
+      status: "reading",
+      title,
+    }),
+  );
+  const pick = (names: string) =>
+    [...names].map((name) => selectInProgress([cards.find((item) => item.title === name)!])[0]!);
+  const ids = (names: string) => pick(names).map((card) => card.item.id);
+  const kept = (shown: string, next: string) =>
+    keepShownOrder(ids(shown), pick(next))
+      .map((card) => card.item.title)
+      .join("");
+
+  it("leaves the tiles on screen where they are when one is marked", () => {
+    expect(kept("abcd", "cabd")).toBe("abcd");
+  });
+
+  it("puts a new tile in the place of the one that left", () => {
+    expect(kept("abcd", "eacd")).toBe("aecd");
+    expect(kept("abcd", "eabc")).toBe("abce");
+  });
+
+  it("closes the gap when a tile leaves, and adds a new one last", () => {
+    expect(kept("abc", "ca")).toBe("ac");
+    expect(kept("ab", "cba")).toBe("abc");
+  });
+
+  it("takes the new order when nothing was on screen, and carries the new cards", () => {
+    expect(kept("", "cab")).toBe("cab");
+    const [card] = pick("a");
+    const marked = { ...card!, readToday: true } as typeof card & object;
+    expect(keepShownOrder([card!.item.id], [marked])).toEqual([marked]);
   });
 });

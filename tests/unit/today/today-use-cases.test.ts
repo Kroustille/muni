@@ -21,6 +21,7 @@ import type { FitnessScheduledSession } from "@/domain/fitness/scheduled-session
 import type { FitnessSessionTemplate } from "@/domain/fitness/session-template";
 import type { FitnessSkipRecord, FitnessWorkoutLog } from "@/domain/fitness/workout-log";
 import { scheduledSession, template, workoutLog } from "../fitness/fixtures";
+import { buildReadingDay, memoryReadingDayStore, stampAt } from "../reading-days/fixtures";
 
 /** Wednesday 9 December 2026, 18:30 in Paris. */
 const NOW = Date.parse("2026-12-09T17:30:00Z");
@@ -399,6 +400,75 @@ describe("createTodayUseCases().load: the workout tile (019 FR-064)", () => {
     const snapshot = await createTodayUseCases(deps).load();
     expect(snapshot.workout).toBeNull();
     expect(snapshot.inProgress).toHaveLength(1);
+    error.mockRestore();
+  });
+});
+
+describe("createTodayUseCases().load: reading days (026)", () => {
+  const TODAY = "2026-12-09";
+  const reading = (title: string, day: string) =>
+    updateItem(makeItem({ type: "book", status: "reading", title }), {
+      fieldsUpdatedAt: { status: `${day}T10:00:00.000Z` },
+    });
+
+  it("marks the tiles, orders them by touch and counts the week, from two small reads", async () => {
+    const rose = reading("Le Nom de la rose", "2026-12-01");
+    const dune = reading("Dune", "2026-12-05");
+    const { deps, query } = await setup([
+      rose,
+      dune,
+      makeItem({ type: "book", status: "to_read" }),
+      makeItem({ type: "movie", status: "in_progress", mediaKind: "series" }),
+    ]);
+    const days = memoryReadingDayStore([
+      await buildReadingDay({
+        bookId: rose.id,
+        readOn: TODAY,
+        page: 212,
+        fieldsUpdatedAt: { deletedAt: stampAt("2026-12-09T17:00:00.000Z") },
+      }),
+      await buildReadingDay({ bookId: rose.id, readOn: "2026-12-07" }),
+      await buildReadingDay({ bookId: rose.id, readOn: "2026-12-06" }), // last Sunday
+    ]);
+    const list = vi.spyOn(days, "list");
+    const listByBook = vi.spyOn(days, "listByBook");
+
+    const snapshot = await createTodayUseCases({ ...deps, readingDays: days }).load();
+
+    expect(snapshot.inProgress[0]).toMatchObject({
+      item: { title: "Le Nom de la rose" },
+      readToday: true,
+      todayPage: 212,
+    });
+    expect(snapshot.inProgress.find((card) => card.item.id === dune.id)).toMatchObject({
+      readToday: false,
+      todayPage: null,
+    });
+    expect(snapshot.week?.activities).toEqual([{ kind: "readingDay", count: 2 }]);
+    // SC-006: the week and the books « En cours » only, never the whole store; one items read.
+    expect(list.mock.calls).toEqual([
+      [expect.objectContaining({ startDate: "2026-12-07", endDate: "2026-12-13" })],
+    ]);
+    expect(listByBook.mock.calls.map(([id]) => id).sort()).toEqual([rose.id, dune.id].sort());
+    expect(query).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps every block when the reading days cannot be read", async () => {
+    const { deps } = await setup([
+      reading("Dune", "2026-12-05"),
+      makeItem({ type: "movie", status: "watched", watchedAt: "2026-12-08" }),
+    ]);
+    const failing = async () => {
+      throw new Error("IndexedDB closed");
+    };
+    const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const snapshot = await createTodayUseCases({
+      ...deps,
+      readingDays: { list: failing, listByBook: failing },
+    }).load();
+    expect(snapshot).toEqual(await createTodayUseCases(deps).load());
+    expect(snapshot.inProgress).toHaveLength(1);
+    expect(snapshot.week?.activities).toEqual([{ kind: "movie", count: 1 }]);
     error.mockRestore();
   });
 });

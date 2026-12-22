@@ -2,6 +2,12 @@ import type { ResurfacedIdea, ResurfacingUseCase } from "@/application/ideas/res
 import type { BookQuoteRepository } from "@/application/ports/book-quote-repository";
 import type { ItemQuery, ItemRepository } from "@/application/ports/item-repository";
 import type { MovieQuoteRepository } from "@/application/ports/movie-quote-repository";
+import type { ReadingDayStore } from "@/application/ports/reading-days-repositories";
+import {
+  createReadingDaysQuery,
+  type ReadingDayLine,
+  type ReadingDaysQuery,
+} from "@/application/reading-days/reading-days-query";
 import type { RecapDeps } from "@/application/recap/contributor-types";
 import { DEFAULT_ACTIVITY_TIMEZONE } from "@/application/shared/activity-days";
 import { pickDailyQuote, quoteCandidates, type DailyQuote } from "@/application/today/daily-quote";
@@ -11,6 +17,7 @@ import {
   selectInProgress,
   selectTodayWorkout,
   type InProgressCard,
+  type InProgressReading,
   type InProgressWorkoutCard,
 } from "@/application/today/in-progress";
 import type { FitnessWorkoutRepository } from "@/application/ports/fitness-workout-repository";
@@ -66,6 +73,8 @@ export type TodayDeps = {
   fitness?: TodayFitnessSource;
   /** 022 US3: compositions and their sessions; without it « En cours » has no focus tile. */
   compositions?: CompositionTodaySource;
+  /** 026: without it no tile is marked as read today and « Ta semaine » has no reading days. */
+  readingDays?: Pick<ReadingDayStore, "list" | "listByBook">;
 };
 
 /** A project of the « Projets » block, with its next idea when it has open ideas (024 FR-019). */
@@ -208,6 +217,45 @@ export function createTodayUseCases(deps: TodayDeps): TodayUseCases {
     }
   }
 
+  /** The week's reading days (026) over the items already read; none when the read fails. */
+  function weekReadingDays(items: readonly Item[]): Pick<ReadingDaysQuery, "list"> | undefined {
+    const days = deps.readingDays;
+    if (days === undefined) return undefined;
+    const query = createReadingDaysQuery({
+      items: snapshotItemQuery(items),
+      days: { list: (range) => days.list(range), subscribe: () => () => undefined },
+      timeZone,
+    });
+    return {
+      list: (range) =>
+        query.list(range).catch((error: unknown): ReadingDayLine[] => {
+          // A local read; if it fails the other parts of the sentence still show.
+          console.error("Aujourd'hui: reading days failed", error);
+          return [];
+        }),
+    };
+  }
+
+  /** The reading days of each book « En cours »: the tiles' state and their order (026). */
+  async function loadInProgressReading(
+    items: readonly Item[],
+    today: string,
+  ): Promise<InProgressReading | undefined> {
+    const days = deps.readingDays;
+    if (days === undefined) return undefined;
+    const books = items.filter((item) => item.type === "book" && item.status === "reading");
+    try {
+      const rows = await Promise.all(
+        books.map(async ({ id }) => [id, await days.listByBook(id)] as const),
+      );
+      return { today, rows: new Map(rows) };
+    } catch (error) {
+      // A local read; if it fails the tiles still show, unmarked.
+      console.error("Aujourd'hui: reading days failed", error);
+      return undefined;
+    }
+  }
+
   async function loadQuote(items: readonly Item[], dateKey: string): Promise<DailyQuote | null> {
     const [bookQuotes, movieQuotes] = await Promise.all([
       deps.bookQuotes.listAll(),
@@ -312,8 +360,13 @@ export function createTodayUseCases(deps: TodayDeps): TodayUseCases {
         loadWorkout(workoutRows, greeting.dateKey),
       ]);
       const items = rows.filter((item) => item.deletedAt === null);
-      const [week, quote, hasContent, resurfacedIdea, compositions] = await Promise.all([
-        loadWeekSentence({ ...recap, items: snapshotItemQuery(items) }, greeting.dateKey, timeZone),
+      const [week, quote, hasContent, resurfacedIdea, compositions, reading] = await Promise.all([
+        loadWeekSentence(
+          { ...recap, items: snapshotItemQuery(items) },
+          greeting.dateKey,
+          timeZone,
+          weekReadingDays(items),
+        ),
         loadQuote(items, greeting.dateKey),
         items.length > 0 || hasLiveProject(code.projects)
           ? Promise.resolve(true)
@@ -324,6 +377,7 @@ export function createTodayUseCases(deps: TodayDeps): TodayUseCases {
         // 024 FR-011: a live project's ideas live on its page, never resurfaced.
         loadResurfacedIdea(withoutProjectIdeas(rows, code.projects), greeting.dateKey),
         loadCompositionCards(compositionRows, greeting.dateKey),
+        loadInProgressReading(items, greeting.dateKey),
       ]);
       return {
         greeting,
@@ -331,6 +385,7 @@ export function createTodayUseCases(deps: TodayDeps): TodayUseCases {
         inProgress: selectInProgress(
           items,
           workout === null ? IN_PROGRESS_LIMIT : IN_PROGRESS_LIMIT - 1,
+          reading,
         ),
         // 024: a project idea realized on a day counts as a progress of its project.
         projects: withNextIdeas(
