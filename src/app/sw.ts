@@ -6,6 +6,8 @@ import {
   buildRuntimeCaching,
   deleteOtherBuildPageCaches,
   newerBuildFirst,
+  STORED_PAGE_IGNORED_PARAMS,
+  storedPageUrl,
 } from "./sw-runtime-caching";
 
 declare global {
@@ -23,11 +25,13 @@ const serwist: Serwist = new Serwist({
   // The build's chunks, `public/` files and static pages (023 US3): the pages open from here.
   precacheEntries: self.__SW_MANIFEST,
   precacheOptions: {
+    // `/souvenirs?month=2026-03` opens the stored `/souvenirs` (027); another query does not.
+    ignoreURLParametersMatching: STORED_PAGE_IGNORED_PARAMS,
     // « Recharger » while a newer build's worker waits gets the newer build, from the network.
     plugins: [
       newerBuildFirst({
         newerBuildWaiting: () => self.registration.waiting !== null,
-        storedPage: (request) => serwist.matchPrecache(request.url),
+        storedPage: (request) => serwist.matchPrecache(storedPageUrl(new URL(request.url)).href),
       }),
     ],
   },

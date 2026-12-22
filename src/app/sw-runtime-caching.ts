@@ -8,6 +8,7 @@ import {
   Strategy,
 } from "serwist";
 
+import { THREAD_PARAMS } from "@/application/memories-growth/period-url";
 import { BUILD_HEADER } from "@/composition/build-id";
 import { COVER_CLIENT_CACHE_NAME, COVER_ROUTE_PREFIX } from "@/domain/cover-key";
 
@@ -163,10 +164,24 @@ function isPageTraffic({ sameOrigin, url }: { sameOrigin: boolean; url: URL }): 
 const isRsc = (request: Request) => request.headers.get("RSC") === "1";
 const isPrefetch = (request: Request) => request.headers.get("Next-Router-Prefetch") === "1";
 
-/** Next's RSC requests carry a cache-busting `_rsc` query; the page itself is the URL without. */
-export function pageUrlOfRscRequest(url: URL): URL {
+/**
+ * What the precache ignores in a URL. Setting Serwist's option replaces its default (`utm_*`,
+ * `fbclid`), so both are repeated. The Fil de vie's period (027) is read in the browser only: a
+ * link with one opens the stored page, even offline. Any other query is another page.
+ */
+export const STORED_PAGE_IGNORED_PARAMS: RegExp[] = [
+  /^utm_/,
+  /^fbclid$/,
+  ...THREAD_PARAMS.map((name) => new RegExp(`^${name}$`)),
+];
+
+/**
+ * The URL a page is stored under: without the period (027), nor the cache-busting `_rsc` of
+ * Next's RSC requests. For Serwist's exact lookups, which ignore the option above.
+ */
+export function storedPageUrl(url: URL): URL {
   const page = new URL(url.href);
-  page.searchParams.delete("_rsc");
+  for (const name of ["_rsc", ...THREAD_PARAMS]) page.searchParams.delete(name);
   return page;
 }
 
@@ -248,7 +263,7 @@ export class CacheFirstWithin extends Strategy {
 
 export type PageCachingOptions = {
   buildId: string;
-  /** Whether this worker stored the page on install (one of its build's static pages). */
+  /** Whether this worker stored this exact URL on install (one of its build's static pages). */
   isStoredPage: (url: URL) => boolean;
 };
 
@@ -275,7 +290,7 @@ function pageRules({ buildId, isStoredPage }: PageCachingOptions): RuntimeCachin
         isPageTraffic({ sameOrigin, url }) &&
         isRsc(request) &&
         !isPrefetch(request) &&
-        isStoredPage(pageUrlOfRscRequest(url)),
+        isStoredPage(storedPageUrl(url)),
       handler: new NetworkFirstWithin({
         cacheName: names.rsc,
         timeoutMs: PAGE_NETWORK_TIMEOUT_MS,
@@ -295,7 +310,7 @@ function pageRules({ buildId, isStoredPage }: PageCachingOptions): RuntimeCachin
         plugins: [sameBuild, new ExpirationPlugin({ maxEntries: 128, purgeOnQuotaError: true })],
       }),
     },
-    // Opening a page the worker did not store (a dynamic segment, a query): the same.
+    // Opening a page the worker did not store (a dynamic segment, a query but the period): the same.
     {
       matcher: ({ request, sameOrigin, url }) =>
         isPageTraffic({ sameOrigin, url }) && request.mode === "navigate",

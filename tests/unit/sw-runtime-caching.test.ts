@@ -23,8 +23,9 @@ import {
   NetworkFirstWithin,
   PAGE_NETWORK_TIMEOUT_MS,
   pageCacheNames,
-  pageUrlOfRscRequest,
   sameBuildOnly,
+  STORED_PAGE_IGNORED_PARAMS,
+  storedPageUrl,
 } from "@/app/sw-runtime-caching";
 import { BUILD_HEADER } from "@/composition/build-id";
 import { COVER_CLIENT_CACHE_NAME } from "@/domain/cover-key";
@@ -207,8 +208,26 @@ describe("pages from the device, one build at a time (023 US3)", () => {
     expect(rule?.handler).toMatchObject({ timeoutMs: 2_000, whenNothingStored: "fail" });
   });
 
+  it("opens a stored page with a period in its link the same way (027)", () => {
+    for (const path of [
+      "/souvenirs?month=2026-11&_rsc=x",
+      "/souvenirs?period=month&date=2026-11-30&_rsc=x",
+      "/souvenirs?period=year",
+    ]) {
+      const rule = firstMatch(rules(), path, rscNavigation);
+      expect(rule?.handler, path).toBeInstanceOf(NetworkFirstWithin);
+      expect(cacheNameOf(rule), path).toBe(names.rsc);
+      expect(rule?.handler, path).toMatchObject({ timeoutMs: 2_000, whenNothingStored: "fail" });
+    }
+  });
+
   it("keeps waiting for a page the device never stored (a dynamic segment, a query)", () => {
-    for (const path of ["/people/p1?_rsc=x", "/souvenirs?month=2026-11&_rsc=y"]) {
+    for (const path of [
+      "/people/p1?_rsc=x",
+      "/people/p1?period=week&_rsc=x",
+      "/?from=sign-in&_rsc=y",
+      "/souvenirs?month=2026-11&from=e2e&_rsc=y",
+    ]) {
       const rule = firstMatch(rules(), path, rscNavigation);
       expect(rule?.handler, path).toBeInstanceOf(NetworkFirstWithin);
       expect(rule?.handler, path).toMatchObject({ timeoutMs: 2_000, whenNothingStored: "wait" });
@@ -230,13 +249,30 @@ describe("pages from the device, one build at a time (023 US3)", () => {
     expect(cacheNames).toContain("others");
   });
 
-  it("reads the page of an RSC request without its cache-busting query", () => {
-    expect(pageUrlOfRscRequest(new URL("/library?_rsc=abc", ORIGIN)).href).toBe(
-      `${ORIGIN}/library`,
+  it("reads the stored page of a URL without `_rsc` nor the period (027), and nothing else", () => {
+    const stored = (path: string) => storedPageUrl(new URL(path, ORIGIN)).href;
+    expect(stored("/library?_rsc=abc")).toBe(`${ORIGIN}/library`);
+    expect(stored("/souvenirs?month=2026-11&_rsc=a")).toBe(`${ORIGIN}/souvenirs`);
+    expect(stored("/recap?period=month&date=2026-11-15")).toBe(`${ORIGIN}/recap`);
+    expect(stored("/?from=sign-in")).toBe(`${ORIGIN}/?from=sign-in`);
+    expect(stored("/souvenirs?month=2026-11&from=e2e&_rsc=a")).toBe(`${ORIGIN}/souvenirs?from=e2e`);
+    // Whole names only.
+    expect(stored("/library?months=3&update=1&date_from=2&Period=x")).toBe(
+      `${ORIGIN}/library?months=3&update=1&date_from=2&Period=x`,
     );
-    expect(pageUrlOfRscRequest(new URL("/souvenirs?month=2026-11&_rsc=a", ORIGIN)).href).toBe(
-      `${ORIGIN}/souvenirs?month=2026-11`,
-    );
+    const url = new URL("/souvenirs?month=2026-11", ORIGIN);
+    storedPageUrl(url);
+    expect(url.search, "the request's own URL is untouched").toBe("?month=2026-11");
+  });
+
+  it("lets the precache ignore Serwist's own parameters and the three of the period only", () => {
+    const ignored = (name: string) => STORED_PAGE_IGNORED_PARAMS.some((re) => re.test(name));
+    for (const name of ["utm_source", "fbclid", "period", "date", "month"]) {
+      expect(ignored(name), name).toBe(true);
+    }
+    for (const name of ["from", "_rsc", "edit", "months", "update", "period2", "token", "Date"]) {
+      expect(ignored(name), name).toBe(false);
+    }
   });
 
   it("stores only whole answers of its own build", async () => {
