@@ -10,6 +10,7 @@ import { createDayPick, dayChips, readDay } from "@/components/direct-edit/date-
 import { DateSheet } from "@/components/direct-edit/date-sheet";
 import { EditHintLine } from "@/components/direct-edit/edit-hint";
 import { FieldRead } from "@/components/direct-edit/field-read";
+import { SettingsLine, SettingsSection } from "@/components/direct-edit/settings-section";
 import { t } from "@/i18n";
 
 const scope = vi.hoisted(() => ({ openField: null as string | null }));
@@ -317,5 +318,29 @@ describe("the hint", () => {
     });
     expect(blocked.onPage()).toBe(false);
     expect(() => blocked.end()).not.toThrow();
+  });
+});
+
+describe("« Rangement »", () => {
+  const line = (field: string, label: string, value: ReactNode) =>
+    createElement(SettingsLine, { key: field, field, label } as never, value);
+  const section = (...lines: ReactNode[]) =>
+    render(createElement(SettingsSection, {} as never, ...lines));
+
+  it("lists the filled lines only, the label then the value", () => {
+    const html = section(
+      line("mood", "Ambiance", createElement("b", {}, "Intense")),
+      line("pace", "Rythme", null),
+      false,
+    );
+    expect(html).toMatch(/data-testid="edit-settings"[^>]*>.*<h2[^>]*>Rangement<\/h2>/u);
+    expect(html.match(/data-testid="edit-setting"/gu)).toHaveLength(1);
+    expect(html).toMatch(/data-field="mood"><dt[^>]*>Ambiance<\/dt><dd[^>]*><b>Intense<\/b>/u);
+  });
+
+  it("is gone when there is none", () => {
+    expect(section()).toBe("");
+    expect(section(null, false, line("pace", "Rythme", null))).toBe("");
+    expect(section(createElement("i", { key: "own" }))).toContain("Rangement");
   });
 });

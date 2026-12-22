@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { AppUpdateBanner } from "@/components/AppUpdateBanner";
 import { BottomNav } from "@/components/BottomNav";
 import { CelebrationToast } from "@/components/celebration/celebration-toast";
+import { UnfinishedRecovery } from "@/components/direct-edit/unfinished-recovery";
 import { SidebarNav } from "@/components/SidebarNav";
 import { useBottomNavRoom } from "@/components/nav-visibility";
 import { useVisualViewportVariables } from "@/components/use-visual-viewport-variables";
@@ -24,6 +25,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </div>
       {/* 016 US8: one celebration toast for the whole app, above the bottom bar. */}
       <CelebrationToast />
+      <UnfinishedRecovery />
       {/* A new deployed version took over: offer « Recharger » (never reloads by itself). */}
       <AppUpdateBanner />
     </div>
