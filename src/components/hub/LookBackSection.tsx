@@ -6,7 +6,7 @@ import { t } from "@/i18n";
 /**
  * « Regarder en arrière » on the Souvenirs hub (016 ui-routes, amended by 027): the reading and
  * film statistics as one row of compact tiles, so the fil de vie stays in view. A phone shows the
- * short label (« Lecture ») under the icon, so it holds at 320 px; the accessible name is always
+ * short label (« Lecture ») beside the icon, so it holds at 320 px; the accessible name is always
  * the full one.
  */
 export function LookBackSection() {
@@ -16,14 +16,14 @@ export function LookBackSection() {
         {t("lookBack.title")}
       </h2>
       {/* Two across, or one per line when large text leaves a tile too narrow for its word. */}
-      <ul className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,5.25rem),1fr))] gap-2">
+      <ul className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,8.5rem),1fr))] gap-2">
         {LOOK_BACK_ENTRIES.map(({ key, href, labelKey, shortLabelKey, icon: Icon, domain }) => (
           <li key={key} className="flex">
             <Link
               href={href}
               data-testid={`look-back-${key}`}
               aria-label={t(labelKey)}
-              className="flex min-h-14 w-full min-w-0 flex-col items-start gap-1.5 rounded-card border border-trait bg-carte p-2.5 transition-colors duration-150 hover:border-sourdine md:flex-row md:items-center md:gap-2"
+              className="flex min-h-14 w-full min-w-0 items-center gap-2 rounded-card border border-trait bg-carte p-2.5 transition-colors duration-150 hover:border-sourdine"
             >
               <span
                 className="flex size-8 shrink-0 items-center justify-center rounded-[10px]"
