@@ -154,6 +154,9 @@ jobs:
       SMTP_PORT: 1025
       SMTP_FROM: Muni <ci@example.com>
       CI: true
+      # The app's days are Paris days, and so are the owner's devices: in UTC, the runner's browser is
+      # still on the day before from midnight to 1 or 2 a.m., and the date specs fail.
+      TZ: Europe/Paris
       PLAYWRIGHT_SKIP_WEBSERVER_BUILD: "1"
       # Offline fixture covers: e2e never reaches Open Library / Wikidata (covers.spec asserts PNGs).
       COVER_FETCHER: fixture
@@ -226,6 +229,9 @@ jobs:
       SMTP_PORT: 1025
       SMTP_FROM: Muni <ci@example.com>
       CI: true
+      # The app's days are Paris days, and so are the owner's devices: in UTC, the runner's browser is
+      # still on the day before from midnight to 1 or 2 a.m., and the date specs fail.
+      TZ: Europe/Paris
       PLAYWRIGHT_SKIP_WEBSERVER_BUILD: "1"
       COVER_FETCHER: fixture
     steps:
