@@ -54,25 +54,46 @@ test("quick add is a modal dialog: Tab stays inside, Esc closes it and focus ret
   await expect(page.locator("dialog[open]")).toHaveCount(0);
 });
 
+/**
+ * Where to press the grab handle, once the panel is at rest: flush with the bottom of the
+ * viewport, so neither sliding in nor settling back. A press measured mid-slide misses the
+ * handle and lands on the backdrop.
+ */
+async function handlePoint(page: Page): Promise<{ x: number; y: number }> {
+  await expect
+    .poll(async () => {
+      const panel = (await quickAdd.sheet(page).boundingBox())!;
+      return panel.y + panel.height;
+    })
+    .toBeCloseTo(844, 0);
+  const box = (await page.getByTestId("sheet-grab").boundingBox())!;
+  const point = { x: box.x + box.width / 2, y: box.y + 6 }; // on the handle bar, above the title
+  // Without this, a press beside the handle could still close the sheet, as a backdrop click.
+  const onHandle = await page.evaluate(
+    ({ x, y }) => document.elementFromPoint(x, y)?.closest('[data-testid="sheet-grab"]') != null,
+    point,
+  );
+  expect(onHandle).toBe(true);
+  return point;
+}
+
 test("a drag down on the grab handle dismisses the sheet; a short one snaps back", async ({
   page,
 }) => {
   await signIn(page);
   await openQuickAdd(page);
-  const grab = page.getByTestId("sheet-grab");
-  const box = (await grab.boundingBox())!;
-  const x = box.x + box.width / 2;
-  const y = box.y + 6; // on the handle bar, away from the title's close button
 
   // 20 px, slowly: not a dismissal, the panel settles back.
-  await page.mouse.move(x, y);
+  const first = await handlePoint(page);
+  await page.mouse.move(first.x, first.y);
   await page.mouse.down();
-  await page.mouse.move(x, y + 20, { steps: 10 });
+  await page.mouse.move(first.x, first.y + 20, { steps: 10 });
   await page.waitForTimeout(150);
   await page.mouse.up();
   await expect(quickAdd.sheet(page)).toBeVisible();
 
   // Past the threshold (30 % of the panel, at most 160 px) and still inside the viewport.
+  const { x, y } = await handlePoint(page);
   const panel = (await quickAdd.sheet(page).boundingBox())!;
   const distance = Math.min(200, Math.max(panel.height * 0.5, 60));
   expect(y + distance).toBeLessThan(844);
