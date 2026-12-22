@@ -123,15 +123,15 @@ Agent **patterns-page**:
 
 Agent **patterns-fields**:
 
-- [ ] T2827 [P] [S0] Write `tests/unit/direct-edit/patterns-fields.test.ts` (failing first):
+- [x] T2827 [P] [S0] Write `tests/unit/direct-edit/patterns-fields.test.ts` (failing first):
   - person sheet: names at once, search, « Nouvelle personne « … » » last, « Retirer » only when there is someone; typing then closing creates nobody (FR-014);
   - number: read text with its unit; not a number and out of range give a message and the previous one; − and + at once;
   - pair: moving inside isn't leaving; both saved in one edit; no number without a name;
   - tags: one save per addition or removal, a half-typed tag added on leaving, no duplicate;
   - web link: opens by itself, « Changer » edits, an invalid address keeps the field open;
   - lines: a change applies to the list as it is now, a line that disappeared comes back at its place, an emptied line goes, Return opens the next one.
-- [ ] T2828 [S0] [US3] [US5] Implement `src/components/direct-edit/person-sheet.tsx`, `src/components/direct-edit/direct-number.tsx` and `src/components/direct-edit/direct-pair.tsx`. Depends on T2827.
-- [ ] T2829 [S0] [US5] Implement `src/components/direct-edit/direct-tags.tsx`, `src/components/direct-edit/direct-link.tsx`, `src/components/direct-edit/direct-lines.tsx` and `src/application/direct-edit/line-change.ts`. `DirectLines` and `DirectLink` have no page until stage 3: keep them small. Depends on T2827.
+- [x] T2828 [S0] [US3] [US5] Implement `src/components/direct-edit/person-sheet.tsx`, `src/components/direct-edit/direct-number.tsx` and `src/components/direct-edit/direct-pair.tsx`. Depends on T2827.
+- [x] T2829 [S0] [US5] Implement `src/components/direct-edit/direct-tags.tsx`, `src/components/direct-edit/direct-link.tsx`, `src/components/direct-edit/direct-lines.tsx` and `src/application/direct-edit/line-change.ts`. `DirectLines` and `DirectLink` have no page until stage 3: keep them small. Depends on T2827.
 
 ---
 

@@ -71,7 +71,7 @@ export function TrialBlock({
         </DirectEditScope>
       </div>
       <ul
-        className="mt-4 flex min-h-20 flex-col gap-0.5 border-t border-trait pt-2 text-sm text-sourdine"
+        className="mt-4 flex min-h-20 flex-col gap-0.5 border-t border-trait pt-2 text-sm wrap-anywhere text-sourdine"
         data-testid={`trial-${id}-result`}
       >
         {lines.length === 0 ? <li>{t("edit.trial.nothingYet")}</li> : null}
@@ -126,7 +126,8 @@ function measure(
 function wordAt({ value, selectionStart }: HTMLTextAreaElement): string {
   const before = /\S*$/u.exec(value.slice(0, selectionStart))?.[0] ?? "";
   const after = /^\S*/u.exec(value.slice(selectionStart))?.[0] ?? "";
-  return before + after || "…";
+  const word = before + after;
+  return word.length > 30 ? `${word.slice(0, 30)}…` : word || "…";
 }
 
 /** Says « Enregistré » or « Rien changé » once a text has folded. */
