@@ -1,4 +1,4 @@
-import type { FieldRef } from "@/application/direct-edit/types";
+import type { FieldRef, OwnerKind } from "@/application/direct-edit/types";
 
 /** The words being typed, kept on the device until they are saved. */
 export type UnfinishedText = FieldRef & {
@@ -9,6 +9,16 @@ export type UnfinishedText = FieldRef & {
   at: number;
   refused: boolean;
 };
+
+const OWNER_KINDS: Readonly<Record<OwnerKind, true>> = {
+  souvenir: true,
+  item: true,
+  book_quote: true,
+  movie_quote: true,
+};
+
+/** A stored copy may come from a newer build, which edits more things. */
+export const isOwnerKind = (kind: string): kind is OwnerKind => Object.hasOwn(OWNER_KINDS, kind);
 
 /** Synchronous on purpose (028 D4): a page being closed has no time to wait. */
 export interface UnfinishedTextStore {

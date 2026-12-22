@@ -1,6 +1,8 @@
 import { createPlatformBrowserBarcodeScanner } from "../adapters/browser/barcode-scanner";
 import { createCameraBarcodeFrameSource } from "../adapters/browser/camera-barcode-frame-source";
 import { createBrowserConnectivity } from "../adapters/browser/connectivity";
+import { createTabPresence } from "../adapters/browser/tab-presence";
+import { createBrowserUnfinishedTextStore } from "../adapters/browser/unfinished-text-store";
 import { createBrowserLocalDataWiper } from "../adapters/browser/local-data-wiper";
 import type {
   BarcodeCameraControls,
@@ -110,6 +112,11 @@ import {
 } from "../application/project-ideas/project-idea-use-cases";
 import { createHttpQuickAddCatalog } from "../application/quick-add/quick-add-catalog";
 import { createShoppingAdd, type ShoppingAddUseCases } from "../application/shopping/shopping-add";
+import { EDIT_HINT_STORAGE_KEY } from "../application/direct-edit/hint-key";
+import {
+  createUnfinishedTexts,
+  type UnfinishedTexts,
+} from "../application/direct-edit/unfinished-texts";
 import { THEME_STORAGE_KEY } from "../components/theme/theme-preference";
 import { createHttpWishlistShareGateway } from "../adapters/http/wishlist-share-gateway";
 import { createBrowserLinkSharer } from "../adapters/browser/link-sharer";
@@ -253,6 +260,24 @@ function webStorage(name: "localStorage" | "sessionStorage"): Storage | null {
   }
 }
 
+let unfinishedTexts: UnfinishedTexts | undefined;
+
+/**
+ * 028: the words being typed, kept on the device until saved. Needs no IndexedDB; safe during
+ * server rendering, where nothing is kept.
+ */
+export function getUnfinishedTexts(): UnfinishedTexts {
+  unfinishedTexts ??= createUnfinishedTexts({
+    store: createBrowserUnfinishedTextStore(() => webStorage("localStorage")),
+    presence: createTabPresence({
+      id: crypto.randomUUID(),
+      locks: typeof navigator === "undefined" ? undefined : navigator.locks,
+    }),
+    now: () => Date.now(),
+  });
+  return unfinishedTexts;
+}
+
 /** Sign-out and account switches leave no account data on the device (shared devices). */
 function createLocalDataWiper(db: MuniDb) {
   return createBrowserLocalDataWiper({
@@ -262,6 +287,8 @@ function createLocalDataWiper(db: MuniDb) {
       stopClientSync();
       // The page leaves after the wipe: its « Annuler » must not write to the storage again.
       getUndoHandoff().close();
+      // Nothing typed may come back after the wipe (028).
+      getUnfinishedTexts().close();
       db.close();
     },
     indexedDB: typeof indexedDB === "undefined" ? undefined : indexedDB,
@@ -269,7 +296,7 @@ function createLocalDataWiper(db: MuniDb) {
     caches: typeof caches === "undefined" ? undefined : caches,
     localStorage: webStorage("localStorage"),
     sessionStorage: webStorage("sessionStorage"),
-    keepLocalStorageKeys: [THEME_STORAGE_KEY],
+    keepLocalStorageKeys: [THEME_STORAGE_KEY, EDIT_HINT_STORAGE_KEY],
     restart: (then) => {
       if (then === "sign-in") window.location.replace("/sign-in");
       else window.location.reload();
@@ -281,7 +308,11 @@ function buildClientContext(): Promise<ClientContext> {
   let openedDb: MuniDb | undefined;
   return openMuniDb(MUNI_DB_NAME, {
     // Another tab signed out (database deletion) or upgraded: close, then start over.
-    blocking: () => {
+    blocking: (_currentVersion, blockedVersion) => {
+      // Deleted: no copy of the words typed here may follow the wipe (028). Upgraded: the copy
+      // is written now, and the page finds it after its reload.
+      if (blockedVersion === null) getUnfinishedTexts().close();
+      else getUnfinishedTexts().flush();
       getUndoHandoff().close();
       openedDb?.close();
       window.location.reload();

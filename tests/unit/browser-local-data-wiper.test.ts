@@ -5,6 +5,11 @@ import {
   type DeletableDatabases,
   type DeletableCaches,
 } from "@/adapters/browser/local-data-wiper";
+import {
+  createBrowserUnfinishedTextStore,
+  UNFINISHED_TEXT_PREFIX,
+} from "@/adapters/browser/unfinished-text-store";
+import { EDIT_HINT_STORAGE_KEY } from "@/application/direct-edit/hint-key";
 import type { LocalDataRestart } from "@/application/ports/local-data-wiper";
 
 class MemoryStorage {
@@ -149,6 +154,34 @@ describe("browser local data wiper", () => {
 
     expect(ctx.localStorage.keys()).toEqual(["muni-theme"]);
     expect(ctx.sessionStorage.keys()).toEqual([]);
+  });
+
+  it("removes the words being typed for good, and keeps the theme and the hint (028)", async () => {
+    const localStorage = new MemoryStorage({ "muni-theme": "dark", [EDIT_HINT_STORAGE_KEY]: "1" });
+    const store = createBrowserUnfinishedTextStore(() => localStorage);
+    const copy = {
+      owner: { kind: "souvenir" as const, id: "s1" },
+      field: "body",
+      tab: "a",
+      text: "Il pleuvait",
+      from: "f",
+      at: 1,
+      refused: false,
+    };
+    store.write(copy);
+    store.write({ ...copy, field: "title" });
+    expect(
+      localStorage.keys().filter((key) => key.startsWith(UNFINISHED_TEXT_PREFIX)),
+    ).toHaveLength(2);
+
+    const ctx = setup({
+      localStorage,
+      keepLocalStorageKeys: ["muni-theme", EDIT_HINT_STORAGE_KEY],
+      closeConnections: () => store.close(),
+    });
+    await ctx.wiper.wipeLocalData("sign-in");
+    store.write(copy);
+    expect(localStorage.keys()).toEqual(["muni-theme", EDIT_HINT_STORAGE_KEY]);
   });
 
   it("still restarts when a deletion fails or another tab blocks it", async () => {

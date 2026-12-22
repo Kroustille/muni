@@ -184,9 +184,9 @@ const DB_VERSION = 14;
 export type OpenMuniDbOptions = {
   /**
    * Another tab asks to delete (sign-out wipe) or upgrade the database: this connection blocks
-   * it until closed, so the app closes it and restarts.
+   * it until closed, so the app closes it and restarts. `blockedVersion` is null for a deletion.
    */
-  blocking?: () => void;
+  blocking?: (currentVersion: number, blockedVersion: number | null) => void;
 };
 
 export function openMuniDb(name: string, options: OpenMuniDbOptions = {}): Promise<MuniDb> {
