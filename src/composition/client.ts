@@ -114,6 +114,7 @@ import {
 import { createHttpQuickAddCatalog } from "../application/quick-add/quick-add-catalog";
 import { createShoppingAdd, type ShoppingAddUseCases } from "../application/shopping/shopping-add";
 import type { DirectEdits } from "../application/direct-edit/direct-edits";
+import { createEditHint, type EditHint } from "../application/direct-edit/edit-hint";
 import { EDIT_HINT_STORAGE_KEY } from "../application/direct-edit/hint-key";
 import {
   createUnfinishedTexts,
@@ -280,6 +281,14 @@ export function getUnfinishedTexts(): UnfinishedTexts {
     now: () => Date.now(),
   });
   return unfinishedTexts;
+}
+
+let editHint: EditHint | undefined;
+
+/** 028: « Touche un texte pour le modifier. », until the owner knows. */
+export function getEditHint(): EditHint {
+  editHint ??= createEditHint(() => webStorage("localStorage"));
+  return editHint;
 }
 
 /** Sign-out and account switches leave no account data on the device (shared devices). */
@@ -802,6 +811,7 @@ function buildClientContext(): Promise<ClientContext> {
         peoplePlaces: peoplePlaces.peoplePlacesUseCases,
         stores: memoriesGrowthSync.memoriesGrowthStores,
         withoutCelebrations: runAsUndo,
+        onApplied: () => getEditHint().end(),
       }),
       wishlistShareClient: createWishlistShareClient({
         gateway: createHttpWishlistShareGateway({

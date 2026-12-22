@@ -28,11 +28,13 @@ export function wireClientDirectEdits(deps: {
   stores: Pick<MemoriesGrowthLocalStores, "souvenirs" | "achievements">;
   /** Runs « Annuler »: it celebrates nothing, and takes back a goal it had reached. */
   withoutCelebrations: DirectEditsDeps["withoutCelebrations"];
+  /** A change was made in a page. */
+  onApplied(): void;
 }): DirectEdits {
   // Read only: a deleted citation is found by its id, which its use cases don't offer.
   const bookQuotes = createIndexedDbBookQuoteRepository(deps.db);
   const movieQuotes = createIndexedDbMovieQuoteRepository(deps.db);
-  return createDirectEdits({
+  const edits = createDirectEdits({
     items: deps.items,
     souvenirs: deps.souvenirs,
     bookQuotes: { ...deps.bookQuotes, getQuote: (id) => bookQuotes.get(id) },
@@ -46,4 +48,12 @@ export function wireClientDirectEdits(deps: {
     }),
     withoutCelebrations: deps.withoutCelebrations,
   });
+  return {
+    ...edits,
+    async apply(edit) {
+      const applied = await edits.apply(edit);
+      if (applied !== null) deps.onApplied();
+      return applied;
+    },
+  };
 }

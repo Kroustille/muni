@@ -73,6 +73,21 @@ describe("direct edits in the app", () => {
     expect(await edits.textOf({ owner, field: "text" })).toEqual({ state: "live", text: "Mots" });
   });
 
+  it("end the hint of the first pages, for good", async () => {
+    const client = await import("@/composition/client");
+    const [edits, items] = await Promise.all([client.getDirectEdits(), client.getItemUseCases()]);
+    const { id } = await items.createItem("book", "La Peste");
+    const rename = () =>
+      edits.apply({ owner: { kind: "item", id }, change: () => ({ title: "Autre" }) });
+    expect(client.getEditHint().onPage()).toBe(true);
+    await rename();
+    expect(client.getEditHint().onPage()).toBe(false);
+
+    vi.resetModules();
+    const next = await import("@/composition/client");
+    expect(next.getEditHint().onPage()).toBe(false);
+  });
+
   it("keep no copy once another tab deletes the database, one when it upgrades it", async () => {
     const ref = { owner: { kind: "souvenir" as const, id: "s1" }, field: "body" };
     const { openDB, deleteDB } = await import("idb");

@@ -2,9 +2,13 @@ import { createElement, type ReactElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { createEditHint } from "@/application/direct-edit/edit-hint";
+import { EDIT_HINT_STORAGE_KEY } from "@/application/direct-edit/hint-key";
+import { AddLine } from "@/components/direct-edit/add-line";
 import { DirectChoice, tappedChoice } from "@/components/direct-edit/direct-choice";
 import { createDayPick, dayChips, readDay } from "@/components/direct-edit/date-sheet-logic";
 import { DateSheet } from "@/components/direct-edit/date-sheet";
+import { EditHintLine } from "@/components/direct-edit/edit-hint";
 import { FieldRead } from "@/components/direct-edit/field-read";
 import { t } from "@/i18n";
 
@@ -13,6 +17,7 @@ const scope = vi.hoisted(() => ({ openField: null as string | null }));
 vi.mock("@/composition/client", () => ({
   getDirectEdits: async () => ({}),
   getUnfinishedTexts: () => ({}),
+  getEditHint: () => ({}),
 }));
 vi.mock("@/components/direct-edit/direct-edit-scope", () => ({
   useDirectEdit: () => ({
@@ -215,5 +220,102 @@ describe("DateSheet", () => {
       expect(pick.finish()).toBe(false);
       expect(picked).toEqual([]);
     });
+  });
+});
+
+describe("AddLine", () => {
+  const FIELDS = ["notes", "recommendedBy", "tags", "loan", "mood", "pace"].map((field) => ({
+    field,
+    label: `Le ${field}`,
+    name: field === "mood" ? "humeur" : field,
+    onOpen() {},
+  }));
+  const line = (fields: typeof FIELDS, first?: number) =>
+    render(createElement(AddLine, { fields, first }));
+  const added = (html: string) =>
+    [...html.matchAll(/data-add="([^"]+)"/gu)].map(([, name]) => name);
+
+  it("lists the empty fields in order: four, then « Autres… »", () => {
+    const html = line(FIELDS);
+    expect(added(html)).toEqual(["notes", "recommendedBy", "tags", "loan"]);
+    expect(html).toMatch(/data-testid="edit-add-more"[^>]*>Autres…<\/button>/u);
+    expect(added(line(FIELDS, 2))).toEqual(["notes", "recommendedBy"]);
+  });
+
+  it("has no « Autres… » when they all fit", () => {
+    const html = line(FIELDS.slice(0, 4));
+    expect(added(html)).toHaveLength(4);
+    expect(html).not.toContain("edit-add-more");
+  });
+
+  it("is gone when nothing is empty", () => {
+    expect(line([])).toBe("");
+  });
+
+  it("names a button after its field", () => {
+    const html = line(FIELDS.filter(({ field }) => field === "mood"));
+    expect(html).toMatch(/aria-label="Ajouter : humeur"/u);
+    expect(html).toContain("Le mood</button>");
+  });
+
+  it("lets go of the field being added, without another one taking its place", () => {
+    scope.openField = "tags";
+    expect(added(line(FIELDS))).toEqual(["notes", "recommendedBy", "loan"]);
+    expect(line(FIELDS.filter(({ field }) => field === "tags"))).toBe("");
+  });
+});
+
+describe("the hint", () => {
+  const device = (entries = new Map<string, string>()) => ({
+    entries,
+    open: () =>
+      createEditHint(() => ({
+        getItem: (key) => entries.get(key) ?? null,
+        setItem: (key, value) => void entries.set(key, value),
+      })),
+  });
+
+  it("speaks of a finger or of a mouse, and offers « Compris »", () => {
+    const hint = (mouse: boolean, ended = false) =>
+      render(createElement(EditHintLine, { mouse, ended, onOk() {} }));
+    expect(hint(false)).toContain("Touche un texte pour le modifier.");
+    expect(hint(true)).toContain("Clique sur un texte pour le modifier.");
+    expect(hint(false)).toMatch(/data-testid="edit-hint-ok"[^>]*>Compris<\/button>/u);
+    // Ended by an edit: nothing moves under the finger that ended it.
+    expect(hint(false)).not.toContain("invisible");
+    expect(hint(false, true)).toContain("invisible");
+  });
+
+  it("shows on three pages, over several visits", () => {
+    const { open } = device();
+    expect([open().onPage(), open().onPage(), open().onPage(), open().onPage()]).toEqual([
+      true,
+      true,
+      true,
+      false,
+    ]);
+  });
+
+  it("goes for good after « Compris » or a first edit, and says it once", () => {
+    const { open, entries } = device();
+    const hint = open();
+    const told = vi.fn();
+    const stop = hint.subscribe(told);
+    expect(hint.onPage()).toBe(true);
+    hint.end();
+    hint.end();
+    expect(told).toHaveBeenCalledTimes(1);
+    expect([hint.onPage(), open().onPage()]).toEqual([false, false]);
+    expect([...entries.keys()]).toEqual([EDIT_HINT_STORAGE_KEY]);
+    stop();
+  });
+
+  it("never shows on a device that can't remember it", () => {
+    expect(createEditHint(() => null).onPage()).toBe(false);
+    const blocked = createEditHint(() => {
+      throw new Error("blocked");
+    });
+    expect(blocked.onPage()).toBe(false);
+    expect(() => blocked.end()).not.toThrow();
   });
 });
