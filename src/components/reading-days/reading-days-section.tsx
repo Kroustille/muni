@@ -3,6 +3,7 @@
 import { CircleCheck, X } from "lucide-react";
 import { useId, useState } from "react";
 
+import type { BookReadingDay } from "@/application/reading-days/reading-day-use-cases";
 import { shiftDay } from "@/components/code-projects/code-projects-format";
 import { DayPickerSheet } from "@/components/code-projects/day-picker-sheet";
 import { Button } from "@/components/ui/Button";
@@ -15,14 +16,6 @@ import {
   groupReadingDays,
   readingDayText,
 } from "./reading-days-section-logic";
-
-/** Local until the wiring (026) imports it from `reading-day-use-cases.ts`. */
-export type BookReadingDay = {
-  day: string;
-  page: number | null;
-  recorded: boolean;
-  finished: boolean;
-};
 
 export type ReadingDaysSectionProps = {
   days: readonly BookReadingDay[];

@@ -2,11 +2,11 @@ import { createElement, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
+import type { BookReadingDay } from "@/application/reading-days/reading-day-use-cases";
 import { DoneTodayButton } from "@/components/progress/done-today-button";
 import { ReadTodayButton } from "@/components/reading-days/read-today-button";
 import {
   ReadingDaysSection,
-  type BookReadingDay,
   type ReadingDaysSectionProps,
 } from "@/components/reading-days/reading-days-section";
 import {

@@ -1,6 +1,6 @@
 import { t } from "@/i18n";
 import { formatWeekdayDateFr } from "@/i18n/format";
-import type { BookReadingDay } from "./reading-days-section";
+import type { BookReadingDay } from "@/application/reading-days/reading-day-use-cases";
 
 /** « Jours de lecture » shows the latest 10 days (026 FR-008)… */
 export const READING_DAYS_FIRST = 10;
