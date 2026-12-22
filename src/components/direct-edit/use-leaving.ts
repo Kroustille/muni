@@ -72,14 +72,17 @@ export function useLeaving(options: {
     /** The finger, or the mouse button, from its press to its click. */
     let press: { target: EventTarget | null; x: number; y: number; up: boolean } | null = null;
     let landing: Landing | null = null;
+    let landed: Promise<void> | null = null;
 
     /** Resolves when the tap in progress has landed; null without one. */
     const tapLanded = (): Promise<void> | null => {
       if (press === null) return null;
       const pressed = !press.up;
-      return new Promise((resolve) => {
+      // The finger up, then the focus going out: one tap, so one landing for both.
+      landed ??= new Promise((resolve) => {
         landing = createLanding({ pressed, after, landed: resolve });
       });
+      return landed;
     };
     const checkpoint = () => {
       if (!run.over) void latest.current.checkpoint();
@@ -87,6 +90,8 @@ export function useLeaving(options: {
 
     const onDown = (event: PointerEvent) => {
       press = { target: event.target, x: event.clientX, y: event.clientY, up: false };
+      landing = null;
+      landed = null;
     };
     const onUp = (event: PointerEvent) => {
       if (press === null) return;
