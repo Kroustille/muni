@@ -273,14 +273,14 @@ export function ActivitySquares({
       </div>
       {/* The legend, then the selected day in its place (beside it on a wide screen): always as
           tall, so that nothing moves. Where large text leaves no room side by side, the button
-          goes under the day and the place kept is taller. */}
+          goes under the day and the place kept is taller: three lines of day, then the button. */}
       <div
-        className="flex min-h-11 items-center gap-2 @max-[36rem]:justify-between @max-[16rem]:min-h-28 @max-[16rem]:flex-col @max-[16rem]:items-start"
+        className="flex min-h-11 items-center gap-2 @max-[36rem]:justify-between @max-[16rem]:min-h-[6.125rem] @max-[16rem]:flex-col @max-[16rem]:items-start @max-[16rem]:gap-0"
         data-testid="timeline-squares-caption"
       >
         {selected ? (
           <>
-            <p className="min-w-0 text-sm font-semibold">
+            <p className="min-w-0 text-sm font-semibold @max-[16rem]:leading-tight">
               {formatWeekdayDateFr(selected.day)} ·{" "}
               <span className="whitespace-nowrap">
                 {tPlural("memories.squares.count", selected.count)}
@@ -298,7 +298,11 @@ export function ActivitySquares({
           </>
         ) : null}
         <Legend
-          className={selected ? "ml-auto @max-[36rem]:hidden" : "ml-auto @max-[16rem]:self-end"}
+          className={
+            selected
+              ? "ml-auto @max-[36rem]:hidden"
+              : "ml-auto @max-[16rem]:my-auto @max-[16rem]:self-end"
+          }
         />
       </div>
     </div>

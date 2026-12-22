@@ -16,7 +16,7 @@ import { Sheet } from "@/components/ui/Sheet";
 import { FilterChip } from "@/components/ui/Chip";
 import { filterChipClasses } from "@/components/ui/chip-styles";
 import { t, type MessageKey } from "@/i18n";
-import { formatMonthShortFr, formatMonthYearFr } from "@/i18n/format";
+import { formatMonthShortFr } from "@/i18n/format";
 import { capitalize } from "./souvenir-format";
 import { timelineDotColor } from "./timeline-entry";
 import { RECAP_DOMAIN_VISUAL } from "./timeline-format";
@@ -144,11 +144,12 @@ export function TimelineJumpSheet({
             ))}
           </div>
         </section>
-        <section className="flex flex-col gap-2" aria-labelledby="timeline-jump-month">
+        <section className="@container flex flex-col gap-2" aria-labelledby="timeline-jump-month">
           <h3 id="timeline-jump-month" className="surtitre">
             {t("memories.timeline.jump.month")}
           </h3>
-          <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+          {/* Two across where large text leaves three no margin around « Sept. ». */}
+          <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 @max-[9rem]:grid-cols-2">
             {MONTHS.map((month) => {
               const key = { year, month };
               const label = monthKey(key);
@@ -160,7 +161,6 @@ export function TimelineJumpSheet({
                   type="button"
                   disabled={future}
                   aria-pressed={selected}
-                  aria-label={formatMonthYearFr(label)}
                   onClick={() => onPick(key)}
                   className={filterChipClasses(
                     selected,
@@ -168,7 +168,9 @@ export function TimelineJumpSheet({
                   )}
                   data-testid={`timeline-jump-month-${label}`}
                 >
+                  {/* The name starts with the word on screen, for those who say it aloud. */}
                   {capitalize(formatMonthShortFr(label, label))}
+                  <span className="sr-only"> {year}</span>
                 </button>
               );
             })}
