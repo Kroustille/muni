@@ -18,7 +18,8 @@ import {
 
 test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 
-const undo = (page: Page) => page.getByRole("button", { name: t("action.undo") });
+const undo = (page: Page) =>
+  page.getByTestId("undo-toast").getByRole("button", { name: t("action.undo") });
 const sessionRow = (page: Page, title: string) =>
   page.getByTestId("fitness-session-row").filter({ hasText: title });
 

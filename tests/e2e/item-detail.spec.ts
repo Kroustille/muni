@@ -3,6 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import {
   addItem,
   editItem,
+  locators,
   openItem,
   openList,
   ratingStarName,
@@ -206,7 +207,7 @@ test.describe("item detail at 390×844", () => {
     await remove.click();
     await expect(page).toHaveURL(/\/lists\/books$/);
     await expect(page.getByText(selectors.itemDeleted)).toBeVisible();
-    await page.getByRole("button", { name: selectors.actionUndo }).click();
+    await locators.undoButton(page).click();
     await expect(page.getByRole("link", { name: title })).toBeVisible();
   });
 });

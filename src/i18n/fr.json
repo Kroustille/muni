@@ -100,7 +100,7 @@
   "action.delete": "Supprimer",
   "action.edit": "Modifier",
   "action.loading": "Chargement…",
-  "action.undo": "Annuler la suppression",
+  "action.undo": "Annuler",
   "action.addIngredient": "Ajouter un ingrédient",
   "action.addStep": "Ajouter une étape",
   "today.greeting.morning": "Bonjour",

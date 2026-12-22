@@ -260,7 +260,10 @@ test("courses: swipe puts an item in the basket, Vider empties it with undo", as
   await expect(page.getByText(t("item.deletedMany").replace("{count}", "2"))).toBeVisible();
   await expect(row(page, "Lait")).toHaveCount(0);
   await expect(row(page, "Pain")).toBeVisible();
-  await page.getByRole("button", { name: t("action.undo") }).click();
+  await page
+    .getByTestId("undo-toast")
+    .getByRole("button", { name: t("action.undo") })
+    .click();
   await expect(row(page, "Œufs")).toBeVisible();
   await expect(row(page, "Lait")).toBeVisible();
 });

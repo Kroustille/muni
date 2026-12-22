@@ -96,7 +96,7 @@ test("Idées: tabs, swipes, the sheet, edit, delete and search, offline, then on
   await expect(page.getByTestId("list-tab-open")).toHaveAttribute("aria-selected", "true");
   await expect(row(page, GUITARE)).toBeVisible();
 
-  // Swipe left deletes; « Annuler la suppression » brings the idea back, still open.
+  // Swipe left deletes; « Annuler » brings the idea back, still open.
   await swipeRow(row(page, RANDO_LINES[0]!), "left");
   await expect(page.getByText(t("item.deleted"))).toBeVisible();
   await expect(row(page, RANDO_LINES[0]!)).toHaveCount(0);

@@ -72,7 +72,9 @@ export const locators = {
   ratingGroup: (page: Page) => page.getByRole("radiogroup", { name: selectors.fieldRating }),
   ratingStar: (page: Page, stars: 1 | 2 | 3 | 4 | 5) =>
     locators.ratingGroup(page).getByRole("radio", { name: ratingStarName(stars), exact: true }),
-  undoButton: (page: Page) => page.getByRole("button", { name: selectors.actionUndo }),
+  // « Annuler » is also the button of the selection bar and of the forms: look in the toast.
+  undoButton: (page: Page) =>
+    page.getByTestId("undo-toast").getByRole("button", { name: selectors.actionUndo }),
   /** « + » of the selected chip's title-only row (« Livre « … » sans fiche », courses…). */
   quickAddSubmit: (page: Page) => quickAddAddButton(quickAdd.manualRows(page).first()),
 };
