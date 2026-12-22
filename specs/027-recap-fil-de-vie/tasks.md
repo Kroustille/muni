@@ -93,7 +93,7 @@
 
 ### Summary
 
-- [ ] T2719 [P] Write `tests/unit/memories-growth/period-summary.test.ts` (failing first), covering FR-016, FR-017 and FR-019:
+- [x] T2719 [P] Write `tests/unit/memories-growth/period-summary.test.ts` (failing first), covering FR-016, FR-017 and FR-019:
   - the order: souvenirs, the kinds of « Ta semaine », « jours de lecture » after the books _(026)_, code, ideas; every kind of `WEEK_ACTIVITY_KINDS` has its place;
   - only non-zero parts; each part's chip; none for « idées notées » alone;
   - code days with an idea-only day; « projets avancés » for a day;
@@ -101,21 +101,21 @@
   - « Moments forts » for a month and a year only, favourites first; the composition summary;
   - `empty` is false for a week with only a réalisation, a goal reached or a noted idea;
   - the parts add up to the period's counted lines, with the exceptions of the plan (property).
-- [ ] T2720 Implement `src/application/memories-growth/period-summary.ts` ([plan § Summary](plan.md#summary)), and let `selectHighlights` return every row (its limit of 10 becomes an option today's callers pass). Depends on T2719.
-- [ ] T2721 [P] Write `tests/unit/memories-growth/timeline-summary.test.ts` (failing first): the sentence « 4 souvenirs · 6 films vus · 2 livres terminés · 9 jours de lecture · 12 jours de code, 5 idées réalisées » and its singulars; no « ce mois-ci »; buttons with `aria-pressed`; 5 rows then « et {n} autres dans le fil »; the folded composition, with and without a duration, and with only a release; the calm line.
-- [ ] T2722 Implement `src/components/memories/timeline-summary.tsx` and `src/components/memories/timeline-summary-text.ts`, export `activitySegments` from `src/components/today/week-sentence-text.ts`, and add the `memories.summary.*` and `memories.highlights.others_*` keys. Depends on T2720 and T2721.
+- [x] T2720 Implement `src/application/memories-growth/period-summary.ts` ([plan § Summary](plan.md#summary)), and let `selectHighlights` return every row (its limit of 10 becomes an option today's callers pass). Depends on T2719.
+- [x] T2721 [P] Write `tests/unit/memories-growth/timeline-summary.test.ts` (failing first): the sentence « 4 souvenirs · 6 films vus · 2 livres terminés · 9 jours de lecture · 12 jours de code, 5 idées réalisées » and its singulars; no « ce mois-ci »; buttons with `aria-pressed`; 5 rows then « et {n} autres dans le fil »; the folded composition, with and without a duration, and with only a release; the calm line.
+- [x] T2722 Implement `src/components/memories/timeline-summary.tsx` and `src/components/memories/timeline-summary-text.ts`, export `activitySegments` from `src/components/today/week-sentence-text.ts`, and add the `memories.summary.*` and `memories.highlights.others_*` keys. Depends on T2720 and T2721.
 
 ### Thread
 
-- [ ] T2723 [P] Write `tests/unit/memories-growth/life-thread.test.ts` (failing first), covering FR-020 and FR-022:
+- [x] T2723 [P] Write `tests/unit/memories-growth/life-thread.test.ts` (failing first), covering FR-020 and FR-022:
   - nothing after the period; the first day is the period's latest with a line, else the latest before it;
   - `earlierFrom` for a day, a week inside a month, a week across two months, a month, a year, and a period without lines;
   - months without lines skipped; `next`; `whole` false for a month cut by the period's end;
   - `hiddenInPeriod` counts réalisations and goals too, and is 0 under « Tout »;
   - under 50 ms on the five-year history, with no read.
-- [ ] T2724 Implement `src/application/memories-growth/life-thread.ts` ([plan § Thread](plan.md#thread)). Depends on T2723.
-- [ ] T2725 [P] Write `tests/unit/memories-growth/timeline-period-bar.test.ts` and `tests/unit/memories-growth/timeline-thread.test.ts` (failing first): ▶ disabled on the current period; « Aujourd'hui » and « Hier » for a day only; the label's accessible name; the announcement after a change only; « Plus tôt » inside a month and above a month heading; the count only on whole months; `data-counted` on each line; the filter line and the empty filter, never both.
-- [ ] T2726 Implement `src/components/memories/timeline-period-bar.tsx`, `src/components/memories/timeline-thread.tsx` (the month section and « Voir {mois} », taken out of `timeline-view.tsx` by copy, the original goes in T2731) and `src/components/memories/use-reading-place.ts`, with the `memories.period.*`, `memories.timeline.earlier` and `memories.timeline.filter.hidden_*` keys. Depends on T2724 and T2725.
+- [x] T2724 Implement `src/application/memories-growth/life-thread.ts` ([plan § Thread](plan.md#thread)). Depends on T2723.
+- [x] T2725 [P] Write `tests/unit/memories-growth/timeline-period-bar.test.ts` and `tests/unit/memories-growth/timeline-thread.test.ts` (failing first): ▶ disabled on the current period; « Aujourd'hui » and « Hier » for a day only; the label's accessible name; the announcement after a change only; « Plus tôt » inside a month and above a month heading; the count only on whole months; `data-counted` on each line; the filter line and the empty filter, never both.
+- [x] T2726 Implement `src/components/memories/timeline-period-bar.tsx`, `src/components/memories/timeline-thread.tsx` (the month section and « Voir {mois} », taken out of `timeline-view.tsx` by copy, the original goes in T2731) and `src/components/memories/use-reading-place.ts`, with the `memories.period.*`, `memories.timeline.earlier` and `memories.timeline.filter.hidden_*` keys. Depends on T2724 and T2725.
 
 ---
 
@@ -123,13 +123,13 @@
 
 **Independent test**: the four specs of T2727–T2730.
 
-- [ ] T2727 [US1] Write e2e `tests/e2e/fil-de-vie-squares.spec.ts` (failing first), covering US1 scenarios 1–5, SC-001 and SC-002:
+- [x] T2727 [US1] Write e2e `tests/e2e/fil-de-vie-squares.spec.ts` (failing first), covering US1 scenarios 1–5, SC-001 and SC-002:
   - `seedCountedDays`: each square's `data-count` and `data-shade`; the réalisation and the goal darken nothing; a busiest day of 2 isn't the darkest;
   - every one of the 84 days: square number = counted lines of its day; the same for 365 days at 1280 px on a seeded year;
   - touch: a tap names the day, a horizontal slide changes it, a vertical slide scrolls and selects nothing, nothing moves under the grid; « Voir ce jour » is at least 44 px high, sets `?period=day&date=…`, and shows the day's lines: two taps;
   - keyboard: one stop, arrows, Enter; the cell's name « samedi 19 décembre 2026 : 5 activités »;
   - the filter chips and the period don't change the squares.
-- [ ] T2728 [US2] Write e2e `tests/e2e/fil-de-vie-period.spec.ts` (failing first), covering US2 scenarios 1–3, 5 and 6, on three months of history:
+- [x] T2728 [US2] Write e2e `tests/e2e/fil-de-vie-period.spec.ts` (failing first), covering US2 scenarios 1–3, 5 and 6, on three months of history:
   - no parameter → this week, the thread starts today, ▶ disabled;
   - ◀ in each granularity: no later day, « Plus tôt », « Revenir à aujourd'hui »;
   - year 2025 → « Mois » → December 2025;
@@ -138,26 +138,26 @@
   - an empty period shows the calm line, then what came before; a week with only a réalisation doesn't show that line;
   - a change is announced and focus stays;
   - a souvenir pulled while the owner reads an older day doesn't move that day on screen; so does midnight (`page.clock`).
-- [ ] T2729 [US2] Write e2e `tests/e2e/fil-de-vie-summary.spec.ts` (failing first), covering US2 scenario 4, US3 scenario 1, FR-016 to FR-019 and SC-006:
+- [x] T2729 [US2] Write e2e `tests/e2e/fil-de-vie-summary.spec.ts` (failing first), covering US2 scenario 4, US3 scenario 1, FR-016 to FR-019 and SC-006:
   - the sentence of `seedMixedMonth`, for the month, the year and one day;
   - « {n} films vus » filters the thread, reads as pressed, and a second tap shows everything;
   - « {n} moments masqués par le filtre » and « Tout afficher »;
   - « Moments forts » for a month and a year, 5 rows, « et {n} autres dans le fil »; each row opens its page;
   - the composition line, folded then open;
   - **SC-006**: every title of `MIXED_MONTH_LINES` is in the summary or in the thread.
-- [ ] T2730 [US3] Write e2e `tests/e2e/fil-de-vie-counts.spec.ts` (failing first), covering US3 scenarios 1–3:
+- [x] T2730 [US3] Write e2e `tests/e2e/fil-de-vie-counts.spec.ts` (failing first), covering US3 scenarios 1–3:
   - a week with three souvenirs and one realised idea shows them in the squares, the summary and the thread;
   - reopening the idea removes its line and its share of the square;
   - a project idea shows « Idée réalisée » with the project's name and opens the idea; without « Avancé aujourd'hui » the day counts 1, with it 2;
   - a book read and finished the same day counts 1; two books read count 2 _(026)_;
   - a filter saved before 027 with everything on reads as « Tout »; « Idées » shows free ideas only.
-- [ ] T2731 [US1] [US2] [US3] Swap the page ([plan § Page composition](plan.md#page-composition)), depending on T2722, T2726 and T2727–T2730:
+- [x] T2731 [US1] [US2] [US3] Swap the page ([plan § Page composition](plan.md#page-composition)), depending on T2722, T2726 and T2727–T2730:
   - create `src/components/memories/use-life-ledger.ts`;
   - rewrite `src/components/memories/timeline-view.tsx`: squares, period bar, summary, « Regarder en arrière », « Ton carnet », chips, thread; the empty account; the jump sheet;
   - share the loading shell with `src/app/(app)/souvenirs/page.tsx` (`Suspense` kept, squares' height reserved, no date, no data);
   - delete `src/components/memories/use-timeline.ts`.
-- [ ] T2732 [US3] Add « Idées » to `TIMELINE_CHIPS` in `src/application/memories-growth/timeline-filter.ts` and to `src/components/memories/timeline-filters.tsx`, with the key `memories.timeline.filter.ideas`. Depends on T2731.
-- [ ] T2733 Update the specs that rely on the Fil de vie's layout: `memories-timeline`, `memories-a11y`, `progression-achievements`. Run `memories-hubs`, `progression-goals`, `people-search`, `people-souvenirs`, `quick-add`, `aube-identity`, `safe-area`, `launch-pages-from-device` and `today`, and fix what the new layout breaks. Depends on T2731.
+- [x] T2732 [US3] Add « Idées » to `TIMELINE_CHIPS` in `src/application/memories-growth/timeline-filter.ts` and to `src/components/memories/timeline-filters.tsx`, with the key `memories.timeline.filter.ideas`. Depends on T2731.
+- [x] T2733 Update the specs that rely on the Fil de vie's layout: `memories-timeline`, `memories-a11y`, `progression-achievements`. Run `memories-hubs`, `progression-goals`, `people-search`, `people-souvenirs`, `quick-add`, `aube-identity`, `safe-area`, `launch-pages-from-device` and `today`, and fix what the new layout breaks. Depends on T2731.
 
 ---
 
@@ -165,17 +165,17 @@
 
 **Independent test**: the spec of T2734.
 
-- [ ] T2734 [US4] Write e2e `tests/e2e/fil-de-vie-links.spec.ts` (failing first), covering US4 scenarios 1–3 and SC-005:
+- [x] T2734 [US4] Write e2e `tests/e2e/fil-de-vie-links.spec.ts` (failing first), covering US4 scenarios 1–3 and SC-005:
   - the fixed list, **online then offline** without an earlier visit: `/recap`; `/recap?period=` day, week, month and year, with and without `date`; `/recap?period=month&date=2026-02-31`; a future date; `/souvenirs?month=2026-03`; `/souvenirs?month=2999-01`; `/souvenirs?period=month&date=2026-11-30`. Each one ends on `/souvenirs` with the right label;
   - the browser's back button doesn't return to `/recap`;
   - « Ta semaine » opens this week, with its hidden text;
   - two tiles in « Regarder en arrière », no « Récap » in the sidebar at 1280 px.
-- [ ] T2735 [US4] Create `src/components/memories/recap-redirect.tsx` and use it in `src/app/(app)/recap/page.tsx` ([plan § /recap and the service worker](plan.md#recap-and-the-service-worker)). `tests/unit/static-app-routes.test.ts` stays as it is. Depends on T2714 and T2734.
-- [ ] T2736 [US4] Change the entrances ([plan § Entrances (US4)](plan.md#entrances-us4)), depending on T2734: `src/components/nav-config.ts`, `src/components/hub/LookBackSection.tsx`, `src/components/today/week-card.tsx`, the two texts in `src/i18n/fr.json`, `tests/unit/navigation/route-map.test.ts` and `tests/e2e/navigation.spec.ts`.
-- [ ] T2737 [US4] Rewrite the récap parts of `ideas-celebrate-recap`, `project-ideas-recap`, `code-projects-look-back` and `composition-recap`, as [plan § E2E specs that open /recap or rely on the layout](plan.md#e2e-specs-that-open-recap-or-rely-on-the-layout) says. Their other tests don't change.
-- [ ] T2738 [US4] Rewrite the récap steps of `finish-date`, `fitness-data-safety` and `code-projects-privacy`, and delete `recap.spec.ts`. Each of its checks must have its replacement in the plan's table first.
-- [ ] T2739 [US4] Update `tests/e2e/affected-map.json`: `"recap"` → `["fil-de-vie-*", "*-recap", "*-recap-*", "finish-date"]`, new aliases `"timeline"`, `"squares"` and `"ledger"` → `["fil-de-vie-*", "memories-timeline"]`, and `navigation`, `fil-de-vie-links` for `src/app/(app)/recap/**`. Run `tests/unit/dev-tooling/affected-specs.test.ts`.
-- [ ] T2740 Integrate **both branches in one call**: `scripts/integrate-branch.sh <fil-page> <fil-entrances>`, after every e2e spec named in T2727–T2738 is green on the two branches together. Then confirm full CI is green on `main` and look at the page on a production build. Depends on T2733 and T2735–T2739.
+- [x] T2735 [US4] Create `src/components/memories/recap-redirect.tsx` and use it in `src/app/(app)/recap/page.tsx` ([plan § /recap and the service worker](plan.md#recap-and-the-service-worker)). `tests/unit/static-app-routes.test.ts` stays as it is. Depends on T2714 and T2734.
+- [x] T2736 [US4] Change the entrances ([plan § Entrances (US4)](plan.md#entrances-us4)), depending on T2734: `src/components/nav-config.ts`, `src/components/hub/LookBackSection.tsx`, `src/components/today/week-card.tsx`, the two texts in `src/i18n/fr.json`, `tests/unit/navigation/route-map.test.ts` and `tests/e2e/navigation.spec.ts`.
+- [x] T2737 [US4] Rewrite the récap parts of `ideas-celebrate-recap`, `project-ideas-recap`, `code-projects-look-back` and `composition-recap`, as [plan § E2E specs that open /recap or rely on the layout](plan.md#e2e-specs-that-open-recap-or-rely-on-the-layout) says. Their other tests don't change.
+- [x] T2738 [US4] Rewrite the récap steps of `finish-date`, `fitness-data-safety` and `code-projects-privacy`, and delete `recap.spec.ts`. Each of its checks must have its replacement in the plan's table first.
+- [x] T2739 [US4] Update `tests/e2e/affected-map.json`: `"recap"` → `["fil-de-vie-*", "*-recap", "*-recap-*", "finish-date"]`, new aliases `"timeline"`, `"squares"` and `"ledger"` → `["fil-de-vie-*", "memories-timeline"]`, and `navigation`, `fil-de-vie-links` for `src/app/(app)/recap/**`. Run `tests/unit/dev-tooling/affected-specs.test.ts`.
+- [x] T2740 Integrate **both branches in one call**: `scripts/integrate-branch.sh <fil-page> <fil-entrances>`, after every e2e spec named in T2727–T2738 is green on the two branches together. Then confirm full CI is green on `main` and look at the page on a production build. Depends on T2733 and T2735–T2739.
 
 ---
 
