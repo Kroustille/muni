@@ -151,6 +151,43 @@ export function navigatePeriod(period: RecapPeriod, direction: "prev" | "next"):
   }
 }
 
+/** The day, week, month or year that holds `day` (027). */
+export function periodHolding(day: string, granularity: RecapPeriodGranularity): RecapPeriod {
+  return { granularity, anchorDate: day, timeZone: DEFAULT_RECAP_TIMEZONE };
+}
+
+/** Whether the period holds today. */
+export function isCurrentPeriod(period: RecapPeriod, today: string): boolean {
+  const { startDate, endDate } = resolvePeriodBounds(period);
+  return recapDateInRange(today, startDate, endDate);
+}
+
+/** Keeps the place (027 FR-014): the period holding the old one's last day, today at the latest. */
+export function changeGranularity(
+  period: RecapPeriod,
+  next: RecapPeriodGranularity,
+  today: string,
+): RecapPeriod {
+  const { endDate } = resolvePeriodBounds(period);
+  return periodHolding(endDate < today ? endDate : today, next);
+}
+
+/**
+ * The period just before or just after; null when that one starts after today (▶ is disabled).
+ * Goes by the period's bounds, so the anchor is always a real day: `navigatePeriod` moves
+ * 29 February to a day the next year does not have.
+ */
+export function stepPeriod(
+  period: RecapPeriod,
+  direction: "prev" | "next",
+  today: string,
+): RecapPeriod | null {
+  const { startDate, endDate } = resolvePeriodBounds(period);
+  if (direction === "prev")
+    return periodHolding(addCalendarDays(startDate, -1), period.granularity);
+  return endDate < today ? periodHolding(addCalendarDays(endDate, 1), period.granularity) : null;
+}
+
 export function setPeriodGranularity(
   anchorDate: string,
   granularity: RecapPeriodGranularity,
