@@ -6,7 +6,7 @@
 
 **Created**: 2026-12-22
 
-**Status**: Specified. The owner locked the product decisions on **2026-12-22** ([Clarifications](#clarifications)). The owner accepted every proposal of the former open points on **2026-12-22** ([Accepted proposals](#accepted-proposals)): they are locked too.
+**Status**: Specified. The owner locked the product decisions on **2026-12-22** ([Clarifications](#clarifications)). The owner accepted every proposal of the former open points on **2026-12-22** ([Accepted proposals](#accepted-proposals)): they are locked too. The [plan](plan.md) and [tasks](tasks.md) were written on **2026-12-22**; nothing is built yet.
 
 No schema migration, no new synced data and no IndexedDB version change are expected: the page is computed from what the device already holds.
 
