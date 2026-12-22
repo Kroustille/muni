@@ -139,3 +139,47 @@ describe("composition copy tone (022)", () => {
     }
   });
 });
+
+/** 026 FR-024, SC-008: reading days never count what was not read, nor announce a lost streak. */
+const READING_DENY_LIST = [
+  ...DENY_LIST,
+  "série",
+  "dois",
+  "manqué",
+  "pas lu",
+  "pas assez",
+  "honte",
+  "0 jour",
+  "vous ",
+];
+
+const readingKeys = Object.keys(fr).filter(
+  (key) =>
+    key.startsWith("readingDays.") ||
+    key.startsWith("today.week.readingDay_") ||
+    key === "memories.timeline.kind.reading",
+);
+
+describe("reading days copy tone (026)", () => {
+  it("covers every family of reading keys", () => {
+    for (const prefix of ["readingDays.", "today.week.readingDay_", "memories.timeline."]) {
+      expect(
+        readingKeys.some((key) => key.startsWith(prefix)),
+        prefix,
+      ).toBe(true);
+    }
+  });
+
+  it.each(readingKeys)("%s avoids guilt, streaks and « vous »", (key) => {
+    expect(toneViolations(catalog[key]!, READING_DENY_LIST), `"${key}"`).toEqual([]);
+  });
+
+  it("catches a seeded bad string", () => {
+    expect(toneViolations("Tu n'as pas lu hier : série perdue.", READING_DENY_LIST)).toEqual([
+      "perdu",
+      "série perdue",
+      "série",
+      "pas lu",
+    ]);
+  });
+});
