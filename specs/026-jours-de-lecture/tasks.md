@@ -27,7 +27,7 @@
 ## Phase 1: Setup
 
 - [ ] T2601 [P] Add the aliases `"reading-days"` and `"reading"` → `["reading-days-*", "today", "item-detail", "books-*"]` to `tests/e2e/affected-map.json` (additive).
-- [ ] T2602 [P] Write the fixtures `tests/unit/reading-days/fixtures.ts`:
+- [x] T2602 [P] Write the fixtures `tests/unit/reading-days/fixtures.ts`:
   - books in every status, with a page, without one, with a cleared page, finished on a known, unknown and unrecorded day, deleted;
   - stamps from two devices (HLC), plus one ISO and one date-only stamp;
   - reading days: live, removed, `insightsOnly`;
@@ -41,14 +41,14 @@
 
 ### Domain and evidence
 
-- [ ] T2603 [P] Write unit tests in `tests/unit/reading-days/reading-day.test.ts` (failing first):
+- [x] T2603 [P] Write unit tests in `tests/unit/reading-days/reading-day.test.ts` (failing first):
   - the id: the same on two devices, different per book and per day;
   - the wire codec and the strict schema (an unknown key, a bad day and a negative page are refused);
   - `mergeReadingDay`: commutative, associative, idempotent; `page` and the removal by stamp; `insightsOnly` stays `false` once a side says so; the earliest `createdAt`;
   - `holdsUnsyncedReadingDay`;
   - `validateReadingDay` (invalid, future, any past day accepted).
-- [ ] T2604 Implement `src/domain/reading-day.ts` ([plan § Reading day](plan.md#reading-day-reading_day-synced)). Depends on T2603.
-- [ ] T2605 [P] Write unit tests in `tests/unit/reading-days/reading-day-changes.test.ts` and `tests/unit/reading-days/reading-evidence.test.ts` (failing first):
+- [x] T2604 Implement `src/domain/reading-day.ts` ([plan § Reading day](plan.md#reading-day-reading_day-synced)). Depends on T2603.
+- [x] T2605 [P] Write unit tests in `tests/unit/reading-days/reading-day-changes.test.ts` and `tests/unit/reading-days/reading-evidence.test.ts` (failing first):
   - each builder on no row, a live row, a removed row, and with earlier and later stamps;
   - a record without a page keeps the stored page;
   - `declineDay` leaves a live row alone, and a kept day with the item's stamp does not bring it back;
@@ -57,7 +57,7 @@
   - the property « evidence + finish days = `legacyReadingActivityDays` » (SC-004);
   - the start date cuts the status evidence and never the page evidence;
   - a stamp just before and just after midnight in Paris.
-- [ ] T2606 Implement, depending on T2604 and T2605:
+- [x] T2606 Implement, depending on T2604 and T2605:
   - `src/application/ports/reading-days-repositories.ts` (the local, sync and server ports);
   - in `src/application/ports/item-repository.ts`: `put`'s optional `readingDays`, and the four `MetaValues` keys;
   - `src/application/reading-days/reading-day-changes.ts` ([plan § Changes](plan.md#changes-srcapplicationreading-daysreading-day-changests));
@@ -65,13 +65,13 @@
 
 ### Query
 
-- [ ] T2607 [P] Write unit tests in `tests/unit/reading-days/reading-days-query.test.ts` (failing first):
+- [x] T2607 [P] Write unit tests in `tests/unit/reading-days/reading-days-query.test.ts` (failing first):
   - one line per book and day, inside the range only;
   - finish days, recorded finish days (one line, `finished: true`, with the page), unknown finish days (none);
   - removed, `insightsOnly`, deleted and missing books left out;
   - a finish day that changes;
   - `countReadingDays`: two books on one day → 1; only finish days → 0; three days and a finish day → 4.
-- [ ] T2608 Implement `src/application/reading-days/reading-days-query.ts` ([plan § The query](plan.md#the-query-fixed-with-027-reading-days-queryts)). Depends on T2606 and T2607.
+- [x] T2608 Implement `src/application/reading-days/reading-days-query.ts` ([plan § The query](plan.md#the-query-fixed-with-027-reading-days-queryts)). Depends on T2606 and T2607.
 
 ---
 
