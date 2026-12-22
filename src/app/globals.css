@@ -55,11 +55,11 @@
   --code: #5b6b8c;
 
   /* The squares of the Fil de vie (027): one colour, four shades by the day's activities. */
-  --carre-1: #ffc2a3;
-  --carre-2: #ff9361;
-  --carre-3: #e25a24;
-  --carre-4: #a83d12;
-  --carre-bord: #c94f1e;
+  --carre-1: #ffccb0;
+  --carre-2: #ff935f;
+  --carre-3: #dc5620;
+  --carre-4: #94320c;
+  --carre-bord: #d4531f;
 
   --ombre: 0 1px 2px rgb(23 26 47 / 0.06), 0 8px 24px rgb(23 26 47 / 0.08);
   --voile: rgb(11 12 22 / 0.45);
@@ -95,11 +95,11 @@
   --souvenir: #ff8e5e;
   --code: #9aaed0;
 
-  --carre-1: #6b3823;
-  --carre-2: #a4532f;
-  --carre-3: #e0733f;
-  --carre-4: #ffa67f;
-  --carre-bord: #d9744a;
+  --carre-1: #5a2f1f;
+  --carre-2: #9c4c29;
+  --carre-3: #e07038;
+  --carre-4: #ffb592;
+  --carre-bord: #c4663c;
 
   --ombre: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px rgb(0 0 0 / 0.35);
   --voile: rgb(0 0 0 / 0.6);
@@ -169,11 +169,11 @@
     --souvenir: #ff8e5e;
     --code: #9aaed0;
 
-    --carre-1: #6b3823;
-    --carre-2: #a4532f;
-    --carre-3: #e0733f;
-    --carre-4: #ffa67f;
-    --carre-bord: #d9744a;
+    --carre-1: #5a2f1f;
+    --carre-2: #9c4c29;
+    --carre-3: #e07038;
+    --carre-4: #ffb592;
+    --carre-bord: #c4663c;
 
     --ombre: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px rgb(0 0 0 / 0.35);
     --voile: rgb(0 0 0 / 0.6);

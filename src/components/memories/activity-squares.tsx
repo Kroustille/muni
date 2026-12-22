@@ -40,9 +40,10 @@ const PHONE_COLUMNS = 13;
 
 /** « samedi 19 décembre 2026 : 5 activités » */
 function squareName({ day, count }: ActivitySquare): string {
-  return tPlural("memories.squares.day", count, {
+  return t("memories.squares.day", {
     date: formatWeekdayDateFr(day),
     year: day.slice(0, 4),
+    activities: tPlural("memories.squares.count", count),
   });
 }
 
@@ -88,9 +89,9 @@ function Legend() {
       data-testid="timeline-squares-legend"
     >
       {t("memories.squares.less")}
-      <span aria-hidden="true" className="flex gap-1">
+      <span aria-hidden="true" className="flex gap-[4px]">
         {SHADES.map((shade) => (
-          <span key={shade} className={`size-3 rounded-[22%] ${SHADE_CLASS[shade]}`} />
+          <span key={shade} className={`size-[12px] rounded-[22%] ${SHADE_CLASS[shade]}`} />
         ))}
       </span>
       {t("memories.squares.more")}
@@ -226,7 +227,7 @@ export function ActivitySquares({
   );
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="@container flex flex-col gap-2">
       {/* The margin leaves room for the ring of a selected or focused square on the edge. */}
       <div ref={scroller} className="-m-1 overflow-x-auto overscroll-x-contain p-1">
         <div
@@ -235,7 +236,7 @@ export function ActivitySquares({
           aria-label={t(wide ? "memories.squares.labelYear" : "memories.squares.labelWeeks")}
           aria-colcount={layout.columns}
           data-testid="timeline-squares"
-          className={`flex min-w-max cursor-pointer flex-col select-none [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] ${wide ? "gap-0.5" : "gap-1"} ${scrolls ? "touch-manipulation" : "touch-pan-y touch-pinch-zoom"}`}
+          className={`flex min-w-max cursor-pointer flex-col select-none [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] ${wide ? "gap-[2px]" : "gap-[4px]"} ${scrolls ? "touch-manipulation" : "touch-pan-y touch-pinch-zoom"}`}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
           onPointerUp={onPointerEnd}
@@ -248,7 +249,7 @@ export function ActivitySquares({
             <div
               key={row}
               role="row"
-              className={`grid ${wide ? "gap-0.5" : "gap-1"}`}
+              className={`grid ${wide ? "gap-[2px]" : "gap-[4px]"}`}
               style={{
                 gridTemplateColumns: `repeat(${layout.columns}, minmax(${wide ? "11px" : "0"}, 1fr))`,
               }}
@@ -268,22 +269,24 @@ export function ActivitySquares({
         </div>
       </div>
       <Legend />
-      {/* Always there, so that nothing moves when a day is selected. */}
+      {/* Always there, so that nothing moves when a day is selected: where large text leaves no
+          room side by side, the button goes under the day and the place kept is taller. */}
       <div
-        className="flex min-h-11 items-center justify-between gap-2"
+        className="flex min-h-11 items-center justify-between gap-2 @max-[16rem]:min-h-28 @max-[16rem]:flex-col @max-[16rem]:items-start"
         data-testid="timeline-squares-caption"
       >
         {selected ? (
           <>
             <p className="min-w-0 text-sm font-semibold">
-              {tPlural("memories.squares.caption", selected.count, {
-                date: formatWeekdayDateFr(selected.day),
-              })}
+              {formatWeekdayDateFr(selected.day)} ·{" "}
+              <span className="whitespace-nowrap">
+                {tPlural("memories.squares.count", selected.count)}
+              </span>
             </p>
             <Button
               variant="quiet"
               size="sm"
-              className="shrink-0"
+              className="shrink-0 @max-[16rem]:-ml-3"
               onClick={() => onOpenDay(selected.day)}
               data-testid="timeline-squares-open"
             >

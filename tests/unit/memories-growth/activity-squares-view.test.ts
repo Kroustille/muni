@@ -134,7 +134,7 @@ describe("ActivitySquares: the caption and the legend", () => {
     ["2026-12-01", "mardi 1er décembre · 2 activités"],
   ])("writes the selected day's number (%s) and offers « Voir ce jour »", (day, expected) => {
     const html = from(render(day), "timeline-squares-caption");
-    expect(text(html)).toContain(expected);
+    expect(html.replace(/<[^>]+>/gu, "")).toContain(expected);
     expect(text(from(html, "timeline-squares-open"))).toMatch(/^Voir ce jour/u);
   });
 
