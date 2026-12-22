@@ -174,6 +174,16 @@ describe("leaving a text", () => {
     expect(state.copy).toBeNull();
   });
 
+  it("saves words typed after it was left, when it is left again", async () => {
+    const { session, state, undoing } = open();
+    session.type("Dîner chez");
+    await session.leave();
+    session.type("Dîner chez Léa");
+    expect(state.copy?.text).toBe("Dîner chez Léa");
+    expect(await session.leave()).toMatchObject({ kind: "saved", undo: undoing("Dîner") });
+    expect(state.stored).toBe("Dîner chez Léa");
+  });
+
   it("removes the copy only once the save has finished", async () => {
     const { session, state } = open();
     let release = () => {};

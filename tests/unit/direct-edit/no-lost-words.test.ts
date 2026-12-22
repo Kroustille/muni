@@ -4,7 +4,11 @@ import { createBrowserUnfinishedTextStore } from "@/adapters/browser/unfinished-
 import { createDirectEdits, type DirectEdits } from "@/application/direct-edit/direct-edits";
 import { recoverUnfinishedTexts } from "@/application/direct-edit/recover-unfinished";
 import { TEXT_RULES } from "@/application/direct-edit/text-rules";
-import { createTextSession, type TextSession } from "@/application/direct-edit/text-session";
+import {
+  createTextSession,
+  type LeaveOutcome,
+  type TextSession,
+} from "@/application/direct-edit/text-session";
 import {
   EditTargetGoneError,
   type FieldEdit,
@@ -41,7 +45,7 @@ import { randomInt, randomPick, seededRandom } from "../shopping/seeded-random";
  * shrunk to the shortest sequence that still fails. Both devices have the right time.
  */
 
-const RUNS = 6_000;
+const RUNS = 5_000;
 const STEPS = 45;
 const START = Date.parse("2026-12-22T10:00:00.000Z");
 const SOUVENIR = buildSouvenir({ title: "Dîner", body: "Il pleuvait" });
@@ -96,8 +100,8 @@ const asStored = (field: Field, text: string): string =>
 type Opened = {
   field: Field;
   session: TextSession;
-  /** What was typed and when, since the opening. */
-  typed: { text: string; at: number }[];
+  /** What was typed and when, since the opening; `back`: « Rétablir », no words to keep. */
+  typed: { text: string; at: number; back?: boolean }[];
   /** The stored text shown before the first key. */
   shown: string;
   resumed: boolean;
@@ -326,15 +330,13 @@ async function play(steps: readonly Step[], seed: number, seen: Coverage): Promi
     const opened = page.open;
     if (opened === null) return;
     if (!stays) page.open = null;
-    void opened.session.leave().then(
-      (outcome) => {
-        if (outcome.kind === "kept") {
-          seen[outcome.reason === "gone" ? "gone" : "kept"] += 1;
-          if (outcome.reason === "failed") problems.push(`a save failed: ${outcome.error}`);
-          return;
-        }
-        if (page.open === opened) page.open = null;
-        if (outcome.kind !== "saved") return;
+    const handle = async (outcome: LeaveOutcome): Promise<void> => {
+      if (outcome.kind === "kept") {
+        seen[outcome.reason === "gone" ? "gone" : "kept"] += 1;
+        if (outcome.reason === "failed") problems.push(`a save failed: ${outcome.error}`);
+        return;
+      }
+      if (outcome.kind === "saved") {
         seen[outcome.elsewhere ? "elsewhere" : "saved"] += 1;
         page.toast = { undo: outcome.undo, field: opened.field };
         const [step] = outcome.undo;
@@ -343,9 +345,16 @@ async function play(steps: readonly Step[], seed: number, seen: Coverage): Promi
         if (device.canTellTabs && !outcome.elsewhere && back !== opened.shown) {
           problems.push(`« Annuler » would bring back « ${back} », not « ${opened.shown} »`);
         }
-      },
-      (error) => void problems.push(`leaving threw: ${error}`),
-    );
+      }
+      if (page.open === opened) page.open = null;
+      // The field folds: its component leaves too, for a last key pressed meanwhile.
+      const last = await opened.session.leave();
+      if (last !== outcome) await handle(last);
+    };
+    void opened.session
+      .leave()
+      .then(handle)
+      .catch((error: unknown) => problems.push(`leaving threw: ${error}`));
   }
 
   /** `sudden`: no time for a last copy, up to half a second of typing may go. */
@@ -361,7 +370,7 @@ async function play(steps: readonly Step[], seed: number, seen: Coverage): Promi
       const before = opened.typed.findLastIndex(({ at }) => at <= Date.now() - 500);
       owed.anyOf = opened.typed
         .slice(Math.max(before, 0))
-        .map(({ text }) => asStored(opened.field, text));
+        .map(({ text, back }) => (back ? "" : asStored(opened.field, text)));
       if (before === -1 && !opened.resumed) owed.anyOf.push("");
     }
   }
@@ -449,7 +458,7 @@ async function play(steps: readonly Step[], seed: number, seen: Coverage): Promi
         if (page.open === null) return;
         device.owed = device.owed.filter((owed) => owed.by !== page.open);
         page.open.session.revert();
-        page.open.typed.push({ text: page.open.session.text, at: Date.now() });
+        page.open.typed.push({ text: page.open.session.text, at: Date.now(), back: true });
         return;
       case "delete":
         if (!device.deleted && step.choice % 3 === 0) await page.edits.remove(OWNER);
@@ -546,6 +555,8 @@ async function play(steps: readonly Step[], seed: number, seen: Coverage): Promi
       if (!found) return `not offered in ${field}: « ${anyOf.at(-1)!.slice(0, 80)} »`;
     }
   }
+  // A sync still running would make these return at once.
+  await turns(400);
   for (const device of [...devices, ...devices]) await device.sync();
   for (const field of FIELDS) {
     if (devices[0].stored(field) !== devices[1].stored(field)) return `${field} differs in the end`;

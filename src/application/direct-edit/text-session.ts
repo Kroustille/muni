@@ -55,6 +55,7 @@ export function createTextSession(deps: {
   let elsewhere = false;
   let saving: Promise<unknown> | null = null;
   let leaving: Promise<LeaveOutcome> | null = null;
+  let left = false;
 
   const keep = (options?: { refused: true }) =>
     unfinished.keep(ref, text, textFingerprint(base), { ...options, session });
@@ -183,6 +184,9 @@ export function createTextSession(deps: {
       if (next === text) return;
       text = next;
       touched = true;
+      // Left, but not folded yet: the page going away saves these words too.
+      if (left) leaving = null;
+      left = false;
       keep();
     },
     follow(stored) {
@@ -198,12 +202,13 @@ export function createTextSession(deps: {
       return afterSaving(runCheckpoint);
     },
     leave() {
-      if (leaving !== null) return leaving;
-      // At once, even when a checkpoint is still saving: the page may be going.
+      // At once, even when a save is running: the page may be going.
       if (touched) unfinished.flush();
+      if (leaving !== null) return leaving;
       const run = afterSaving(runLeave).then((outcome) => {
         // Still open: the next way out is a new one.
         if (outcome.kind === "kept") leaving = null;
+        else left = true;
         return outcome;
       });
       leaving = run;
