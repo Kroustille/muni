@@ -125,7 +125,7 @@ export function SouvenirEntityRow({
           data-field={field}
           data-pattern="people"
         >
-          <span className="text-[13px] font-semibold text-encre">
+          <span className="text-[0.8125rem] font-semibold text-encre">
             {t(field === "with" ? "memories.field.with" : "memories.field.where")}
           </span>
           <div className="flex min-h-11 flex-wrap items-center gap-x-2">

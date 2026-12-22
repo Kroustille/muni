@@ -14,8 +14,8 @@ import type { SouvenirLink } from "@/domain/souvenir";
  * no picker wired they show (and let the user remove) existing links but offer no « Relier à… ».
  *
  * `SOUVENIR_LINK_PICKER` renders the shared picker's trigger (a quiet « Relier à… » button opening
- * its Sheet) that calls `onChange` with the new link set. Souvenirs store at most 10 links and
- * never a shopping item (the use cases enforce both; the picker caps the selection at 10).
+ * its Sheet) that calls `onChange` with the new link set. Souvenirs store at most 20 links and
+ * never a shopping item (the use cases enforce both; the picker caps the selection too).
  */
 export type SouvenirLinkPickerProps = {
   /** Links currently on the souvenir (or in the form). */

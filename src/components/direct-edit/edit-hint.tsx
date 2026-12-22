@@ -42,11 +42,11 @@ export function EditHint() {
 export function EditHintLine({ mouse, ended, onOk }: Shown & { onOk(): void }) {
   return (
     <div
-      className={`flex flex-wrap items-center gap-x-2 text-sm text-sourdine ${ended ? "invisible" : ""}`}
+      className={`flex flex-wrap items-center gap-x-5 text-sm text-sourdine ${ended ? "invisible" : ""}`}
       data-testid="edit-hint"
     >
       <p>{t(mouse ? "edit.hint.mouse" : "edit.hint.touch")}</p>
-      <Button variant="quiet" size="sm" onClick={onOk} data-testid="edit-hint-ok">
+      <Button variant="quiet" size="sm" className="-ml-3" onClick={onOk} data-testid="edit-hint-ok">
         {t("edit.hint.ok")}
       </Button>
     </div>

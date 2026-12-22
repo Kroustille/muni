@@ -73,6 +73,8 @@ export function SouvenirLinkPickerTrigger({
       <Button
         variant="quiet"
         size="sm"
+        // On a page, its « + » lines up with the card's title and rows.
+        className={live ? "-ml-3" : ""}
         onClick={() =>
           void candidatesFor(links.filter((link) => !isEntityLink(link))).then((candidates) => {
             picked.current = candidates;
