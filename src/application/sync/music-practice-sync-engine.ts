@@ -1,5 +1,6 @@
 import type { ItemRepository, MetaKey } from "../ports/item-repository";
 import { RemoteStoreError, RequestTimeoutError } from "../ports/remote-store";
+import { advanceClockPast } from "./advance-clock";
 import type { MusicPracticeSyncApply } from "../music-practice-sync";
 import type { MusicPracticeRemoteStore } from "../ports/music-practice-remote-store";
 
@@ -54,6 +55,7 @@ export function createMusicPracticeSyncEngine(deps: {
           for (let attempt = 0; attempt < PUSH_ATTEMPTS; attempt++) {
             try {
               const merged = await deps.remote.push(payload);
+              await advanceClockPast(deps.meta, merged);
               await deps.sync.applyPushed(payload, merged);
               break;
             } catch (error) {
@@ -77,6 +79,7 @@ export function createMusicPracticeSyncEngine(deps: {
         for (let page = 0; page < MAX_PULL_PAGES; page++) {
           const since = (await deps.meta.get(cursorKey)) ?? null;
           const pulled = await deps.remote.pull(since, deps.pullLimit);
+          await advanceClockPast(deps.meta, pulled);
           await deps.sync.applyRemote(pulled);
           if (pulled.cursor) await deps.meta.set(cursorKey, pulled.cursor);
           if (pulled.hasMore !== true) break;

@@ -6,6 +6,7 @@ import type {
 } from "@/application/ports/people-places-repositories";
 import type { RemoteRowStore } from "@/application/ports/remote-row-store";
 import { RemoteStoreError, RequestTimeoutError } from "@/application/ports/remote-store";
+import { advanceClockPast } from "@/application/sync/advance-clock";
 import {
   applyPushedRows,
   applyRemoteRows,
@@ -107,7 +108,9 @@ export function createPeoplePlacesSyncEngine(deps: {
         if (payload.persons.length + payload.places.length > 0) {
           for (let attempt = 0; attempt < PUSH_ATTEMPTS; attempt++) {
             try {
-              await sync.applyPushed(payload, await deps.remote.push(payload));
+              const answer = await deps.remote.push(payload);
+              await advanceClockPast(deps.meta, answer);
+              await sync.applyPushed(payload, answer);
               break;
             } catch (error) {
               // 023 FR-011: out of time, the connection stalled; the next run retries.
@@ -140,6 +143,7 @@ export function createPeoplePlacesSyncEngine(deps: {
             }
             throw error;
           }
+          await advanceClockPast(deps.meta, pulled);
           await sync.applyRemote(pulled);
           pulledRows += pulled.persons.length + pulled.places.length;
           if (pulled.cursor) await deps.meta.set(CURSOR_KEY, pulled.cursor);

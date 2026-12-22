@@ -1,13 +1,14 @@
 import type { IdGenerator } from "@/application/ports/id-generator";
 import type { MetaStore } from "@/application/ports/item-repository";
 import type { ReadingDaySyncStore } from "@/application/ports/reading-days-repositories";
+import { latestStamp } from "@/application/sync/advance-clock";
 import {
   applyPushedRows,
   applyRemoteRows,
   collectQueuedRows,
   type SyncedTable,
 } from "@/application/sync/remote-rows";
-import { compareHlc, formatHlc, parseHlc, receiveHlc } from "@/domain/clock";
+import { formatHlc, parseHlc, receiveHlc } from "@/domain/clock";
 import {
   holdsUnsyncedReadingDay,
   mergeReadingDay,
@@ -35,15 +36,6 @@ export type ReadingDaysSyncApplyDeps = {
   idGenerator: IdGenerator;
   now: () => number;
 };
-
-function latestStamp(rows: readonly ReadingDayWire[]): string | undefined {
-  return rows
-    .flatMap((row) => Object.values(row.fields_updated_at))
-    .reduce<string | undefined>(
-      (latest, stamp) => (latest === undefined || compareHlc(stamp, latest) > 0 ? stamp : latest),
-      undefined,
-    );
-}
 
 export function createReadingDaysSyncApply(deps: ReadingDaysSyncApplyDeps): ReadingDaysSyncApply {
   const { meta, days, idGenerator, now } = deps;

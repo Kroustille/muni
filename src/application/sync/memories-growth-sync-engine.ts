@@ -6,6 +6,7 @@ import type {
 } from "../ports/memories-growth-repositories";
 import { RemoteStoreError, RequestTimeoutError } from "../ports/remote-store";
 import type { RemoteRowStore } from "../ports/remote-row-store";
+import { advanceClockPast } from "./advance-clock";
 import {
   applyPushedRows,
   applyRemoteRows,
@@ -150,6 +151,7 @@ export function createMemoriesGrowthSyncEngine(deps: {
           for (let attempt = 0; attempt < PUSH_ATTEMPTS; attempt++) {
             try {
               const merged = await deps.remote.push(payload);
+              await advanceClockPast(deps.meta, merged);
               await applyPushed(payload, merged);
               break;
             } catch (error) {
@@ -183,6 +185,7 @@ export function createMemoriesGrowthSyncEngine(deps: {
             }
             throw error;
           }
+          await advanceClockPast(deps.meta, pulled);
           await applyAll(pulled);
           if (pulled.cursor) await deps.meta.set("memoriesGrowthPullCursor", pulled.cursor);
           if (!pulled.hasMore) break;

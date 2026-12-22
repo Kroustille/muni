@@ -1,5 +1,6 @@
 import type { ItemRepository, MetaKey } from "../ports/item-repository";
 import { RemoteStoreError, RequestTimeoutError } from "../ports/remote-store";
+import { advanceClockPast } from "./advance-clock";
 import type { PlantsGardenSyncApply } from "../plants-garden/sync-apply";
 import type { PlantsGardenRemoteStore } from "../ports/plants-garden-remote-store";
 
@@ -49,6 +50,7 @@ export function createPlantsGardenSyncEngine(deps: {
           for (let attempt = 0; attempt < PUSH_ATTEMPTS; attempt++) {
             try {
               const merged = await deps.remote.push(payload);
+              await advanceClockPast(deps.meta, merged);
               await deps.sync.applyPushed(payload, merged);
               break;
             } catch (error) {
@@ -68,6 +70,7 @@ export function createPlantsGardenSyncEngine(deps: {
         const cursorKey: MetaKey = "plantsGardenPullCursor";
         const since = (await deps.meta.get(cursorKey)) ?? null;
         const pulled = await deps.remote.pull(since, deps.pullLimit);
+        await advanceClockPast(deps.meta, pulled);
         await deps.sync.applyRemote(pulled);
         if (pulled.cursor) await deps.meta.set(cursorKey, pulled.cursor);
       } finally {

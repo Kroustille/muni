@@ -4,6 +4,7 @@ import type {
 } from "@/application/ports/code-projects-repositories";
 import type { ItemRepository } from "@/application/ports/item-repository";
 import { RemoteStoreError, RequestTimeoutError } from "@/application/ports/remote-store";
+import { advanceClockPast } from "@/application/sync/advance-clock";
 import { createCodeProjectsSyncApply } from "./sync-apply";
 
 const PUSH_ATTEMPTS = 2;
@@ -54,7 +55,9 @@ export function createCodeProjectsSyncEngine(deps: {
         if (payload.projects.length + payload.progress.length > 0) {
           for (let attempt = 0; attempt < PUSH_ATTEMPTS; attempt++) {
             try {
-              await sync.applyPushed(payload, await deps.remote.push(payload));
+              const answer = await deps.remote.push(payload);
+              await advanceClockPast(deps.meta, answer);
+              await sync.applyPushed(payload, answer);
               break;
             } catch (error) {
               // 023 FR-011: out of time, the connection stalled; the next run retries.
@@ -87,6 +90,7 @@ export function createCodeProjectsSyncEngine(deps: {
             }
             throw error;
           }
+          await advanceClockPast(deps.meta, pulled);
           await sync.applyRemote(pulled);
           if (pulled.cursor) await deps.meta.set(CURSOR_KEY, pulled.cursor);
           if (!pulled.hasMore) break;
