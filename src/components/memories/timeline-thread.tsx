@@ -173,7 +173,7 @@ function FilterMessage({
       <p role="status" className="text-sm text-sourdine">
         {tPlural("memories.timeline.filter.hidden", hidden)}
       </p>
-      <Button variant="quiet" size="sm" onClick={onShowAll}>
+      <Button variant="quiet" size="sm" className="-ml-3" onClick={onShowAll}>
         {t("memories.timeline.filter.showAll")}
       </Button>
     </div>

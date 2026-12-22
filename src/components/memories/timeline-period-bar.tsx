@@ -62,7 +62,7 @@ export function TimelinePeriodBarView({
   const yesterday = addCalendarDays(today, -1);
   return (
     <div
-      className="flex flex-col gap-3"
+      className="@container flex flex-col gap-3"
       data-testid="timeline-period"
       data-start={startDate}
       data-end={endDate}
@@ -99,7 +99,8 @@ export function TimelinePeriodBarView({
           </>
         ) : null}
       </div>
-      <div className="flex items-center justify-between gap-1">
+      {/* Large text on a phone leaves the label no room between ◀ and ▶: it goes above them. */}
+      <div className="flex items-center justify-between gap-1 @max-[16rem]:flex-wrap">
         <IconButton
           label={t("recap.prev")}
           icon={<ChevronLeft className="size-6" strokeWidth={1.75} />}
@@ -109,12 +110,13 @@ export function TimelinePeriodBarView({
         />
         <Button
           variant="quiet"
-          className="min-w-0"
+          size="sm"
+          className="min-w-0 @max-[16rem]:order-first @max-[16rem]:basis-full"
           aria-label={t("memories.period.jump", { label: labelFr })}
           onClick={onOpenJump}
           data-testid="timeline-period-label"
         >
-          <span className="min-w-0 break-words">{labelFr}</span>
+          <span className="min-w-0 text-balance">{labelFr}</span>
           <ChevronDown aria-hidden className="size-4 shrink-0" strokeWidth={2} />
         </Button>
         {/* Not `disabled`, which would drop the focus of whoever just stepped to today. */}

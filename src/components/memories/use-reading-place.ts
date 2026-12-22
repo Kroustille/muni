@@ -49,8 +49,9 @@ export function useKeptPlace(thread: RefObject<HTMLElement | null>, change: unkn
   useLayoutEffect(() => {
     const kept = place.find(({ element }) => element.isConnected);
     if (kept === undefined) return;
-    const moved = kept.element.getBoundingClientRect().top - kept.top;
-    if (Math.abs(moved) >= 1) window.scrollBy({ top: moved, behavior: "instant" });
+    // Whole pixels: Safari drops the rest, and the page would creep from one sync to the next.
+    const moved = Math.round(kept.element.getBoundingClientRect().top - kept.top);
+    if (moved !== 0) window.scrollBy({ top: moved, behavior: "instant" });
   }, [place]);
 }
 
