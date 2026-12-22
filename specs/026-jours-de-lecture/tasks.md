@@ -92,18 +92,18 @@
 
 ## Phase 4: Data and sync (wave 2, after T2608)
 
-- [ ] T2612 [P] Write `tests/integration/indexeddb-reading-days.test.ts` (failing first):
+- [x] T2612 [P] Write `tests/integration/indexeddb-reading-days.test.ts` (failing first):
   - the upgrade from version 13 keeps every store and adds the two new ones;
   - `list` by range and `listByBook` through the indexes;
   - `write`: several changes in one transaction, one notification, nothing queued when nothing changed;
   - `ItemRepository.put` with `readingDays`: the item, the day and both outbox entries together, or nothing; it wakes the subscribers of both stores;
   - the pending-write counter counts `readingDayOutbox`.
-- [ ] T2613 Implement, depending on T2612:
+- [x] T2613 Implement, depending on T2612:
   - version 14 in `src/adapters/indexeddb/db.ts` (the next free one at merge), and `OUTBOX_OF` in `src/adapters/indexeddb/remote-row.ts`;
   - `src/adapters/indexeddb/reading-days-repository.ts`;
   - the combined `put` in `src/adapters/indexeddb/item-repository.ts`;
   - the version in `tests/unit/music-practice/composition-session-idb.test.ts`.
-- [ ] T2614 [P] Write `tests/integration/reading-days-sync.test.ts` and `tests/integration/reading-days-routes.test.ts` (failing first):
+- [x] T2614 [P] Write `tests/integration/reading-days-sync.test.ts` and `tests/integration/reading-days-routes.test.ts` (failing first):
   - a round trip; the same book and day from two devices → one row; different days → both;
   - remove against record: the later stamp wins, in both orders;
   - an identical row pushed again keeps its server stamp;
@@ -112,13 +112,13 @@
   - `started_at`: the earliest is kept, never in the future, returned by push and pull;
   - paging over 500 rows; accounts kept apart; 401, 403 and 400;
   - the migration `up` / `down` / `up`.
-- [ ] T2615 Implement the server side, depending on T2614:
+- [x] T2615 Implement the server side, depending on T2614:
   - migration `db/migrations/NNNN_reading_days.ts`, with the next free number at merge (0033 today), plus `db/migrations/index.ts`, then regenerate `src/adapters/postgres/db-types.ts`;
   - `src/adapters/postgres/reading-days-repository.ts`;
   - `src/application/server/reading-days-sync-service.ts`;
   - `src/app/api/sync/reading-days/push/route.ts` and `src/app/api/sync/reading-days/pull/route.ts`;
   - `readingDaysSync` in `src/composition/server.ts`.
-- [ ] T2616 [P] Write `tests/unit/reading-days/sync-engine.test.ts` (failing first):
+- [x] T2616 [P] Write `tests/unit/reading-days/sync-engine.test.ts` (failing first):
   - 450 queued rows leave in three requests;
   - a 422 sets aside the rows it names for this run, still queued, and the others are pushed;
   - `started_at` is sent until the server has answered, and the answer is stored;
@@ -127,13 +127,13 @@
   - time limit, 401 pause and resume.
 
   Add the group to `tests/unit/sync/parallel-groups-shared-state.test.ts` and `tests/unit/sync/sync-request-time-limit.test.ts`.
-- [ ] T2617 Implement `src/adapters/http/reading-days-remote-store.ts`, `src/application/reading-days/sync-apply.ts` and `src/application/reading-days/sync-engine.ts` ([plan § Sync](plan.md#sync)), plus the test helper `tests/helpers/in-memory-reading-days-server.ts`. Depends on T2613 and T2616.
+- [x] T2617 Implement `src/adapters/http/reading-days-remote-store.ts`, `src/application/reading-days/sync-apply.ts` and `src/application/reading-days/sync-engine.ts` ([plan § Sync](plan.md#sync)), plus the test helper `tests/helpers/in-memory-reading-days-server.ts`. Depends on T2613 and T2616.
 
 ---
 
 ## Phase 5: Writes and history (wave 2, after T2608)
 
-- [ ] T2618 [P] Write `tests/unit/reading-days/item-writes.test.ts` (failing first), on `createItemUseCases` with `recordsReadingDays`:
+- [x] T2618 [P] Write `tests/unit/reading-days/item-writes.test.ts` (failing first), on `createItemUseCases` with `recordsReadingDays`:
   - a new page, up or down, records the day of the patch's stamp with that page; ten in a row make one day;
   - no day for a cleared page, `0` over nothing, an unchanged page, another field, or another item type;
   - a page changed after its day was removed brings it back;
@@ -142,16 +142,16 @@
   - an old page stamp being replaced is kept first;
   - `createItem` with a page;
   - without `recordsReadingDays`, `put` never receives `readingDays`.
-- [ ] T2619 Implement [plan § Item writes](plan.md#item-writes-srcapplicationitemsts) in `src/application/items.ts` (`ItemWriteOptions.reading`, `recordsReadingDays`). Depends on T2618.
-- [ ] T2620 [P] Write `tests/unit/reading-days/reading-day-use-cases.test.ts` with fakes (failing first):
+- [x] T2619 Implement [plan § Item writes](plan.md#item-writes-srcapplicationitemsts) in `src/application/items.ts` (`ItemWriteOptions.reading`, `recordsReadingDays`). Depends on T2618.
+- [x] T2620 [P] Write `tests/unit/reading-days/reading-day-use-cases.test.ts` with fakes (failing first):
   - `markDay` for every status, today and a past day; a day already recorded; the finish day; a future day refused; a deleted book refused;
   - `undoMark` removes exactly that day and restores the status;
   - `setTodayPage`: « En cours », « En pause », « Lu », above the page count, empty, the same page as the book's;
   - `removeDay` never touches the book, and `restoreDay` brings the page back;
   - `listForBook`: newest first, the finish day, no `insightsOnly`;
   - « today » is the Paris day.
-- [ ] T2621 Implement `src/application/reading-days/reading-day-use-cases.ts` ([plan § Use cases](plan.md#use-cases-srcapplicationreading-daysreading-day-use-casests)). Depends on T2619 and T2620.
-- [ ] T2622 [P] Write `tests/unit/reading-days/reading-history.test.ts` (failing first):
+- [x] T2621 Implement `src/application/reading-days/reading-day-use-cases.ts` ([plan § Use cases](plan.md#use-cases-srcapplicationreading-daysreading-day-use-casests)). Depends on T2619 and T2620.
+- [x] T2622 [P] Write `tests/unit/reading-days/reading-history.test.ts` (failing first):
   - `prepare` writes the date and the snapshot once, and a second call changes nothing;
   - `keep` writes page evidence at once, and status evidence only once the start date is known, up to it; the snapshot then goes;
   - a second device opened a week later does not keep a status change 026 made in between;
@@ -159,25 +159,25 @@
   - an older build's page change arrives by a pull → its day; after a removal with a later stamp → nothing;
   - `keep` twice, or on two devices, writes nothing more; concurrent calls join; a failure never rejects;
   - `insightDays` equals `legacyReadingActivityDays` right after `prepare`, before any sync (SC-004), and leaves removed days out.
-- [ ] T2623 Implement `src/application/reading-days/reading-history.ts` ([plan § Order of things](plan.md#order-of-things-reading-historyts)). Depends on T2622.
+- [x] T2623 Implement `src/application/reading-days/reading-history.ts` ([plan § Order of things](plan.md#order-of-things-reading-historyts)). Depends on T2622.
 
 ---
 
 ## Phase 6: Looking back, logic (wave 2, after T2608)
 
-- [ ] T2624 [P] [US3] Write unit tests (failing first):
+- [x] T2624 [P] [US3] Write unit tests (failing first):
   - `tests/unit/today/week-sentence.test.ts`: « 1 livre terminé, 5 jours de lecture et 2 séances de sport », the three-part rule, the part left out at 0, a week with reading days only;
   - `tests/unit/memories-growth/timeline.test.ts`: one entry per book and day, last in the day, under the « Livres » chip, none when finished that day, `earlierMonth` found through a reading day alone;
   - `tests/unit/reading-days/books-unchanged.test.ts`: **SC-005**, every goal, réalisation, year goal and book figure with and without 300 reading days.
-- [ ] T2625 [US3] Implement the `readingDay` part in `src/application/today/week-sentence.ts` ([plan § Ta semaine](plan.md#-ta-semaine--and-aujourdhui)). Depends on T2624.
-- [ ] T2626 [US3] Implement the `"reading"` entry in `src/application/memories-growth/timeline.ts`, `src/components/memories/timeline-format.ts` and `src/components/memories/timeline-entry.tsx` ([plan § Fil de vie](plan.md#fil-de-vie)). Depends on T2624.
-- [ ] T2627 [P] [US4] In `src/application/books/reading-insights.ts` and `src/application/books/book-stats.ts`, with tests first in `tests/unit/reading-insights.test.ts` and `tests/unit/book-stats.test.ts`:
+- [x] T2625 [US3] Implement the `readingDay` part in `src/application/today/week-sentence.ts` ([plan § Ta semaine](plan.md#-ta-semaine--and-aujourdhui)). Depends on T2624.
+- [x] T2626 [US3] Implement the `"reading"` entry in `src/application/memories-growth/timeline.ts`, `src/components/memories/timeline-format.ts` and `src/components/memories/timeline-entry.tsx` ([plan § Fil de vie](plan.md#fil-de-vie)). Depends on T2624.
+- [x] T2627 [P] [US4] In `src/application/books/reading-insights.ts` and `src/application/books/book-stats.ts`, with tests first in `tests/unit/reading-insights.test.ts` and `tests/unit/book-stats.test.ts`:
   - `heatmapForDays`, and `currentStreak` (today marked, not marked, ended, over New Year);
   - `buildYearInReview` with an optional set of days.
 
   The item-based functions stay until T2639.
-- [ ] T2628 [P] [US4] Measure from the last reading day in `src/application/suggestions/contributors/shared.ts` and `src/application/suggestions/contributors/books-stale-contributor.ts`, through an optional `readingDays` in `src/application/suggestions/build-daily-suggestions.ts`. Tests first in `tests/unit/suggestions/books-stale-contributor.test.ts` (FR-023: 13 and 14 days, a finish day, no reading day at all).
-- [ ] T2629 [P] [US1] In `src/application/today/in-progress.ts` and `src/application/today/today-use-cases.ts`, with tests first in `tests/unit/today/in-progress.test.ts` and `tests/unit/today/today-use-cases.test.ts`:
+- [x] T2628 [P] [US4] Measure from the last reading day in `src/application/suggestions/contributors/shared.ts` and `src/application/suggestions/contributors/books-stale-contributor.ts`, through an optional `readingDays` in `src/application/suggestions/build-daily-suggestions.ts`. Tests first in `tests/unit/suggestions/books-stale-contributor.test.ts` (FR-023: 13 and 14 days, a finish day, no reading day at all).
+- [x] T2629 [P] [US1] In `src/application/today/in-progress.ts` and `src/application/today/today-use-cases.ts`, with tests first in `tests/unit/today/in-progress.test.ts` and `tests/unit/today/today-use-cases.test.ts`:
   - `readToday` and `todayPage` on book cards;
   - a mark counts as touching the book, and `keepShownOrder` leaves the tiles on screen in place (FR-010);
   - `TodayDeps.readingDays`, with only the two reads of the plan.
