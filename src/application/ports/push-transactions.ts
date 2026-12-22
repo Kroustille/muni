@@ -7,15 +7,15 @@
  */
 export interface PushTransactions<Tx> {
   /**
-   * Runs one push of `userId`. The push is announced before `fn` starts, hence before any row
-   * takes its server time, and until the transaction has committed or rolled back.
+   * Runs one push of `userId`, alone in this group: `fn` starts, hence stamps its rows, once the
+   * account's previous push has ended. Two devices creating the same row at once (its id comes
+   * from its content) therefore merge: the second finds the row of the first.
    */
   transaction<R>(userId: string, fn: (tx: Tx) => Promise<R>): Promise<R>;
 
   /**
-   * Resolves once every push of `userId` in this group announced before the call has ended: what
-   * they wrote is then visible. Pushes do not wait for each other, and other accounts and other
-   * groups never wait.
+   * Resolves once every push of `userId` in this group that had started before the call has ended:
+   * what it wrote is then visible. Other accounts and other groups never wait.
    */
   settled(userId: string): Promise<void>;
 }

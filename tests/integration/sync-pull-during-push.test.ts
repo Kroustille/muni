@@ -378,13 +378,15 @@ describe("a pull that lands while a push is committing", () => {
     const earlyPush = early.run(phone);
     await held.reached;
     await wait(5);
-    await late.run(laptop);
+    // Commits first when nothing makes it wait for the phone's.
+    const latePush = late.run(laptop);
+    await Promise.race([latePush, wait(150)]);
 
     // The early row has its server time, older than the late row's, and is not visible yet.
     const firstPull = group.pull(tablet, userId, null);
     await Promise.race([firstPull, wait(150)]);
     held.release();
-    await earlyPush;
+    await Promise.all([earlyPush, latePush]);
 
     const first = await firstPull;
     const second = await group.pull(tablet, userId, first.cursor || null);
@@ -410,6 +412,20 @@ describe("a pull that lands while a push is committing", () => {
     await push;
   });
 
+  it("lets more pushes than the pool has connections through, each waiting with its own", async () => {
+    const userId = await newAccount();
+    const pushes = Array.from({ length: 12 }, () =>
+      laptop.musicPracticeSync.push(userId, {
+        compositions: [compositionRow()],
+        djSets: [djSetToWire(buildDjSet({ id: randomUUID() }))],
+      }),
+    );
+    const pull = laptop.musicPracticeSync.pull(userId, null, 100);
+    await Promise.all([...pushes, pull]);
+    const all = await laptop.musicPracticeSync.pull(userId, null, 100);
+    expect([all.compositions.length, all.djSets.length]).toEqual([12, 12]);
+  });
+
   it("does not hold up the pull after a push that failed", async () => {
     const userId = await newAccount();
     const row = compositionRow();
@@ -419,6 +435,75 @@ describe("a pull that lands while a push is committing", () => {
     ).rejects.toThrow();
     await phone.musicPracticeSync.push(userId, { compositions: [row] });
     expect((await tablet.musicPracticeSync.pull(userId, null, 100)).compositions).toHaveLength(1);
+  });
+});
+
+/**
+ * Two devices create the same row (its id comes from its content, as a project's day) and push it
+ * at once. Each used to find no stored row, and the second overwrote the first without a merge.
+ */
+describe("two devices pushing the same new row at once", () => {
+  const at = (minute: number, device: string) => `${Date.parse(NOW) + minute * 60_000}-0-${device}`;
+
+  async function pushBoth(first: () => Promise<unknown>, second: () => Promise<unknown>) {
+    const held = phoneDb.hold();
+    const firstPush = first();
+    await held.reached;
+    const secondPush = second();
+    await wait(100);
+    held.release();
+    await Promise.all([firstPush, secondPush]);
+  }
+
+  it("code projects: keeps the note one of them wrote", async () => {
+    const userId = await newAccount();
+    const project = codeProjectToWire(buildProject({ id: randomUUID() }));
+    await laptop.codeProjectsSync.push(userId, { projects: [project], progress: [] });
+    const day = await buildProgress({ projectId: project.id });
+    const withNote = codeProgressToWire({
+      ...day,
+      note: "refonte du login",
+      fieldsUpdatedAt: { note: at(1, "phone") },
+    });
+    await pushBoth(
+      () => phone.codeProjectsSync.push(userId, { projects: [], progress: [withNote] }),
+      () =>
+        laptop.codeProjectsSync.push(userId, { projects: [], progress: [codeProgressToWire(day)] }),
+    );
+    const { progress } = await tablet.codeProjectsSync.pull(userId, null, 100);
+    expect(progress).toMatchObject([{ note: "refonte du login" }]);
+  });
+
+  it("reading days: keeps the page one of them wrote", async () => {
+    const userId = await newAccount();
+    const day = await buildReadingDay({ bookId: randomUUID() });
+    const withPage = readingDayToWire({
+      ...day,
+      page: 212,
+      fieldsUpdatedAt: { ...day.fieldsUpdatedAt, page: at(1, "phone") },
+    });
+    await pushBoth(
+      () => phone.readingDaysSync.push(userId, { days: [withPage] }),
+      () => laptop.readingDaysSync.push(userId, { days: [readingDayToWire(day)] }),
+    );
+    const { days } = await tablet.readingDaysSync.pull(userId, null, 100);
+    expect(days).toMatchObject([{ page: 212 }]);
+  });
+
+  it("people and places: keeps the note one of them wrote", async () => {
+    const userId = await newAccount();
+    const person = buildPerson({ id: randomUUID() });
+    const withNote = personToWire({
+      ...person,
+      note: "Ma sœur",
+      fieldsUpdatedAt: { ...person.fieldsUpdatedAt, note: at(1, "phone") },
+    });
+    await pushBoth(
+      () => phone.peoplePlacesSync.push(userId, { persons: [withNote] }),
+      () => laptop.peoplePlacesSync.push(userId, { persons: [personToWire(person)] }),
+    );
+    const { persons } = await tablet.peoplePlacesSync.pull(userId, null, 100);
+    expect(persons).toMatchObject([{ note: "Ma sœur" }]);
   });
 });
 

@@ -20,11 +20,13 @@ const lockKey = (group: SyncGroup, userId: string) =>
   sql`hashtextextended(${`muni:sync:${group}:${userId}`}, 0)`;
 
 /**
- * `PushTransactions` on a PostgreSQL advisory lock per account and group. A push holds it shared
- * from its first statement; PostgreSQL releases it once the COMMIT is visible to new snapshots. A
- * pull takes it exclusively in a statement of its own, so holds it for no longer than the wait.
+ * `PushTransactions` on a PostgreSQL advisory lock per account and group. A push holds it from its
+ * first statement; PostgreSQL releases it once the COMMIT is visible to new snapshots. A pull
+ * takes it shared in a statement of its own: it waits for pushes, never for another pull, and
+ * holds it for no longer than the wait.
  *
- * The lock comes before any row lock, and a waiting push holds nothing yet: no deadlock.
+ * The lock comes before any row lock, and a waiting push holds nothing yet: no deadlock. A
+ * waiting push keeps its connection, and the one it waits for already has its own.
  */
 export function pushTransactions<D, Tx>(
   db: Kysely<D> | Transaction<D>,
@@ -36,14 +38,14 @@ export function pushTransactions<D, Tx>(
       // Already in a push: same transaction, same lock.
       if (db.isTransaction) return fn(repositoryOf(db as Transaction<D>));
       return db.transaction().execute(async (trx) => {
-        await sql`select pg_advisory_xact_lock_shared(${lockKey(group, userId)})`.execute(trx);
+        await sql`select pg_advisory_xact_lock(${lockKey(group, userId)})`.execute(trx);
         return fn(repositoryOf(trx));
       });
     },
 
     async settled(userId) {
       if (db.isTransaction) throw new Error("settled must run outside a transaction");
-      await sql`select pg_advisory_xact_lock(${lockKey(group, userId)})`.execute(db);
+      await sql`select pg_advisory_xact_lock_shared(${lockKey(group, userId)})`.execute(db);
     },
   };
 }

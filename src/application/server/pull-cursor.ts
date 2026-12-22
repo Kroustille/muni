@@ -5,9 +5,9 @@ import type { ServerClock } from "./server-clock";
  * Opens a pull: waits for the pushes of this account already under way, and returns its horizon.
  * Every row stamped up to the horizon is visible to a read started after this resolves.
  *
- * Why: a push announces itself before it stamps its rows (`PushTransactions`). A row stamped at or
- * before the horizon was stamped before this call, so its push is one `settled` waits for. Pushes
- * that start later stamp later than the horizon.
+ * Why: a push takes its account's lock before it stamps its rows (`PushTransactions`). A row
+ * stamped at or before the horizon was stamped before this call, so its push is one `settled`
+ * waits for. Pushes that start later stamp later than the horizon.
  */
 export async function openPull(
   pushes: Pick<PushTransactions<unknown>, "settled">,
