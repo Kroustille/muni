@@ -24,14 +24,14 @@
 
 ## Phase 1: Setup
 
-- [ ] T2701 [P] Write `tests/e2e/fil-de-vie-helpers.ts` (data and small readers, no test):
+- [x] T2701 [P] Write `tests/e2e/fil-de-vie-helpers.ts` (data and small readers, no test):
   - `seedCountedDays`: days with 0, 1, 2, 4 and 8 counted events, plus a day with only a réalisation and a goal reached;
   - `seedMixedMonth`: a fixed past month with every kind (souvenirs with a favourite, a finished book, films, episodes, music, recipes, workouts, plants, code days recorded and held only by ideas, free ideas noted and realised, a finished and a released composition, reading days _(026)_), and `MIXED_MONTH_LINES`, the title of every line today's `/recap` lists for it. Run it once against today's `/recap` to confirm that list (SC-006);
   - `seedFiveYears` for the performance spec, with the shape of 015's fixtures (`fiveYears` in `tests/unit/memories-growth/timeline-perf.test.ts`);
   - `squareCounts(page)` and `dayLineCounts(page)`, which read numbers from the page.
-- [ ] T2702 [P] Write the unit fixtures `tests/unit/memories-growth/life-fixtures.ts`: a seeded year with every source, a five-year history (moved out of `timeline-perf.test.ts`, which imports it), a random history generator for the property tests, a fixed clock, and in-memory stores that count their reads.
-- [ ] T2703 Write the characterization test `tests/unit/memories-growth/figures-unchanged.test.ts` on the seeded year (SC-008): progress and completion day of one goal per metric and of the year goals, every réalisation earned with its day, and « Ta semaine » for four weeks. Expected values are written as literals. It passes on today's code and must stay green in every later branch. Depends on T2702.
-- [ ] T2704 Add the `idea_realized` kind to `TimelineEntry` in `src/application/memories-growth/timeline.ts` ([plan § The life ledger](plan.md#the-life-ledger)), with its visual in `src/components/memories/timeline-format.ts` (`Lightbulb`, `plume`, label « Idée réalisée », link `/items/{id}`, the project's name as meta), its card in `src/components/memories/timeline-entry.tsx`, its rank in a day, the key `memories.timeline.kind.ideaRealized`, and cases in `tests/unit/memories-growth/timeline-format.test.ts`. Nothing produces it yet.
+- [x] T2702 [P] Write the unit fixtures `tests/unit/memories-growth/life-fixtures.ts`: a seeded year with every source, a five-year history (moved out of `timeline-perf.test.ts`, which imports it), a random history generator for the property tests, a fixed clock, and in-memory stores that count their reads.
+- [x] T2703 Write the characterization test `tests/unit/memories-growth/figures-unchanged.test.ts` on the seeded year (SC-008): progress and completion day of one goal per metric and of the year goals, every réalisation earned with its day, and « Ta semaine » for four weeks. Expected values are written as literals. It passes on today's code and must stay green in every later branch. Depends on T2702.
+- [x] T2704 Add the `idea_realized` kind to `TimelineEntry` in `src/application/memories-growth/timeline.ts` ([plan § The life ledger](plan.md#the-life-ledger)), with its visual in `src/components/memories/timeline-format.ts` (`Lightbulb`, `plume`, label « Idée réalisée », link `/items/{id}`, the project's name as meta), its card in `src/components/memories/timeline-entry.tsx`, its rank in a day, the key `memories.timeline.kind.ideaRealized`, and cases in `tests/unit/memories-growth/timeline-format.test.ts`. Nothing produces it yet.
 
 ---
 
@@ -39,13 +39,13 @@
 
 ### Ledger and filter
 
-- [ ] T2705 [P] Write `tests/unit/memories-growth/timeline-filter.test.ts` (failing first):
+- [x] T2705 [P] Write `tests/unit/memories-growth/timeline-filter.test.ts` (failing first):
   - `timelineEntryMatches` for every kind: a project's idea under « Code », a free one under « Idées », `reading` under « Livres » _(026)_;
   - a saved filter without `ideas`: everything on → « Tout »; the domain list from before 020 → « Tout »; a partial one → `ideas: false`; garbage → « Tout »;
   - `onlyChip` from « Tout », from another chip, from two chips, and back to « Tout » on the second tap; `isOnlyChip`;
   - the chip rules moved from `timeline-format.test.ts`.
-- [ ] T2706 Create `src/application/memories-growth/timeline-filter.ts` ([plan § Filter](plan.md#filter-srcapplicationmemories-growthtimeline-filterts-new)), depending on T2704 and T2705: move the filter type, the parsing, the chips and their logic from `timeline.ts` and `src/components/memories/timeline-filter-logic.ts` (deleted), and update the imports. **The « Idées » chip stays out of `TIMELINE_CHIPS`** until T2732: nothing visible changes.
-- [ ] T2707 [P] Write `tests/unit/memories-growth/life-ledger.test.ts` (failing first), covering FR-005, FR-006 and FR-007:
+- [x] T2706 Create `src/application/memories-growth/timeline-filter.ts` ([plan § Filter](plan.md#filter-srcapplicationmemories-growthtimeline-filterts-new)), depending on T2704 and T2705: move the filter type, the parsing, the chips and their logic from `timeline.ts` and `src/components/memories/timeline-filter-logic.ts` (deleted), and update the imports. **The « Idées » chip stays out of `TIMELINE_CHIPS`** until T2732: nothing visible changes.
+- [x] T2707 [P] Write `tests/unit/memories-growth/life-ledger.test.ts` (failing first), covering FR-005, FR-006 and FR-007:
   - what makes a line and what counts, row by row of [plan § What becomes a line, and what counts](plan.md#what-becomes-a-line-and-what-counts);
   - code: recorded day without idea → 1; recorded day with two ideas → 3; one idea, not recorded → 1, no « Avancée » line, and the raw code line kept;
   - a free idea reopened leaves; an idea whose project was deleted is free; deleted souvenirs and items leave;
@@ -56,36 +56,36 @@
   - goals equal to `listCompleted` without the second argument;
   - `load()` under 250 ms on the five-year history;
   - the SC-001 property: on random histories, `counts` equals the counted lines of every day.
-- [ ] T2708 Make the additive changes ([plan § Two small additions to the code lines](plan.md#two-small-additions-to-the-code-lines), [plan § One read](plan.md#one-read)), depending on T2703:
+- [x] T2708 Make the additive changes ([plan § Two small additions to the code lines](plan.md#two-small-additions-to-the-code-lines), [plan § One read](plan.md#one-read)), depending on T2703:
   - `recorded` in `src/application/ports/code-projects-recap-repository.ts` and `src/application/code-projects/code-recap-query.ts`;
   - `codeIdeas` and `codeDayRecorded` in `src/domain/recap.ts` and `src/application/recap/contributors/code-projects-contributor.ts`;
   - the optional `sources` argument of `listCompleted` in `src/application/memories-growth/goal-use-cases.ts`;
   - their cases in `tests/unit/recap/code-projects-contributor.test.ts`, `tests/unit/project-ideas/recap-and-rules.test.ts` and `tests/unit/memories-growth/goal-use-cases.test.ts`.
-- [ ] T2709 Implement `src/application/memories-growth/life-ledger.ts`. Depends on T2706, T2707 and T2708.
-- [ ] T2710 Wire `getLifeLedger()`: `src/composition/client-memories-resurfacing.ts`, `src/composition/client-code-projects-recap.ts` (optional `items`), `src/composition/client.ts` (additive: the getter, the composition, session and reading day _(026)_ subscriptions). Depends on T2709.
+- [x] T2709 Implement `src/application/memories-growth/life-ledger.ts`. Depends on T2706, T2707 and T2708.
+- [x] T2710 Wire `getLifeLedger()`: `src/composition/client-memories-resurfacing.ts`, `src/composition/client-code-projects-recap.ts` (optional `items`), `src/composition/client.ts` (additive: the getter, the composition, session and reading day _(026)_ subscriptions). Depends on T2709.
 
 ### Period, URL and worker
 
-- [ ] T2711 [P] Write the tests (failing first) in `tests/unit/recap/period.test.ts` and `tests/unit/memories-growth/period-url.test.ts`:
+- [x] T2711 [P] Write the tests (failing first) in `tests/unit/recap/period.test.ts` and `tests/unit/memories-growth/period-url.test.ts`:
   - `periodHolding`, `isCurrentPeriod`;
   - `changeGranularity`: year 2025 → December 2025; November → 30 November; a week across New Year; never after today;
   - `stepPeriod`: null after the current period, back and forth over months of 28 to 31 days and over a leap year;
   - `readPeriod`: every row of [plan § URL](plan.md#url-srcapplicationmemories-growthperiod-urlts-new);
   - `readPeriod(souvenirsHref(p))` gives back the same bounds, for every granularity (property).
-- [ ] T2712 Implement the four functions in `src/application/recap/period.ts` and create `src/application/memories-growth/period-url.ts`. `setPeriodGranularity` stays until T2745. Depends on T2711.
-- [ ] T2713 [P] Extend `tests/unit/sw-runtime-caching.test.ts` (failing first): `storedPageUrl` drops `_rsc`, `period`, `date` and `month`, and keeps any other parameter; an RSC navigation to `/souvenirs?month=2026-11` follows the stored-page rule (`"fail"`); `/people/p1?period=week` doesn't; `/?from=sign-in` still goes to the network.
-- [ ] T2714 Implement it in `src/app/sw-runtime-caching.ts` and `src/app/sw.ts` ([plan § /recap and the service worker](plan.md#recap-and-the-service-worker)). Check offline on a production build that `/souvenirs?month=2026-03` and `/recap?period=year` open without having been visited, and run `launch-pages-from-device` and `app-update`. Depends on T2713.
+- [x] T2712 Implement the four functions in `src/application/recap/period.ts` and create `src/application/memories-growth/period-url.ts`. `setPeriodGranularity` stays until T2745. Depends on T2711.
+- [x] T2713 [P] Extend `tests/unit/sw-runtime-caching.test.ts` (failing first): `storedPageUrl` drops `_rsc`, `period`, `date` and `month`, and keeps any other parameter; an RSC navigation to `/souvenirs?month=2026-11` follows the stored-page rule (`"fail"`); `/people/p1?period=week` doesn't; `/?from=sign-in` still goes to the network.
+- [x] T2714 Implement it in `src/app/sw-runtime-caching.ts` and `src/app/sw.ts` ([plan § /recap and the service worker](plan.md#recap-and-the-service-worker)). Check offline on a production build that `/souvenirs?month=2026-03` and `/recap?period=year` open without having been visited, and run `launch-pages-from-device` and `app-update`. Depends on T2713.
 
 ### Squares
 
-- [ ] T2715 [P] Write the tests (failing first):
+- [x] T2715 [P] Write the tests (failing first):
   - `tests/unit/design/tokens-contrast.test.ts`: the five tokens in the three theme blocks, the outline at 3:1 on `brume`, `carte` and `trait`, 1.3:1 between neighbours, darker in light, brighter in dark;
   - `tests/unit/memories-growth/activity-squares.test.ts`: every cell of FR-008's table, a busiest day of 1, 2, 4, 8 and 20, the busiest day outside the window ignored, 84 and 365 days ending today.
-- [ ] T2716 Add the tokens to `src/app/globals.css` ([plan § Tokens](plan.md#tokens)) and implement `src/application/memories-growth/activity-squares.ts`. Depends on T2715.
-- [ ] T2717 [P] Write the tests (failing first):
+- [x] T2716 Add the tokens to `src/app/globals.css` ([plan § Tokens](plan.md#tokens)) and implement `src/application/memories-growth/activity-squares.ts`. Depends on T2715.
+- [x] T2717 [P] Write the tests (failing first):
   - `tests/unit/memories-growth/activity-squares-logic.test.ts`: seven rows; 12, 13 and 53 columns; `squareAt` in gaps, on the edges and on padding cells; every arrow, Home and End, bounded by the window;
   - `tests/unit/memories-growth/activity-squares-view.test.ts` (as `tests/unit/shopping/quantity-control.test.ts` does): grid, rows and cells, one tab stop, names with their number, « 1 activité », legend words, caption row always present.
-- [ ] T2718 Implement `src/components/memories/activity-squares.tsx`, `src/components/memories/activity-squares-logic.ts` and `src/components/memories/use-squares-window.ts` ([plan § The grid](plan.md#the-grid-srccomponentsmemoriesactivity-squarestsx-new)), with the `memories.squares.*` keys (additive). Depends on T2716 and T2717.
+- [x] T2718 Implement `src/components/memories/activity-squares.tsx`, `src/components/memories/activity-squares-logic.ts` and `src/components/memories/use-squares-window.ts` ([plan § The grid](plan.md#the-grid-srccomponentsmemoriesactivity-squarestsx-new)), with the `memories.squares.*` keys (additive). Depends on T2716 and T2717.
 
 ---
 
