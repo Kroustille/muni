@@ -488,7 +488,7 @@ export async function showWholeThread(page: Page): Promise<void> {
   await expect(async () => {
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
     await expect(page.getByTestId("timeline-start")).toBeVisible({ timeout: 100 });
-  }).toPass({ intervals: [20], timeout: 30_000 });
+  }).toPass({ intervals: [20], timeout: 60_000 });
 }
 
 /** The number of each square, by day, days at 0 included. */

@@ -201,7 +201,8 @@ test("Aujourd'hui: axe, names, states and announcements; whole tiles at 320 px a
   await expect(field).toHaveAccessibleName(t("readingDays.sheet.page"));
   await expect(field).toHaveAccessibleDescription(fill("readingDays.sheet.total", { total: 640 }));
   await expectNoHorizontalScroll(page, "sheet at 320 px, 200 %");
-  await expect(toast).toHaveCount(0, { timeout: 10_000 });
+  // 028: the toast waits behind the open sheet, its five seconds paused.
+  await expect(toast).toHaveCount(1);
   await setScreen(page, 390, 100);
   await field.fill("900");
   await page.getByTestId("where-are-you-save").click();

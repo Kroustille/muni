@@ -67,6 +67,8 @@ test.describe("shopping quantities in quick add (025 US1)", () => {
     await openList(page, "shopping");
     await openQuickAddType(page, "shopping");
     await expect(quickAdd.input(page)).toBeFocused();
+    // The first sync ends first: a group still pulling would try again once offline.
+    await page.waitForLoadState("networkidle");
     await context.setOffline(true);
     const requests: string[] = [];
     // The list behind the sheet prefetches the new rows' pages (`?_rsc=`, Next's links); the

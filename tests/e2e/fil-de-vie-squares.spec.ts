@@ -166,6 +166,8 @@ test.describe("on a phone", () => {
 });
 
 test("SC-001: on a computer, each of the last 365 days tells its lines", async ({ page }) => {
+  // Five years of months to scroll through: about 25 s on a CI runner.
+  test.slow();
   await page.setViewportSize({ width: 1280, height: 900 });
   await signInReady(page);
   await seedFiveYears(page);
