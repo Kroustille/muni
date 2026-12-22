@@ -15,6 +15,21 @@ import { buildBookQuote, buildItem, buildSouvenir, parisDateKey, seedLocal } fro
  * attributes ».
  */
 
+/** One kind of field, one gesture (FR-006): `data-pattern` on the field. */
+export type FieldPattern =
+  | "line"
+  | "text"
+  | "choice"
+  | "number"
+  | "toggle"
+  | "date"
+  | "people"
+  | "person"
+  | "link"
+  | "lines"
+  | "tags"
+  | "pair";
+
 /** Patterns whose words are typed in place. */
 const TYPED = new Set(["line", "text", "number", "link", "lines", "tags", "pair"]);
 /** Patterns whose choice is made in a small sheet. */
@@ -246,6 +261,13 @@ export async function seedPerson(page: Page, name: string): Promise<Person> {
   const person = named(name);
   await seedLocal(page, { persons: [person] });
   return person;
+}
+
+/** Somewhere the owner already knows. */
+export async function seedPlace(page: Page, name: string): Promise<Place> {
+  const place = named(name);
+  await seedLocal(page, { places: [place] });
+  return place;
 }
 
 /**
