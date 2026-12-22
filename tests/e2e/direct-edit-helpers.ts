@@ -1,0 +1,344 @@
+import { randomUUID } from "node:crypto";
+import { expect, type Locator, type Page } from "@playwright/test";
+
+import type { BookQuote } from "../../src/domain/book-quote";
+import type { Item, NewItemInput } from "../../src/domain/item";
+import type { Person } from "../../src/domain/person";
+import type { Place } from "../../src/domain/place";
+import type { Souvenir } from "../../src/domain/souvenir";
+import { buildBookQuote, buildItem, buildSouvenir, parisDateKey, seedLocal } from "./today-helpers";
+
+/**
+ * 028 « Tout se modifie dans la fiche »: open, fill and leave a field with the gesture of its
+ * pattern, read what a page offers to edit, lose the app, and seed a souvenir or a book with every
+ * setting or none. The attributes are those of specs/028-edition-directe/tasks.md, « Test ids and
+ * attributes ».
+ */
+
+/** Patterns whose words are typed in place. */
+const TYPED = new Set(["line", "text", "number", "link", "lines", "tags", "pair"]);
+/** Patterns whose choice is made in a small sheet. */
+const IN_A_SHEET = new Set(["date", "people", "person"]);
+/** Patterns whose value is itself a link: « Changer » edits it. */
+const BEHIND_CHANGE = new Set(["people", "link"]);
+/** Yes / no fields: a tap changes them, so there is nothing to open. */
+const TOGGLES = new Set(["favourite", "notOwned"]);
+
+/** Every shown element of this field (a wide screen may also hold a hidden panel). */
+const fieldBox = (page: Page, field: string): Locator =>
+  page.locator(`[data-field="${field}"][data-pattern]`).filter({ visible: true });
+
+const addButton = (page: Page, field: string): Locator =>
+  page.locator(`[data-testid="edit-add"][data-add="${field}"]`).filter({ visible: true });
+
+/** A finger on a phone, the mouse on a computer. */
+async function press(page: Page, target: Locator): Promise<void> {
+  if (await page.evaluate(() => navigator.maxTouchPoints > 0)) await target.tap();
+  else await target.click();
+}
+
+/** What a gesture opened: the sheet, the text field, or the box holding the choices. */
+async function opened(page: Page, box: Locator): Promise<Locator> {
+  const sheet = page.getByRole("dialog");
+  const open = box.and(page.locator("[data-open]"));
+  await expect(sheet.or(open).first()).toBeVisible();
+  if ((await sheet.count()) > 0) return sheet.last();
+  const pattern = (await open.first().getAttribute("data-pattern")) ?? "";
+  if (IN_A_SHEET.has(pattern)) {
+    await expect(sheet.last()).toBeVisible();
+    return sheet.last();
+  }
+  if (!TYPED.has(pattern)) return open.first();
+  const input = open.getByTestId("edit-input").first();
+  await expect(input).toBeFocused();
+  return input;
+}
+
+/**
+ * Opens a field with the gesture of its pattern: a tap on what is read, « Changer », or its « + »
+ * (unfolding « Autres… » when it is there). Returns the text field, else the sheet, else the box
+ * that holds the choices. A control always on screen (status, stars) and a yes / no are returned
+ * untouched, because touching them changes the value.
+ */
+export async function openField(page: Page, field: string): Promise<Locator> {
+  const box = fieldBox(page, field);
+  const add = addButton(page, field);
+  const more = page.getByTestId("edit-add-more").filter({ visible: true });
+  await expect(box.or(add).or(more).first(), `« ${field} » is on the page`).toBeVisible();
+
+  if ((await box.count()) === 0) {
+    if ((await add.count()) === 0) await press(page, more);
+    await expect(add, `« ${field} » has a « + »`).toBeVisible();
+    if (TOGGLES.has(field)) return add;
+    await press(page, add);
+    return opened(page, box);
+  }
+
+  const pattern = (await box.first().getAttribute("data-pattern")) ?? "";
+  if (pattern === "toggle") return box.first();
+  if ((await box.and(page.locator("[data-open]")).count()) > 0) return opened(page, box);
+  const target = box.getByTestId(BEHIND_CHANGE.has(pattern) ? "edit-change" : "edit-read");
+  if (pattern === "choice" && (await target.count()) === 0) return box.first();
+  await press(page, target.first());
+  return opened(page, box);
+}
+
+/** Opens a text field (or keeps it open) and puts `text` in place of its words. Doesn't leave it. */
+export async function typeInField(page: Page, field: string, text: string): Promise<void> {
+  const input = await openField(page, field);
+  const testId = await input.getAttribute("data-testid");
+  if (testId !== "edit-input") {
+    throw new Error(`« ${field} » opens ${testId ?? "choices"}, not a text: use openField()`);
+  }
+  await input.fill(text);
+}
+
+/** A point of the page that holds nothing to touch: no field, control, sheet or toast. */
+async function emptyGround(page: Page): Promise<{ x: number; y: number }> {
+  const point = await page.evaluate(() => {
+    const touchable =
+      "a, button, input, textarea, select, label, summary, dialog, nav, [role], [data-field], [data-keeps-typing]";
+    for (let y = 8; y < window.innerHeight; y += 12) {
+      for (let x = 4; x < window.innerWidth; x += 24) {
+        const hit = document.elementFromPoint(x, y);
+        if (hit !== null && hit.closest(touchable) === null) return { x, y };
+      }
+    }
+    return null;
+  });
+  if (point === null) throw new Error("no empty ground on this screen");
+  return point;
+}
+
+/**
+ * Leaves the open field: Return, « OK », Échap, a tap on empty ground, or Tab. It doesn't wait for
+ * the field to close: a text too long stays open, and the test says what it expects.
+ */
+export async function leaveField(
+  page: Page,
+  how: "enter" | "ok" | "escape" | "tap" | "tab",
+): Promise<void> {
+  if (how === "ok") return press(page, page.locator("[data-open]").getByTestId("edit-ok"));
+  if (how === "tap") {
+    const { x, y } = await emptyGround(page);
+    if (await page.evaluate(() => navigator.maxTouchPoints > 0)) await page.touchscreen.tap(x, y);
+    else await page.mouse.click(x, y);
+    return;
+  }
+  await page.keyboard.press({ enter: "Enter", escape: "Escape", tab: "Tab" }[how]);
+}
+
+/**
+ * The fields shown and the « + » offered, in the order of the page. A field editable in two places
+ * is listed twice (SC-003). « + » folded behind « Autres… » are not listed until it is opened.
+ */
+export function fieldNames(page: Page): Promise<{ fields: string[]; adds: string[] }> {
+  return page.evaluate(() => {
+    const shown = (selector: string) =>
+      [...document.querySelectorAll<HTMLElement>(selector)].filter((el) => el.checkVisibility());
+    const fields = shown("[data-field][data-pattern]")
+      .map((el) => ({ el, name: el.dataset.field! }))
+      // A box inside the box of the same field is one place, not two.
+      .filter(
+        ({ el, name }) =>
+          !el.parentElement?.closest(`[data-field="${CSS.escape(name)}"][data-pattern]`),
+      );
+    return {
+      fields: fields.map(({ name }) => name),
+      adds: shown("[data-testid=edit-add][data-add]").map((el) => el.dataset.add!),
+    };
+  });
+}
+
+/** What a store of this device holds: `keys` alone, or its rows. */
+function readStore(page: Page, store: string, what: "keys" | "rows"): Promise<unknown[]> {
+  return page.evaluate(
+    async ({ name, keys }) => {
+      const db = await new Promise<IDBDatabase>((resolve, reject) => {
+        const request = indexedDB.open("muni");
+        request.onerror = () => reject(request.error);
+        request.onsuccess = () => resolve(request.result);
+      });
+      try {
+        return await new Promise<unknown[]>((resolve, reject) => {
+          const source = db.transaction(name).objectStore(name);
+          const request: IDBRequest<unknown[]> = keys ? source.getAllKeys() : source.getAll();
+          request.onerror = () => reject(request.error);
+          request.onsuccess = () => resolve(request.result);
+        });
+      } finally {
+        db.close();
+      }
+    },
+    { name: store, keys: what === "keys" },
+  );
+}
+
+/**
+ * Ids waiting to be sent in an outbox (`souvenirOutbox`, `outbox` for items, `personOutbox`…).
+ * Offline, it is the list of what was written; online, the sync empties it.
+ */
+export async function outboxIds(page: Page, outbox: string): Promise<string[]> {
+  return (await readStore(page, outbox, "keys")) as string[];
+}
+
+/** One row as this device stores it (`souvenirs`, `items`…), deleted or not. */
+export async function storedRow<T extends { id: string }>(
+  page: Page,
+  store: string,
+  id: string,
+): Promise<T | undefined> {
+  return ((await readStore(page, store, "rows")) as T[]).find((row) => row.id === id);
+}
+
+function setVisibility(page: Page, state: DocumentVisibilityState): Promise<void> {
+  return page.evaluate((next) => {
+    Object.defineProperty(document, "visibilityState", { configurable: true, get: () => next });
+    Object.defineProperty(document, "hidden", {
+      configurable: true,
+      get: () => next === "hidden",
+    });
+    document.dispatchEvent(new Event("visibilitychange"));
+  }, state);
+}
+
+/**
+ * Another app, or the screen locked: the page hears it is hidden and stays so until `comeBack`.
+ * Headless pages never hide by themselves, so the state is set by hand. No `pagehide`, no blur.
+ */
+export const sendToBackground = (page: Page): Promise<void> => setVisibility(page, "hidden");
+
+/** The owner comes back to the app left with `sendToBackground`. */
+export const comeBack = (page: Page): Promise<void> => setVisibility(page, "visible");
+
+/**
+ * The system kills the app: its process dies, so the page runs nothing (no `pagehide`, no
+ * `visibilitychange`, no unmount). Reopens the same address in a new page of the same device,
+ * with an empty session storage. The old page is closed: go on with the one returned.
+ */
+export async function killAndReopen(page: Page): Promise<Page> {
+  const context = page.context();
+  const url = page.url();
+  const session = await context.newCDPSession(page);
+  const dead = page.waitForEvent("crash");
+  // The command never answers: the process it was sent to is gone.
+  void session.send("Page.crash").catch(() => undefined);
+  await dead;
+  await page.close();
+  const next = await context.newPage();
+  await next.goto(url);
+  return next;
+}
+
+/** A person or a place, as this device stores it. */
+const named = (name: string): Person & Place => ({
+  id: randomUUID(),
+  name,
+  note: null,
+  mergedIntoId: null,
+  createdAt: new Date().toISOString(),
+  deletedAt: null,
+  fieldsUpdatedAt: {},
+});
+
+/** Someone the owner already knows. */
+export async function seedPerson(page: Page, name: string): Promise<Person> {
+  const person = named(name);
+  await seedLocal(page, { persons: [person] });
+  return person;
+}
+
+/**
+ * A souvenir with every field of FR-040, dated today. Written on this device only: open
+ * `/souvenirs/{id}` with a page load to see it.
+ */
+export async function seedFullSouvenir(
+  page: Page,
+  more: Partial<Souvenir> = {},
+): Promise<{ souvenir: Souvenir; person: Person; place: Place }> {
+  const person = named("Léa");
+  const place = named("Biarritz");
+  const souvenir: Souvenir = {
+    ...buildSouvenir("Dîner chez Léa", parisDateKey()),
+    body: "On a ri toute la soirée.\nEt la tarte aux figues.",
+    mood: "joyeux",
+    favourite: true,
+    links: [
+      { kind: "person", id: person.id },
+      { kind: "place", id: place.id },
+    ],
+    ...more,
+  };
+  await seedLocal(page, { persons: [person], places: [place], souvenirs: [souvenir] });
+  return { souvenir, person, place };
+}
+
+/** A souvenir with a title and today's date, nothing else. */
+export async function seedBareSouvenir(page: Page, title = "Balade au lac"): Promise<Souvenir> {
+  const souvenir = buildSouvenir(title, parisDateKey());
+  await seedLocal(page, { souvenirs: [souvenir] });
+  return souvenir;
+}
+
+type BookFields = Partial<Omit<NewItemInput, "id" | "type">>;
+
+/**
+ * A finished book with every setting of FR-040, a citation, another edition, and what a catalog
+ * gives. For the page number, pass a reading one: `{ status: "reading", finishedOn: null,
+ * pagesRead: 212 }`. Written on this device only: open `/items/{id}` with a page load to see it.
+ */
+export async function seedFullBook(
+  page: Page,
+  more: BookFields = {},
+): Promise<{
+  book: Item;
+  edition: Item;
+  quote: BookQuote;
+  recommender: Person;
+  borrower: Person;
+}> {
+  const recommender = named("Camille");
+  const borrower = named("Alex");
+  const workId = `OL${Date.now()}W`;
+  const book = buildItem({
+    type: "book",
+    title: "L'Anomalie",
+    author: "Hervé Le Tellier",
+    status: "read",
+    finishedOn: parisDateKey(-2),
+    rating: 4,
+    notes: "Le genre de livre qu'on finit à 2 h du matin.",
+    tags: ["roman", "avion"],
+    seriesName: "Les Vols",
+    seriesPosition: 1,
+    mood: "intense",
+    pace: "rapide",
+    recommendedByPersonId: recommender.id,
+    loanedToPersonId: borrower.id,
+    loanedAt: parisDateKey(-1),
+    notOwned: true,
+    workId,
+    publicationYear: 2020,
+    publisher: "Gallimard",
+    pageCount: 327,
+    isbn: "9782072895098",
+    genres: ["Roman"],
+    synopsis: "Un avion se pose deux fois.",
+    ...more,
+  });
+  const edition = buildItem({ type: "book", title: `${book.title} (poche)`, workId });
+  const quote = buildBookQuote(book.id, "Le pire n'est jamais certain.", 112);
+  await seedLocal(page, {
+    persons: [recommender, borrower],
+    items: [book, edition],
+    bookQuotes: [quote],
+  });
+  return { book, edition, quote, recommender, borrower };
+}
+
+/** A book with a title, « À lire », nothing else. */
+export async function seedBareBook(page: Page, title = "Jacaranda"): Promise<Item> {
+  const book = buildItem({ type: "book", title });
+  await seedLocal(page, { items: [book] });
+  return book;
+}
