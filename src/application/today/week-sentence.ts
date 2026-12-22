@@ -1,6 +1,10 @@
 import type { RecapDateRange, RecapDeps } from "@/application/recap/contributor-types";
 import { RECAP_CONTRIBUTORS } from "@/application/recap/contributors";
 import { resolvePeriodBounds } from "@/application/recap/period";
+import {
+  countReadingDays,
+  type ReadingDaysQuery,
+} from "@/application/reading-days/reading-days-query";
 import { DEFAULT_RECAP_TIMEZONE, type RecapAchievement } from "@/domain/recap";
 
 /**
@@ -11,6 +15,8 @@ export const WEEK_ACTIVITY_KINDS = [
   "movie",
   "episode",
   "book",
+  // 026: counted apart, never from a récap line, so no book count can move.
+  "readingDay",
   "workout",
   "recipe",
   "track",
@@ -38,8 +44,10 @@ export type WeekSentence = {
 export const WEEK_SENTENCE_MAX_PARTS = 3;
 export const WEEK_CLOSING_MIN_TOTAL = 3;
 
-/** Which sentence part a récap (011) line belongs to. */
-export function weekActivityKind(achievement: RecapAchievement): WeekActivityKind {
+/** Which sentence part a récap (011) line belongs to; reading days (026) are no récap line. */
+export function weekActivityKind(
+  achievement: RecapAchievement,
+): Exclude<WeekActivityKind, "readingDay"> {
   switch (achievement.domainId) {
     case "book":
       return "book";
@@ -74,9 +82,13 @@ export function weekActivityKind(achievement: RecapAchievement): WeekActivityKin
 /**
  * « Ta semaine » from the week's récap lines: the three busiest kinds, read in sentence order;
  * null when nothing happened (no « 0 » sentence). Never compares with another week.
+ * `readingDays` is the week's « {n} jours de lecture » (026 FR-016), left out at 0.
  */
-export function buildWeekSentence(achievements: readonly RecapAchievement[]): WeekSentence | null {
-  if (achievements.length === 0) return null;
+export function buildWeekSentence(
+  achievements: readonly RecapAchievement[],
+  readingDays: number = 0,
+): WeekSentence | null {
+  if (achievements.length === 0 && readingDays === 0) return null;
   const counts = new Map<WeekActivityKind, number>();
   // Projets de code (020 FR-025): « 2 projets avancés » counts projects, not days of code.
   const projects = new Set<string>();
@@ -89,6 +101,7 @@ export function buildWeekSentence(achievements: readonly RecapAchievement[]): We
     }
     counts.set(kind, (counts.get(kind) ?? 0) + 1);
   }
+  if (readingDays > 0) counts.set("readingDay", readingDays);
   const total = [...counts.values()].reduce((sum, count) => sum + count, 0);
   const order = (kind: WeekActivityKind) => WEEK_ACTIVITY_KINDS.indexOf(kind);
   const activities = [...counts]
@@ -116,15 +129,22 @@ export function currentWeekRange(
   return { startDate, endDate, timeZone };
 }
 
-/** Runs the 011 récap contributors over the current week only (no year heatmap). */
+/**
+ * Runs the 011 récap contributors over the current week only (no year heatmap), and counts the
+ * week's reading days (026) when they are given.
+ */
 export async function loadWeekSentence(
   deps: RecapDeps,
   todayKey: string,
   timeZone: string = DEFAULT_RECAP_TIMEZONE,
+  readingDays?: Pick<ReadingDaysQuery, "list">,
 ): Promise<WeekSentence | null> {
   const range = currentWeekRange(todayKey, timeZone);
-  const chunks = await Promise.all(
-    RECAP_CONTRIBUTORS.map((contributor) => contributor.collectAchievements(deps, range)),
-  );
-  return buildWeekSentence(chunks.flat());
+  const [chunks, lines] = await Promise.all([
+    Promise.all(
+      RECAP_CONTRIBUTORS.map((contributor) => contributor.collectAchievements(deps, range)),
+    ),
+    readingDays?.list(range) ?? [],
+  ]);
+  return buildWeekSentence(chunks.flat(), countReadingDays(lines));
 }

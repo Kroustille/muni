@@ -13,6 +13,7 @@ import { updateItem } from "@/domain/item";
 import type { RecapAchievement, RecapDomainId } from "@/domain/recap";
 import { makeItem } from "../../helpers/item-repository.contract";
 import { createRecapTestDeps, InMemoryFitnessWorkoutRepository } from "../recap/recap-fixtures";
+import type { ReadingDayLine } from "@/application/reading-days/reading-days-query";
 
 function line(domainId: RecapDomainId, extra: Partial<RecapAchievement> = {}): RecapAchievement {
   return {
@@ -293,5 +294,80 @@ describe("« Ta semaine »: projects advanced (020 FR-025)", () => {
     expect(weekSentenceText(week!)).toBe(
       "2 livres terminés, 1 soin aux plantes et 1 projet avancé. Belle semaine.",
     );
+  });
+});
+
+describe("« Ta semaine »: reading days (026 FR-016, FR-017)", () => {
+  it("adds the part after « livre terminé », in the sentence order", () => {
+    const week = buildWeekSentence([line("book"), ...times(2, () => line("fitness"))], 5);
+    expect(week).toEqual({
+      activities: [
+        { kind: "book", count: 1 },
+        { kind: "readingDay", count: 5 },
+        { kind: "workout", count: 2 },
+      ],
+      total: 8,
+      closing: true,
+    });
+    expect(weekSentenceText(week!)).toBe(
+      "1 livre terminé, 5 jours de lecture et 2 séances de sport. Belle semaine.",
+    );
+  });
+
+  it("follows the three-part rule: the least busy kind goes, reading days included", () => {
+    const busy = [
+      ...times(3, () => line("movie")),
+      ...times(2, () => line("fitness")),
+      ...times(4, () => line("recipe")),
+    ];
+    const kinds = (readingDays: number) =>
+      buildWeekSentence(busy, readingDays)?.activities.map((activity) => activity.kind);
+    expect(kinds(1)).toEqual(["movie", "workout", "recipe"]);
+    expect(kinds(5)).toEqual(["movie", "readingDay", "recipe"]);
+  });
+
+  it("leaves the part out at 0, and says nothing of a week without anything", () => {
+    expect(buildWeekSentence([line("book")], 0)).toEqual(buildWeekSentence([line("book")]));
+    expect(buildWeekSentence([], 0)).toBeNull();
+  });
+
+  it("speaks for a week with reading days only", () => {
+    expect(weekSentenceText(buildWeekSentence([], 1)!)).toBe("1 jour de lecture.");
+    expect(weekSentenceText(buildWeekSentence([], 3)!)).toBe("3 jours de lecture. Belle semaine.");
+  });
+
+  it("never takes a book finished for a reading day", () => {
+    expect(weekActivityKind(line("book"))).toBe("book");
+  });
+
+  describe("loadWeekSentence", () => {
+    const deps = () => ({ ...createRecapTestDeps(), items: snapshotItemQuery([]) });
+    const read = (bookId: string, day: string, finished = false): ReadingDayLine => ({
+      bookId,
+      title: bookId,
+      day,
+      page: null,
+      finished,
+    });
+    const load = (lines: ReadingDayLine[]) =>
+      loadWeekSentence(deps(), "2026-12-09", "Europe/Paris", { list: async () => lines });
+
+    it("counts distinct days of this week only, two books on one evening being one day", async () => {
+      const ranges: unknown[] = [];
+      const week = await loadWeekSentence(deps(), "2026-12-09", "Europe/Paris", {
+        list: async (range) => {
+          ranges.push(range);
+          return [read("a", "2026-12-07"), read("a", "2026-12-08"), read("b", "2026-12-08")];
+        },
+      });
+      expect(ranges).toEqual([
+        expect.objectContaining({ startDate: "2026-12-07", endDate: "2026-12-13" }),
+      ]);
+      expect(week?.activities).toEqual([{ kind: "readingDay", count: 2 }]);
+    });
+
+    it("leaves the part out when the only reading days are finish days", async () => {
+      expect(await load([read("a", "2026-12-08", true)])).toBeNull();
+    });
   });
 });
