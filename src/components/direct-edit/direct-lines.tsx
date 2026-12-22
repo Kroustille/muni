@@ -70,7 +70,7 @@ export function DirectLines<T>(props: DirectLinesProps<T>): ReactNode {
       <button
         ref={addRef}
         type="button"
-        className={buttonClasses({ variant: "quiet", size: "sm" })}
+        className={buttonClasses({ variant: "quiet", size: "sm", className: "-ml-3" })}
         data-testid="edit-add-row"
         onClick={() => open(lineField(field, lines.length, true))}
       >
@@ -132,7 +132,7 @@ function DirectLine<T>({
       data-open={open ? "" : undefined}
     >
       {ordered ? (
-        <span aria-hidden className="flex min-h-11 items-center text-sourdine tabular-nums">
+        <span aria-hidden className="flex min-h-11 min-w-5 items-center text-sourdine tabular-nums">
           {t("edit.lineNumber", { number: at + 1 })}
         </span>
       ) : null}
@@ -151,7 +151,7 @@ function DirectLine<T>({
                       column.lines === "many"
                         ? "field-sizing-content w-full py-2"
                         : last
-                          ? "min-w-32 flex-1"
+                          ? "min-w-0 flex-[1_1_8rem]"
                           : "w-28",
                   })}
                   enterKeyHint={column.lines === "one" ? "next" : undefined}

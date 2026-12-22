@@ -61,8 +61,9 @@ export function DirectNumber({
     latest.current.shown = next;
     setAhead({ to: next });
     setStepFailed(null);
+    // At once when nothing is being saved: a page that closes has no time to wait.
+    const saved = waiting.current === 0 ? onCommit(next) : queue.current.then(() => onCommit(next));
     waiting.current += 1;
-    const saved = queue.current.then(() => onCommit(next));
     queue.current = saved.catch(() => undefined);
     try {
       await saved;

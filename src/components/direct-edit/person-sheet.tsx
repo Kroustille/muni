@@ -18,6 +18,10 @@ export type PersonSheetProps = {
   onClose(): void;
   title: string;
   personId: string | null;
+  /**
+   * `onClose` follows at once, before React renders again: what `onPick` learned for the toast
+   * goes in a ref, not in a state.
+   */
   onPick(person: { id: string; created: boolean }): Promise<void>;
   onRemove?(): Promise<void>;
   /** Shown once someone is set: the loan's date. With it, a pick doesn't close the sheet. */

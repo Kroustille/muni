@@ -88,7 +88,7 @@ export function DirectPair({
           {...inputProps(typed, messageId)}
           className={fieldClasses({
             invalid: typed.notice !== null,
-            className: index === 0 ? "min-w-32 flex-1" : "w-24",
+            className: index === 0 ? "min-w-0 flex-[1_1_8rem]" : "w-24",
           })}
           enterKeyHint="done"
           inputMode={part.inputMode ?? "text"}
@@ -128,7 +128,7 @@ export function DirectPair({
     >
       {open ? (
         // One above the other under large system text (200 %).
-        <div role="group" aria-label={fieldLabel(name)} className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2">
           {input(0)}
           {input(1)}
         </div>
