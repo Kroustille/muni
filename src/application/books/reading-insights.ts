@@ -1,5 +1,5 @@
 import type { Item } from "@/domain/item";
-import { DEFAULT_READING_TIMEZONE, deriveReadingActivityDays } from "./reading-activity";
+import { DEFAULT_READING_TIMEZONE } from "./reading-activity";
 import { datedFinishDay } from "@/application/shared/finish-day";
 
 export type HeatmapCell = {
@@ -79,30 +79,6 @@ export function countBooksFinishedInYear(
     if (datedFinishDay(item, timeZone)?.startsWith(`${year}-`)) count += 1;
   }
   return count;
-}
-
-export function listActivityDaysInRange(
-  items: readonly Item[],
-  fromDate: string,
-  toDate: string,
-  timeZone: string = DEFAULT_READING_TIMEZONE,
-): Set<string> {
-  const all = deriveReadingActivityDays(items, timeZone);
-  const filtered = new Set<string>();
-  for (const day of all) {
-    if (day >= fromDate && day <= toDate) filtered.add(day);
-  }
-  return filtered;
-}
-
-export function heatmapForYear(
-  items: readonly Item[],
-  year: number,
-  timeZone: string = DEFAULT_READING_TIMEZONE,
-): HeatmapCell[] {
-  const { from, to } = yearBounds(year);
-  const days = listActivityDaysInRange(items, from, to, timeZone);
-  return buildActivityHeatmap(days, from, to);
 }
 
 /** The year's cells from the reading days themselves (026 FR-019). */

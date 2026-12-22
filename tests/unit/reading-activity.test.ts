@@ -1,10 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import type { Item } from "@/domain/item";
-import {
-  deriveReadingActivityDays,
-  readingActivityFieldStamps,
-} from "@/application/books/reading-activity";
+import { readingActivityFieldStamps } from "@/application/books/reading-activity";
+import { insightDaysOf } from "./reading-days/fixtures";
 
 const BOOK_ID = "6f1c1d52-7a53-4a3e-9a47-0d8f6b6f2a10";
 
@@ -80,19 +78,19 @@ function book(overrides: Partial<Item> = {}): Item {
   };
 }
 
-describe("deriveReadingActivityDays", () => {
-  it("marks a day active when status changes on that local day", () => {
+describe("the days books had before 026 still show on /books/insights", () => {
+  it("marks a day active when status changes on that local day", async () => {
     const items = [
       book({
         fieldsUpdatedAt: { status: "2026-03-15T10:00:00.000Z" },
         status: "reading",
       }),
     ];
-    const days = deriveReadingActivityDays(items, "Europe/Paris");
+    const days = await insightDaysOf(items);
     expect(days.has("2026-03-15")).toBe(true);
   });
 
-  it("marks a day active when pagesRead updates", () => {
+  it("marks a day active when pagesRead updates", async () => {
     const items = [
       book({
         status: "reading",
@@ -100,22 +98,22 @@ describe("deriveReadingActivityDays", () => {
         fieldsUpdatedAt: { pagesRead: "2026-04-01T12:00:00.000Z" },
       }),
     ];
-    const days = deriveReadingActivityDays(items, "Europe/Paris");
+    const days = await insightDaysOf(items);
     expect(days.has("2026-04-01")).toBe(true);
   });
 
-  it("marks transition to read on the status update day", () => {
+  it("marks transition to read on the status update day", async () => {
     const items = [
       book({
         status: "read",
         fieldsUpdatedAt: { status: "2026-05-10T08:00:00.000Z" },
       }),
     ];
-    const days = deriveReadingActivityDays(items, "Europe/Paris");
+    const days = await insightDaysOf(items);
     expect(days.has("2026-05-10")).toBe(true);
   });
 
-  it("ignores non-book items and deleted books", () => {
+  it("ignores non-book items and deleted books", async () => {
     const items = [
       book({
         deletedAt: "2026-01-02T00:00:00.000Z",
@@ -128,28 +126,28 @@ describe("deriveReadingActivityDays", () => {
         fieldsUpdatedAt: { status: "2026-01-03T00:00:00.000Z" },
       } as Item,
     ];
-    const days = deriveReadingActivityDays(items, "Europe/Paris");
+    const days = await insightDaysOf(items);
     expect(days.size).toBe(0);
   });
 
-  it("marks a day active from fieldsUpdatedAt.read", () => {
+  it("marks a day active from fieldsUpdatedAt.read", async () => {
     const items = [
       book({
         status: "read",
         fieldsUpdatedAt: { read: "2026-08-02T09:00:00.000Z" },
       }),
     ];
-    expect(deriveReadingActivityDays(items, "Europe/Paris").has("2026-08-02")).toBe(true);
+    expect((await insightDaysOf(items)).has("2026-08-02")).toBe(true);
   });
 
-  it("includes paused status updates", () => {
+  it("includes paused status updates", async () => {
     const items = [
       book({
         status: "paused",
         fieldsUpdatedAt: { status: "2026-07-01T12:00:00.000Z" },
       }),
     ];
-    expect(deriveReadingActivityDays(items, "Europe/Paris").has("2026-07-01")).toBe(true);
+    expect((await insightDaysOf(items)).has("2026-07-01")).toBe(true);
   });
 });
 

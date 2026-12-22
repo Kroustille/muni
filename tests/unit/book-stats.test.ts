@@ -116,13 +116,13 @@ describe("book stats", () => {
         pagesRead: 50,
       }),
     ];
-    const review = buildYearInReview(items, 2026);
+    const review = buildYearInReview(items, 2026, undefined, new Set());
     expect(review.booksRead).toBe(1);
     expect(review.pagesRead).toBe(50);
     expect(review.topTags[0]?.label).toBe("classique");
   });
 
-  it("takes the longest streak from the reading days when they are given (026)", () => {
+  it("takes the longest streak from the reading days, this year's only (026)", () => {
     const items = [
       book({
         status: "read",
@@ -131,13 +131,12 @@ describe("book stats", () => {
       }),
     ];
     const days = new Set(["2025-12-31", "2026-01-01", "2026-01-02", "2026-06-01"]);
-    const before = buildYearInReview(items, 2026);
-    expect(before.longestStreak).toBe(1);
-    // Only this year's days count, and no other figure moves.
+    const before = buildYearInReview(items, 2026, "Europe/Paris", new Set());
+    expect(before.longestStreak).toBe(0);
+    // No other figure moves.
     expect(buildYearInReview(items, 2026, "Europe/Paris", days)).toEqual({
       ...before,
       longestStreak: 2,
     });
-    expect(buildYearInReview(items, 2026, "Europe/Paris", new Set()).longestStreak).toBe(0);
   });
 });

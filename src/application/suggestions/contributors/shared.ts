@@ -1,8 +1,7 @@
 import type { ActivitySuggestionCandidate } from "@/domain/activity-suggestion";
 import type { Item } from "@/domain/item";
-import { deriveReadingActivityDays } from "@/application/books/reading-activity";
 import type { SuggestionsDeps } from "@/application/suggestions/build-daily-suggestions";
-import { daysSinceLocalDate, maxLocalDate } from "@/application/suggestions/calendar";
+import { daysSinceLocalDate } from "@/application/suggestions/calendar";
 import { fieldStampToLocalDateKey, toLocalDateKey } from "@/application/shared/activity-days";
 
 export type ContributorContext = {
@@ -20,22 +19,17 @@ export type DomainStaleContributor = {
 
 /**
  * The day « resume reading » is measured from. `lastReadingDay` is the book's last reading day
- * (026 FR-023), null when it has none; leave it out where reading days are not available, and
- * the item stamps tell the last activity.
+ * (026 FR-023); without one, the status stamp tells, then the creation day.
  */
 export function bookActivityAnchor(
   item: Item,
   timeZone: string,
-  lastReadingDay?: string | null,
+  lastReadingDay?: string,
 ): string | null {
   if (item.type !== "book" || item.deletedAt !== null || !item.title.trim()) {
     return null;
   }
   if (lastReadingDay) return lastReadingDay;
-  if (lastReadingDay === undefined) {
-    const days = deriveReadingActivityDays([item], timeZone);
-    if (days.size > 0) return maxLocalDate(...days);
-  }
   const statusTouch = item.fieldsUpdatedAt.status;
   if (statusTouch) {
     return fieldStampToLocalDateKey(statusTouch, timeZone);

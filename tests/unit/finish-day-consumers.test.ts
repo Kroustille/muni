@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 
 import { computeBookStats } from "@/application/books/book-stats";
-import { deriveReadingActivityDays } from "@/application/books/reading-activity";
 import { countBooksFinishedInYear } from "@/application/books/reading-insights";
 import { computeMovieStats } from "@/application/movies/movie-stats";
 import { deriveWatchActivityDays } from "@/application/movies/watch-activity";
 import { countMoviesFinishedInYear } from "@/application/movies/watch-insights";
 import { updateItem, type Item } from "@/domain/item";
 import { makeItem } from "../helpers/item-repository.contract";
+import { insightDaysOf } from "./reading-days/fixtures";
 
 const TZ = "Europe/Paris";
 /** Added and marked finished on 2026-12-10: the stamp that used to date old books. */
@@ -59,10 +59,10 @@ describe("year goals and stats follow the finish day", () => {
 });
 
 describe("activity heatmaps follow the finish day", () => {
-  it("marks the day a book was read, not the day an old one was added", () => {
-    expect([...deriveReadingActivityDays([old], TZ)]).toEqual(["2019-03-12"]);
-    expect([...deriveReadingActivityDays([unknown], TZ)]).toEqual([]);
-    expect([...deriveReadingActivityDays([legacy], TZ)]).toEqual(["2026-12-10"]);
+  it("marks the day a book was read, not the day an old one was added", async () => {
+    expect([...(await insightDaysOf([old]))]).toEqual(["2019-03-12"]);
+    expect([...(await insightDaysOf([unknown]))]).toEqual([]);
+    expect([...(await insightDaysOf([legacy]))]).toEqual(["2026-12-10"]);
   });
 
   it("marks the day a film was watched, not the day an old one was added", () => {

@@ -32,8 +32,7 @@ export const booksStaleContributor: DomainStaleContributor = {
       if (item.deletedAt !== null || !item.title.trim()) continue;
 
       if (isStarted(item)) {
-        const lastDay = lastDays && (lastDays.get(item.id) ?? null);
-        const anchor = bookActivityAnchor(item, ctx.timeZone, lastDay);
+        const anchor = bookActivityAnchor(item, ctx.timeZone, lastDays?.get(item.id));
         if (!anchor) continue;
         const candidate = makeCandidate(
           {

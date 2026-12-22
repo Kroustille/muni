@@ -2,6 +2,7 @@ import type {
   ReadingDayChange,
   ReadingDaySyncStore,
 } from "@/application/ports/reading-days-repositories";
+import { createReadingHistory } from "@/application/reading-days/reading-history";
 import {
   addFieldStampActivityDay,
   DEFAULT_ACTIVITY_TIMEZONE,
@@ -10,6 +11,7 @@ import { datedFinishDay } from "@/application/shared/finish-day";
 import { newItem, statusesFor, type Item } from "@/domain/item";
 import { recordedFinishDate } from "@/domain/item-finish";
 import { readingDayId, type ReadingDay } from "@/domain/reading-day";
+import { InMemoryItemRepository } from "../../helpers/in-memory-item-repository";
 
 /** Fixtures for 026 Jours de lecture (T2602). */
 
@@ -128,8 +130,8 @@ export const insightsOnlyDay = (overrides: Partial<ReadingDay> = {}): Promise<Re
   buildReadingDay({ insightsOnly: true, ...overrides });
 
 /**
- * SC-004's reference: a frozen copy of `deriveReadingActivityDays` as it was before 026
- * (`src/application/books/reading-activity.ts`). Never change it.
+ * SC-004's reference: a frozen copy of the pre-026 rule, `deriveReadingActivityDays`, which
+ * `/books/insights` read until T2639. Never change it.
  */
 export function legacyReadingActivityDays(
   items: readonly Item[],
@@ -220,6 +222,20 @@ export function memoryReadingDayStore(initial: readonly ReadingDay[] = []): Memo
       notify();
     },
   };
+}
+
+/** The days `/books/insights` shows for books that only have their stamps, on the first opening. */
+export async function insightDaysOf(books: readonly Item[]): Promise<Set<string>> {
+  const items = new InMemoryItemRepository();
+  for (const book of books) await items.put(book, { enqueue: false });
+  const history = createReadingHistory({
+    items,
+    days: memoryReadingDayStore(),
+    meta: items.meta,
+    now: clockAt("2027-01-01T10:00:00.000Z"),
+  });
+  await history.prepare();
+  return history.insightDays();
 }
 
 /** A small seeded generator (mulberry32): property tests replay the same cases. */

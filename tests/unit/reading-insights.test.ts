@@ -7,7 +7,6 @@ import {
   countBooksFinishedInYear,
   currentStreak,
   heatmapForDays,
-  heatmapForYear,
   longestStreakInRange,
 } from "@/application/books/reading-insights";
 
@@ -113,19 +112,6 @@ describe("reading insights aggregation", () => {
       }),
     ];
     expect(countBooksFinishedInYear(items, 2026)).toBe(1);
-  });
-
-  it("builds yearly heatmap from items", () => {
-    const items = [
-      book({
-        status: "reading",
-        fieldsUpdatedAt: { pagesRead: "2026-02-10T12:00:00.000Z" },
-        pagesRead: 5,
-      }),
-    ];
-    const cells = heatmapForYear(items, 2026);
-    const active = cells.filter((c) => c.active);
-    expect(active.some((c) => c.date === "2026-02-10")).toBe(true);
   });
 
   it("finds longest streak in range", () => {

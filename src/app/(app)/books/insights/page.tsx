@@ -1,15 +1,21 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import {
-  computeStreak,
   countBooksFinishedInYear,
-  heatmapForYear,
+  currentStreak,
+  heatmapForDays,
 } from "@/application/books/reading-insights";
 import { buildYearInReview, computeBookStats } from "@/application/books/book-stats";
 import { DEFAULT_READING_TIMEZONE } from "@/application/books/reading-activity";
-import { getItemUseCases, getReadingSettingsUseCases } from "@/composition/client";
+import { toLocalDateKey } from "@/application/shared/activity-days";
+import {
+  getItemUseCases,
+  getReadingDaysQuery,
+  getReadingInsightDays,
+  getReadingSettingsUseCases,
+} from "@/composition/client";
 import type { Item } from "@/domain/item";
 import { Button } from "@/components/ui/Button";
 import { TextField } from "@/components/ui/TextField";
@@ -33,45 +39,69 @@ const MONTH_KEYS = [
   "books.insights.month.11",
 ] as const;
 
+/** Bursts of writes (a sync pull) are read once, a moment after the last one. */
+const RELOAD_DELAY_MS = 150;
+
 export default function BookInsightsPage() {
   const year = new Date().getFullYear();
   const [books, setBooks] = useState<Item[]>([]);
+  // Every reading day, finish days included (026 FR-019).
+  const [days, setDays] = useState<ReadonlySet<string>>(new Set());
   const [targetCount, setTargetCount] = useState("12");
   const [savedTarget, setSavedTarget] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
 
-  const refresh = useCallback(async () => {
-    const [items, settings] = await Promise.all([
-      getItemUseCases().then((uc) => uc.listItems("book")),
-      getReadingSettingsUseCases().then((uc) => uc.getAnnualGoal(year)),
-    ]);
-    setBooks(items);
-    if (settings) {
-      setSavedTarget(settings.targetCount);
-      setTargetCount(String(settings.targetCount));
-    }
-    setLoading(false);
+  useEffect(() => {
+    let cancelled = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let unsubscribe: (() => void) | undefined;
+    let latest = 0;
+
+    const refresh = async () => {
+      const read = ++latest;
+      const [items, readingDays] = await Promise.all([
+        getItemUseCases().then((uc) => uc.listItems("book")),
+        getReadingInsightDays(),
+      ]);
+      if (cancelled || read !== latest) return;
+      setBooks(items);
+      setDays(readingDays);
+      setLoading(false);
+    };
+
+    void (async () => {
+      // The goal is read once: a refresh must not replace a number being typed.
+      const goal = await getReadingSettingsUseCases().then((uc) => uc.getAnnualGoal(year));
+      const query = await getReadingDaysQuery();
+      if (cancelled) return;
+      if (goal) {
+        setSavedTarget(goal.targetCount);
+        setTargetCount(String(goal.targetCount));
+      }
+      // A day marked, removed or pulled, and a book changed: the grid follows.
+      unsubscribe = query.subscribe(() => {
+        clearTimeout(timer);
+        timer = setTimeout(() => void refresh(), RELOAD_DELAY_MS);
+      });
+      await refresh();
+    })();
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+      unsubscribe?.();
+    };
   }, [year]);
 
-  useEffect(() => {
-    void refresh();
-  }, [refresh]);
-
   const finished = useMemo(() => countBooksFinishedInYear(books, year), [books, year]);
-  const heatmap = useMemo(() => heatmapForYear(books, year), [books, year]);
-  const activeDays = useMemo(
-    () => new Set(heatmap.filter((cell) => cell.active).map((cell) => cell.date)),
-    [heatmap],
-  );
-  const todayKey = new Intl.DateTimeFormat("en-CA", {
-    timeZone: DEFAULT_READING_TIMEZONE,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(new Date());
-  const streak = computeStreak(activeDays, todayKey);
+  const heatmap = useMemo(() => heatmapForDays(days, year), [days, year]);
+  const todayKey = toLocalDateKey(new Date().toISOString(), DEFAULT_READING_TIMEZONE)!;
+  const streak = currentStreak(days, todayKey);
   const stats = useMemo(() => computeBookStats(books, year), [books, year]);
-  const review = useMemo(() => buildYearInReview(books, year), [books, year]);
+  const review = useMemo(
+    () => buildYearInReview(books, year, undefined, days),
+    [books, year, days],
+  );
   const showYearReview = new Date().getMonth() === 11;
 
   async function saveGoal() {
@@ -122,6 +152,7 @@ export default function BookInsightsPage() {
             <span
               key={cell.date}
               title={displayDate(cell.date)}
+              data-date={cell.date}
               data-active={cell.active ? "true" : undefined}
               className={`h-3 w-3 rounded-sm ${cell.active ? "bg-aube-vif" : "bg-carte border border-trait"}`}
             />

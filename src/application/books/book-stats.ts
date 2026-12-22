@@ -1,11 +1,7 @@
 import type { Item } from "@/domain/item";
 import { datedFinishDay } from "@/application/shared/finish-day";
 import { DEFAULT_READING_TIMEZONE } from "./reading-activity";
-import {
-  countBooksFinishedInYear,
-  listActivityDaysInRange,
-  longestStreakInRange,
-} from "./reading-insights";
+import { countBooksFinishedInYear, longestStreakInRange } from "./reading-insights";
 
 export type CountRow = { label: string; count: number };
 
@@ -83,17 +79,12 @@ export function computeBookStats(
   };
 }
 
-/** `days` (026): the reading days « Plus longue série » reads; without them, the item stamps. */
+/** `days`: every reading day (026 FR-019), which « Plus longue série » reads within the year. */
 export function buildYearInReview(
   items: readonly Item[],
   year: number,
   timeZone: string = DEFAULT_READING_TIMEZONE,
-  days: ReadonlySet<string> = listActivityDaysInRange(
-    items,
-    `${year}-01-01`,
-    `${year}-12-31`,
-    timeZone,
-  ),
+  days: ReadonlySet<string>,
 ): YearInReview {
   const stats = computeBookStats(items, year, timeZone);
   return {
