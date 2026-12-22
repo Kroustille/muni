@@ -351,8 +351,6 @@ export const ROUTE_ENTRY_POINTS: Readonly<Record<string, string>> = {
   "/progression/objectifs/nouveau": "/progression",
   "/progression/realisations": "/souvenirs",
   "/plants/potager": "/plants",
-  // 028 T2822: the typing trial, by its address only; it goes with T2832.
-  "/settings/essai-saisie": "/settings",
   "/fitness/sessions": "/fitness",
   "/fitness/history": "/fitness",
   "/fitness/exercises": "/fitness",

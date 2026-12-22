@@ -122,16 +122,7 @@ export function DirectEditScope({
     };
 
     const show = (undo: UndoPlan, message: string, note?: string) => {
-      const { backend, toast } = latest.current;
-      if (backend.ownUndo !== true) {
-        toast.showChange({ message, undo, note });
-        return;
-      }
-      toast.showUndo({
-        message: note === undefined ? message : `${message}. ${note}`,
-        actionLabel: t("action.cancel"),
-        onUndo: async () => (await backend.edits()).undo(undo),
-      });
+      latest.current.toast.showChange({ message, undo, note });
     };
 
     const applyEdit = async (edit: FieldEdit): Promise<AppliedEdit | null> => {

@@ -6,12 +6,10 @@ import type { DirectEdits } from "@/application/direct-edit/direct-edits";
 import type { UnfinishedTexts } from "@/application/direct-edit/unfinished-texts";
 import { getDirectEdits, getUnfinishedTexts } from "@/composition/client";
 
-/** What the fields save through: the device's store, or a page's own (the trial page, T2822). */
+/** What the fields save through. */
 export type DirectEditBackend = {
   edits(): Promise<Pick<DirectEdits, "apply" | "undo">>;
   unfinished(): UnfinishedTexts;
-  /** « Annuler » goes through this backend, not through the app's own `undoPlan`. */
-  ownUndo?: boolean;
 };
 
 const deviceBackend: DirectEditBackend = {
