@@ -20,6 +20,7 @@ import { Sheet } from "@/components/ui/Sheet";
 import { t, type MessageKey } from "@/i18n";
 import { LINKED_KIND_LABEL } from "./link-visual";
 import { LinkedRowContent } from "./linked-row";
+import { createLivePicks, withCandidate, type LivePicks } from "./live-picks";
 
 /** Chips of the picker (016 ui-routes): items split by type, other kinds as themselves. */
 type PickerFilter = "all" | "book" | "movie" | "music" | "recipe" | Exclude<LinkedKind, "item">;
@@ -60,8 +61,8 @@ export type LinkPickerProps = {
   kinds: readonly LinkedKind[];
   /** What is linked now; shown as removable chips. */
   initialSelection: readonly LinkCandidate[];
-  /** « Terminé »: receives the whole new selection. */
-  onDone: (selection: LinkCandidate[], roles: LinkPickerRoles) => Promise<void> | void;
+  /** « Terminé »: receives the whole new selection. Unused when `live`. */
+  onDone?: (selection: LinkCandidate[], roles: LinkPickerRoles) => Promise<void> | void;
   /** Never offered (the entity itself). */
   exclude?: EntityRef;
   /** Most targets the selection may hold (a souvenir stores at most 20 links). */
@@ -73,8 +74,22 @@ export type LinkPickerProps = {
   roleChoices?: readonly LinkRole[];
   /** Roles of the starting selection, by `kind:id`. */
   initialRoles?: Readonly<Record<string, LinkRole>>;
+  /** The field's name (« Avec »), when it isn't « Relier à… ». */
+  title?: string;
   /** Test id of the sheet (default `link-picker`). */
   testId?: string;
+  /**
+   * 028: on a page, each pick is saved at once. No « Terminé », and no roles: they have their own
+   * line on the page (FR-019).
+   */
+  live?: LivePicker;
+};
+
+export type LivePicker = {
+  /** The whole selection, and who this pick created (« Annuler » takes them away too). */
+  onPick(selection: readonly LinkCandidate[], created: LinkCandidate | null): Promise<void>;
+  /** Once per opening, however it ends, after the last pick is saved. */
+  onClosed(): void;
 };
 
 /** « Terminé » hands back, with the selection, each selected person's role (017). */
@@ -99,22 +114,29 @@ function LinkPickerSheet({
   onDone,
   exclude,
   maxSelected,
-  roleChoices,
+  roleChoices: allRoleChoices,
   initialRoles,
+  title = t("links.link"),
   testId = "link-picker",
+  live,
 }: LinkPickerProps) {
+  const roleChoices = live ? undefined : allRoleChoices;
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<PickerFilter>("all");
   const [results, setResults] = useState<LinkCandidate[]>([]);
   // The query `results` answer: the create row waits for them, so it never flashes for a name
   // that exists.
   const [resultsQuery, setResultsQuery] = useState<string | null>(null);
-  const [selection, setSelection] = useState<LinkCandidate[]>(() => [...initialSelection]);
+  const [selection, setSelection] = useState<readonly LinkCandidate[]>(() => [...initialSelection]);
   const [roles, setRoles] = useState<Record<string, LinkRole>>(() => ({ ...initialRoles }));
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const [searchVersion, setSearchVersion] = useState(0);
   const searchRef = useRef<HTMLInputElement>(null);
+  const livePicks = useLivePicks(live, initialSelection, (saved, someFailed) => {
+    setSelection(saved);
+    setFailed(someFailed);
+  });
   const filters = useMemo(() => filtersFor(kinds), [kinds]);
   const kindsKey = kinds.join(",");
 
@@ -147,12 +169,11 @@ function LinkPickerSheet({
     rows: visible.filter((candidate) => candidate.ref.kind === kind),
   })).filter((group) => group.rows.length > 0);
 
-  const toggle = (candidate: LinkCandidate) =>
-    setSelection((current) =>
-      current.some((entry) => keyOf(entry.ref) === keyOf(candidate.ref))
-        ? current.filter((entry) => keyOf(entry.ref) !== keyOf(candidate.ref))
-        : [...current, candidate],
-    );
+  const toggle = (candidate: LinkCandidate) => {
+    const picked = !selectedKeys.has(keyOf(candidate.ref));
+    setSelection((current) => withCandidate(current, candidate, picked));
+    if (livePicks !== null) void livePicks[picked ? "add" : "remove"](candidate);
+  };
 
   // 017: « Nouvelle personne « q » » when no person bears exactly that name (same for places).
   const typed = query.trim();
@@ -168,22 +189,27 @@ function LinkPickerSheet({
           normalizeText(candidate.summary.title) === normalizeText(typed),
       ),
   );
+  const findOrCreate = async (kind: "person" | "place") => {
+    const useCases = await getPeoplePlacesUseCases();
+    const entities = kind === "person" ? useCases.people : useCases.places;
+    const isNew = (await entities.findByName(typed)) === undefined;
+    const entity = await entities.findOrCreate(typed);
+    const candidate: LinkCandidate = {
+      ref: { kind, id: entity.id },
+      summary: entitySummary(entity),
+    };
+    return { candidate, isNew };
+  };
   const create = async (kind: "person" | "place") => {
     setFailed(false);
+    if (livePicks !== null) {
+      await livePicks.create(() => findOrCreate(kind));
+      setSearchVersion((version) => version + 1);
+      return;
+    }
     try {
-      const useCases = await getPeoplePlacesUseCases();
-      const entity = await (kind === "person" ? useCases.people : useCases.places).findOrCreate(
-        typed,
-      );
-      const candidate: LinkCandidate = {
-        ref: { kind, id: entity.id },
-        summary: entitySummary(entity),
-      };
-      setSelection((current) =>
-        current.some((entry) => keyOf(entry.ref) === keyOf(candidate.ref))
-          ? current
-          : [...current, candidate],
-      );
+      const { candidate } = await findOrCreate(kind);
+      setSelection((current) => withCandidate(current, candidate, true));
       setSearchVersion((version) => version + 1);
     } catch {
       setFailed(true);
@@ -210,7 +236,7 @@ function LinkPickerSheet({
       const selectedRoles = Object.fromEntries(
         selection.map((candidate) => [keyOf(candidate.ref), roleOf(candidate.ref)]),
       );
-      await onDone(selection, selectedRoles);
+      await onDone?.([...selection], selectedRoles);
       onClose();
     } catch {
       setFailed(true);
@@ -219,29 +245,33 @@ function LinkPickerSheet({
     }
   };
 
+  const failure = failed ? (
+    <p role="alert" className="text-sm text-erreur">
+      {t("links.picker.error")}
+    </p>
+  ) : null;
+
   return (
     <Sheet
       open
       onClose={onClose}
-      title={t("links.link")}
+      title={title}
       testId={testId}
       initialFocusRef={searchRef}
       footer={
-        <div className="flex flex-col gap-2">
-          {failed ? (
-            <p role="alert" className="text-sm text-erreur">
-              {t("links.picker.error")}
-            </p>
-          ) : null}
-          <Button
-            fullWidth
-            disabled={busy}
-            onClick={() => void done()}
-            data-testid="link-picker-done"
-          >
-            {t("links.picker.done")}
-          </Button>
-        </div>
+        live ? undefined : (
+          <div className="flex flex-col gap-2">
+            {failure}
+            <Button
+              fullWidth
+              disabled={busy}
+              onClick={() => void done()}
+              data-testid="link-picker-done"
+            >
+              {t("links.picker.done")}
+            </Button>
+          </div>
+        )
       }
     >
       <div className="flex flex-col gap-3 pt-1">
@@ -258,6 +288,7 @@ function LinkPickerSheet({
             autoComplete="off"
           />
         </label>
+        {live ? failure : null}
 
         {filters.length > 0 ? (
           <div
@@ -405,4 +436,36 @@ function LinkPickerSheet({
       </div>
     </Sheet>
   );
+}
+
+/** The saves of one opening. Every way of closing the sheet ends here: it is no longer shown. */
+function useLivePicks(
+  live: LivePicker | undefined,
+  initial: readonly LinkCandidate[],
+  onSettled: (saved: readonly LinkCandidate[], failed: boolean) => void,
+): LivePicks | null {
+  const latest = useRef({ live, onSettled });
+  latest.current = { live, onSettled };
+  const [picks] = useState(() =>
+    live === undefined
+      ? null
+      : createLivePicks({
+          initial,
+          onPick: async (selection, created) => latest.current.live?.onPick(selection, created),
+          onClosed: () => latest.current.live?.onClosed(),
+          onSettled: (saved, failed) => latest.current.onSettled(saved, failed),
+        }),
+  );
+  const shown = useRef(false);
+  useEffect(() => {
+    shown.current = true;
+    return () => {
+      shown.current = false;
+      // React's development mode takes the sheet away and back in one go: that isn't closing it.
+      queueMicrotask(() => {
+        if (!shown.current) void picks?.close();
+      });
+    };
+  }, [picks]);
+  return picks;
 }

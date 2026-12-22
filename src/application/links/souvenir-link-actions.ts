@@ -69,3 +69,21 @@ export async function applySouvenirSelection(
   for (const id of added) await actions.linkSouvenir(id, link);
   for (const id of removed) await actions.unlinkSouvenir(id, link);
 }
+
+/**
+ * What a live picker changed, to apply to a souvenir's links as they are now (028): a link that
+ * came meanwhile stays, one that left doesn't come back.
+ */
+export function changeSouvenirLinks(
+  before: readonly SouvenirLink[],
+  after: readonly SouvenirLink[],
+): (current: readonly SouvenirLink[]) => SouvenirLink[] {
+  const key = (link: SouvenirLink) => `${link.kind}:${link.id}`;
+  const { added, removed } = diffSelection(before.map(key), after.map(key));
+  return (current) => [
+    ...current.filter((link) => !removed.includes(key(link))),
+    ...after.filter(
+      (link) => added.includes(key(link)) && !current.some((other) => key(other) === key(link)),
+    ),
+  ];
+}

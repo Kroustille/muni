@@ -1,6 +1,9 @@
 import { createElement, type ReactNode } from "react";
 
-import { SouvenirLinkPickerTrigger } from "@/components/links/souvenir-link-picker";
+import {
+  SouvenirLinkPickerTrigger,
+  type LiveSouvenirLinks,
+} from "@/components/links/souvenir-link-picker";
 import type { SouvenirLink } from "@/domain/souvenir";
 
 /**
@@ -18,7 +21,9 @@ export type SouvenirLinkPickerProps = {
   /** Links currently on the souvenir (or in the form). */
   links: readonly SouvenirLink[];
   /** Replaces the whole set (deduplicated and validated by the use cases on save). */
-  onChange: (links: SouvenirLink[]) => void;
+  onChange?: (links: SouvenirLink[]) => void;
+  /** On a page edited in place (028): saves each pick, instead of `onChange` at « Terminé ». */
+  live?: LiveSouvenirLinks;
 };
 
 export type SouvenirLinkPicker = (props: SouvenirLinkPickerProps) => ReactNode;
