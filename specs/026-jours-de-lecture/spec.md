@@ -6,7 +6,7 @@
 
 **Created**: 2026-12-22
 
-**Status**: Built on 2026-12-22 (« Construite »): the rollout check T2647 is still open. The owner locked the product decisions on **2026-12-22** ([Clarifications](#clarifications)) and accepted every proposal of the former open points the same day ([Accepted proposals](#accepted-proposals)): they are locked too. See the [plan](plan.md) and the [tasks](tasks.md).
+**Status**: Built on 2026-12-22 (« Construite »): it is live, and the owner confirmed the rollout check T2647 the same day. The owner locked the product decisions on **2026-12-22** ([Clarifications](#clarifications)) and accepted every proposal of the former open points the same day ([Accepted proposals](#accepted-proposals)): they are locked too. See the [plan](plan.md) and the [tasks](tasks.md).
 
 **Deviations kept from the build**: at an equal stamp a removal wins over a record, in the merge itself; on the first opening of a device that already holds books, keeping the past waits 2 s, and so does its first sync (a second sync is then scheduled when days were kept, and suggestions read the books' stamps meanwhile); emptying a book's page field clears the page instead of saving 0, and leaving an empty field saves nothing; picking today in « Autre jour… » behaves like the button (same toast, the book moves to « En cours »); « Voir plus » adds 30 days at a time after the first 10; « Annuler » of a mark leaves the status alone if it is no longer « En cours ». Accepted limits: a status « Annuler » on the account's update day can lose or add that one day on `/books/insights`, and marking a day that only `/books/insights` showed, then « Annuler », removes it there too.
 

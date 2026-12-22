@@ -294,14 +294,15 @@
   - the fiche: no day, several months with the finish day, « Voir plus »;
   - the thread with reading lines, and « Ta semaine »;
   - `/books/insights`.
-- [ ] T2646 Run `scripts/integrate-branch.sh --checks-only --base main` and the affected e2e. Push the wiring and wave 3 **together**, then confirm full CI (including e2e) is green on `main`.
-- [ ] T2647 Do the rollout check after the deploy (with the private operations notes; nothing server-specific in the repo). Record the date of each half here.
+- [x] T2646 Run `scripts/integrate-branch.sh --checks-only --base main` and the affected e2e. Push the wiring and wave 3 **together**, then confirm full CI (including e2e) is green on `main`.
+- [x] T2647 Do the rollout check after the deploy (with the private operations notes; nothing server-specific in the repo). Record the date of each half here.
   - **Server half** (orchestrator): the migration is applied; no error on the reading-days routes in the app log; the days kept from the past have arrived; no other group stopped syncing.
   - **Owner half**: reload Muni on each device, then check that:
     - `/books/insights` still shows the days it showed before;
     - « J'ai lu aujourd'hui » on the phone shows on the computer;
     - a page changed on a device not yet reloaded, if there is one, shows as a reading day;
     - « Lire 12 livres » and « livres lus » have not moved.
+  - **Done 2026-12-22** (a77aa4c live). Server half: 0033 applied, app healthy, no error in the app log (the app keeps no request log), the kept and recorded days arrived. Owner half: confirmed the same day, phone → computer.
 
 ---
 
