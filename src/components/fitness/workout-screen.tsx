@@ -425,7 +425,8 @@ function WorkoutBody({
     setMode("read");
   };
 
-  const saveTarget = async (index: number, target: ExerciseTarget) => {
+  /** The séance row's target and note, as on the séance page; the target is also today's snapshot. */
+  const saveTarget = async (index: number, target: ExerciseTarget, note: string) => {
     const exercise = latest.current[index];
     const row = exercise === undefined ? undefined : templateRowOf(exercise);
     if (template === undefined || row === undefined) return;
@@ -435,6 +436,9 @@ function WorkoutBody({
     if (!result.ok) return;
     setTemplate(result.template);
     apply((current) => setExerciseSnapshot(current, index, target));
+    if (note !== (row.notes ?? "").trim()) {
+      setTemplate(await uc.setExerciseNotes(template.id, rowIndex, note));
+    }
   };
 
   const snapshotFor = (suggestion: ProgressionSuggestion) =>
@@ -846,8 +850,8 @@ function WorkoutBody({
         entry={targetExercise === undefined ? undefined : catalog.get(targetExercise.exerciseId)}
         target={targetRow === undefined ? {} : targetOfRow(targetRow)}
         note={targetRow?.notes ?? ""}
-        onSave={(target) => {
-          if (targetFor !== null) void saveTarget(targetFor, target);
+        onSave={(target, note) => {
+          if (targetFor !== null) void saveTarget(targetFor, target, note);
         }}
         onClose={() => setTargetFor(null)}
       />

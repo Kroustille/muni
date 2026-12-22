@@ -145,3 +145,47 @@ test("sets a target offline", async ({ page, context }) => {
     .toMatchObject({ exerciseId: "pompes", defaultSetCount: 4, targetReps: 12 });
   await context.setOffline(false);
 });
+
+test("« Modifier l'objectif » during a workout saves the note of the séance", async ({ page }) => {
+  await signIn(page);
+  const id = await createSession(page, "Poitrine");
+  await addSessionExercise(page, "pompes", /^Pompes$/i);
+  await setRowTarget(page, 0, { sets: 3, reps: "15" });
+  await startSession(page);
+
+  const pompes = page.getByTestId("fitness-exercise-block-pompes");
+  const sheet = page.getByTestId("fitness-target-sheet");
+  await rowAction(
+    page,
+    pompes.getByTestId("fitness-exercise-menu"),
+    "fitness-exercise-action-target",
+  );
+  await sheet.getByTestId("fitness-target-reps").fill("12");
+  await sheet.getByTestId("fitness-target-note").fill("Mains larges");
+  await sheet.getByTestId("fitness-target-done").click();
+  await expect(sheet).toHaveCount(0);
+
+  // Shown under the exercise at once (019 FR-029), and not as the « Note du jour ».
+  await expect(pompes.getByText("Mains larges")).toBeVisible();
+  await expect(pompes.getByTestId("fitness-exercise-note")).toHaveCount(0);
+  await expect(pompes.getByTestId("fitness-exercise-target")).toContainText("3 × 12");
+  await expect
+    .poll(
+      async () =>
+        (await readLocalTemplates(page)).find((row) => row.id === id)?.templateExercises[0],
+    )
+    .toMatchObject({ defaultSetCount: 3, targetReps: 12, notes: "Mains larges" });
+  await page.reload();
+  await expect(pompes.getByText("Mains larges")).toBeVisible();
+
+  // Emptied on purpose, it goes away.
+  await rowAction(
+    page,
+    pompes.getByTestId("fitness-exercise-menu"),
+    "fitness-exercise-action-target",
+  );
+  await expect(sheet.getByTestId("fitness-target-note")).toHaveValue("Mains larges");
+  await sheet.getByTestId("fitness-target-note").fill("");
+  await sheet.getByTestId("fitness-target-done").click();
+  await expect(pompes.getByText("Mains larges")).toHaveCount(0);
+});
