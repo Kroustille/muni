@@ -267,18 +267,18 @@
 ## Phase 12: Polish and rollout
 
 - [x] T2640 [P] Write the **SC-003 property test** `tests/unit/reading-days/two-devices-property.test.ts`: two devices with the real stores on fake IndexedDB and the in-memory server; random marks, page changes, removals, undos and finishes, offline then synced. Both end with the same days, none lost or doubled, and no removed day comes back without a new gesture.
-- [ ] T2641 [P] Write e2e `tests/e2e/reading-days-two-devices.spec.ts`:
+- [x] T2641 [P] Write e2e `tests/e2e/reading-days-two-devices.spec.ts`:
   - the same book and day marked offline on both → one day; different days → both;
   - removed on one, recorded later on the other → the day is there; the other way round → it is not;
   - a deleted book takes its days away everywhere, and brings them back.
 
   Also check that `tests/e2e/sync-parallel.spec.ts` covers the new group.
-- [ ] T2642 [P] Write `tests/e2e/reading-days-perf.spec.ts`, tagged `@perf`, at 4× CPU and offline:
+- [x] T2642 [P] Write `tests/e2e/reading-days-perf.spec.ts`, tagged `@perf`, at 4× CPU and offline:
   - SC-001: the new state within 100 ms of the tap;
   - SC-006: Aujourd'hui ready under 1 s with 2 000 reading days.
 
   Rerun `launch-perf`. Add the spec only once it passes, and record the measures in its header.
-- [ ] T2643 [P] Write `tests/e2e/reading-days-a11y.spec.ts` (SC-007), in light and dark, at 390 px, at **320 px** and at **200 % text**:
+- [x] T2643 [P] Write `tests/e2e/reading-days-a11y.spec.ts` (SC-007), in light and dark, at 390 px, at **320 px** and at **200 % text**:
   - axe on Aujourd'hui, the fiche (section and sheet), the thread and `/books/insights`;
   - every tile shows its whole title area and its whole button, and nothing scrolls sideways;
   - 44 × 44 px targets, the button outside the link, names, `aria-pressed` and announcements.
@@ -288,7 +288,7 @@
   - **014**: `spec.md`, « resume_reading »;
   - **015**: `spec.md` FR-007 and `contracts/timeline-and-progress.md`;
   - **016**: `spec.md` US7, FR-041, FR-042, and `contracts/ui-routes.md` (« Aujourd'hui », « Ta semaine », the fiche).
-- [ ] T2645 Take and review screenshots (mobile light, mobile dark, desktop, plus 320 px and 200 % text for Aujourd'hui):
+- [x] T2645 Take and review screenshots (mobile light, mobile dark, desktop, plus 320 px and 200 % text for Aujourd'hui):
   - Aujourd'hui with two books and a series, before and after a tap, with each toast;
   - « Où en es-tu ? »;
   - the fiche: no day, several months with the finish day, « Voir plus »;
