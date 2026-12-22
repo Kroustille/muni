@@ -28,6 +28,7 @@ import type {
 import type { UnfinishedText } from "@/application/ports/unfinished-text-store";
 import { createMemoriesGrowthSyncEngine } from "@/application/sync/memories-growth-sync-engine";
 import type { Achievement } from "@/domain/achievement";
+import { compareHlc } from "@/domain/clock";
 import type { Goal, GoalCheckin } from "@/domain/goal";
 import { mergeSouvenir, type Souvenir, type SouvenirWire } from "@/domain/souvenir";
 
@@ -42,12 +43,19 @@ import { randomInt, randomPick, seededRandom } from "../shopping/seeded-random";
  *
  * After every step, each text typed is in its open field, in a copy on the device, or was written
  * in its field; only « Annuler », « Rétablir », « Oublier » or erasing it gives it up. A failure is
- * shrunk to the shortest sequence that still fails. Both devices have the right time.
+ * shrunk to the shortest sequence that still fails.
+ *
+ * The second device's clock is right, an hour ahead or an hour behind. Whatever it says, a text
+ * that replaces one the device had received is stamped later than it, so no sync brings the
+ * replaced one back. Of two texts saved at the same moment, the later stamp wins.
  */
 
 const RUNS = 5_000;
 const STEPS = 45;
 const START = Date.parse("2026-12-22T10:00:00.000Z");
+const HOUR_MS = 3_600_000;
+/** How far the second device's clock is from the right time: longer than a whole run. */
+const CLOCK_OFFSETS_MS = [0, HOUR_MS, -HOUR_MS] as const;
 const SOUVENIR = buildSouvenir({ title: "Dîner", body: "Il pleuvait" });
 const FIELDS = ["title", "body"] as const;
 type Field = (typeof FIELDS)[number];
@@ -134,13 +142,22 @@ class Device {
   private readonly engine;
   private readonly metaStore = {
     get: async (key: string) => this.meta.get(key) as never,
-    set: async (key: string, value: unknown) => void this.meta.set(key, value),
+    set: async (key: string, value: unknown) => {
+      const stored = this.meta.get(key);
+      // As the IndexedDB adapter (023): the clock never moves back.
+      if (key === "hlcState" && typeof stored === "string") {
+        if (compareHlc(value as string, stored) <= 0) return;
+      }
+      this.meta.set(key, value);
+    },
   };
 
   constructor(
     readonly name: string,
     readonly canTellTabs: boolean,
     remote: MemoriesGrowthRemoteStore,
+    private readonly clockOffsetMs: number,
+    private readonly report: (problem: string) => void,
   ) {
     this.meta.set("deviceId", name);
     this.store.rows.set(SOUVENIR.id, structuredClone(SOUVENIR));
@@ -192,9 +209,16 @@ class Device {
       const result = await task();
       return page.alive ? result : new Promise<never>(() => undefined);
     };
+    /** The stamps of the row as a save last read it, before it drew its own stamp. */
+    let read: Readonly<Record<string, string>> = {};
     const pageStore: SouvenirStore = {
       ...store,
-      get: (id) => alive(() => store.get(id)),
+      get: (id) =>
+        alive(async () => {
+          const row = await store.get(id);
+          read = row?.fieldsUpdatedAt ?? {};
+          return row;
+        }),
       list: () => alive(() => store.list()),
       upsert: (row, options) => alive(() => store.upsert(row, options)),
       update: (id, change) =>
@@ -203,6 +227,13 @@ class Device {
           for (const field of FIELDS) {
             if (write && write.after[field] !== write.before[field]) {
               this.written.add(`${field}:${write.after[field] ?? ""}`);
+              const replaced = write.before.fieldsUpdatedAt[field];
+              const stamp = write.after.fieldsUpdatedAt[field]!;
+              // A text that lands while the save is under way is a simultaneous edit: either wins.
+              const wasThere = replaced !== undefined && replaced === read[field];
+              if (wasThere && compareHlc(stamp, replaced) <= 0) {
+                this.report(`« ${write.after[field]} » is stamped before the text it replaces`);
+              }
             }
           }
           return write;
@@ -215,7 +246,7 @@ class Device {
         set: (key, value) => alive(() => this.metaStore.set(key, value)),
       },
       idGenerator: { newId: () => page.id },
-      now: () => Date.now(),
+      now: () => Date.now() + this.clockOffsetMs,
     });
     page.unfinished = createUnfinishedTexts({
       store: createBrowserUnfinishedTextStore(() => (page.alive ? this.storageLike() : null)),
@@ -225,7 +256,7 @@ class Device {
         release: () => void held.delete(page.id),
         open: async () => (this.canTellTabs ? new Set(held) : null),
       },
-      now: () => Date.now(),
+      now: () => Date.now() + this.clockOffsetMs,
     });
     const unused = {} as never;
     page.edits = createDirectEdits({
@@ -294,11 +325,13 @@ type Coverage = ReturnType<typeof noCoverage>;
 async function play(steps: readonly Step[], seed: number, seen: Coverage): Promise<string | null> {
   vi.setSystemTime(START);
   const server = memoryServer();
-  const devices = [
-    new Device("11111111-1111-4111-8111-111111111111", seed % 4 !== 0, server),
-    new Device("22222222-2222-4222-8222-222222222222", true, server),
-  ] as const;
   const problems: string[] = [];
+  const report = (problem: string) => void problems.push(problem);
+  const offsetMs = CLOCK_OFFSETS_MS[seed % CLOCK_OFFSETS_MS.length]!;
+  const devices = [
+    new Device("11111111-1111-4111-8111-111111111111", seed % 4 !== 0, server, 0, report),
+    new Device("22222222-2222-4222-8222-222222222222", true, server, offsetMs, report),
+  ] as const;
   let words = 0;
 
   function open(device: Device, page: Page, field: Field, resumed?: string): void {
