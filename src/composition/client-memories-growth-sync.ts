@@ -30,6 +30,7 @@ export type ClientMemoriesGrowthBundle = {
 const SOUVENIR_WRITES = [
   "createSouvenir",
   "updateSouvenir",
+  "editSouvenir",
   "deleteSouvenir",
   "restoreSouvenir",
   "addSouvenirLink",

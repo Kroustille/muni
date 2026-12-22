@@ -218,6 +218,41 @@ describe("local single-item triggers", () => {
     expect(ctx.queue.current()).toBeNull();
   });
 
+  it("editItem celebrates and retracts from its own before and after (028)", async () => {
+    const book = await addBook(ctx.items, "Son odeur après la pluie");
+    ctx.queue.setBlocked(true);
+    const { before, after } = await ctx.items.editItem(book.id, () => ({ status: "read" }));
+    expect([before.status, after.status]).toEqual(["to_read", "read"]);
+    await ctx.settle();
+    ctx.queue.setBlocked(false);
+    expect(ctx.queue.current()?.key).toBe(`book_read:${book.id}`);
+
+    await ctx.items.editItem(book.id, () => ({ rating: 5 }));
+    await ctx.items.editItem(book.id, () => ({ status: "read" }));
+    await ctx.settle();
+    expect(ctx.shown.filter((c) => c.kind === "book_read")).toHaveLength(1);
+
+    await ctx.items.editItem(book.id, () => ({ status: "reading" }), { reading: { kind: "undo" } });
+    await ctx.settle();
+    expect(ctx.queue.current()).toBeNull();
+  });
+
+  it("editItem never celebrates in a bulk action, nor for a state undone by a racing tap", async () => {
+    const book = await addBook(ctx.items, "Triste tigre");
+    await ctx.celebrations.withoutCelebrations(() =>
+      ctx.items.editItem(book.id, () => ({ status: "read" })),
+    );
+    await ctx.items.updateItem(book.id, { status: "to_read" });
+    ctx.queue.setBlocked(true);
+    await Promise.all([
+      ctx.items.updateItem(book.id, { status: "read" }),
+      ctx.items.editItem(book.id, () => ({ status: "reading" })),
+    ]);
+    await ctx.settle();
+    ctx.queue.setBlocked(false);
+    expect(ctx.shown).toEqual([]);
+  });
+
   it("deleting the item retracts its celebration", async () => {
     const book = await addBook(ctx.items, "Chanson douce");
     ctx.queue.setBlocked(true);

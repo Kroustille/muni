@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   createSouvenirUseCases,
   SouvenirError,
+  type SouvenirPatch,
   type SouvenirUseCasesDeps,
 } from "@/application/memories-growth/souvenir-use-cases";
 import type { SouvenirStore } from "@/application/ports/memories-growth-repositories";
@@ -476,6 +477,59 @@ describe("souvenir use cases — writes that cross (028)", () => {
     landAfterNextRead(souvenirs, (row) => ({ ...row, deletedAt: "2026-11-11T23:00:00.000Z" }));
     await expectCode(useCases.updateSouvenir(id, { favourite: true }), "not_found");
     expect(souvenirs.rows.get(id)!.favourite).toBe(false);
+  });
+
+  it("editSouvenir hands the row as it is to the change, and returns the one it replaced", async () => {
+    const { useCases, souvenirs } = setup();
+    const { id } = await useCases.createSouvenir({ title: "Biarritz" });
+    const plant: SouvenirLink = { kind: "plant", id: PLANT_ID };
+    const film: SouvenirLink = { kind: "item", id: FILM_ID };
+    const [, edit] = await Promise.all([
+      useCases.updateSouvenir(id, { title: "La plage" }),
+      useCases.editSouvenir(id, ({ links }) => ({ favourite: true, links: [...links, film] })),
+    ]);
+    expect(edit.before).toMatchObject({ title: "La plage", favourite: false, links: [] });
+    expect(edit.after).toEqual(souvenirs.rows.get(id));
+
+    // « Annuler » must put back what a sync had just brought, not what the first read saw.
+    landAfterNextRead(souvenirs, (row) => ({ ...row, body: "Ailleurs.", links: [plant] }));
+    const synced = await useCases.editSouvenir(id, ({ links }) => ({
+      body: "Ici.",
+      links: [...links, film],
+    }));
+    expect(synced.before).toMatchObject({ body: "Ailleurs.", links: [plant] });
+    expect(synced.after).toMatchObject({ body: "Ici.", links: [plant, film], favourite: true });
+  });
+
+  it("editSouvenir writes and stamps nothing when nothing changed (SC-005)", async () => {
+    const meta = memoryMeta();
+    const { useCases, souvenirs } = setup({ meta });
+    const created = await useCases.createSouvenir({ title: "Biarritz", place: "La plage" });
+    const clock = await meta.get("hlcState");
+    let notified = 0;
+    useCases.subscribe(() => notified++);
+    for (const patch of [
+      {},
+      { title: " Biarritz " },
+      { body: "  ", place: "La plage", links: [] },
+    ]) {
+      const { before, after } = await useCases.editSouvenir(created.id, () => patch);
+      expect(after).toBe(before);
+    }
+    expect(souvenirs.rows.get(created.id)).toEqual(created);
+    expect(await meta.get("hlcState")).toBe(clock);
+    expect(notified).toBe(0);
+  });
+
+  it("editSouvenir refuses what updateSouvenir refuses, a deleted souvenir included", async () => {
+    const { useCases } = setup();
+    const { id } = await useCases.createSouvenir({ title: "Biarritz" });
+    const edit = (patch: SouvenirPatch) => useCases.editSouvenir(id, () => patch);
+    await expectCode(edit({ title: " " }), "title_required");
+    await expectCode(edit({ occurredOn: "2027-01-01" }), "future_date");
+    await expectCode(edit({ links: [{ kind: "item", id: SHOPPING_ID }] }), "invalid_link");
+    await useCases.deleteSouvenir(id);
+    await expectCode(edit({ favourite: true }), "not_found");
   });
 
   it("goes on after a refused edit", async () => {

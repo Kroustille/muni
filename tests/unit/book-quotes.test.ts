@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { createBookQuoteUseCases } from "@/application/books/book-quotes";
+import { compareHlc } from "@/domain/clock";
 import { InMemoryItemRepository } from "../helpers/in-memory-item-repository";
 import { InMemoryBookQuoteRepository } from "../helpers/in-memory-book-quote-repository";
 import { makeItem } from "../helpers/item-repository.contract";
@@ -103,5 +104,78 @@ describe("BookQuote use cases", () => {
 
     const after = await useCases.listQuotes(BOOK_ID);
     expect(after[0]?.text).toBe("Remote");
+  });
+
+  it("edits the text and the page together, and returns what it replaced (028)", async () => {
+    const { items, quotes, useCases } = harness();
+    await items.put(makeItem({ id: BOOK_ID, type: "book" }), { enqueue: false });
+    const created = await useCases.addQuote(BOOK_ID, { text: "Hello", page: 12 });
+    const { before, after } = await useCases.editQuote(created.id, (current) => ({
+      text: `${current.text} !`,
+      page: 13,
+    }));
+    expect(before).toEqual(created);
+    expect(after).toMatchObject({ text: "Hello !", page: 13 });
+    expect(after.fieldsUpdatedAt.text).toBe(after.fieldsUpdatedAt.page);
+    expect(after.fieldsUpdatedAt.text).not.toBe(created.fieldsUpdatedAt.text);
+    expect(await quotes.get(created.id)).toEqual(after);
+  });
+
+  it("keeps two edits started together", async () => {
+    const { items, quotes, useCases } = harness();
+    await items.put(makeItem({ id: BOOK_ID, type: "book" }), { enqueue: false });
+    const created = await useCases.addQuote(BOOK_ID, { text: "Hello", page: 12 });
+    const [, second] = await Promise.all([
+      useCases.editQuote(created.id, () => ({ text: "Bonjour" })),
+      useCases.editQuote(created.id, () => ({ page: null })),
+    ]);
+    expect(second.before.text).toBe("Bonjour");
+    expect(await quotes.get(created.id)).toMatchObject({ text: "Bonjour", page: null });
+  });
+
+  it("writes and queues nothing when nothing changed: `after` is `before`", async () => {
+    const { items, quotes, useCases } = harness();
+    await items.put(makeItem({ id: BOOK_ID, type: "book" }), { enqueue: false });
+    const created = await useCases.addQuote(BOOK_ID, { text: "Hello", page: 12 });
+    await quotes.clearOutbox([created.id]);
+    const { before, after } = await useCases.editQuote(created.id, () => ({
+      text: " Hello ",
+      page: 12,
+    }));
+    expect(after).toBe(before);
+    expect(await quotes.get(created.id)).toEqual(created);
+    expect(await quotes.outbox()).toEqual([]);
+  });
+
+  it("refuses an empty text, a value out of bounds and a deleted quote", async () => {
+    const { items, quotes, useCases } = harness();
+    await items.put(makeItem({ id: BOOK_ID, type: "book" }), { enqueue: false });
+    const created = await useCases.addQuote(BOOK_ID, { text: "Hello", page: 12 });
+    await expect(useCases.editQuote(created.id, () => ({ text: "  " }))).rejects.toThrow();
+    await expect(useCases.editQuote(created.id, () => ({ page: 0 }))).rejects.toThrow();
+    expect(await quotes.get(created.id)).toEqual(created);
+    await useCases.deleteQuote(created.id);
+    await expect(useCases.editQuote(created.id, () => ({ text: "Bonjour" }))).rejects.toThrow();
+  });
+
+  it("brings a deleted quote back with its words, and queues it", async () => {
+    const { items, quotes, useCases } = harness();
+    await items.put(makeItem({ id: BOOK_ID, type: "book" }), { enqueue: false });
+    const created = await useCases.addQuote(BOOK_ID, { text: "Hello", page: 12 });
+    await useCases.deleteQuote(created.id);
+    const deletion = (await quotes.get(created.id))!.fieldsUpdatedAt.deletedAt!;
+    await quotes.clearOutbox([created.id]);
+
+    await useCases.restoreQuote(created.id);
+    const [back] = await useCases.listQuotes(BOOK_ID);
+    expect(back).toMatchObject({ text: "Hello", page: 12, deletedAt: null });
+    expect(back!.fieldsUpdatedAt.text).toBe(created.fieldsUpdatedAt.text);
+    expect(compareHlc(back!.fieldsUpdatedAt.deletedAt!, deletion)).toBeGreaterThan(0);
+    expect(await quotes.outbox()).toEqual([created.id]);
+
+    await quotes.clearOutbox([created.id]);
+    await useCases.restoreQuote(created.id); // already there: nothing to write
+    expect(await quotes.outbox()).toEqual([]);
+    await expect(useCases.restoreQuote("unknown")).rejects.toThrow();
   });
 });

@@ -2,9 +2,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createItemUseCases } from "@/application/items";
 import { compareHlc, parseHlc } from "@/domain/clock";
-import { itemToWire, newItem, type Item } from "@/domain/item";
+import { itemToWire, newItem, type Item, type ItemPatch } from "@/domain/item";
 
 import { InMemoryItemRepository } from "../helpers/in-memory-item-repository";
+import { BOOK_ID, buildBook, memoryReadingDayStore } from "./reading-days/fixtures";
 
 const DEVICE = "device-a";
 const T0 = Date.parse("2026-01-01T10:00:00.000Z");
@@ -145,6 +146,118 @@ describe("updateItem", () => {
       { stampTogether: true },
     );
     expect(same.fieldsUpdatedAt).toEqual(created.fieldsUpdatedAt);
+  });
+});
+
+describe("editItem (028)", () => {
+  it("returns the row the write replaced, and hands it to the change", async () => {
+    const created = await ctx.useCases.createItem("book", "La Peste", { author: "Camus" });
+    ctx.advance(1000);
+    // The edit starts while another write is in flight: what it replaces is that write's row.
+    const [first, edit] = await Promise.all([
+      ctx.useCases.updateItem(created.id, { notes: "Superbe" }),
+      ctx.useCases.editItem(created.id, (current) => ({ notes: `${current.notes} !` })),
+    ]);
+    expect(edit.before).toEqual(first);
+    expect(edit.after.notes).toBe("Superbe !");
+    expect(await ctx.useCases.getItem(created.id)).toEqual(edit.after);
+  });
+
+  it("stamps only what changed", async () => {
+    const created = await ctx.useCases.createItem("book", "La Peste", { author: "Camus" });
+    ctx.advance(1000);
+    const { after } = await ctx.useCases.editItem(created.id, () => ({
+      title: "La Peste",
+      author: "Albert Camus",
+    }));
+    expect(after.fieldsUpdatedAt.title).toBe(created.fieldsUpdatedAt.title);
+    expect(
+      compareHlc(after.fieldsUpdatedAt.author!, created.fieldsUpdatedAt.author!),
+    ).toBeGreaterThan(0);
+  });
+
+  it("writes, stamps and queues nothing when nothing changed: `after` is `before` (SC-005)", async () => {
+    const created = await ctx.useCases.createItem("book", "La Peste", { author: "Camus" });
+    await ctx.repository.clearOutbox([created.id]);
+    const clock = await ctx.repository.meta.get("hlcState");
+    const put = vi.spyOn(ctx.repository, "put");
+    for (const patch of [{}, { title: "La Peste" }, { author: "Camus", notes: null }]) {
+      const { before, after } = await ctx.useCases.editItem(created.id, () => patch);
+      expect(after).toBe(before);
+      expect(after).toEqual(created);
+    }
+    expect(put).not.toHaveBeenCalled();
+    expect(await ctx.repository.outbox()).toEqual([]);
+    expect(await ctx.repository.meta.get("hlcState")).toBe(clock);
+  });
+
+  it("refuses an unknown item and an invalid value, then goes on", async () => {
+    const created = await ctx.useCases.createItem("book", "La Peste");
+    await expect(ctx.useCases.editItem("unknown", () => ({ title: "X" }))).rejects.toThrow();
+    await expect(ctx.useCases.editItem(created.id, () => ({ title: " " }))).rejects.toThrow();
+    await expect(
+      ctx.useCases.editItem(created.id, () => {
+        throw new Error("gone");
+      }),
+    ).rejects.toThrow("gone");
+    const { after } = await ctx.useCases.editItem(created.id, () => ({ rating: 4 }));
+    expect(after).toMatchObject({ title: "La Peste", rating: 4 });
+  });
+
+  it("stores the same row as updateItem for the same patch (SC-010)", async () => {
+    const patches: { type: "book" | "movie" | "shopping"; patches: ItemPatch[] }[] = [
+      {
+        type: "book",
+        patches: [
+          { status: "reading" },
+          { pagesRead: 120 },
+          { status: "read", finishedOn: "2026-01-01", pagesRead: null },
+          { rating: 5, mood: "joyeux" },
+          { status: "reading", finishedOn: null },
+        ],
+      },
+      { type: "movie", patches: [{ status: "watched", watchedAt: "2026-01-01" }, { rating: 3 }] },
+      // 025: the quantity is written whole, with one stamp, whatever field is named.
+      {
+        type: "shopping",
+        patches: [{ quantityHundredths: 50000, quantityUnit: "g" }, { quantityNote: "bio" }],
+      },
+    ];
+    for (const { type, patches: steps } of patches) {
+      const [form, direct] = [setup(), setup()];
+      for (const { repository, useCases } of [form, direct]) {
+        await repository.meta.set("deviceId", DEVICE);
+        await useCases.createItem(type, "Même chose");
+      }
+      const id = (await form.repository.query())[0]!.id;
+      for (const patch of steps) {
+        form.advance(1000);
+        direct.advance(1000);
+        const updated = await form.useCases.updateItem(id, patch);
+        const edited = await direct.useCases.editItem(id, () => patch);
+        expect(edited.after).toEqual(updated);
+        expect(await direct.repository.get(id)).toEqual(await form.repository.get(id));
+      }
+    }
+  });
+
+  it("passes `reading` through: a page put back by « Annuler » records no day (026)", async () => {
+    const write = async (reading?: { kind: "undo" }) => {
+      const days = memoryReadingDayStore();
+      const repository = new InMemoryItemRepository(days);
+      await repository.meta.set("deviceId", DEVICE);
+      await repository.put(buildBook({ status: "read" }), { enqueue: false });
+      const useCases = createItemUseCases({
+        repository,
+        idGenerator: { newId: () => "00000000-0000-4000-9000-000000000001" },
+        now: () => T0,
+        recordsReadingDays: true,
+      });
+      await useCases.editItem(BOOK_ID, () => ({ status: "reading", pagesRead: 100 }), { reading });
+      return (await days.listByBook(BOOK_ID)).map((day) => day.page);
+    };
+    expect(await write()).toEqual([100]);
+    expect(await write({ kind: "undo" })).toEqual([]);
   });
 });
 

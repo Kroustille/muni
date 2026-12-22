@@ -75,6 +75,15 @@ export type SouvenirUseCases = {
   getSouvenir(id: string, options?: { includeDeleted?: boolean }): Promise<Souvenir | undefined>;
   createSouvenir(input: CreateSouvenirInput): Promise<Souvenir>;
   updateSouvenir(id: string, patch: SouvenirPatch): Promise<Souvenir>;
+  /**
+   * 028: edits from what the souvenir holds at the write, and returns the row it replaced (« Annuler »
+   * puts it back). `change` may run twice and must not await: keep it a pure function. When
+   * nothing changed, nothing is written and `after` is `before`.
+   */
+  editSouvenir(
+    id: string,
+    change: (current: Souvenir) => SouvenirPatch,
+  ): Promise<{ before: Souvenir; after: Souvenir }>;
   /** Soft delete; pair with `restoreSouvenir` for the undo toast. */
   deleteSouvenir(id: string): Promise<Souvenir>;
   restoreSouvenir(id: string): Promise<Souvenir>;
@@ -319,6 +328,8 @@ export function createSouvenirUseCases(deps: SouvenirUseCasesDeps): SouvenirUseC
       });
       return deps.souvenirs.upsert(souvenir);
     },
+
+    editSouvenir: (id, change) => writeLive(id, (current) => cleanPatch(change(current))),
 
     updateSouvenir: async (id, patch) => (await writeLive(id, () => cleanPatch(patch))).after,
 

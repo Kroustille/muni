@@ -228,6 +228,7 @@ function wrapLocalWrites(items: ItemUseCases, onLocalWrite: () => void): ItemUse
     ...items,
     createItem: after(items.createItem),
     updateItem: after(items.updateItem),
+    editItem: after(items.editItem),
     createRecipe: after(items.createRecipe),
     updateRecipe: after(items.updateRecipe),
     deleteItem: after(items.deleteItem),

@@ -89,9 +89,20 @@ export type ItemWriteOptions = {
   reading?: ReadingWrite;
 };
 
+type ItemEdit = { before: Item; after: Item };
+
 export type ItemUseCases = {
   createItem(type: ItemType, title: string, extra?: CreateItemExtra): Promise<Item>;
   updateItem(id: string, patch: ItemPatch, options?: ItemWriteOptions): Promise<Item>;
+  /**
+   * 028: `updateItem` with a patch computed from what the item holds at the write; returns the
+   * row it replaced (« Annuler » puts it back). When no field changed, `after` is `before`.
+   */
+  editItem(
+    id: string,
+    change: (current: Item) => ItemPatch,
+    options?: Pick<ItemWriteOptions, "reading">,
+  ): Promise<ItemEdit>;
   deleteItem(id: string): Promise<void>;
   restoreItem(id: string): Promise<void>;
   getItem(id: string): Promise<Item | undefined>;
@@ -266,13 +277,13 @@ export function createItemUseCases({
     now,
   });
 
-  async function patchItem(
+  async function writeItem(
     id: string,
-    patch: ItemPatch,
+    change: (current: Item) => ItemPatch,
     options: ItemWriteOptions = {},
-  ): Promise<Item> {
+  ): Promise<ItemEdit> {
     const current = await requireItem(id);
-    const fields = { ...patch };
+    const fields = { ...change(current) };
     delete fields.fieldsUpdatedAt;
     let defined = Object.entries(fields).filter(([, value]) => value !== undefined);
     let changedOnly = defined.filter(
@@ -299,7 +310,8 @@ export function createItemUseCases({
         const readingDays = await Promise.all(markChange(id, reading, await nextStamp()));
         await repository.put(current, { enqueue: false, readingDays });
       }
-      return applyPatch(current, {});
+      const unchanged = applyPatch(current, {});
+      return { before: unchanged, after: unchanged };
     }
     const changed = options.stampTogether ? defined : changedOnly;
     applyPatch(current, fields);
@@ -321,8 +333,14 @@ export function createItemUseCases({
       ? await readingDaysOfWrite({ before: current, after: updated, stamp, reading, nextStamp })
       : [];
     await repository.put(updated, queued(readingDays));
-    return updated;
+    return { before: current, after: updated };
   }
+
+  const patchItem = async (
+    id: string,
+    patch: ItemPatch,
+    options?: ItemWriteOptions,
+  ): Promise<Item> => (await writeItem(id, () => patch, options)).after;
 
   async function resolveRecipeSource(
     source: RecipeSourcePayload | undefined,
@@ -388,6 +406,8 @@ export function createItemUseCases({
       }),
 
     updateItem: (id, patch, options) => serialized(() => patchItem(id, patch, options)),
+
+    editItem: (id, change, options) => serialized(() => writeItem(id, change, options)),
 
     createRecipe: (title, extra = {}, source) =>
       serialized(async () => {

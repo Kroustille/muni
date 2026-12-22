@@ -3,6 +3,7 @@ import {
   movieQuoteToWire,
   mergeMovieQuote,
   newMovieQuote,
+  movieQuoteSchema,
   wireToMovieQuote,
   type MovieQuote,
   type MovieQuoteWire,
@@ -31,11 +32,23 @@ export type MovieQuoteUseCases = {
     input: { text: string; context?: string | null },
   ): Promise<MovieQuote>;
   updateQuote(id: string, patch: MovieQuotePatch): Promise<MovieQuote>;
+  /**
+   * 028: text and context in one write, from what the quote holds then; returns the row it replaced.
+   * Refuses what `addQuote` refuses. When nothing changed, `after` is `before`.
+   */
+  editQuote(
+    id: string,
+    change: (current: MovieQuote) => MovieQuotePatch,
+  ): Promise<{ before: MovieQuote; after: MovieQuote }>;
   deleteQuote(id: string): Promise<void>;
+  /** 028: undoes `deleteQuote`; does nothing on a quote still there. */
+  restoreQuote(id: string): Promise<void>;
   softDeleteQuotesForMovie(movieItemId: string): Promise<void>;
   applyRemote(rows: MovieQuoteWire[]): Promise<void>;
   subscribe(movieItemId: string, listener: () => void): Unsubscribe;
 };
+
+const quotePatchSchema = movieQuoteSchema.pick({ text: true, context: true }).partial();
 
 const sameValue = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
 
@@ -93,13 +106,16 @@ export function createMovieQuoteUseCases({
     return quote;
   }
 
-  async function patchQuote(id: string, patch: MovieQuotePatch): Promise<MovieQuote> {
+  async function writeQuote(
+    id: string,
+    change: (current: MovieQuote) => MovieQuotePatch,
+  ): Promise<{ before: MovieQuote; after: MovieQuote }> {
     const current = await requireQuote(id);
-    const fields = { ...patch };
+    const fields = { ...change(current) };
     const changed = Object.entries(fields).filter(
       ([key, value]) => value !== undefined && !sameValue(value, current[key as keyof MovieQuote]),
     );
-    if (changed.length === 0) return current;
+    if (changed.length === 0) return { before: current, after: current };
     const stamp = await nextStamp();
     const updated: MovieQuote = {
       ...current,
@@ -109,7 +125,7 @@ export function createMovieQuoteUseCases({
         ...Object.fromEntries(changed.map(([key]) => [key, stamp])),
       },
     };
-    return quotes.upsert(updated, { enqueue: true });
+    return { before: current, after: await quotes.upsert(updated, { enqueue: true }) };
   }
 
   return {
@@ -134,7 +150,10 @@ export function createMovieQuoteUseCases({
         return quotes.upsert(stamped, { enqueue: true });
       }),
 
-    updateQuote: (id, patch) => serialized(() => patchQuote(id, patch)),
+    updateQuote: (id, patch) => serialized(async () => (await writeQuote(id, () => patch)).after),
+
+    editQuote: (id, change) =>
+      serialized(() => writeQuote(id, (current) => quotePatchSchema.parse(change(current)))),
 
     deleteQuote: (id) =>
       serialized(async () => {
@@ -146,6 +165,22 @@ export function createMovieQuoteUseCases({
           fieldsUpdatedAt: { ...current.fieldsUpdatedAt, deletedAt: stamp },
         };
         await quotes.upsert(deleted, { enqueue: true });
+      }),
+
+    restoreQuote: (id) =>
+      serialized(async () => {
+        const current = await quotes.get(id);
+        if (current === undefined) throw new Error(`Unknown quote: ${id}`);
+        if (current.deletedAt === null) return;
+        const stamp = await nextStamp();
+        await quotes.upsert(
+          {
+            ...current,
+            deletedAt: null,
+            fieldsUpdatedAt: { ...current.fieldsUpdatedAt, deletedAt: stamp },
+          },
+          { enqueue: true },
+        );
       }),
 
     softDeleteQuotesForMovie: (movieItemId) =>

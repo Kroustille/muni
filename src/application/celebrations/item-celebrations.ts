@@ -49,6 +49,15 @@ export function createItemCelebrations(triggers: CelebrationTriggers): ItemCeleb
             return after;
           });
         },
+        // What `change` returns is known only at the write, so every edit takes its turn here.
+        editItem(id, change, options) {
+          const origin = bulkDepth > 0 ? "bulk" : "local";
+          return oneAtATime(async () => {
+            const edit = await items.editItem(id, change, options);
+            void triggers.itemWritten(edit.before, edit.after, origin);
+            return edit;
+          });
+        },
         async deleteItem(id) {
           const before = await items.getItem(id);
           await items.deleteItem(id);

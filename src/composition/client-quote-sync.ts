@@ -5,13 +5,22 @@ import { createHttpMovieQuoteRemoteStore } from "../adapters/http/movie-quote-re
 import { createIndexedDbBookQuoteRepository } from "../adapters/indexeddb/book-quote-repository";
 import { createIndexedDbMovieQuoteRepository } from "../adapters/indexeddb/movie-quote-repository";
 import { createBookQuoteUseCases, type BookQuoteUseCases } from "../application/books/book-quotes";
-import { createMovieQuoteUseCases, type MovieQuoteUseCases } from "../application/movies/movie-quotes";
+import {
+  createMovieQuoteUseCases,
+  type MovieQuoteUseCases,
+} from "../application/movies/movie-quotes";
 import type { ItemRepository } from "../application/ports/item-repository";
 import { createBookQuotesSyncEngine } from "../application/sync/book-quotes-engine";
 import { createMovieQuotesSyncEngine } from "../application/sync/movie-quotes-engine";
 import type { PausableSyncEngine } from "./sync-run";
 
-const QUOTE_MUTATION_KEYS = ["addQuote", "updateQuote", "deleteQuote"] as const;
+const QUOTE_MUTATION_KEYS = [
+  "addQuote",
+  "updateQuote",
+  "editQuote",
+  "deleteQuote",
+  "restoreQuote",
+] as const;
 
 export type ClientQuoteSyncBundle = {
   bookQuotesEngine: PausableSyncEngine;
