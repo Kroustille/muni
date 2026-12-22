@@ -8,12 +8,12 @@
 
 ## Activity heatmap
 
-- **Activité de lecture** : 12-month (or year-to-date) calendar grid; day cell highlighted if activity day (research.md §13).
+- **Activité de lecture** : 12-month (or year-to-date) calendar grid; day cell highlighted if activity day (research.md §13). *Amended 2026-12-22 by [026](../../026-jours-de-lecture/spec.md): an activity day is a **reading day** (recorded, or the finish day), no longer derived from the book's stamps. Days that only status changes told before the update still show here, and nowhere else.*
 - Tooltip: date + optional “activité enregistrée” (no per-book breakdown required v1).
 
 ## Streak
 
-- Optional line **Série actuelle : N jours** when N > 0; copy avoids guilt (“optionnel” in settings to hide).
+- Optional line **Série actuelle : N jours** when N > 0; copy avoids guilt (“optionnel” in settings to hide). *Amended 2026-12-22 by [026](../../026-jours-de-lecture/spec.md): « Série actuelle » and « Plus longue série » read the same days; before today is marked, the current streak counts up to yesterday. When it ends, the line disappears and nothing announces it.*
 
 ## Stats breakdowns
 

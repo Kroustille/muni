@@ -18,6 +18,8 @@
 
 **Amended by (025)**: [025 — Quantités dans les courses](../025-quantites-courses/spec.md) (2026-12-18) for quick add's « Ajouter aux courses » row (the quantity is read from the text and shown before adding, with − / + and units under « Courses »; an add can merge into or revive a line, with « Annuler »), the shopping row (the quantity at the right, lots, précision on the meta line) and the item read and edit views (a « Quantité » control).
 
+**Amended by (026)**: [026 — Jours de lecture](../026-jours-de-lecture/spec.md) (2026-12-22) for Aujourd'hui (an « En cours » book tile holds a link and a « J'ai lu aujourd'hui » button, US7 and FR-041), « Ta semaine » (« {n} jours de lecture », FR-042) and the book fiche (the same button and a « Jours de lecture » section).
+
 ## Clarifications
 
 ### Session 2026-12-09 (owner — locked)
@@ -152,7 +154,7 @@ Opening a book shows a reading view: large cover, title, author and year, status
 
 ### User Story 7 - Aujourd'hui: a home that keeps me company (Priority: P2)
 
-The home screen becomes **Aujourd'hui**: « Mercredi 9 décembre · Bonsoir », the capture field, a souvenir from this day in a previous year (015 Ce jour-là), what is in progress (book with page progress, series with next episode), « Ta semaine » in one sentence (« 2 films vus, 1 livre terminé et 3 séances de sport. Belle semaine. »), and one gentle idea (014). Each block only appears when it has something to say.
+The home screen becomes **Aujourd'hui**: « Mercredi 9 décembre · Bonsoir », the capture field, a souvenir from this day in a previous year (015 Ce jour-là), what is in progress (book with page progress, series with next episode), « Ta semaine » in one sentence (« 2 films vus, 1 livre terminé et 3 séances de sport. Belle semaine. »), and one gentle idea (014). Each block only appears when it has something to say. *Amended 2026-12-22 by [026](../026-jours-de-lecture/spec.md): each book in progress also has « J'ai lu aujourd'hui » on its tile, one tap, offline, and « Ta semaine » can say « 5 jours de lecture ».*
 
 **Why this priority**: Goal (2), and the entry point for goal (3). The current home (counters + last 20 items, shopping included) "counts instead of telling".
 
@@ -269,8 +271,8 @@ When the user marks a book as read, a film as watched, finishes a series or reac
 
 **Aujourd'hui (Accompagner)**
 
-- **FR-041**: `/` MUST become **Aujourd'hui**, in this order: greeting + long date, capture field (opens quick-add), celebration slot, **Ce jour-là** (015 US4), **En cours**, **Ta semaine**, **Une idée** (014), **Une citation** (P3). Each block is hidden when empty. The counters grid and « derniers ajouts » list are removed.
-- **FR-042**: **Ta semaine** MUST be one sentence built from récap (011) data for the current week, naming at most 3 domains with correct plurals, never comparing with other weeks; hidden when there is no activity.
+- **FR-041**: `/` MUST become **Aujourd'hui**, in this order: greeting + long date, capture field (opens quick-add), celebration slot, **Ce jour-là** (015 US4), **En cours**, **Ta semaine**, **Une idée** (014), **Une citation** (P3). Each block is hidden when empty. The counters grid and « derniers ajouts » list are removed. *Amended 2026-12-22 by [026](../026-jours-de-lecture/spec.md) (FR-006, FR-010): in **En cours**, a book tile is no longer one single link: it holds the link to the fiche and, outside it, a button « J'ai lu aujourd'hui » / « ✓ Lu aujourd'hui ». Marking a book counts as touching it for the order of the tiles, from the next opening. The grid goes to one column when narrower than 19 rem.*
+- **FR-042**: **Ta semaine** MUST be one sentence built from récap (011) data for the current week, naming at most 3 domains with correct plurals, never comparing with other weeks; hidden when there is no activity. *Amended 2026-12-22 by [026](../026-jours-de-lecture/spec.md) (FR-016, FR-017): the sentence gains a part « {n} jour(s) de lecture » after the finished books, counting distinct days; it is left out when the only reading days are finish days. The limit of three parts and the absence of comparison stay.*
 - **FR-043**: **Une idée** MUST show 014's daily suggestions one at a time; **Plus tard** dismisses the shown one for today (014 FR-012) and reveals the other.
 - **FR-044**: A new account MUST see a welcome card with example chips opening quick-add on the matching chip, instead of empty blocks.
 

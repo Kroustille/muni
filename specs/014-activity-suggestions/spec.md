@@ -10,6 +10,8 @@
 
 **Amended by**: [022 — Suivi de composition](../022-suivi-composition/spec.md) (2026-12-13): the music-practice contributor no longer proposes `advance_composition`; the stall card on Aujourd'hui speaks for a resting composition instead. The kind and its copy stay readable for snapshots stored before 022. The three gentle nudges (the idea that comes back, the resting composition, the suggestion) show at most two at a time, in that order.
 
+**Amended by**: [026 — Jours de lecture](../026-jours-de-lecture/spec.md) (2026-12-22) for « resume_reading »: the 14 days without reading are measured from the book's **last reading day** (recorded, or its finish day), no longer from any activity on the book. A book in « En cours » or « En pause » with no reading day falls back to the day of its last status change, else the day it was added ([research](research.md), « Resume reading »).
+
 **Amended by**: [021 — Idées](../021-idees/spec.md) (2026-12-11): the Aujourd'hui block « Une idée » is now **« Une suggestion »** (`today-suggestion`, keys `today.suggestion.*`), so « idée » only ever means the owner's own ideas. It sits after the new « Il y a un mois, tu as noté… » block.
 
 **Input**: The owner wants the app to **propose two activities** the user **has not done in quite some time**, to gently nudge **new or resumed experiences** aligned with [009](../009-experiences-achievements/spec.md) north star. Tone: **companion, not guilt** — optional, dismissible, no streak shame. French UI, **offline-first** (derive from local domain data only). **Not** the same as [011](../011-periodic-recap/spec.md) periodic recap (recap = **what happened**; this feature = **what you might enjoy doing next**).

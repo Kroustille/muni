@@ -14,6 +14,8 @@
 
 **Amended by**: [018 — Livres envies](../018-livres-envies/spec.md) (2026-12-11) for the book fields: a book can be marked « Pas encore chez moi » (`notOwned`, independent of its reading status), « Recommandé par » reads « Conseillé par », the Livres list gains a « Pas chez moi » tab with « Je l'ai », and the books to get can be shared through one private link. Also by [017 — Personnes & Lieux](../017-personnes-lieux/spec.md) (2026-12-13): « Conseillé par » and « Prêté à » name a Personne (picked or created in the person field; the text written before is turned into people once, the loan day kept), shown on her page under « T'a conseillé » and « Prêtés ».
 
+**Amended by (026)**: [026 — Jours de lecture](../026-jours-de-lecture/spec.md) (2026-12-22) for what a reading day is: the owner records it (« J'ai lu aujourd'hui » or a page change) instead of Muni deriving it from the last stamps of a book (the « reading activity » answer, FR-D02, US11).
+
 ## Product scope (phased)
 
 | Phase | Theme | Status |
@@ -70,7 +72,7 @@
 - **Q:** How should **en pause** be represented? → **A:** Add book status **`paused`** (French UI **En pause**); optional **pages read** while paused. Distinct from `to_read`, `reading`, and `read`; no separate DNF status.
 - **Q:** How should **quotes & highlights** be stored? → **A:** **Child records** per quote (passage text, optional page, created-at), synced individually; linked to parent book item.
 - **Q:** How should **lending** (“prêté à…”) work? → **A:** **One active loan** per book (borrower name, optional loan date); clearing the loan means returned. **No loan history in v1.**
-- **Q:** What counts as **reading activity** for heatmap and streaks (no session timer)? → **A:** A calendar day counts if the user logs **any book progress or completion** that day: status change (e.g. to/from `reading` or `read` or `paused`), **pages read** update, or marking **read**.
+- **Q:** What counts as **reading activity** for heatmap and streaks (no session timer)? → **A:** A calendar day counts if the user logs **any book progress or completion** that day: status change (e.g. to/from `reading` or `read` or `paused`), **pages read** update, or marking **read**. *Amended 2026-12-22 by [026](../026-jours-de-lecture/spec.md): a reading day is a book and a calendar day that the owner **records** (one tap on « J'ai lu aujourd'hui », a past day from the fiche, or saving a new non-empty page), or the day a book was finished. A status change alone no longer makes one. The days shown before the update are kept.*
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -162,7 +164,7 @@ App suggests books from the user’s own library patterns (no social feed).
 ### Phase D — Insights (specified, not yet implemented)
 
 **User Story 11 — Goals, streaks, and heatmap (P2)**  
-User sets an annual books-finished goal, sees optional streak and a private activity heatmap driven by **progress or completion events** (status, pages read, or finished) per calendar day—no session timer.
+User sets an annual books-finished goal, sees optional streak and a private activity heatmap driven by **progress or completion events** (status, pages read, or finished) per calendar day—no session timer. *Amended 2026-12-22 by [026](../026-jours-de-lecture/spec.md): the streak and the heatmap read the reading days, not status or completion events. The goal still counts finished books only.*
 
 **User Story 12 — Stats and year-in-review (P3)**  
 User opens stats (per month, tags/genres, authors, pages) and an optional year-in-review recap.
@@ -233,7 +235,7 @@ User opens stats (per month, tags/genres, authors, pages) and an optional year-i
 **Phase D — Insights (draft)**
 
 - **FR-D01**: User MAY set an **annual reading goal** (books finished in calendar year).
-- **FR-D02**: App MUST derive **reading streak** and **activity heatmap** from **activity days**: a UTC/local calendar day (user locale TBD in plan) counts when the user records book **progress or completion**—status change among book statuses, **pages read** change, or transition to **`read`**. Session timer MUST NOT be required.
+- **FR-D02**: App MUST derive **reading streak** and **activity heatmap** from **activity days**: a UTC/local calendar day (user locale TBD in plan) counts when the user records book **progress or completion**—status change among book statuses, **pages read** change, or transition to **`read`**. Session timer MUST NOT be required. *Amended 2026-12-22 by [026](../026-jours-de-lecture/spec.md) (FR-019 to FR-024): the streak and the heatmap read **reading days** (Europe/Paris), recorded or given by a finish day; a status change alone MUST NOT count. The days the old rule showed before the update stay on `/books/insights`, and a page changed by an older build still counts. A streak only shows when it exists; while today is not marked, it counts up to yesterday.*
 - **FR-D03**: App MUST provide **stats breakdowns** and optional **year-in-review** from the user’s library data.
 
 ### Key Entities

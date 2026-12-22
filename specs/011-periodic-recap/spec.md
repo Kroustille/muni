@@ -10,6 +10,8 @@
 
 **Amended by**: [022 — Suivi de composition](../022-suivi-composition/spec.md) (2026-12-13): one Musique line per composition session (« Séance de composition · Arrangement · 1 h 25 »), counted in « Ta semaine » (« séances de composition ») and in practice goals; a « Composition » summary in the Musique part (`recap-composition`): sessions and time, time per stage, compositions finished and pieces released.
 
+**Amended by**: [026 — Jours de lecture](../026-jours-de-lecture/spec.md) (2026-12-22): reading days that are not finish days are now visible outside `/books/insights`, in « Ta semaine » (« {n} jours de lecture ») and as a slim « Lecture » line in the Fil de vie. They are not récap achievements.
+
 **Amended by**: [021 — Idées](../021-idees/spec.md) (2026-12-11): an « Idées » section after the domain sections (`recap-ideas`): « 8 idées notées, 2 réalisées » and one line per idea realised in the period (`RecapSnapshot.ideas`). Ideas are not domain events: no heatmap day, no Fil de vie line, nothing in « Ta semaine ». A period with only ideas is not empty.
 
 **Amended by**: [020 — Projets de code](../020-projets-code/spec.md) (2026-12-11): a « Code » domain, last in the domain order, with one line per day of code and a summary in days (« 12 jours de code ce mois-ci »); the fil de vie gets a « Code » chip.
@@ -276,7 +278,7 @@ At the top of **`/recap`** (above period navigation), on **every viewport**, sho
 - Sharing recap externally or social feeds
 - Unified **fil de vie** timeline with arbitrary filtering (009 future direction)
 - Editing achievements or manual “life moment” entries not tied to domain completion
-- Shopping, artist-only music rows, **012** session notes / setlist edits without status dates, reading **activity** days that are not **finished read**
+- Shopping, artist-only music rows, **012** session notes / setlist edits without status dates, reading **activity** days that are not **finished read**. *Amended 2026-12-22 by [026](../026-jours-de-lecture/spec.md) for reading days only: they show in « Ta semaine » and the Fil de vie (their squares and summary belong to [027](../027-recap-fil-de-vie/spec.md)). They stay out of the domain completion events, so no goal or « livres lus » figure counts them.*
 - Heatmap **intensity scale** by event count (presence-only in MVP)
 - Server-side pre-aggregation tables or new sync entities for recap alone
 - AI-generated narrative summaries

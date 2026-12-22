@@ -168,7 +168,7 @@ The monthly and yearly **Récap** (011) gain a **Moments forts** section: souven
 
 **Fil de vie**
 
-- **FR-007**: The system MUST provide a Fil de vie view listing souvenirs, réalisations, completed goals and the domain completion events used by récap (011), newest first, grouped by day.
+- **FR-007**: The system MUST provide a Fil de vie view listing souvenirs, réalisations, completed goals and the domain completion events used by récap (011), newest first, grouped by day. *Amended 2026-12-22 by [026](../026-jours-de-lecture/spec.md) (FR-015): the thread also shows one slim line per book and **reading day** (« Lecture », title, page when known, opening the fiche), after that day's other lines, under the « Livres » chip. A finish day keeps « Livre terminé » alone.*
 - **FR-008**: Fil de vie MUST be **derived** from source data (no duplicated event copies) so edits/deletions in domains are reflected.
 - **FR-009**: Users MUST be able to filter Fil de vie by domain and jump to a year/month.
 - **FR-010**: Fil de vie MUST be reachable from primary navigation.

@@ -30,6 +30,8 @@ type TimelineFilter = { souvenirs: boolean; achievements: boolean; goals: boolea
 - Ordering per [data-model.md](../data-model.md) § Timeline entry.
 - `hasEarlier` = any souvenir/achievement/goal or domain event before the month's start (cheap check: earliest `occurredOn` among souvenirs and earliest item `createdAt`).
 
+> **Amended 2026-12-22 by [026](../../026-jours-de-lecture/spec.md).** Reading days are a source of their own, read through `ReadingDaysQuery` (`src/application/reading-days/reading-days-query.ts`), not through `DomainEventsQuery`. When the domain filter holds `book`, each one becomes a `reading` entry (`occurredOn`, `bookId`, `title`, `page`), except a finish day, already told by « Livre terminé ». They count for `hasEarlier`, and the timeline subscribes to their changes. Goal progress never reads them, so `domain_count` for `book` is unchanged.
+
 ## Goal progress use case
 
 ```ts
