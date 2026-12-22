@@ -6,18 +6,27 @@ import {
   useContext,
   useEffect,
   useMemo,
-  useRef,
   useState,
+  useSyncExternalStore,
+  type FocusEvent,
   type ReactNode,
 } from "react";
-import { getFitnessSessionTemplateUseCases, getItemUseCases } from "@/composition/client";
+import type { UndoPlan } from "@/application/direct-edit/types";
+import type { UndoableChange } from "@/application/ports/undo-handoff";
+import {
+  getFitnessSessionTemplateUseCases,
+  getItemUseCases,
+  holdAchievements,
+} from "@/composition/client";
+import { getUndoHandoff } from "@/composition/client-undo-handoff";
 import { Button } from "@/components/ui/Button";
+import { openSheetCount, subscribeSheetStack } from "@/components/ui/sheet-stack";
 import { Toast } from "@/components/ui/Toast";
+import { createUndoSlot, type UndoSlot } from "@/components/undo-toast-logic";
 import { t } from "@/i18n";
 
-const UNDO_MS = 5000;
-
 type PendingUndo =
+  | { kind: "change"; change: UndoableChange }
   | { kind: "items"; ids: string[] }
   | { kind: "fitness-template"; templateId: string; onRestored?: () => void }
   | { kind: "custom"; message: ReactNode; actionLabel: string; onUndo: () => Promise<void> | void };
@@ -39,36 +48,108 @@ type UndoDeleteContextValue = {
   isPendingUndo: (itemId: string) => boolean;
   /** Same single toast slot for any reversible change (e.g. a list status swipe). */
   showUndo: (options: ShowUndoOptions) => void;
+  /** A saved change, whose « Annuler » is data: it follows the owner to the next page (028). */
+  showChange: (change: UndoableChange) => void;
   /** An undo toast is on screen (celebrations wait for it: one toast at a time). */
   toastVisible: boolean;
 };
 
 const UndoDeleteContext = createContext<UndoDeleteContextValue | null>(null);
 
-export function UndoDeleteProvider({ children }: { children: ReactNode }) {
-  const [pending, setPending] = useState<PendingUndo | null>(null);
-  const timerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+const noUndoOnServer = () => null;
 
-  const clearTimer = useCallback(() => {
-    if (timerRef.current !== undefined) {
-      clearTimeout(timerRef.current);
-      timerRef.current = undefined;
-    }
-  }, []);
+const browserTimers = {
+  now: () => Date.now(),
+  setTimeout: (callback: () => void, ms: number) => window.setTimeout(callback, ms),
+  clearTimeout: (handle: unknown) => window.clearTimeout(handle as number),
+};
 
-  useEffect(() => () => clearTimer(), [clearTimer]);
+/** Réalisations wait from the toast's first moment to its end (028 D7). */
+function useHeldAchievements(slot: UndoSlot<PendingUndo>): void {
+  useEffect(() => {
+    let release: (() => void) | null = null;
+    const follow = () => {
+      if (slot.current() === null) {
+        release?.();
+        release = null;
+      } else {
+        release ??= holdAchievements();
+      }
+    };
+    follow();
+    const stop = slot.subscribe(follow);
+    return () => {
+      stop();
+      release?.();
+    };
+  }, [slot]);
+}
 
-  const startPending = useCallback(
-    (next: PendingUndo) => {
-      clearTimer();
-      setPending(next);
-      timerRef.current = setTimeout(() => {
-        setPending(null);
-        timerRef.current = undefined;
-      }, UNDO_MS);
-    },
-    [clearTimer],
-  );
+/** A toast behind a sheet would expire unseen: it waits for the sheet to close. */
+function usePausedBehindSheets(slot: UndoSlot<PendingUndo>): void {
+  useEffect(() => {
+    const follow = () => slot.setPaused("sheet", openSheetCount() > 0);
+    follow();
+    return subscribeSheetStack(follow);
+  }, [slot]);
+}
+
+/** A full page load (a stored page opened offline, 023) hands a saved change to the next page. */
+function useNextPageHandoff(slot: UndoSlot<PendingUndo>): void {
+  useEffect(() => {
+    const handoff = getUndoHandoff();
+    let handed = false;
+    const take = () => {
+      const change = handoff.take();
+      if (change !== null) slot.show({ kind: "change", change });
+      return change !== null;
+    };
+    const leave = () => {
+      const offered = slot.offered();
+      if (offered?.kind !== "change") return;
+      handoff.save(offered.change);
+      handed = true;
+    };
+    const comeBack = (event: PageTransitionEvent) => {
+      // Back from the browser's page cache: the page left in between may have taken the change.
+      if (event.persisted && !take() && slot.current()?.value.kind === "change") slot.end();
+    };
+    // The page stayed after all, and its toast went on: its copy must not outlive it.
+    const stop = slot.subscribe(() => {
+      if (!handed) return;
+      handed = false;
+      handoff.take();
+    });
+    take();
+    window.addEventListener("pagehide", leave);
+    window.addEventListener("pageshow", comeBack);
+    return () => {
+      stop();
+      window.removeEventListener("pagehide", leave);
+      window.removeEventListener("pageshow", comeBack);
+    };
+  }, [slot]);
+}
+
+const undoPlanNotWired = () => Promise.reject(new Error("UndoDeleteProvider: undoPlan is missing"));
+
+export function UndoDeleteProvider({
+  children,
+  undoPlan = undoPlanNotWired,
+}: {
+  children: ReactNode;
+  /** Puts back what a saved change replaced (`DirectEdits.undo`). */
+  undoPlan?: (plan: UndoPlan) => Promise<void>;
+}) {
+  const [slot] = useState(() => createUndoSlot<PendingUndo>(browserTimers));
+  const shown = useSyncExternalStore(slot.subscribe, slot.current, noUndoOnServer);
+  const pending = shown?.value ?? null;
+  const startPending = slot.show;
+
+  // Holds first: a change taken from the previous page must be held as soon as it shows.
+  useHeldAchievements(slot);
+  usePausedBehindSheets(slot);
+  useNextPageHandoff(slot);
 
   const deleteManyWithUndo = useCallback(
     async (itemIds: string[]) => {
@@ -103,23 +184,38 @@ export function UndoDeleteProvider({ children }: { children: ReactNode }) {
     [startPending],
   );
 
+  const showChange = useCallback(
+    (change: UndoableChange) => startPending({ kind: "change", change }),
+    [startPending],
+  );
+
   const undo = useCallback(async () => {
-    if (pending === null) return;
-    clearTimer();
-    if (pending.kind === "custom") {
-      await pending.onUndo();
-    } else if (pending.kind === "items") {
-      const useCases = await getItemUseCases();
-      for (const id of pending.ids) {
-        await useCases.restoreItem(id);
+    const pressed = slot.current();
+    try {
+      await slot.undo(async (undone) => {
+        if (undone.kind === "change") {
+          await undoPlan(undone.change.undo);
+        } else if (undone.kind === "custom") {
+          await undone.onUndo();
+        } else if (undone.kind === "items") {
+          const useCases = await getItemUseCases();
+          for (const id of undone.ids) {
+            await useCases.restoreItem(id);
+          }
+        } else {
+          const useCases = await getFitnessSessionTemplateUseCases();
+          await useCases.restoreTemplate(undone.templateId);
+          undone.onRestored?.();
+        }
+      });
+    } catch (error) {
+      console.error("Undo failed", error);
+      // Still on offer: say why nothing moved.
+      if (pressed?.value.kind === "change" && slot.current() === pressed) {
+        showChange({ ...pressed.value.change, note: t("edit.failed") });
       }
-    } else {
-      const useCases = await getFitnessSessionTemplateUseCases();
-      await useCases.restoreTemplate(pending.templateId);
-      pending.onRestored?.();
     }
-    setPending(null);
-  }, [clearTimer, pending]);
+  }, [showChange, slot, undoPlan]);
 
   const value = useMemo(
     () => ({
@@ -129,37 +225,81 @@ export function UndoDeleteProvider({ children }: { children: ReactNode }) {
       isPendingUndo: (itemId: string) =>
         pending?.kind === "items" ? (pending.ids.includes(itemId) ?? false) : false,
       showUndo,
+      showChange,
       toastVisible: pending !== null,
     }),
-    [deleteFitnessTemplateWithUndo, deleteManyWithUndo, deleteWithUndo, pending, showUndo],
+    [
+      deleteFitnessTemplateWithUndo,
+      deleteManyWithUndo,
+      deleteWithUndo,
+      pending,
+      showChange,
+      showUndo,
+    ],
   );
 
-  const toastMessage =
-    pending === null
-      ? ""
-      : pending.kind === "custom"
-        ? pending.message
-        : pending.kind === "fitness-template"
-          ? t("fitness.sessions.deleted")
-          : pending.ids.length > 1
-            ? t("item.deletedMany", { count: pending.ids.length })
-            : t("item.deleted");
+  const resumeUnlessInside = (event: FocusEvent<HTMLDivElement>) => {
+    if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+      slot.setPaused("focus", false);
+    }
+  };
 
   return (
     <UndoDeleteContext.Provider value={value}>
       {children}
-      {pending !== null ? (
-        <Toast
-          message={toastMessage}
-          action={
-            <Button type="button" variant="secondary" onClick={() => void undo()}>
-              {pending.kind === "custom" ? pending.actionLabel : t("action.undo")}
+      <Toast
+        testId="undo-toast"
+        region={{
+          // « Annuler » must not close the text being typed: neither the toast nor its button
+          // takes the focus from it (028).
+          "data-keeps-typing": "",
+          onMouseDown: (event) => event.preventDefault(),
+          onPointerEnter: () => slot.setPaused("pointer", true),
+          onPointerLeave: () => slot.setPaused("pointer", false),
+          onFocus: () => slot.setPaused("focus", true),
+          onBlur: resumeUnlessInside,
+        }}
+        message={shown === null ? null : <ToastMessage key={shown.key} pending={shown.value} />}
+        action={
+          pending === null ? null : (
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => void undo()}
+              data-testid="undo-toast-action"
+            >
+              {pending.kind === "custom"
+                ? pending.actionLabel
+                : pending.kind === "change"
+                  ? t("action.cancel")
+                  : t("action.undo")}
             </Button>
-          }
-        />
-      ) : null}
+          )
+        }
+      />
     </UndoDeleteContext.Provider>
   );
+}
+
+function ToastMessage({ pending }: { pending: PendingUndo }) {
+  if (pending.kind === "change") {
+    const { message, note } = pending.change;
+    return (
+      <span>
+        {message}
+        {note === undefined ? null : <span className="block text-sm text-sourdine">{note}</span>}
+      </span>
+    );
+  }
+  return <span>{messageOf(pending)}</span>;
+}
+
+function messageOf(pending: Exclude<PendingUndo, { kind: "change" }>): ReactNode {
+  if (pending.kind === "custom") return pending.message;
+  if (pending.kind === "fitness-template") return t("fitness.sessions.deleted");
+  return pending.ids.length > 1
+    ? t("item.deletedMany", { count: pending.ids.length })
+    : t("item.deleted");
 }
 
 export function useUndoDelete(): UndoDeleteContextValue {
