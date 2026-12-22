@@ -47,6 +47,36 @@ const ToolsContext = createContext<FieldTools | null>(null);
 
 const FAILURE_MS = 5000;
 
+/** How long an emptied field's « + » may take to show, before the next one takes the focus. */
+const READ_BACK_MS = 500;
+
+/** Return on a phone's keyboard also comes here: the button must not appear for it. */
+function giveFocusBack(button: HTMLElement): void {
+  button.dataset.returned = "";
+  const forget = () => {
+    delete button.dataset.returned;
+  };
+  button.addEventListener("blur", forget, { once: true });
+  button.focus({ preventScroll: true });
+}
+
+/** What `find` gives once the page shows it, or null after a moment. */
+function appears(root: HTMLElement, find: () => HTMLElement | null): Promise<HTMLElement | null> {
+  return new Promise((resolve) => {
+    const done = (found: HTMLElement | null) => {
+      observer.disconnect();
+      clearTimeout(timer);
+      resolve(found);
+    };
+    const observer = new MutationObserver(() => {
+      const found = find();
+      if (found !== null) done(found);
+    });
+    const timer = setTimeout(() => done(find()), READ_BACK_MS);
+    observer.observe(root, { childList: true, subtree: true });
+  });
+}
+
 type Opening = { field: string; resumed?: string };
 
 /** A page, or the split panel: one owner, at most one field open, one way to save and undo. */
@@ -127,18 +157,19 @@ export function DirectEditScope({
         flushSync(() => setOpening(null));
         if (options.focus !== true) return;
         // The field is gone when it was emptied: its « + » takes the focus, or the next one.
-        const next =
+        const own = () =>
           inField(field, "edit-open") ??
           rootRef.current?.querySelector<HTMLElement>(`[data-add="${CSS.escape(field)}"]`) ??
-          rootRef.current?.querySelector<HTMLElement>("[data-add]");
-        if (!next) return;
-        // Return on a phone's keyboard also comes here: the button must not appear for it.
-        next.dataset.returned = "";
-        const forget = () => {
-          delete next.dataset.returned;
-        };
-        next.addEventListener("blur", forget, { once: true });
-        next.focus({ preventScroll: true });
+          null;
+        const back = own();
+        if (back !== null) giveFocusBack(back);
+        else if (rootRef.current !== null) {
+          // The « + » comes once the page has read the emptied value back.
+          void appears(rootRef.current, own).then((late) => {
+            const next = late ?? rootRef.current?.querySelector<HTMLElement>("[data-add]");
+            if (next && document.activeElement === document.body) giveFocusBack(next);
+          });
+        }
       },
       applyEdit,
       apply,
