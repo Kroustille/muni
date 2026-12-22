@@ -5,6 +5,7 @@ import type {
   SouvenirStore,
   Unsubscribe,
 } from "@/application/ports/memories-growth-repositories";
+import type { ReadingDaysQuery } from "@/application/reading-days/reading-days-query";
 import { DEFAULT_ACTIVITY_TIMEZONE } from "@/application/shared/activity-days";
 import type { BookMood } from "@/domain/item-book";
 import type { Item } from "@/domain/item";
@@ -57,7 +58,9 @@ export type TimelineEntry =
       item: Item | null;
     }
   | { kind: "achievement"; occurredOn: string; achievementId: string; title: string }
-  | { kind: "goal_completed"; occurredOn: string; goalId: string; title: string };
+  | { kind: "goal_completed"; occurredOn: string; goalId: string; title: string }
+  /** A day a book was read (026 FR-015); its finish day is a `domain` line instead. */
+  | { kind: "reading"; occurredOn: string; bookId: string; title: string; page: number | null };
 
 export type TimelineDay = { date: string; entries: TimelineEntry[] };
 
@@ -83,6 +86,8 @@ export type TimelineDeps = {
   domainEvents: DomainEventsQuery;
   /** Looks up the items behind domain lines (covers, ratings); without it `item` is null. */
   items?: Pick<ItemRepository, "get">;
+  /** Reading days (026), under the « Livres » chip; without it there is no « Lecture » line. */
+  readingDays?: ReadingDaysQuery;
   /** Goals completed in a range (015 US3); until goal progress exists there are none. */
   completedGoals?: (range: { startDate: string; endDate: string }) => Promise<CompletedGoal[]>;
   /** Where the chosen filter is remembered on this device (spec US2 AS2). */
@@ -180,12 +185,13 @@ export function isAllTimelineFilter(filter: TimelineFilter): boolean {
   );
 }
 
-/** Within a day: souvenirs, then réalisations, goals, then domain lines (data-model). */
+/** Within a day: souvenirs, réalisations, goals, domain lines (data-model), then reading (026). */
 const KIND_RANK: Record<TimelineEntry["kind"], number> = {
   souvenir: 0,
   achievement: 1,
   goal_completed: 2,
   domain: 3,
+  reading: 4,
 };
 
 function compareWithinDay(a: TimelineEntry, b: TimelineEntry): number {
@@ -243,7 +249,7 @@ export function createTimelineUseCases(deps: TimelineDeps): TimelineUseCases {
       const monthEnd = lastDay < today ? lastDay : today;
 
       // One read of each source up to the month's end, split into "this month" and "before".
-      const [souvenirs, achievements, goals, events] = await Promise.all([
+      const [souvenirs, achievements, goals, events, readingDays] = await Promise.all([
         filter.souvenirs ? deps.souvenirs.list() : Promise.resolve([]),
         filter.achievements ? deps.achievements.list() : Promise.resolve([]),
         filter.goals && deps.completedGoals
@@ -254,6 +260,9 @@ export function createTimelineUseCases(deps: TimelineDeps): TimelineUseCases {
               { startDate: BEGINNING, endDate: monthEnd, timeZone },
               filter.domains,
             )
+          : Promise.resolve([]),
+        filter.domains.includes("book") && deps.readingDays
+          ? deps.readingDays.list({ startDate: BEGINNING, endDate: monthEnd })
           : Promise.resolve([]),
       ]);
 
@@ -306,6 +315,11 @@ export function createTimelineUseCases(deps: TimelineDeps): TimelineUseCases {
           title: goal.title,
         });
       }
+      for (const { finished, day, bookId, title, page } of readingDays) {
+        // « Livre terminé » already tells the finish day (026 FR-013).
+        if (finished || !place(day)) continue;
+        entries.push({ kind: "reading", occurredOn: day, bookId, title, page });
+      }
       for (const event of events) {
         if (place(event.occurredOn)) domainEventsInMonth.push(event);
       }
@@ -342,6 +356,7 @@ export function createTimelineUseCases(deps: TimelineDeps): TimelineUseCases {
       const unsubscribes = [
         deps.souvenirs.subscribe(listener),
         deps.achievements.subscribe(listener),
+        ...(deps.readingDays ? [deps.readingDays.subscribe(listener)] : []),
         ...(deps.subscriptions ?? []).map((subscribe) => subscribe(listener)),
       ];
       return () => {

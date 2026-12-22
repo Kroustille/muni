@@ -21,6 +21,9 @@ import type { RecapAchievement } from "@/domain/recap";
 import type { Souvenir } from "@/domain/souvenir";
 import { makeItem } from "../../helpers/item-repository.contract";
 import { createRecapTestDeps } from "../recap/recap-fixtures";
+import { createReadingDaysQuery } from "@/application/reading-days/reading-days-query";
+import type { ReadingDay } from "@/domain/reading-day";
+import { buildReadingDay, insightsOnlyDay, memoryReadingDayStore } from "../reading-days/fixtures";
 import { buildAchievement, buildSouvenir } from "./fixtures";
 
 /** 2026-12-09 at noon in Paris. */
@@ -557,5 +560,132 @@ describe("code project lines in the fil de vie (020 FR-027)", () => {
         domains: ["book", "plants"],
       }).domains,
     ).toEqual(["book", "plants"]);
+  });
+});
+
+describe("reading days in the fil de vie (026 FR-013, FR-015)", () => {
+  const rose = makeItem({ type: "book", status: "reading", title: "Le Nom de la rose" });
+  const dune = makeItem({ type: "book", status: "reading", title: "Dune" });
+
+  async function readingTimeline(
+    rows: Promise<ReadingDay>[],
+    options: { items?: Item[]; souvenirs?: Souvenir[] } = {},
+  ) {
+    const recapDeps = createRecapTestDeps();
+    for (const item of [rose, dune, ...(options.items ?? [])]) {
+      await recapDeps.items.put(item, { enqueue: false });
+    }
+    const days = memoryReadingDayStore(await Promise.all(rows));
+    const readingDays = createReadingDaysQuery({ items: recapDeps.items, days });
+    const list = vi.spyOn(readingDays, "list");
+    const timeline = createTimelineUseCases({
+      souvenirs: new MemoryStore(options.souvenirs ?? []),
+      achievements: new MemoryStore<Achievement>(),
+      domainEvents: createDomainEventsQuery(recapDeps),
+      items: recapDeps.items,
+      readingDays,
+      now: () => NOW,
+    });
+    const month = (year: number, value: number, filter = ALL_TIMELINE_FILTER) =>
+      timeline.listTimelineMonth({ year, month: value, filter });
+    return { timeline, month, list, days };
+  }
+
+  it("shows one line per book and day, after the day's other lines", async () => {
+    const { month } = await readingTimeline(
+      [
+        buildReadingDay({ bookId: rose.id, readOn: "2026-11-04", page: 212 }),
+        buildReadingDay({ bookId: dune.id, readOn: "2026-11-04" }),
+        buildReadingDay({ bookId: rose.id, readOn: "2026-11-05", page: 230 }),
+      ],
+      {
+        items: [readBook("L'Anomalie", "2026-11-04T18:00:00.000Z")],
+        souvenirs: [souvenir("2026-11-04", { title: "Concert" })],
+      },
+    );
+    const { days } = await month(2026, 11);
+    expect(titles(days)).toEqual([
+      "Le Nom de la rose",
+      "Concert",
+      "L'Anomalie",
+      "Dune",
+      "Le Nom de la rose",
+    ]);
+    expect(days[1]!.entries.slice(2)).toEqual([
+      { kind: "reading", occurredOn: "2026-11-04", bookId: dune.id, title: "Dune", page: null },
+      {
+        kind: "reading",
+        occurredOn: "2026-11-04",
+        bookId: rose.id,
+        title: "Le Nom de la rose",
+        page: 212,
+      },
+    ]);
+  });
+
+  it("belongs to the « Livres » chip, and is not even read without it", async () => {
+    const { month, list } = await readingTimeline([
+      buildReadingDay({ bookId: rose.id, readOn: "2026-11-04" }),
+    ]);
+    const only = (domains: TimelineFilter["domains"]) => ({
+      souvenirs: true,
+      achievements: true,
+      goals: true,
+      domains,
+    });
+    expect((await month(2026, 11, only(["movie"]))).days).toEqual([]);
+    expect((await month(2026, 11, only([]))).days).toEqual([]);
+    expect(list).not.toHaveBeenCalled();
+    expect(titles((await month(2026, 11, only(["book"]))).days)).toEqual(["Le Nom de la rose"]);
+  });
+
+  it("shows only « Livre terminé » for a book finished on a day it was also read", async () => {
+    const finished = updateItem(makeItem({ type: "book", status: "read", title: "Fini" }), {
+      finishedOn: "2026-11-04",
+    });
+    const { month } = await readingTimeline(
+      [
+        buildReadingDay({ bookId: finished.id, readOn: "2026-11-03", page: 480 }),
+        buildReadingDay({ bookId: finished.id, readOn: "2026-11-04", page: 500 }),
+      ],
+      { items: [finished] },
+    );
+    const { days } = await month(2026, 11);
+    expect(days.map((day) => [day.date, day.entries.map((entry) => entry.kind)])).toEqual([
+      ["2026-11-04", ["domain"]],
+      ["2026-11-03", ["reading"]],
+    ]);
+  });
+
+  it("finds an earlier month through a reading day alone", async () => {
+    const { month } = await readingTimeline([
+      buildReadingDay({ bookId: rose.id, readOn: "2026-11-04" }),
+      buildReadingDay({ bookId: rose.id, readOn: "2026-03-15" }),
+    ]);
+    expect(await month(2026, 11)).toMatchObject({
+      hasEarlier: true,
+      earlierMonth: { year: 2026, month: 3 },
+      earliestDate: "2026-03-15",
+    });
+  });
+
+  it("shows nothing for a day after today, nor for one kept for the statistics alone", async () => {
+    const { month } = await readingTimeline([
+      buildReadingDay({ bookId: rose.id, readOn: "2026-12-10" }),
+      insightsOnlyDay({ bookId: rose.id, readOn: "2026-12-01" }),
+    ]);
+    expect(await month(2026, 12)).toMatchObject({ days: [], hasEarlier: false });
+  });
+
+  it("refreshes when a reading day changes, until unsubscribed", async () => {
+    const { timeline, days } = await readingTimeline([]);
+    const listener = vi.fn();
+    const unsubscribe = timeline.subscribe(listener);
+    const row = await buildReadingDay({ bookId: rose.id });
+    await days.write([{ id: row.id, apply: () => row }]);
+    expect(listener).toHaveBeenCalledTimes(1);
+    unsubscribe();
+    await days.write([{ id: row.id, apply: () => row }]);
+    expect(listener).toHaveBeenCalledTimes(1);
   });
 });

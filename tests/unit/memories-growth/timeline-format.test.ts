@@ -1,6 +1,9 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import { ALL_TIMELINE_FILTER, type TimelineEntry } from "@/application/memories-growth/timeline";
+import { TimelineEntryCard } from "@/components/memories/timeline-entry";
 import {
   isTimelineChipSelected,
   TIMELINE_CHIPS,
@@ -121,6 +124,45 @@ describe("timeline entry visuals", () => {
         }),
       ),
     ).toBeNull();
+  });
+});
+
+describe("a reading day in the thread (026 FR-015)", () => {
+  const reading = (page: number | null): TimelineEntry => ({
+    kind: "reading",
+    occurredOn: "2026-12-16",
+    bookId: "b1",
+    title: "Le Nom de la rose",
+    page,
+  });
+  const render = (page: number | null) =>
+    renderToStaticMarkup(
+      createElement(TimelineEntryCard, { entry: reading(page), resolvedLinks: new Map() }),
+    );
+  /** Text of the line, each part apart. */
+  const text = (html: string) =>
+    html
+      .replace(/<[^>]*>/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+
+  it("is « Lecture », in the books colour, and opens the fiche", () => {
+    expect(timelineEntryVisual(reading(null))).toMatchObject({ domain: "book", label: "Lecture" });
+    expect(timelineEntryHref(reading(null))).toBe("/items/b1");
+  });
+
+  it("is one slim line with the page when it is known", () => {
+    const html = render(212);
+    expect(text(html)).toBe("Lecture · Le Nom de la rose · p. 212");
+    expect(html).toContain('href="/items/b1"');
+    expect(html).toContain("min-h-11");
+    expect(html).not.toContain("bg-carte");
+    expect(html).not.toContain("<img");
+  });
+
+  it("leaves out a page of 0 or none", () => {
+    expect(text(render(null))).toBe("Lecture · Le Nom de la rose");
+    expect(text(render(0))).toBe("Lecture · Le Nom de la rose");
   });
 });
 

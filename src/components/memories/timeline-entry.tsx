@@ -7,6 +7,7 @@ import type { TimelineEntry } from "@/application/memories-growth/timeline";
 import { domainColor, domainTint, type DomainId } from "@/components/list-type-visual";
 import { Cover } from "@/components/ui/Cover";
 import { Stars } from "@/components/ui/Stars";
+import { t } from "@/i18n";
 import { CardLinkChips, FavouriteMark, MoodPill, PlaceChip } from "./souvenir-chips";
 import { linkKey } from "./souvenir-format";
 import {
@@ -173,6 +174,27 @@ function DomainEntry({ entry }: { entry: Extract<TimelineEntry, { kind: "domain"
   );
 }
 
+/** « Lecture · Dune · p. 212 »: one slim line, lighter than what was finished (026 FR-015). */
+function ReadingEntry({ entry }: { entry: Extract<TimelineEntry, { kind: "reading" }> }) {
+  return (
+    <EntryLink
+      href={timelineEntryHref(entry)}
+      className="flex min-h-11 items-center gap-1.5 rounded-card border border-transparent px-3 text-encre"
+    >
+      <span className="shrink-0">
+        <KindLabel visual={timelineEntryVisual(entry)} />
+      </span>
+      <span className="text-sourdine">·</span>
+      <span className="min-w-0 truncate text-[0.9375rem]">{entry.title}</span>
+      {entry.page ? (
+        <span className="shrink-0 text-[0.8125rem] text-sourdine">
+          · {t("detail.quotes.pageShort", { page: entry.page })}
+        </span>
+      ) : null}
+    </EntryLink>
+  );
+}
+
 /** One moment of the fil de vie, opening its source when it has a page. */
 export function TimelineEntryCard({
   entry,
@@ -189,5 +211,7 @@ export function TimelineEntryCard({
       return <MilestoneEntry entry={entry} />;
     case "domain":
       return <DomainEntry entry={entry} />;
+    case "reading":
+      return <ReadingEntry entry={entry} />;
   }
 }

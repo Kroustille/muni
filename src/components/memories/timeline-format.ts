@@ -91,6 +91,8 @@ export function timelineEntryVisual(entry: TimelineEntry): TimelineEntryVisual {
         entry.achievement.sourceVegetableMilestoneId !== undefined ? Sprout : visual.icon;
       return { domain: visual.domain, icon, label: domainLabel(entry) };
     }
+    case "reading":
+      return { ...RECAP_DOMAIN_VISUAL.book, label: t("memories.timeline.kind.reading") };
   }
 }
 
@@ -105,6 +107,8 @@ export function timelineEntryHref(entry: TimelineEntry): string | null {
       return `/progression/objectifs/${entry.goalId}`;
     case "domain":
       return entry.achievement.deepLinkHref ?? null;
+    case "reading":
+      return `/items/${entry.bookId}`;
   }
 }
 
