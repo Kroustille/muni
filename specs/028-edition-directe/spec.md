@@ -6,7 +6,7 @@
 
 **Created**: 2026-12-22
 
-**Status**: Specified. The owner locked seven product decisions on **2026-12-22** ([Clarifications](#clarifications)). The owner accepted the ten proposals of the former open points the same day ([Accepted proposals](#accepted-proposals)): they are locked too. Nothing is built.
+**Status**: Specified. The owner locked seven product decisions on **2026-12-22** ([Clarifications](#clarifications)). The owner accepted the ten proposals of the former open points the same day ([Accepted proposals](#accepted-proposals)): they are locked too. The [plan](plan.md) and the [tasks](tasks.md) exist (**2026-12-22**). Nothing is built.
 
 No schema migration and no new synced data are expected. Unfinished texts are kept on the device only (FR-024); if they need an IndexedDB store, it takes the next version at merge time (**15** today; the code is at 14).
 
