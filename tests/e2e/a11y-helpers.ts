@@ -146,8 +146,11 @@ export async function expectVisibleFocus(
     const stop = await page.evaluate((include) => {
       const element = document.activeElement as HTMLElement | null;
       if (element === null || element === document.body) return { done: true } as const;
+      // Twice in a row is one field with several stops (a date's day, month, year), not a loop.
+      if (element.getAttribute("data-focus-seen") === "last") return { done: false } as const;
       if (element.hasAttribute("data-focus-seen")) return { done: true } as const;
-      element.setAttribute("data-focus-seen", "");
+      document.querySelector("[data-focus-seen=last]")?.setAttribute("data-focus-seen", "");
+      element.setAttribute("data-focus-seen", "last");
       if (include !== null && element.closest(include) === null) return { done: false } as const;
       const style = getComputedStyle(element);
       const rect = element.getBoundingClientRect();

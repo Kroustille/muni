@@ -142,8 +142,11 @@ function ItemHero({
   const Icon = visual.icon;
 
   return (
-    <section className="@container" data-testid="detail-hero">
-      <div className="grid grid-cols-[92px_minmax(0,1fr)] grid-rows-[1fr_auto] items-end gap-x-3 @max-[12rem]:grid-cols-1">
+    <section className="@container">
+      <div
+        className="grid grid-cols-[92px_minmax(0,1fr)] grid-rows-[1fr_auto] items-end gap-x-3 @max-[12rem]:grid-cols-1"
+        data-testid="detail-hero"
+      >
         {item.type === "shopping" ? (
           <span
             aria-hidden
