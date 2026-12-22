@@ -110,16 +110,16 @@
 
 Agent **patterns-page**:
 
-- [ ] T2823 [P] [S0] Write the tests (failing first) in `tests/unit/direct-edit/patterns-page.test.ts` and `tests/unit/links/link-picker-live.test.ts`:
+- [x] T2823 [P] [S0] Write the tests (failing first) in `tests/unit/direct-edit/patterns-page.test.ts` and `tests/unit/links/link-picker-live.test.ts`:
   - choice: all options, the current one pressed, a second tap removes it when it may be empty;
   - date sheet: chips per field, a future day refused with a message, a wheel turning saves nothing, leaving the input and closing the sheet both save;
   - « + » line: order, four then « Autres… », gone when nothing is empty, names « Ajouter : humeur »;
   - « Rangement »: filled lines only, gone when there is none; label then value;
   - hint: finger and mouse texts; gone after « Compris », after an edit, after three pages; still gone after a sign-out;
   - live picker: each pick is given at once, « Terminé » is absent, every way of closing calls `onClosed` once; without `live`, nothing changes.
-- [ ] T2824 [S0] [US2] [US3] Implement `src/components/direct-edit/direct-choice.tsx` and `src/components/direct-edit/date-sheet.tsx`. Depends on T2823.
-- [ ] T2825 [S0] [US2] [US4] Implement `src/components/direct-edit/add-line.tsx`, `src/components/direct-edit/settings-section.tsx`, `src/components/direct-edit/edit-hint.tsx`, `src/components/direct-edit/unfinished-offer.tsx`, and `src/components/direct-edit/unfinished-recovery.tsx` mounted in `src/components/AppShell.tsx`. Depends on T2812 and T2823.
-- [ ] T2826 [S0] [US3] Add `live` to `src/components/links/link-picker.tsx` and to `src/components/links/souvenir-link-picker.tsx`. Creation sheets and pages not moved yet keep « Terminé ». Depends on T2823.
+- [x] T2824 [S0] [US2] [US3] Implement `src/components/direct-edit/direct-choice.tsx` and `src/components/direct-edit/date-sheet.tsx`. Depends on T2823.
+- [x] T2825 [S0] [US2] [US4] Implement `src/components/direct-edit/add-line.tsx`, `src/components/direct-edit/settings-section.tsx`, `src/components/direct-edit/edit-hint.tsx`, `src/components/direct-edit/unfinished-offer.tsx`, and `src/components/direct-edit/unfinished-recovery.tsx` mounted in `src/components/AppShell.tsx`. Depends on T2812 and T2823.
+- [x] T2826 [S0] [US3] Add `live` to `src/components/links/link-picker.tsx` and to `src/components/links/souvenir-link-picker.tsx`. Creation sheets and pages not moved yet keep « Terminé ». Depends on T2823.
 
 Agent **patterns-fields**:
 
