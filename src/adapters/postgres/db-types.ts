@@ -492,6 +492,24 @@ export interface PracticePlan {
   user_id: string;
 }
 
+export interface ReadingDay {
+  book_id: string;
+  created_at: Timestamp;
+  deleted_at: Timestamp | null;
+  fields_updated_at: Json;
+  id: string;
+  insights_only: boolean;
+  page: number | null;
+  read_on: string;
+  server_updated_at: Timestamp;
+  user_id: string;
+}
+
+export interface ReadingDayStart {
+  started_at: Timestamp;
+  user_id: string;
+}
+
 export interface ReadingGoals {
   fields_updated_at: Json;
   server_updated_at: Timestamp;
@@ -605,6 +623,8 @@ export interface DB {
   practice_instrument: PracticeInstrument;
   practice_log: PracticeLog;
   practice_plan: PracticePlan;
+  reading_day: ReadingDay;
+  reading_day_start: ReadingDayStart;
   reading_goals: ReadingGoals;
   sessions: Sessions;
   souvenir: Souvenir;
