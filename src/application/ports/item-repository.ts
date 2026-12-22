@@ -1,5 +1,7 @@
 import type { Item, ItemStatus, ItemType } from "../../domain/item";
 import type { ReadingGoal } from "../../domain/reading-goal";
+import type { ReadingEvidence } from "../reading-days/reading-evidence";
+import type { ReadingDayChange } from "./reading-days-repositories";
 import type { RemoteRowStore } from "./remote-row-store";
 
 export type ItemQuery = {
@@ -32,6 +34,13 @@ export type MetaValues = {
    * right after a sign-in waits for the server instead of showing the device's data. Not synced.
    */
   signInPending: "1" | "";
+  readingDaysPullCursor: string;
+  /** 026: ISO time of the first opening of reading days on this device; written once. */
+  readingDaysFirstOpen: string;
+  /** 026: ISO time of the account's first use of reading days, as the server answered. */
+  readingDaysStart: string;
+  /** 026: the status evidence this device held at that first opening, until it is kept. */
+  readingDaysSnapshot: ReadingEvidence[];
 };
 
 export type MetaKey = keyof MetaValues;
@@ -49,7 +58,11 @@ export type Unsubscribe = () => void;
 
 export interface ItemRepository extends RemoteRowStore<Item> {
   get(id: string): Promise<Item | undefined>;
-  put(item: Item, options: { enqueue: boolean }): Promise<void>;
+  /** `readingDays` (026) are applied, and queued, in the item's own transaction. */
+  put(
+    item: Item,
+    options: { enqueue: boolean; readingDays?: readonly ReadingDayChange[] },
+  ): Promise<void>;
   query(query?: ItemQuery): Promise<Item[]>;
   outbox(): Promise<string[]>;
   clearOutbox(ids: string[]): Promise<void>;
