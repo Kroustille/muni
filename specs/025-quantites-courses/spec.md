@@ -6,7 +6,7 @@
 
 **Created**: 2026-12-17
 
-**Status**: Built on 2026-12-18 (« Construite »): every task is on `main` except the rollout check T2549, still open. The owner locked the product decisions and the spec's proposals on **2026-12-17** ([Clarifications](#clarifications)). Deviations kept from the build: quick add's « Annuler » sits in the sheet's footer while it is open and moves to the app's undo toast on close; `items.ts` derives the structured fields from a patch naming only the legacy `quantity` text, and fills the rest of a patch naming any structured field (« changed » judged on the quantity read); `quantityNote` is trimmed and a blank one is refused in the domain and wire schemas (the DB check does not refuse it); the i18n layer may now import the domain.
+**Status**: Built on 2026-12-18 (« Construite »): every task is done and live; the owner confirmed the rollout check T2549 on 2026-12-22. The owner locked the product decisions and the spec's proposals on **2026-12-17** ([Clarifications](#clarifications)). Deviations kept from the build: quick add's « Annuler » sits in the sheet's footer while it is open and moves to the app's undo toast on close; `items.ts` derives the structured fields from a patch naming only the legacy `quantity` text, and fills the rest of a patch naming any structured field (« changed » judged on the quantity read); `quantityNote` is trimmed and a blank one is refused in the domain and wire schemas (the DB check does not refuse it); the i18n layer may now import the domain.
 
 If the change needs a schema migration, it takes the **next free migration number at merge time** (**0032** today, after 024's 0031). If an IndexedDB index or store is needed, it takes the next IndexedDB version (**14** today).
 

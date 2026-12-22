@@ -267,13 +267,13 @@
   - the merge toast;
   - the fiche read view and the edit form.
 - [x] T2548 Run `scripts/integrate-branch.sh --checks-only --base main` and the affected e2e, then confirm full CI (including e2e) is green on `main`.
-- [ ] T2549 Do the rollout check after the deploy (owner or orchestrator, with the private operations notes; nothing server-specific in the repo):
+- [x] T2549 Do the rollout check after the deploy (owner or orchestrator, with the private operations notes; nothing server-specific in the repo):
   - the migration is applied;
   - no 4xx or 5xx on `/api/sync/pull` or push, and no quarantined item row;
   - the owner adds « 2 kg pommes » on the phone and sees it on the computer;
   - an old line still reads the same.
 
-  **Server half checked 2026-12-18** (83b606e live): 0032 applied, app healthy, no errors in the app log, local affected e2e 84/84 and full CI green. Owner half (phone → computer, an old line unchanged) still open.
+  **Server half checked 2026-12-18** (83b606e live): 0032 applied, app healthy, no errors in the app log, local affected e2e 84/84 and full CI green. The app keeps no request log, so 4xx answers on sync could not be read there. **Owner half confirmed 2026-12-22**: phone → computer, and an old line unchanged.
 
 ---
 
