@@ -255,7 +255,7 @@ The owner is writing an evening's story on the iPhone. A call comes, iOS closes 
 **Saves that have consequences**
 
 - **FR-017**: A direct edit MUST have the same consequences as today's: a new page records a reading day (026 FR-003), « Lu » is dated today and celebrates, goals are counted again.
-- **FR-018**: « Annuler » MUST restore, never act: it records no reading day, celebrates nothing, creates nobody. It MUST remove a reading day, a réalisation or a person that the undone change created, unless something else holds it.
+- **FR-018**: « Annuler » MUST restore, never act: it records no reading day, celebrates nothing, creates nobody. It MUST remove a reading day or a person that the undone change created, unless something else holds it. A réalisation MUST wait until « Annuler » is gone before it is created: a deleted one never comes back (015 FR-021), so an undone change must never have earned it.
 - **FR-019**: « Conseillé par » and « Prêté à » MUST be set on their own line only. « Relier à… » on an item no longer offers roles; « Liés » still names them (« Camille · T'a conseillé »).
 - **FR-020**: In the sheet « Ouvrage source », the author and ISBN of the ouvrage MUST sit apart, under « Vaut pour toutes les recettes de cet ouvrage. ». They MUST be written only when the owner changed them.
 
@@ -283,7 +283,7 @@ The owner is writing an evening's story on the iPhone. A call comes, iOS closes 
 
 **Creating, deleting, links**
 
-- **FR-034**: Creation MUST NOT change: quick add, « Nouveau souvenir », the goal form, « Nouvelle réalisation », « Nouveau projet », « Nouvelle personne », a new check-in, a new session keep their sheet or page and their button.
+- **FR-034**: Creation MUST NOT change: quick add, « Nouveau souvenir », the goal form, « Nouvelle réalisation », « Nouveau projet », « Nouvelle personne », a new check-in, a new session, « Ajouter une citation » keep their sheet or page and their button.
 - **FR-035**: « Compléter » MUST open the page, at its top, with no field open.
 - **FR-036**: `?edit=1` MUST open the page and leave the address, online and offline.
 - **FR-037**: « Supprimer » and « Archiver » MUST stay quiet, at the place they have today, each with « Annuler » in the toast. This adds it to **citations**, **plants** and **DJ sets**, and to a removed setlist line. The label is « Annuler » everywhere; « Annuler la suppression » goes.
@@ -360,7 +360,7 @@ Each stage ships and is accepted alone. The size compares stages with each other
 ### Key entities
 
 - **Unfinished text**: the page, the field, the words, the value they started from, the time. On this device only (FR-024).
-- **Undo of a change**: the previous value of a field or group, for 5 s. Never stored.
+- **Undo of a change**: the previous value of a field or group, for 5 s. Held by the tab only, so it can follow the owner to the next page; never synced, never kept after.
 
 No synced entity changes.
 
