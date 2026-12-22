@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { swipeRow } from "./list-row-helpers";
 import {
@@ -16,7 +16,7 @@ import { pushIdeas, waitForSeedOnDevice } from "./project-ideas-seed";
 import { searchFor } from "./search-helpers";
 
 /**
- * 024 US4: the récap's code line counts realized project ideas while « Idées » counts free ones
+ * 024 US4: the summary's code part counts realized project ideas while the ideas part counts free ones
  * (FR-021); one celebration per realization (FR-022); search names the project (FR-023);
  * deleting a project takes its ideas, and « Annuler » brings them back (FR-020); an archived
  * project's ideas show nowhere but its page and search (US4-5): not on Aujourd'hui, never
@@ -69,7 +69,7 @@ const celebrations = (page: Page) =>
 const ideaResult = (page: Page, title: string) =>
   page.locator('li[data-type="idea"]').filter({ hasText: title });
 
-test("the récap's code line adds the realized project ideas; « Idées » counts free ideas only", async ({
+test("the summary's code part adds the realized project ideas; its ideas part counts free ones only", async ({
   page,
 }) => {
   await signInReady(page);
@@ -101,7 +101,7 @@ test("the récap's code line adds the realized project ideas; « Idées » count
       realizedOn: november(25),
       createdAt: noonIso(november(6)),
     },
-    // Noted in November but open: it is a project's, so « Idées » ignores it.
+    // Noted in November but open: it is a project's, so the ideas part ignores it.
     {
       text: "Recherche plein texte",
       projectId: ids.Muni!,
@@ -132,24 +132,39 @@ test("the récap's code line adds the realized project ideas; « Idées » count
     projectIds: Object.values(ids),
   });
 
-  await page.goto("/recap?period=month&date=2026-11-15");
-  await expect(page.getByTestId("recap-code-summary")).toHaveText(
-    "4 jours de code, 4 idées réalisées",
-  );
-  const ideas = page.getByTestId("recap-ideas");
-  await expect(ideas.getByTestId("recap-ideas-summary")).toHaveText("2 idées notées, 1 réalisée");
-  await expect(ideas.getByTestId("recap-ideas-line")).toHaveCount(1);
-  await expect(ideas.getByTestId("recap-ideas-line")).toContainText(
-    "Planter un cerisier au fond du jardin",
-  );
+  const part = (kind: string) =>
+    page.locator(`[data-testid="timeline-summary-part"][data-kind="${kind}"]`);
+  const lines = (day: number) =>
+    page
+      .locator(`[data-testid="timeline-day"][data-date="${november(day)}"]`)
+      .getByTestId("timeline-entry");
+  const kindOf = (line: Locator) => line.getByTestId("timeline-entry-kind");
+  const progress = t("memories.timeline.codeLine");
+  const realized = t("memories.timeline.kind.ideaRealized");
+
+  await page.goto("/souvenirs?period=month&date=2026-11-15");
+  await expect(part("code")).toHaveText("4 jours de code, 4 idées réalisées");
+  await expect(part("ideas")).toHaveText("2 idées notées, 1 réalisée");
+  // The free idea has its line, without a project's name.
+  await expect(lines(21)).toHaveCount(1);
+  await expect(kindOf(lines(21))).toHaveText(realized);
+  await expect(lines(21)).toContainText("Planter un cerisier au fond du jardin");
+  await expect(lines(21)).not.toContainText("Muni");
+  // A day recorded shows « Avancée » beside its two ideas; a day held only by an idea, the idea.
+  await expect(kindOf(lines(10)).filter({ hasText: progress })).toHaveCount(1);
+  await expect(kindOf(lines(10)).filter({ hasText: realized })).toHaveCount(2);
+  await expect(lines(20)).toHaveCount(1);
+  await expect(kindOf(lines(20))).toHaveText(realized);
+  await expect(lines(20)).toContainText("Mode sombre des couvertures");
+  await expect(lines(20)).toContainText("Muni");
+  await expect(lines(25)).toHaveCount(1);
+  await expect(lines(25)).toContainText("Vieux site");
 
   // One idea, one day: the singulars.
-  await page.goto("/recap?period=month&date=2026-10-15");
-  await expect(page.getByTestId("recap-code-summary")).toHaveText(
-    "1 jour de code, 1 idée réalisée",
-  );
-  // A project idea alone makes no « Idées » section.
-  await expect(page.getByTestId("recap-ideas")).toHaveCount(0);
+  await page.goto("/souvenirs?period=month&date=2026-10-15");
+  await expect(part("code")).toHaveText("1 jour de code, 1 idée réalisée");
+  // A project idea alone makes no ideas part.
+  await expect(part("ideas")).toHaveCount(0);
 });
 
 test("one celebration per realization: the milestone wins over « Idée réalisée »", async ({

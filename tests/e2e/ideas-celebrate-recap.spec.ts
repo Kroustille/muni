@@ -6,7 +6,7 @@ import { buildItem, parisDateKey, seedLocal, waitForTodayReady } from "./today-h
 
 /**
  * 021 US4 and US5 (SC-009, SC-010): « Idée réalisée : {titre}. » once per idea and session,
- * the réalisation « Première idée réalisée », and the récap's « Idées » section.
+ * the réalisation « Première idée réalisée », and the ideas of a month in the fil de vie (027).
  */
 
 test.use({ viewport: { width: 390, height: 844 } });
@@ -98,7 +98,7 @@ test("réalisée → ouverte → réalisée celebrates once, and earns « Premi�
   await expect(page.getByTestId("achievement-card").filter({ hasText: FIRST_IDEA })).toBeVisible();
 });
 
-test("the récap of a month reads « 8 idées notées, 2 réalisées », another « 3 idées notées »", async ({
+test("the summary of a month reads « 8 idées notées, 2 réalisées », another « 3 idées notées »", async ({
   page,
 }) => {
   await signInReady(page);
@@ -119,31 +119,40 @@ test("the récap of a month reads « 8 idées notées, 2 réalisées », another
   ];
   await seedLocal(page, { items });
 
-  await page.goto("/recap?period=month&date=2026-11-15");
-  const section = page.getByTestId("recap-ideas");
-  await expect(section.getByRole("heading", { level: 2 })).toHaveText(t("recap.ideas.title"));
-  await expect(section.getByTestId("recap-ideas-summary")).toHaveText(
-    "8 idées notées, 2 réalisées",
+  // « 8 idées notées, 2 réalisées » in the summary, and a line for each one realised.
+  const summary = page.locator('[data-testid="timeline-summary-part"][data-kind="ideas"]');
+  const realized = page.locator('[data-testid="timeline-entry"][data-kind="idea_realized"]');
+  const inNovember = page
+    .locator('[data-testid="timeline-month"][data-month="2026-11"]')
+    .locator(realized);
+  await page.goto("/souvenirs?period=month&date=2026-11-15");
+  await expect(summary).toHaveText("8 idées notées, 2 réalisées");
+  await expect(inNovember).toHaveCount(2);
+  await expect(inNovember.nth(0)).toContainText("Cours de poterie le samedi");
+  await expect(inNovember.nth(1)).toContainText("Planter un cerisier au fond du jardin");
+  await expect(inNovember.nth(0).getByTestId("timeline-entry-kind")).toHaveText(
+    t("memories.timeline.kind.ideaRealized"),
   );
-  const lines = section.getByTestId("recap-ideas-line");
-  await expect(lines).toHaveCount(2);
-  await expect(lines.nth(0)).toContainText("Cours de poterie le samedi");
-  await expect(lines.nth(1)).toContainText("Planter un cerisier au fond du jardin");
-  await expect(lines.nth(0)).toContainText(t("status.realized"));
-  await expect(lines.nth(0).getByRole("link")).toHaveAttribute("href", `/items/${pottery.id}`);
+  await expect(inNovember.nth(0).getByRole("link")).toHaveAttribute("href", `/items/${pottery.id}`);
   await expect(page.getByText(t("recap.empty"))).toHaveCount(0);
 
-  await page.goto("/recap?period=month&date=2026-09-15");
-  await expect(page.getByTestId("recap-ideas-summary")).toHaveText("3 idées notées");
-  await expect(page.getByTestId("recap-ideas-line")).toHaveCount(0);
+  // October's idea comes after November's in the thread, and starts October.
+  await page.goto("/souvenirs?period=month&date=2026-10-15");
+  await expect(summary).toHaveText("1 idée notée, 1 réalisée");
+  await expect(realized).toHaveCount(1);
+  await expect(realized).toContainText("Une idée d'octobre");
 
-  // A month without ideas has no « Idées » section.
-  await page.goto("/recap?period=month&date=2026-08-15");
-  await expect(page.getByText(t("recap.empty"))).toBeVisible();
-  await expect(page.getByTestId("recap-ideas")).toHaveCount(0);
+  await page.goto("/souvenirs?period=month&date=2026-09-15");
+  await expect(summary).toHaveText("3 idées notées");
+  await expect(realized).toHaveCount(0);
+
+  // A month without ideas says nothing of them.
+  await page.goto("/souvenirs?period=month&date=2026-08-15");
+  await expect(page.getByTestId("timeline-summary-empty")).toHaveText(t("recap.empty"));
+  await expect(summary).toHaveCount(0);
 
   // The line opens the idea.
-  await page.goto("/recap?period=month&date=2026-11-15");
-  await page.getByTestId("recap-ideas-line").nth(1).getByRole("link").click();
+  await page.goto("/souvenirs?period=month&date=2026-11-15");
+  await inNovember.nth(1).getByRole("link").click();
   await expect(page).toHaveURL(new RegExp(`/items/${garden.id}$`));
 });

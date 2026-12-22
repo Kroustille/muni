@@ -17,7 +17,7 @@ import {
   t,
 } from "./composition-helpers";
 
-/** 022 US6: counted in the récap (SC-010) and gently celebrated (SC-011). */
+/** 022 US6: counted in the fil de vie's summary (SC-010, 027 FR-017) and gently celebrated (SC-011). */
 
 test.use({ viewport: { width: 390, height: 844 } });
 
@@ -104,26 +104,25 @@ test("a month of composition reads its sessions, time per stage, finished and re
     ],
   });
 
-  await page.goto(`/recap?period=month&date=${lastMonth(15)}`);
-  const summary = page.getByTestId("recap-composition");
+  await page.goto(`/souvenirs?period=month&date=${lastMonth(15)}`);
+  const summary = page.getByTestId("timeline-composition");
   // Compositions and sessions arrive in two tables: wait for the whole month.
-  await reloadUntilVisible(
-    page,
-    summary.getByTestId("recap-composition-sessions").filter({ hasText: "11 séances" }),
-  );
-  await expect(summary.getByTestId("recap-composition-sessions")).toHaveText(
-    "11 séances · 14 h 20",
-  );
-  const stages = summary.getByTestId("recap-composition-stages");
+  await reloadUntilVisible(page, summary.filter({ hasText: "11 séances" }));
+  const line = summary.locator("summary");
+  await expect(line).toHaveText("Composition : 11 séances · 14 h 20");
+  // One folded line, which opens on the time per stage and what was finished.
+  const stages = summary.getByTestId("timeline-composition-stages");
+  await expect(stages).toBeHidden();
+  await line.click();
+  await expect(stages).toBeVisible();
   await expect(stages.locator("dt")).toHaveText(["Développement", "Arrangement", "Mixage"]);
   await expect(stages.locator("dd")).toHaveText(["3 h 10", "6 h 40", "4 h 30"]);
-  await expect(summary.getByTestId("recap-composition-outcomes")).toHaveText(
+  await expect(summary.getByTestId("timeline-composition-outcomes")).toHaveText(
     "2 compositions terminées · 1 morceau sorti : Nuit claire",
   );
 
-  const music = page.getByRole("region", { name: t("recap.section.music_track") });
-  const sessionLines = music
-    .locator("li")
+  const sessionLines = page
+    .getByTestId("timeline-entry")
     .filter({ hasText: t("recap.music.line.compositionSession") });
   await expect(sessionLines).toHaveCount(11);
   await expect(sessionLines.filter({ hasText: "Supprimée" })).toHaveCount(0);
