@@ -206,6 +206,8 @@ test("a link with a period opens from the device, never visited: page requests h
       const response = await launched.goto(link);
       expect(response?.status(), link).toBe(200);
       expect(response?.fromServiceWorker(), link).toBe(true);
+      // The old recap link goes on to the Fil de vie: opening the next one before would cut it short.
+      await expect(launched, link).toHaveURL(/\/souvenirs\?/);
       await expect(launched.getByRole("heading", { level: 1 }), link).toBeVisible();
     }
     // The page still reads its own query.
