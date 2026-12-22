@@ -142,64 +142,67 @@ function ItemHero({
   const Icon = visual.icon;
 
   return (
-    <section
-      className="grid grid-cols-[92px_minmax(0,1fr)] items-end gap-3"
-      data-testid="detail-hero"
-    >
-      {item.type === "shopping" ? (
-        <span
-          aria-hidden
-          className="flex size-[92px] items-center justify-center rounded-card"
-          style={{ backgroundColor: visual.accentSoft, color: visual.accentColor }}
-        >
-          <Icon className="size-10" strokeWidth={1.5} />
-        </span>
-      ) : (
-        <Cover
-          title={item.title}
-          domain={domain}
-          src={itemCoverSrc(item)}
-          size="m"
-          className="shadow-carte"
-        />
-      )}
-      <div className="flex min-w-0 flex-col items-start gap-1.5">
-        <Heading
-          className="font-display text-[1.5rem] leading-[1.1] font-extrabold tracking-[-0.01em] break-words"
-          data-testid="detail-title"
-        >
-          {item.title}
-        </Heading>
-        {creator ? (
-          <p className="text-[0.8125rem] leading-snug font-medium text-sourdine">{creator}</p>
-        ) : null}
-        {recommender ? (
-          <p
-            data-testid="detail-recommended-by"
-            className="text-[0.8125rem] leading-snug text-sourdine"
+    <section className="@container" data-testid="detail-hero">
+      <div className="grid grid-cols-[92px_minmax(0,1fr)] grid-rows-[1fr_auto] items-end gap-x-3">
+        {item.type === "shopping" ? (
+          <span
+            aria-hidden
+            className="row-span-2 flex size-[92px] items-center justify-center rounded-card"
+            style={{ backgroundColor: visual.accentSoft, color: visual.accentColor }}
           >
-            {recommender}
-          </p>
-        ) : null}
-        {chip || notOwned ? (
-          <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-            {chip ? (
-              <span data-testid="detail-status-chip">
-                <Chip domain={domain}>{chip}</Chip>
-              </span>
-            ) : null}
-            {notOwned ? (
-              <span
-                data-testid="detail-not-owned"
-                className={chipClasses("border border-trait bg-brume")}
-              >
-                {t("books.wishlist.notOwned")}
-              </span>
-            ) : null}
-          </div>
-        ) : null}
+            <Icon className="size-10" strokeWidth={1.5} />
+          </span>
+        ) : (
+          <Cover
+            title={item.title}
+            domain={domain}
+            src={itemCoverSrc(item)}
+            size="m"
+            className="row-span-2 shadow-carte @max-[20rem]:row-span-1"
+          />
+        )}
+        <div className="flex min-w-0 flex-col items-start gap-1.5">
+          <Heading
+            className="font-display text-[1.5rem] leading-[1.1] font-extrabold tracking-[-0.01em] break-words"
+            data-testid="detail-title"
+          >
+            {item.title}
+          </Heading>
+          {creator ? (
+            <p className="text-[0.8125rem] leading-snug font-medium text-sourdine">{creator}</p>
+          ) : null}
+          {recommender ? (
+            <p
+              data-testid="detail-recommended-by"
+              className="text-[0.8125rem] leading-snug text-sourdine"
+            >
+              {recommender}
+            </p>
+          ) : null}
+          {chip || notOwned ? (
+            <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+              {chip ? (
+                <span data-testid="detail-status-chip">
+                  <Chip domain={domain}>{chip}</Chip>
+                </span>
+              ) : null}
+              {notOwned ? (
+                <span
+                  data-testid="detail-not-owned"
+                  className={chipClasses("border border-trait bg-brume")}
+                >
+                  {t("books.wishlist.notOwned")}
+                </span>
+              ) : null}
+            </div>
+          ) : null}
+        </div>
+        {/* Beside the cover, or across under it where five 44 px stars do not fit there (320 px). */}
         {ratingApplies(item) ? (
-          <div data-testid="detail-stars" className="-ml-2.5">
+          <div
+            data-testid="detail-stars"
+            className="col-start-2 mt-1.5 -ml-2.5 @max-[20rem]:col-span-full"
+          >
             <Stars value={item.rating} onChange={(rating) => void onSave({ rating })} />
           </div>
         ) : null}

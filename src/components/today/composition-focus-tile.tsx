@@ -41,10 +41,10 @@ export function CompositionFocusTile({
       data-testid="today-composition-focus"
       aria-label={t("today.composition.focusAria", { title: card.title })}
       role="group"
-      className="flex gap-2.5 rounded-card border border-trait bg-carte p-2.5"
+      className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-[min(0.625rem,10px)] rounded-card border border-trait bg-carte p-[min(0.625rem,10px)]"
     >
       <CompositionIconTile size="sm" />
-      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+      <div className="flex min-w-0 flex-col gap-0.5">
         <div className="flex items-start justify-between gap-2">
           <Link
             href={compositionHref(card.compositionId)}
@@ -90,16 +90,21 @@ export function CompositionFocusTile({
             ) : null}
           </>
         )}
-        <Link
-          href={compositionHref(card.compositionId, running !== null ? "end" : "start")}
-          className={buttonClasses({ variant: "secondary", size: "sm", className: "mt-1.5 w-fit" })}
-          data-testid={
-            running !== null ? "today-composition-focus-end" : "today-composition-focus-start"
-          }
-        >
-          {t(running !== null ? "today.composition.end" : "today.composition.start")}
-        </Link>
       </div>
+      {/* Under the icon too when the tile is narrow for its text (320 px at 200 %). */}
+      <Link
+        href={compositionHref(card.compositionId, running !== null ? "end" : "start")}
+        className={buttonClasses({
+          variant: "secondary",
+          size: "sm",
+          className: "col-start-2 mt-2 w-fit text-center @max-[12rem]:col-span-full",
+        })}
+        data-testid={
+          running !== null ? "today-composition-focus-end" : "today-composition-focus-start"
+        }
+      >
+        {t(running !== null ? "today.composition.end" : "today.composition.start")}
+      </Link>
     </div>
   );
 }

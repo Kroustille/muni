@@ -70,7 +70,8 @@ export function Stars({ value, onChange, size = "md" }: StarsProps) {
           aria-label={tPlural("rating.stars", s.value)}
           tabIndex={s.tabbable ? 0 : -1}
           onClick={() => onChange(nextRating(value, s.value))}
-          className="inline-flex size-11 items-center justify-center rounded-control transition-transform duration-150 hover:bg-aube-pale active:scale-95"
+          // Large text: the five shrink together to stay on one line, never under 44 px.
+          className="inline-flex size-11 min-w-[44px] items-center justify-center rounded-control transition-transform duration-150 hover:bg-aube-pale active:scale-95"
         >
           <StarIcon filled={s.filled} size={size} />
         </button>

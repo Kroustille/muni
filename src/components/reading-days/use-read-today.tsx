@@ -7,6 +7,7 @@ import { useTodayGreeting } from "@/components/today/use-today-greeting";
 import { useUndoDelete } from "@/components/UndoToast";
 import type { Item } from "@/domain/item";
 import { t } from "@/i18n";
+import { withClampedTitle } from "./clamped-title";
 import { isSettled, recordedToast, shownPressed, tapKey, type Tap } from "./use-read-today-logic";
 import { WhereAreYouSheet } from "./where-are-you-sheet";
 
@@ -63,7 +64,7 @@ export function useReadToday({
       // Recorded meanwhile on another device: nothing was written, so nothing to undo.
       if (result.kind === "already_recorded") return;
       showUndo({
-        message: recordedToast(book.title, result.previousStatus),
+        message: withClampedTitle(recordedToast(book.title, result.previousStatus), book.title),
         actionLabel: t("action.cancel"),
         onUndo: () => write(false, () => useCases.undoMark(result)),
       });

@@ -11,6 +11,7 @@ import { getReadingDayUseCases } from "@/composition/client";
 import type { Item } from "@/domain/item";
 import { t } from "@/i18n";
 import { bookToday, notedToast } from "./book-reading-days-logic";
+import { withClampedTitle } from "./clamped-title";
 import type { ReadingDaysSectionProps } from "./reading-days-section";
 
 export type BookReadingDays = {
@@ -70,7 +71,7 @@ export function useBookReadingDays({
       return;
     }
     showUndo({
-      message: notedToast(result, title, currentDay),
+      message: withClampedTitle(notedToast(result, title, currentDay), title),
       actionLabel: t("action.cancel"),
       onUndo: () => useCases.undoMark(result),
     });

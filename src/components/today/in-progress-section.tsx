@@ -38,7 +38,9 @@ function progressLine(card: InProgressCard): string | null {
 /** Across the row; in the one-column grid, a span of two would make a second column. */
 const ACROSS = "col-span-2 min-w-0 @max-[19rem]:col-span-1";
 
-const TILE_LINK = "grid grid-cols-[34px_minmax(0,1fr)] items-center gap-2.5 rounded-card p-2.5";
+/** 10 px, whatever the text size: at 200 % the room goes to the words (026 SC-007). */
+const TILE_LINK =
+  "grid grid-cols-[34px_minmax(0,1fr)] items-center gap-[min(0.625rem,10px)] rounded-card p-[min(0.625rem,10px)]";
 const TILE_CARD = "h-full border border-trait bg-carte transition-colors duration-150";
 
 /** Cover, title, progress line and gauge: what a tile's link holds. */
@@ -90,7 +92,7 @@ function BookTile({ card, today }: { card: InProgressBookCard; today: string }) 
           <TileContent card={card} />
         </Link>
         {/* Two lines high from the start: « Lu aujourd'hui » is shorter, and a tap must not resize the tile. */}
-        <div className="grid auto-rows-[minmax(3.125rem,auto)] px-2.5 pb-2.5">
+        <div className="grid auto-rows-[minmax(3.125rem,auto)] px-[min(0.625rem,10px)] pb-[min(0.625rem,10px)]">
           <ReadTodayButton title={card.item.title} pressed={pressed} onPress={onPress} fullWidth />
         </div>
       </div>

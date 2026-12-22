@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import type { BookReadingDay } from "@/application/reading-days/reading-day-use-cases";
 import { DoneTodayButton } from "@/components/progress/done-today-button";
+import { withClampedTitle } from "@/components/reading-days/clamped-title";
 import { ReadTodayButton } from "@/components/reading-days/read-today-button";
 import {
   ReadingDaysSection,
@@ -56,6 +57,30 @@ describe("DoneTodayButton: wrap", () => {
     expect(html).toContain("min-w-0");
     expect(html).toMatch(/<svg[^>]*class="[^"]*shrink-0/);
     expect(html).toMatch(/<span class="[^"]*min-w-0[^"]*">Fait<\/span>/);
+  });
+});
+
+describe("withClampedTitle", () => {
+  const render = (text: string, title: string) =>
+    renderToStaticMarkup(createElement("p", null, withClampedTitle(text, title)));
+
+  it.each(["Lecture notée pour « Dune ».", "Lecture notée. « Dune » est en cours."])(
+    "cuts only the title of %s, and keeps the text whole",
+    (text) => {
+      const html = render(text, "Dune");
+      expect(textOf(html)).toBe(text);
+      expect(html).toContain('<span class="truncate">Dune</span>');
+    },
+  );
+
+  it("leaves a text without the title as it is", () => {
+    expect(render("Lecture notée pour hier.", "Dune")).toBe("<p>Lecture notée pour hier.</p>");
+  });
+
+  it("does not take a title that is also a word of the sentence", () => {
+    const text = "Lecture notée. « Lecture » est en cours.";
+    expect(render(text, "Lecture")).toMatch(/^<p>Lecture notée\. <span/);
+    expect(textOf(render(text, "Lecture"))).toBe(text);
   });
 });
 

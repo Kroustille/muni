@@ -20,10 +20,10 @@ const UNDO_MS = 5000;
 type PendingUndo =
   | { kind: "items"; ids: string[] }
   | { kind: "fitness-template"; templateId: string; onRestored?: () => void }
-  | { kind: "custom"; message: string; actionLabel: string; onUndo: () => Promise<void> | void };
+  | { kind: "custom"; message: ReactNode; actionLabel: string; onUndo: () => Promise<void> | void };
 
 export type ShowUndoOptions = {
-  message: string;
+  message: ReactNode;
   /** Toast button label, e.g. « Annuler ». */
   actionLabel: string;
   onUndo: () => Promise<void> | void;

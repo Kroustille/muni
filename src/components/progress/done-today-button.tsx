@@ -21,8 +21,13 @@ export type DoneTodayButtonProps = {
 };
 
 const BASE =
-  "select-none items-center justify-center gap-2 rounded-control border font-semibold transition-[background-color,border-color,color] duration-150 disabled:pointer-events-none disabled:opacity-50";
-const SIZE = { sm: "min-h-11 px-3 text-sm", md: "min-h-12 px-4 text-base" } as const;
+  "select-none items-center justify-center rounded-control border font-semibold transition-[background-color,border-color,color] duration-150 disabled:pointer-events-none disabled:opacity-50";
+const SIZE = { sm: "min-h-11 gap-2 px-3 text-sm", md: "min-h-12 gap-2 px-4 text-base" } as const;
+/** `wrap`: the spaces keep their size when the text grows, so a long word stays whole (026 SC-007). */
+const WRAP_SIZE = {
+  sm: "min-h-11 gap-[min(0.5rem,8px)] px-[min(0.75rem,12px)] text-sm",
+  md: "min-h-12 gap-[min(0.5rem,8px)] px-[min(1rem,16px)] text-base",
+} as const;
 
 /**
  * « Pratiqué aujourd'hui », « Avancé aujourd'hui », « Hier »: one tap notes the day (020 research
@@ -58,7 +63,7 @@ export function DoneTodayButton({
       className={[
         wrap ? "inline-flex min-w-0 py-1.5 leading-tight" : "inline-flex shrink-0",
         BASE,
-        iconOnly ? "size-11 rounded-full" : SIZE[size],
+        iconOnly ? "size-11 rounded-full" : (wrap ? WRAP_SIZE : SIZE)[size],
         fullWidth ? "w-full" : "",
         // In a row the icon alone carries the state: no box drawn inside the row's own border.
         iconOnly
