@@ -7,6 +7,7 @@ import {
   getProjectIdeaUseCases,
   subscribeSyncStatus,
 } from "@/composition/client";
+import type { ItemWriteOptions } from "@/application/items";
 import { isFreeIdea } from "@/domain/ideas/project-ideas";
 import type { Item, ItemPatch, ItemType } from "@/domain/item";
 
@@ -16,6 +17,12 @@ async function listedItems(items: Item[], type: ItemType): Promise<Item[]> {
   const liveProjectIds = await (await getProjectIdeaUseCases()).liveProjectIds();
   return items.filter((item) => isFreeIdea(item, liveProjectIds));
 }
+
+export type PatchItem = (
+  id: string,
+  patch: ItemPatch,
+  options?: ItemWriteOptions,
+) => Promise<boolean>;
 
 export type ListItemsState = {
   items: Item[];
@@ -27,7 +34,7 @@ export type ListItemsState = {
    * committed, so closing the app right after a tap keeps it. False when the write failed (the
    * list is read again).
    */
-  patchItem: (id: string, patch: ItemPatch) => Promise<boolean>;
+  patchItem: PatchItem;
   /** Hides rows right away (the store notification follows the delete). */
   dropItems: (ids: readonly string[]) => void;
 };
@@ -94,11 +101,11 @@ export function useListItems(type: ItemType): ListItemsState {
     void refreshRef.current?.();
   }, []);
 
-  const patchItem = useCallback(async (id: string, patch: ItemPatch) => {
+  const patchItem = useCallback<PatchItem>(async (id, patch, options) => {
     let stored: Item;
     try {
       const useCases = await getItemUseCases();
-      stored = await useCases.updateItem(id, patch);
+      stored = await useCases.updateItem(id, patch, options);
     } catch {
       await refreshRef.current?.();
       return false;

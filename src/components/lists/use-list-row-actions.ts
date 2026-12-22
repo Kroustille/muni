@@ -6,8 +6,9 @@ import { statusLabelKey } from "@/components/lists/list-config";
 import { localTodayKey } from "@/components/rows/row-parts";
 import { useUndoDelete } from "@/components/UndoToast";
 import { ideaDisplayTitle } from "@/domain/ideas/idea-text";
-import type { Item, ItemPatch, ItemStatus } from "@/domain/item";
+import type { Item, ItemStatus } from "@/domain/item";
 import { t } from "@/i18n";
+import type { PatchItem } from "./use-list-items";
 
 /**
  * Status and check writes resolve once the device store holds the change and the row shows it;
@@ -28,7 +29,7 @@ export function useListRowActions({
   patchItem,
   dropItems,
 }: {
-  patchItem: (id: string, patch: ItemPatch) => Promise<boolean>;
+  patchItem: PatchItem;
   dropItems: (ids: readonly string[]) => void;
 }): ListRowActions {
   const { deleteManyWithUndo, showUndo } = useUndoDelete();
@@ -45,7 +46,8 @@ export function useListRowActions({
         }),
         actionLabel: t("action.cancel"),
         onUndo: async () => {
-          await patchItem(item.id, undo);
+          // The page put back is not reading (026 FR-003).
+          await patchItem(item.id, undo, { reading: { kind: "undo" } });
         },
       });
     },
