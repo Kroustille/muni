@@ -121,4 +121,23 @@ describe("book stats", () => {
     expect(review.pagesRead).toBe(50);
     expect(review.topTags[0]?.label).toBe("classique");
   });
+
+  it("takes the longest streak from the reading days when they are given (026)", () => {
+    const items = [
+      book({
+        status: "read",
+        fieldsUpdatedAt: { read: "2026-01-05T10:00:00.000Z" },
+        pagesRead: 50,
+      }),
+    ];
+    const days = new Set(["2025-12-31", "2026-01-01", "2026-01-02", "2026-06-01"]);
+    const before = buildYearInReview(items, 2026);
+    expect(before.longestStreak).toBe(1);
+    // Only this year's days count, and no other figure moves.
+    expect(buildYearInReview(items, 2026, "Europe/Paris", days)).toEqual({
+      ...before,
+      longestStreak: 2,
+    });
+    expect(buildYearInReview(items, 2026, "Europe/Paris", new Set()).longestStreak).toBe(0);
+  });
 });

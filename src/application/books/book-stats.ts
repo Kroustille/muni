@@ -83,21 +83,25 @@ export function computeBookStats(
   };
 }
 
+/** `days` (026): the reading days « Plus longue série » reads; without them, the item stamps. */
 export function buildYearInReview(
   items: readonly Item[],
   year: number,
   timeZone: string = DEFAULT_READING_TIMEZONE,
+  days: ReadonlySet<string> = listActivityDaysInRange(
+    items,
+    `${year}-01-01`,
+    `${year}-12-31`,
+    timeZone,
+  ),
 ): YearInReview {
   const stats = computeBookStats(items, year, timeZone);
-  const from = `${year}-01-01`;
-  const to = `${year}-12-31`;
-  const days = listActivityDaysInRange(items, from, to, timeZone);
   return {
     year,
     booksRead: countBooksFinishedInYear(items, year, timeZone),
     pagesRead: stats.pagesReadTotal,
     topTags: stats.tags.slice(0, 3),
     topGenres: stats.genres.slice(0, 3),
-    longestStreak: longestStreakInRange(days, from, to),
+    longestStreak: longestStreakInRange(days, `${year}-01-01`, `${year}-12-31`),
   };
 }

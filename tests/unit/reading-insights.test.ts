@@ -5,6 +5,8 @@ import {
   buildActivityHeatmap,
   computeStreak,
   countBooksFinishedInYear,
+  currentStreak,
+  heatmapForDays,
   heatmapForYear,
   longestStreakInRange,
 } from "@/application/books/reading-insights";
@@ -129,5 +131,35 @@ describe("reading insights aggregation", () => {
   it("finds longest streak in range", () => {
     const days = new Set(["2026-04-01", "2026-04-02", "2026-04-05", "2026-04-06", "2026-04-07"]);
     expect(longestStreakInRange(days, "2026-04-01", "2026-04-07")).toBe(3);
+  });
+});
+
+describe("insights from the reading days (026 FR-019, FR-024)", () => {
+  it("builds the year's cells from the days, other years left out", () => {
+    const cells = heatmapForDays(new Set(["2025-12-31", "2026-02-10", "2027-01-01"]), 2026);
+    expect(cells).toHaveLength(365);
+    expect(cells[0]!.date).toBe("2026-01-01");
+    expect(cells.at(-1)!.date).toBe("2026-12-31");
+    expect(cells.filter((cell) => cell.active).map((cell) => cell.date)).toEqual(["2026-02-10"]);
+  });
+
+  it("counts the current streak up to today once today is marked", () => {
+    const days = new Set(["2026-12-14", "2026-12-15", "2026-12-16"]);
+    expect(currentStreak(days, "2026-12-16")).toBe(3);
+  });
+
+  it("counts up to yesterday while today is not marked", () => {
+    expect(currentStreak(new Set(["2026-12-14", "2026-12-15"]), "2026-12-16")).toBe(2);
+  });
+
+  it("is 0 once it has ended, and without any day", () => {
+    expect(currentStreak(new Set(["2026-12-13", "2026-12-14"]), "2026-12-16")).toBe(0);
+    expect(currentStreak(new Set(), "2026-12-16")).toBe(0);
+  });
+
+  it("goes on over New Year", () => {
+    const days = new Set(["2026-12-30", "2026-12-31", "2027-01-01"]);
+    expect(currentStreak(days, "2027-01-01")).toBe(3);
+    expect(currentStreak(days, "2027-01-02")).toBe(3);
   });
 });

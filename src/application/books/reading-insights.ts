@@ -37,6 +37,16 @@ export function computeStreak(activeDays: ReadonlySet<string>, anchorDate: strin
   return streak;
 }
 
+/**
+ * « Série actuelle » over the reading days (026 FR-024): up to today, or up to yesterday while
+ * today is not marked. 0 when there is none, and nothing is shown then. Give it every day, not
+ * one year's: a streak goes on over New Year.
+ */
+export function currentStreak(days: ReadonlySet<string>, today: string): number {
+  const yesterday = formatDateKey(addUtcDays(parseDateKey(today), -1));
+  return computeStreak(days, days.has(today) ? today : yesterday);
+}
+
 export function buildActivityHeatmap(
   activeDays: ReadonlySet<string>,
   fromDate: string,
@@ -92,6 +102,12 @@ export function heatmapForYear(
 ): HeatmapCell[] {
   const { from, to } = yearBounds(year);
   const days = listActivityDaysInRange(items, from, to, timeZone);
+  return buildActivityHeatmap(days, from, to);
+}
+
+/** The year's cells from the reading days themselves (026 FR-019). */
+export function heatmapForDays(days: ReadonlySet<string>, year: number): HeatmapCell[] {
+  const { from, to } = yearBounds(year);
   return buildActivityHeatmap(days, from, to);
 }
 
