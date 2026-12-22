@@ -26,7 +26,7 @@
 
 ## Phase 1: Setup
 
-- [ ] T2601 [P] Add the aliases `"reading-days"` and `"reading"` → `["reading-days-*", "today", "item-detail", "books-*"]` to `tests/e2e/affected-map.json` (additive).
+- [x] T2601 [P] Add the aliases `"reading-days"` and `"reading"` → `["reading-days-*", "today", "item-detail", "books-*"]` to `tests/e2e/affected-map.json` (additive).
 - [x] T2602 [P] Write the fixtures `tests/unit/reading-days/fixtures.ts`:
   - books in every status, with a page, without one, with a cleared page, finished on a known, unknown and unrecorded day, deleted;
   - stamps from two devices (HLC), plus one ISO and one date-only stamp;

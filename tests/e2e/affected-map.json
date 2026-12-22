@@ -56,7 +56,9 @@
     "manifest": ["app-icons", "home-pwa"],
     "shopping": ["shopping-*", "lists*", "quick-add*"],
     "courses": ["shopping-*", "lists*", "quick-add*"],
-    "quantity": ["shopping-*", "lists*", "quick-add*"]
+    "quantity": ["shopping-*", "lists*", "quick-add*"],
+    "reading-days": ["reading-days-*", "today", "item-detail", "books-*"],
+    "reading": ["reading-days-*", "today", "item-detail", "books-*"]
   },
   "overrides": [
     {
