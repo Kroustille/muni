@@ -2,8 +2,7 @@
 
 import { useEffect } from "react";
 
-import { SOUVENIRS_TABS } from "@/components/hub-tabs-config";
-import { HubPage } from "./hub-page";
+import { TimelineShell } from "./timeline-shell";
 
 /**
  * The old Récap (027 FR-003): its links and bookmarks open the Fil de vie on the same period. The
@@ -15,9 +14,5 @@ export function RecapRedirect() {
   useEffect(() => {
     window.location.replace(`/souvenirs${window.location.search}`);
   }, []);
-  return (
-    <HubPage titleKey="memories.title" tabs={SOUVENIRS_TABS}>
-      <div aria-busy="true" className="min-h-40" />
-    </HubPage>
-  );
+  return <TimelineShell />;
 }

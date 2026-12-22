@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { periodHolding, resolvePeriodBounds } from "../../src/application/recap/period";
 import type { RecapPeriodGranularity } from "../../src/domain/recap";
+import { MIXED_MONTH, openLife, seedMixedMonth } from "./fil-de-vie-helpers";
 import { signIn, t } from "./list-helpers";
 import { signInWithWorker } from "./pages-from-device-helpers";
 import {
@@ -144,4 +145,69 @@ test("« Regarder en arrière » has two tiles, and no link says « Récap »", 
   ).toBeVisible();
   await expect(page.getByRole("link", { name: /récap/i })).toHaveCount(0);
   await expect(page.locator('a[href^="/recap"]')).toHaveCount(0);
+});
+
+/** What `recap.spec.ts` checked of the old page and the other 027 specs don't. */
+test.describe("kept from the old Récap", () => {
+  test("the squares name their window: 12 weeks on a phone, 12 months on a wide screen", async ({
+    page,
+  }) => {
+    await signIn(page);
+    await waitForTodayReady(page);
+    await seedOneSouvenir(page);
+    await openLife(page);
+    const grid = page.getByRole("grid");
+    await expect(grid).toHaveAccessibleName(t("memories.squares.labelWeeks"));
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await expect(grid).toHaveAccessibleName(t("memories.squares.labelYear"));
+  });
+
+  test("« Hier » and « Aujourd'hui » choose their day", async ({ page }) => {
+    await signIn(page);
+    await waitForTodayReady(page);
+    await seedOneSouvenir(page);
+    await openLife(page, "?period=day");
+    const bar = page.getByTestId("timeline-period");
+    const today = page.getByTestId("timeline-period-today");
+    const yesterday = page.getByTestId("timeline-period-yesterday");
+    await expect(today).toHaveAttribute("aria-pressed", "true");
+    await yesterday.click();
+    await expect(yesterday).toHaveAttribute("aria-pressed", "true");
+    await expect(bar).toHaveAttribute("data-start", parisDateKey(-1));
+    await expect(bar).toHaveAttribute("data-end", parisDateKey(-1));
+    await today.click();
+    await expect(bar).toHaveAttribute("data-start", parisDateKey());
+  });
+
+  test("« Moments forts » goes favourite, souvenir, réalisation, goal; none for a day nor an empty month", async ({
+    page,
+  }) => {
+    await signIn(page);
+    await waitForTodayReady(page);
+    await seedMixedMonth(page);
+    const highlights = page.getByTestId("timeline-highlights");
+    const rows = page.getByTestId("timeline-highlight");
+    await openLife(page, `?period=month&date=${MIXED_MONTH}-15`);
+    await expect(
+      highlights.getByRole("heading", { name: t("memories.highlights.title") }),
+    ).toBeVisible();
+    await expect(rows).toContainText([
+      "Carnaval de Nantes",
+      "Pique-nique au bord de l'Erdre",
+      "Semi-marathon de Nantes",
+      "Repeindre la cuisine",
+    ]);
+    await expect(rows.nth(0).getByTestId("souvenir-favourite")).toBeVisible();
+    await expect(rows.nth(1).getByTestId("souvenir-favourite")).toHaveCount(0);
+    await expect(rows.nth(2)).toHaveAttribute("data-kind", "achievement");
+
+    // The favourite's own day has its line, and no « Moments forts ».
+    await openLife(page, `?period=day&date=${MIXED_MONTH}-08`);
+    await expect(page.getByTestId("timeline-summary-part")).toHaveText(["1 souvenir"]);
+    await expect(highlights).toHaveCount(0);
+
+    await openLife(page, "?period=month&date=2020-03-15");
+    await expect(page.getByTestId("timeline-summary-empty")).toHaveText(t("recap.empty"));
+    await expect(highlights).toHaveCount(0);
+  });
 });

@@ -134,10 +134,11 @@ test("the summary's code part adds the realized project ideas; its ideas part co
 
   const part = (kind: string) =>
     page.locator(`[data-testid="timeline-summary-part"][data-kind="${kind}"]`);
+  /** A day's lines, but for the réalisations it earned (« Première idée réalisée »). */
   const lines = (day: number) =>
     page
       .locator(`[data-testid="timeline-day"][data-date="${november(day)}"]`)
-      .getByTestId("timeline-entry");
+      .locator('[data-testid="timeline-entry"]:not([data-kind="achievement"])');
   const kindOf = (line: Locator) => line.getByTestId("timeline-entry-kind");
   const progress = t("memories.timeline.codeLine");
   const realized = t("memories.timeline.kind.ideaRealized");

@@ -121,8 +121,9 @@ test("a month of composition reads its sessions, time per stage, finished and re
     "2 compositions terminées · 1 morceau sorti : Nuit claire",
   );
 
+  // Not « Première séance de composition », the réalisation the first one earned.
   const sessionLines = page
-    .getByTestId("timeline-entry")
+    .locator('[data-testid="timeline-entry"][data-kind="domain"]')
     .filter({ hasText: t("recap.music.line.compositionSession") });
   await expect(sessionLines).toHaveCount(11);
   await expect(sessionLines.filter({ hasText: "Supprimée" })).toHaveCount(0);
