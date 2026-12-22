@@ -109,9 +109,9 @@ export function getTodayUseCases(): Promise<TodayUseCases> {
 }
 
 /**
- * Calls `listener` when items, souvenirs, code projects, compositions or reading days change on this
- * device or arrive through sync, so Aujourd'hui follows quick-add and the first pull after sign-in. Returns the
- * unsubscribe.
+ * Calls `listener` when items, souvenirs, code projects, compositions or reading days change on
+ * this device or arrive through sync, so Aujourd'hui follows quick-add and the first pull after
+ * sign-in. Returns the unsubscribe.
  */
 export async function subscribeToday(listener: () => void): Promise<() => void> {
   const [

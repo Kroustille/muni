@@ -85,7 +85,9 @@ export function wireClientReadingDays(deps: {
     const opened = await meta.get("readingDaysFirstOpen").catch(() => undefined);
     await history.prepare();
     // A new device has nothing to keep: its first sync must not wait.
-    if (opened !== undefined || (await db.countFromIndex("items", "type", "book")) === 0) return;
+    if (opened !== undefined) return;
+    const books = await db.countFromIndex("items", "type", "book").catch(() => 0);
+    if (books === 0) return;
     firstScreen = sleep(FIRST_KEEP_DELAY_MS).then(() => history.keep());
   }
 
