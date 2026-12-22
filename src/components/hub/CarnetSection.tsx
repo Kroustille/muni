@@ -12,7 +12,8 @@ export function CarnetSection() {
       <h2 id="carnet-title" className="surtitre">
         {t("carnet.title")}
       </h2>
-      <ul className="grid grid-cols-2 gap-2">
+      {/* Two across, or one per line when large text leaves a tile too narrow for its word. */}
+      <ul className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,8.5rem),1fr))] gap-2">
         {CARNET_ENTRIES.map(({ key, href, labelKey, icon: Icon }) => (
           <li key={key} className="flex">
             <Link

@@ -117,7 +117,8 @@ function MilestoneEntry({
   return (
     <EntryLink
       href={timelineEntryHref(entry)}
-      className={`flex items-center gap-3 p-3 text-encre ${entry.kind === "achievement" ? MOMENT : PLAIN}`}
+      // The words go under the icon when large text leaves them less than 7 rem beside it.
+      className={`flex flex-wrap items-center gap-x-3 gap-y-1.5 p-3 text-encre ${entry.kind === "achievement" ? MOMENT : PLAIN}`}
     >
       <span
         aria-hidden
@@ -125,7 +126,7 @@ function MilestoneEntry({
       >
         <Icon className="size-[1.125rem]" strokeWidth={1.75} />
       </span>
-      <span className="flex min-w-0 flex-col gap-0.5">
+      <span className="flex min-w-0 grow basis-28 flex-col gap-0.5">
         <KindLabel visual={visual} moment />
         <span className="font-display text-base leading-snug font-bold break-words">
           {entry.title}
@@ -170,7 +171,8 @@ function LineText({
   );
 }
 
-const LINE = `flex items-center gap-3 px-3 py-2.5 text-encre ${PLAIN}`;
+/** The stars go under the title when large text leaves them no room beside it. */
+const LINE = `flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2.5 text-encre ${PLAIN}`;
 
 function DomainEntry({ entry }: { entry: Extract<TimelineEntry, { kind: "domain" }> }) {
   const visual = timelineEntryVisual(entry);
@@ -209,24 +211,31 @@ function IdeaRealizedEntry({
   );
 }
 
-/** « Lecture · Dune · p. 212 »: one slim line, lighter than what was finished (026 FR-015). */
+/**
+ * « Lecture · Dune · p. 212 »: one slim line, lighter than what was finished (026 FR-015). Narrow
+ * for its text (large text on a phone), the title goes under, across: it would be left no room.
+ */
 function ReadingEntry({ entry }: { entry: Extract<TimelineEntry, { kind: "reading" }> }) {
   return (
-    <EntryLink
-      href={timelineEntryHref(entry)}
-      className="flex min-h-11 items-center gap-1.5 rounded-card border border-transparent px-3 text-encre"
-    >
-      <span className="flex shrink-0">
-        <KindLabel visual={timelineEntryVisual(entry)} />
-      </span>
-      <span className="text-sourdine">·</span>
-      <span className="min-w-0 truncate text-[0.9375rem]">{entry.title}</span>
-      {entry.page ? (
-        <span className="shrink-0 text-[0.8125rem] text-sourdine">
-          · {t("detail.quotes.pageShort", { page: entry.page })}
+    <div className="@container">
+      <EntryLink
+        href={timelineEntryHref(entry)}
+        className="flex min-h-11 items-center gap-x-1.5 rounded-card border border-transparent px-3 text-encre @max-[12rem]:flex-wrap"
+      >
+        <span className="flex shrink-0">
+          <KindLabel visual={timelineEntryVisual(entry)} />
         </span>
-      ) : null}
-    </EntryLink>
+        <span className="text-sourdine @max-[12rem]:hidden">·</span>
+        <span className="min-w-0 truncate text-[0.9375rem] @max-[12rem]:order-last @max-[12rem]:line-clamp-2 @max-[12rem]:basis-full @max-[12rem]:whitespace-normal">
+          {entry.title}
+        </span>
+        {entry.page ? (
+          <span className="shrink-0 text-[0.8125rem] text-sourdine">
+            · {t("detail.quotes.pageShort", { page: entry.page })}
+          </span>
+        ) : null}
+      </EntryLink>
+    </div>
   );
 }
 

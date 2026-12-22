@@ -15,7 +15,8 @@ export function LookBackSection() {
       <h2 id="look-back-title" className="surtitre">
         {t("lookBack.title")}
       </h2>
-      <ul className="grid grid-cols-3 gap-2">
+      {/* Three across, or one per line when large text leaves a tile too narrow for its word. */}
+      <ul className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,5.25rem),1fr))] gap-2">
         {LOOK_BACK_ENTRIES.map(({ key, href, labelKey, shortLabelKey, icon: Icon, domain }) => (
           <li key={key} className="flex">
             <Link

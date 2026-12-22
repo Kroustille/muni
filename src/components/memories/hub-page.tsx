@@ -19,7 +19,7 @@ export function HubPage({
 }) {
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-col gap-5 p-4 md:pt-8">
-      <div className="flex min-h-11 items-center justify-between gap-3">
+      <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-3">
         <h1>{t(titleKey)}</h1>
         {action}
       </div>

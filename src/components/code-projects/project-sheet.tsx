@@ -33,7 +33,7 @@ export function ProjectSheet(props: ProjectSheetProps) {
   return <ProjectSheetForm key={props.project?.id ?? "new"} {...props} />;
 }
 
-export const FIELD_LABEL = "text-[13px] font-semibold text-encre";
+export const FIELD_LABEL = "text-[0.8125rem] font-semibold text-encre";
 export const FIELD_INPUT =
   "min-h-11 rounded-control border bg-carte px-3 text-base text-encre placeholder:text-sourdine focus-visible:border-plume focus-visible:outline-2 focus-visible:outline-plume";
 

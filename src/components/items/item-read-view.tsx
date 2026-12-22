@@ -143,11 +143,11 @@ function ItemHero({
 
   return (
     <section className="@container" data-testid="detail-hero">
-      <div className="grid grid-cols-[92px_minmax(0,1fr)] grid-rows-[1fr_auto] items-end gap-x-3">
+      <div className="grid grid-cols-[92px_minmax(0,1fr)] grid-rows-[1fr_auto] items-end gap-x-3 @max-[12rem]:grid-cols-1">
         {item.type === "shopping" ? (
           <span
             aria-hidden
-            className="row-span-2 flex size-[92px] items-center justify-center rounded-card"
+            className="row-span-2 flex size-[92px] items-center justify-center rounded-card @max-[12rem]:row-span-1"
             style={{ backgroundColor: visual.accentSoft, color: visual.accentColor }}
           >
             <Icon className="size-10" strokeWidth={1.5} />
@@ -161,9 +161,10 @@ function ItemHero({
             className="row-span-2 shadow-carte @max-[20rem]:row-span-1"
           />
         )}
-        <div className="flex min-w-0 flex-col items-start gap-1.5">
+        {/* Under the cover when large text would cut the title's words beside it. */}
+        <div className="flex min-w-0 flex-col items-start gap-1.5 @max-[12rem]:mt-3">
           <Heading
-            className="font-display text-[1.5rem] leading-[1.1] font-extrabold tracking-[-0.01em] break-words"
+            className="max-w-full font-display text-[1.5rem] leading-[1.1] font-extrabold tracking-[-0.01em] break-words"
             data-testid="detail-title"
           >
             {item.title}
@@ -563,14 +564,17 @@ function Informations({ item, ctx }: { item: Item; ctx: ReadContext }) {
   return (
     <TitledCard title={t("detail.information")} testId="detail-information">
       {rows.length > 0 ? (
-        <dl className="grid grid-cols-[minmax(6.5rem,auto)_minmax(0,1fr)] gap-x-4 gap-y-2 text-[0.9375rem]">
-          {rows.map((entry) => (
-            <div key={entry.key} className="contents">
-              <dt className="text-sourdine">{entry.label}</dt>
-              <dd className="min-w-0 break-words">{entry.value}</dd>
-            </div>
-          ))}
-        </dl>
+        // Large text on a phone: the value goes under its label, which would leave it no room.
+        <div className="@container">
+          <dl className="grid grid-cols-[minmax(6.5rem,auto)_minmax(0,1fr)] gap-x-4 gap-y-2 text-[0.9375rem] @max-[12rem]:grid-cols-1">
+            {rows.map((entry) => (
+              <div key={entry.key} className="contents">
+                <dt className="text-sourdine">{entry.label}</dt>
+                <dd className="min-w-0 break-words">{entry.value}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
       ) : null}
       {hasLinks ? (
         <ExternalLinkActions spotifyUrl={item.spotifyUrl} soundcloudUrl={item.soundcloudUrl} />

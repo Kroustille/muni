@@ -85,7 +85,7 @@ function DayPickerForm({
       testId={testId}
       initialFocusRef={fieldRef}
       footer={
-        <div className="flex items-center justify-end gap-2">
+        <div className="flex flex-wrap items-center justify-end gap-2">
           <Button variant="quiet" onClick={onClose}>
             {t("action.cancel")}
           </Button>
@@ -122,7 +122,7 @@ function DayPickerForm({
             }}
             aria-invalid={invalid || undefined}
             aria-describedby={invalid ? `${id}-day-error` : undefined}
-            className={`${FIELD_INPUT} ${fieldBorder(invalid)} min-w-44 self-start`}
+            className={`${FIELD_INPUT} ${fieldBorder(invalid)} min-w-[min(11rem,100%)] max-w-full self-start`}
             data-testid="project-day-input"
           />
         </Field>
