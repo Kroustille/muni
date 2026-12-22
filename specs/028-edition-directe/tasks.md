@@ -25,12 +25,12 @@
 
 ## Phase 1: Setup (wave 0, one agent)
 
-- [ ] T2801 [P] [S0] Write `tests/e2e/direct-edit-taps.spec.ts` (SC-001). It counts the taps of today's pages, keyboard excluded, and **passes on today's code**: a souvenir's title (2), mood (3), person (3), date moved to yesterday (4); a book's title (3), ambiance (4), loan to someone known (4), first impressions (3). Each count is a named constant with its « after » value beside it. If a count differs from the spec's « before », keep the real one and say so in the report.
-- [ ] T2802 [P] [S0] Write `tests/e2e/direct-edit-helpers.ts` and the aliases of `tests/e2e/affected-map.json`:
+- [x] T2801 [P] [S0] Write `tests/e2e/direct-edit-taps.spec.ts` (SC-001). It counts the taps of today's pages, keyboard excluded, and **passes on today's code**: a souvenir's title (2), mood (3), person (3), date moved to yesterday (4); a book's title (3), ambiance (4), loan to someone known (4), first impressions (3). Each count is a named constant with its « after » value beside it. If a count differs from the spec's « before », keep the real one and say so in the report.
+- [x] T2802 [P] [S0] Write `tests/e2e/direct-edit-helpers.ts` and the aliases of `tests/e2e/affected-map.json`:
   - `openField`, `typeInField`, `leaveField`, `fieldNames`, `outboxIds`, `sendToBackground`, `killAndReopen` ([interfaces](#e2e-helpers));
   - `seedFullSouvenir` and `seedBareSouvenir`, `seedFullBook` and `seedBareBook` (every setting of FR-040, or none);
   - alias `"direct-edit"` → `["direct-edit-*", "memories-souvenirs", "item-detail"]`, checked by `tests/unit/dev-tooling/affected-specs.test.ts`. 027's wave 3 owns that map: add the alias after T2740.
-- [ ] T2803 [S0] Write the types and stubs that let wave 1 start in parallel, exactly as in [Interfaces](#interfaces-fixed-between-areas):
+- [x] T2803 [S0] Write the types and stubs that let wave 1 start in parallel, exactly as in [Interfaces](#interfaces-fixed-between-areas):
   - `src/application/direct-edit/types.ts`, `src/application/ports/unfinished-text-store.ts`;
   - stubs that throw `not implemented`: `src/application/direct-edit/text-rules.ts`, `src/application/direct-edit/text-session.ts`, `src/application/direct-edit/unfinished-texts.ts`, `src/application/direct-edit/direct-edits.ts`, `src/components/direct-edit/direct-edit-scope.tsx`;
   - the `edit.*` strings of [plan § French strings](plan.md#french-strings) that belong to no page, in `src/i18n/fr.json`, and the `edit.` prefix in `tests/unit/memories-growth/tone.test.ts`.
@@ -56,11 +56,11 @@
   - after `close()`, nothing is written; a full or blocked storage throws nothing;
   - the wiper removes the copies and keeps the theme and the hint.
 - [ ] T2807 [S0] [US4] Implement `src/application/direct-edit/unfinished-texts.ts`, `src/adapters/browser/unfinished-text-store.ts` and `src/adapters/browser/tab-presence.ts`. In `src/composition/client.ts`: `getUnfinishedTexts()`, `close()` in `closeConnections` and in `blocking` when the database is being deleted, and the hint's key in `keepLocalStorageKeys` ([plan § Wiped at sign-out](plan.md#wiped-at-sign-out)). Depends on T2803 and T2806.
-- [ ] T2808 [P] [S0] Write the tests of the new use-case methods (failing first), in `tests/unit/memories-growth/souvenir-use-cases.test.ts`, `tests/unit/items.test.ts`, `tests/unit/book-quotes.test.ts`, `tests/unit/movie-quotes.test.ts` and `tests/unit/celebrations/`:
+- [x] T2808 [P] [S0] Write the tests of the new use-case methods (failing first), in `tests/unit/memories-growth/souvenir-use-cases.test.ts`, `tests/unit/items.test.ts`, `tests/unit/book-quotes.test.ts`, `tests/unit/movie-quotes.test.ts` and `tests/unit/celebrations/`:
   - `editSouvenir`: **two changes started together both survive**; a sync landing between the read and the write survives; nothing changed writes and stamps nothing (SC-005); a deleted souvenir is refused;
   - `editItem`: `before` is the row the write replaced; an unchanged value isn't stamped; `reading: { kind: "undo" }` passes through; the same stored row as `updateItem` for the same patch (SC-010); « Lu » celebrates;
   - `editQuote`, `restoreQuote`: text and page together; a deleted quote comes back with its words.
-- [ ] T2809 [S0] Implement them ([plan § Saving: direct edits](plan.md#saving-direct-edits)), depending on T2808:
+- [x] T2809 [S0] Implement them ([plan § Saving: direct edits](plan.md#saving-direct-edits)), depending on T2808:
   - `update(id, change)` in `src/application/ports/memories-growth-repositories.ts` and `src/adapters/indexeddb/memories-growth-repositories.ts`, in one transaction with the outbox; the same method in `src/adapters/indexeddb/people-places-repositories.ts`, which implements the same port; the in-memory stores of the unit tests;
   - `src/application/memories-growth/souvenir-use-cases.ts`: `editSouvenir`, and today's three writes through `update`;
   - `src/application/items.ts`, `src/application/books/book-quotes.ts`, `src/application/movies/movie-quotes.ts`;

@@ -31,7 +31,8 @@ Run from the main checkout, on main, with no tracked changes (untracked files ar
   --checks-only    only run the checks on the current tree (no merge/push); prettier checks
                    files changed since --base (default: merge-base with origin/main or main)
   --quick          with --checks-only, the agents' inner loop: typecheck, eslint, prettier and
-                   `vitest related` on the files changed since --base (host zone only), no
+                   `vitest related` on the files changed since --base plus the repo-wide guards
+                   (i18n audit, architecture, tone, contrast; host zone only), no
                    build, no UTC run. Integration always runs the full checks.
 
 Exit: 0 green, 1 a check failed, 2 usage/precondition, 3 conflict, 4 push rejected.
@@ -251,6 +252,9 @@ run_checks() { # base label
     if ((${#sources[@]} == 0)); then
       record vitest OK "(no changed source files)" ""
     else
+      # Guards that read every source file: nothing imports them, so `related` never picks them.
+      sources+=(tests/unit/{i18n-audit,architecture,static-app-routes}.test.ts
+        tests/unit/memories-growth/tone.test.ts tests/unit/design/tokens-contrast.test.ts)
       check_vitest vitest "" "${sources[@]}"
     fi
     printf '%s\n' "${summary[@]}"

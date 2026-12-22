@@ -29,6 +29,7 @@
     "src/adapters/postgres/db-types.ts"
   ],
   "aliases": {
+    "direct-edit": ["direct-edit-*", "memories-souvenirs", "item-detail"],
     "souvenir": ["memories-*", "*-souvenirs"],
     "memories": ["memories-*", "*-souvenirs"],
     "people-places": ["people-*", "places-*"],
