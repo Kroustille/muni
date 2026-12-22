@@ -381,23 +381,33 @@ function expectNoMergeablePair(lines: readonly ShoppingLine[]) {
 describe("decideShoppingAdd: SC-005 property", () => {
   const SEQUENCES = 300;
   const STEPS = 60;
+  // 3–4 s with coverage on a CI runner, 7 s on a slow one: past Vitest's default 5 s.
+  const TIMEOUT_MS = 60_000;
 
-  it("never adds a second mergeable unchecked line, and every sum is exact (adds, checks, deletes)", () => {
-    for (let seed = 1; seed <= SEQUENCES; seed++) {
-      const random = seededRandom(seed);
-      const sim: Simulation = { lines: [], clock: 0, ids: 1000 };
-      for (let i = 0; i < STEPS; i++) {
-        step(sim, random, false);
-        expectNoMergeablePair(sim.lines);
+  it(
+    "never adds a second mergeable unchecked line, and every sum is exact (adds, checks, deletes)",
+    () => {
+      for (let seed = 1; seed <= SEQUENCES; seed++) {
+        const random = seededRandom(seed);
+        const sim: Simulation = { lines: [], clock: 0, ids: 1000 };
+        for (let i = 0; i < STEPS; i++) {
+          step(sim, random, false);
+          expectNoMergeablePair(sim.lines);
+        }
       }
-    }
-  });
+    },
+    TIMEOUT_MS,
+  );
 
-  it("decides each add right after unit edits too", () => {
-    for (let seed = 1; seed <= SEQUENCES; seed++) {
-      const random = seededRandom(10_000 + seed);
-      const sim: Simulation = { lines: [], clock: 0, ids: 1000 };
-      for (let i = 0; i < STEPS; i++) step(sim, random, true);
-    }
-  });
+  it(
+    "decides each add right after unit edits too",
+    () => {
+      for (let seed = 1; seed <= SEQUENCES; seed++) {
+        const random = seededRandom(10_000 + seed);
+        const sim: Simulation = { lines: [], clock: 0, ids: 1000 };
+        for (let i = 0; i < STEPS; i++) step(sim, random, true);
+      }
+    },
+    TIMEOUT_MS,
+  );
 });
