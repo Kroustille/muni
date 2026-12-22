@@ -18,13 +18,23 @@ export type DomainStaleContributor = {
   ): Promise<ActivitySuggestionCandidate[]>;
 };
 
-export function bookActivityAnchor(item: Item, timeZone: string): string | null {
+/**
+ * The day « resume reading » is measured from. `lastReadingDay` is the book's last reading day
+ * (026 FR-023), null when it has none; leave it out where reading days are not available, and
+ * the item stamps tell the last activity.
+ */
+export function bookActivityAnchor(
+  item: Item,
+  timeZone: string,
+  lastReadingDay?: string | null,
+): string | null {
   if (item.type !== "book" || item.deletedAt !== null || !item.title.trim()) {
     return null;
   }
-  const days = deriveReadingActivityDays([item], timeZone);
-  if (days.size > 0) {
-    return maxLocalDate(...days);
+  if (lastReadingDay) return lastReadingDay;
+  if (lastReadingDay === undefined) {
+    const days = deriveReadingActivityDays([item], timeZone);
+    if (days.size > 0) return maxLocalDate(...days);
   }
   const statusTouch = item.fieldsUpdatedAt.status;
   if (statusTouch) {

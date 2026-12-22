@@ -4,6 +4,7 @@ import type { FitnessSessionTemplateRepository } from "@/application/ports/fitne
 import type { FitnessSkipRepository } from "@/application/ports/fitness-skip-repository";
 import type { FitnessWorkoutRepository } from "@/application/ports/fitness-workout-repository";
 import type { ActivitySuggestionStore } from "@/application/ports/activity-suggestion-store";
+import type { ReadingDaysQuery } from "@/application/reading-days/reading-days-query";
 import type {
   ActivitySuggestionCandidate,
   ActivitySuggestionSlot,
@@ -28,6 +29,8 @@ export type SuggestionsDeps = {
   fitnessSkips?: FitnessSkipRepository;
   musicPractice?: MusicPracticeSuggestionPorts;
   plants?: PlantsSuggestionPorts;
+  /** 026: books are measured from their last reading day; without it, from the item stamps. */
+  readingDays?: ReadingDaysQuery;
   idGenerator: IdGenerator;
   now: () => number;
 };

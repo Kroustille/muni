@@ -1,7 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { booksStaleContributor } from "@/application/suggestions/contributors/books-stale-contributor";
+import { createReadingDaysQuery } from "@/application/reading-days/reading-days-query";
 import type { Item } from "@/domain/item";
+import { buildReadingDay, memoryReadingDayStore } from "../reading-days/fixtures";
 import { InMemoryItemRepository } from "../../helpers/in-memory-item-repository";
 import { CALENDAR_DAY, TZ, dateOnlyDaysAgo } from "./fixtures";
 
@@ -131,5 +133,81 @@ describe("booksStaleContributor", () => {
 
     const candidates = await booksStaleContributor.listStaleCandidates({ items } as never, ctx);
     expect(candidates).toHaveLength(0);
+  });
+});
+
+describe("booksStaleContributor: from the last reading day (026 FR-023)", () => {
+  const ctx = { calendarDay: CALENDAR_DAY, timeZone: TZ };
+  const at = (days: number) => dateOnlyDaysAgo(days) + "T10:00:00.000Z";
+  const reading = (overrides: Partial<Item> = {}) =>
+    book({ status: "reading", fieldsUpdatedAt: { status: at(40) }, ...overrides });
+
+  async function candidates(item: Item, readOn: string[]) {
+    const items = new InMemoryItemRepository();
+    await items.put(item, { enqueue: false });
+    const rows = await Promise.all(
+      readOn.map((day) => buildReadingDay({ bookId: item.id, readOn: day })),
+    );
+    const readingDays = createReadingDaysQuery({ items, days: memoryReadingDayStore(rows) });
+    return booksStaleContributor.listStaleCandidates({ items, readingDays } as never, ctx);
+  }
+
+  it("says nothing 13 days after the last reading day, and suggests after 14", async () => {
+    expect(await candidates(reading(), [dateOnlyDaysAgo(30), dateOnlyDaysAgo(13)])).toEqual([]);
+
+    const [candidate] = await candidates(reading(), [dateOnlyDaysAgo(30), dateOnlyDaysAgo(14)]);
+    expect(candidate).toMatchObject({
+      kind: "resume_reading",
+      staleAnchorDate: dateOnlyDaysAgo(14),
+      score: 14,
+    });
+  });
+
+  it("measures from the reading day, not from a later change of status", async () => {
+    const paused = reading({ status: "paused", fieldsUpdatedAt: { status: at(2) } });
+    expect(await candidates(paused, [dateOnlyDaysAgo(20)])).toMatchObject([
+      { staleAnchorDate: dateOnlyDaysAgo(20) },
+    ]);
+  });
+
+  it("falls back to the status stamp, then to the creation day, without any reading day", async () => {
+    // A page stamp alone is no longer a reading day: the day itself is recorded.
+    const stamped = reading({ fieldsUpdatedAt: { status: at(20), pagesRead: at(3) } });
+    expect(await candidates(stamped, [])).toMatchObject([{ staleAnchorDate: dateOnlyDaysAgo(20) }]);
+    expect(await candidates(reading({ fieldsUpdatedAt: { status: at(10) } }), [])).toEqual([]);
+    expect(await candidates(reading({ fieldsUpdatedAt: {} }), [])).toMatchObject([
+      { staleAnchorDate: dateOnlyDaysAgo(90) },
+    ]);
+  });
+
+  it("counts a finish day as a reading day", async () => {
+    const items = new InMemoryItemRepository();
+    const item = reading();
+    await items.put(item, { enqueue: false });
+    const line = (day: string, finished: boolean) => ({
+      bookId: item.id,
+      title: item.title,
+      day,
+      page: null,
+      finished,
+    });
+    const readingDays = {
+      list: async () => [line(dateOnlyDaysAgo(20), false), line(dateOnlyDaysAgo(5), true)],
+      subscribe: () => () => {},
+    };
+    expect(
+      await booksStaleContributor.listStaleCandidates({ items, readingDays } as never, ctx),
+    ).toEqual([]);
+  });
+
+  it("does not read the days when no book is being read", async () => {
+    const items = new InMemoryItemRepository();
+    await items.put(book({ fieldsUpdatedAt: { status: at(31) } }), { enqueue: false });
+    const list = vi.fn(async () => []);
+    const readingDays = { list, subscribe: () => () => {} };
+    expect(
+      await booksStaleContributor.listStaleCandidates({ items, readingDays } as never, ctx),
+    ).toHaveLength(1);
+    expect(list).not.toHaveBeenCalled();
   });
 });
