@@ -404,6 +404,25 @@ test.describe("with the keyboard alone", () => {
     await expectFocusOn(page, add("body"));
   });
 
+  test("the last person let go: the focus goes to « + Avec », even closed at once", async ({
+    page,
+  }) => {
+    await signInReady(page);
+    const { souvenir } = await seedFullSouvenir(page);
+    await open(page, souvenir.id);
+    await expect(field(page, "with")).toContainText("Léa");
+    await tabTo(page, changeButton("with"));
+    await page.keyboard.press("Enter");
+    const chosen = page.getByRole("dialog").getByTestId("link-picker-selected");
+    await expect(chosen).toHaveText("Léa");
+    await tabTo(page, "[data-testid=link-picker-selected]");
+    await page.keyboard.press("Enter");
+    await expect(chosen).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    await expect(field(page, "with")).toHaveCount(0);
+    await expectFocusOn(page, add("with"));
+  });
+
   test("the focus is always seen", async ({ page }) => {
     await signInReady(page);
     const { souvenir } = await seedFullSouvenir(page);
