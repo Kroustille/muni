@@ -141,12 +141,16 @@ test("a query still asks the network; a page never stored waits for it, a stored
     await expect(page.getByTestId("detail-title")).toHaveText(never.title);
     expect(Date.now() - started).toBeGreaterThanOrEqual(holdMs);
 
-    // The stored pages are the build's exact URLs: a query is another page, asked of the network.
+    // A stored page has no query, but for the Fil de vie's period (027, below): any other query
+    // is another page, asked of the network, beside a period too.
     await page.goto("/?from=e2e", { timeout: 15_000 });
     await expect(page.getByTestId("today-greeting")).toBeVisible();
+    await page.goto("/souvenirs?month=2026-03&from=e2e", { timeout: 15_000 });
+    await expect(TABS[2].shown(page)).toBeVisible();
     expect(slow.seen.filter((r) => r.document).map((r) => r.path + r.search)).toEqual([
       `/items/${never.id}`,
       "/?from=e2e",
+      "/souvenirs?month=2026-03&from=e2e",
     ]);
   } finally {
     await delayed.release();
@@ -179,6 +183,50 @@ test("offline, a cold launch and the four tabs open from the device", async ({ p
     await launched.goto(`/items/${kept.id}`);
     await expect(launched.getByTestId("detail-title")).toHaveText(kept.title);
     await launched.close();
+  } finally {
+    await context.setOffline(false);
+  }
+});
+
+test("a link with a period opens from the device, never visited: page requests held, then offline (027)", async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  await signInWithWorker(page);
+  const links = [
+    "/souvenirs?month=2026-03",
+    "/souvenirs?period=month&date=2026-11-30",
+    "/recap?period=year",
+    "/recap?period=month&date=2026-11-15",
+  ];
+  const openAll = async () => {
+    const launched = await context.newPage();
+    for (const link of links) {
+      const response = await launched.goto(link);
+      expect(response?.status(), link).toBe(200);
+      expect(response?.fromServiceWorker(), link).toBe(true);
+      await expect(launched.getByRole("heading", { level: 1 }), link).toBeVisible();
+    }
+    // The page still reads its own query.
+    await launched.goto(links[0]);
+    await expect(TABS[2].shown(launched)).toBeVisible();
+    expect(new URL(launched.url()).search).toBe("?month=2026-03");
+    await launched.close();
+  };
+
+  const { match, seen } = seenBy(pageTraffic(baseURL));
+  const held = await holdRequests(context, { match, forever: true });
+  try {
+    await openAll();
+    expect(seen.filter((r) => r.document)).toEqual([]);
+  } finally {
+    await held.release();
+  }
+
+  await context.setOffline(true);
+  try {
+    await openAll();
   } finally {
     await context.setOffline(false);
   }

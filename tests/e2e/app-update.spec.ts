@@ -412,10 +412,21 @@ test("while a newer build waits, a page opens it from the network, or from the d
     expect(network.seen.filter((r) => r.document).map((r) => r.path)).toEqual(["/library"]);
     expect(await waitingWorker()).toMatch(/deploy=next$/);
 
-    // Offline: the stored page.
-    await context.setOffline(true);
-    await other.goto("/souvenirs");
+    // A link with a period (027) too: this build stored its page, but the newer one goes first.
+    network.seen.length = 0;
+    await other.goto("/souvenirs?month=2026-03");
     await expect(TABS[2].shown(other)).toBeVisible();
+    expect(network.seen.filter((r) => r.document).map((r) => r.path + r.search)).toEqual([
+      "/souvenirs?month=2026-03",
+    ]);
+    expect(await waitingWorker()).toMatch(/deploy=next$/);
+
+    // Offline: the stored page, without and with a period.
+    await context.setOffline(true);
+    for (const path of ["/souvenirs", "/souvenirs?month=2026-02"]) {
+      await other.goto(path);
+      await expect(TABS[2].shown(other)).toBeVisible();
+    }
     await context.setOffline(false);
     await other.close();
   } finally {
