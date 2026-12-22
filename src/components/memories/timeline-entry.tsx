@@ -181,7 +181,7 @@ function ReadingEntry({ entry }: { entry: Extract<TimelineEntry, { kind: "readin
       href={timelineEntryHref(entry)}
       className="flex min-h-11 items-center gap-1.5 rounded-card border border-transparent px-3 text-encre"
     >
-      <span className="shrink-0">
+      <span className="flex shrink-0">
         <KindLabel visual={timelineEntryVisual(entry)} />
       </span>
       <span className="text-sourdine">·</span>
