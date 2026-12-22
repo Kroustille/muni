@@ -6,7 +6,7 @@
 
 **Created**: 2026-12-22
 
-**Status**: Specified. The owner locked seven product decisions on **2026-12-22** ([Clarifications](#clarifications)). Ten [open points](#open-points) remain, each with a proposal already written into the requirements: the owner can accept them all at once. No plan, no tasks; nothing is built.
+**Status**: Specified. The owner locked seven product decisions on **2026-12-22** ([Clarifications](#clarifications)). The owner accepted the ten proposals of the former open points the same day ([Accepted proposals](#accepted-proposals)): they are locked too. Nothing is built.
 
 No schema migration and no new synced data are expected. Unfinished texts are kept on the device only (FR-024); if they need an IndexedDB store, it takes the next version at merge time (**15** today; the code is at 14).
 
@@ -393,11 +393,11 @@ No synced entity changes.
 - **SC-010**: After each stage, goals, réalisations, reading days and « Ta semaine » are **identical** for the same changes made the old way.
 - **SC-011**: Every string passes the 009 tone check: « tu », no reproach for an empty field.
 
-## Open points
+## Accepted proposals
 
-Real choices the seven decisions leave open. Each proposal is already written above.
+The former open points. The owner accepted them all on **2026-12-22** (« OK pour tout »). They are written into the requirements.
 
-| # | Question | Proposal |
+| # | Question | Decision |
 |---|---|---|
 | P1 | **How to end a long text?** Return adds a line, so the keyboard cannot say « done ». | A quiet « OK » under the text while it is edited. It only ends the typing. Every other way out saves too, Échap included. |
 | P2 | **« Annuler » after every tap?** | Yes for texts, choices, status, stars, favourite, dates, people. No for − / +, « Dans le panier », ticks and episodes: the same button undoes them. |
