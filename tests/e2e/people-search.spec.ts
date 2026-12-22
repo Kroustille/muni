@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { signIn, t } from "./list-helpers";
-import { addSouvenirPerson, picker } from "./people-places-helpers";
+import { addSouvenirPerson, closePicker, picker } from "./people-places-helpers";
 
 /**
  * 017 US5 (T1741): find people. Search « elodie » finds Élodie under « Personnes »; Souvenirs ›
@@ -66,10 +66,10 @@ test("people are found by any spelling, listed in French order, and searched off
   await page.getByTestId("souvenir-card").filter({ hasText: "Brunch" }).click();
   await expect(page.getByRole("heading", { name: "Brunch", level: 1 })).toBeVisible();
   await page.context().setOffline(true);
-  await page.getByTestId("souvenir-with").getByTestId("souvenir-add-person").click();
+  await page.getByTestId("souvenir-with").getByTestId("edit-change").click();
   await picker(page).getByRole("searchbox").fill("zoe");
   await picker(page).getByTestId("link-picker-result").filter({ hasText: "Zoé" }).click();
-  await picker(page).getByTestId("link-picker-done").click();
+  await closePicker(page);
   await expect(page.getByTestId("souvenir-with").getByTestId("souvenir-entity-chip")).toHaveText([
     "Arthur",
     "Zoé",

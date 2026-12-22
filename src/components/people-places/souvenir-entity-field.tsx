@@ -20,8 +20,8 @@ const PLUME_TINT = "color-mix(in srgb, var(--plume) 14%, transparent)";
 
 /**
  * A person or place on a souvenir (017 ui-routes, T1723): plume chip with its icon and name,
- * leading to its page; « Camille · supprimé » in `sourdine` once deleted. In a form it gets a
- * 44 px remove button instead of the link.
+ * leading to its page; « Camille · supprimé » in `sourdine` once deleted. In a form, or once it
+ * is deleted, it gets a 44 px remove button instead of the link.
  */
 export function EntityChip({
   resolved,
@@ -71,13 +71,15 @@ export function EntityChip({
     );
   }
   return (
+    // A 32 px chip in a 44 px target.
     <Link
       href={linkHref(resolved.link, resolved.targetId)}
-      className={chipClasses("min-h-8 max-w-full text-sm hover:brightness-95")}
-      style={style}
+      className="inline-flex min-h-11 max-w-full min-w-11 items-center hover:brightness-95"
       data-testid="souvenir-entity-chip"
     >
-      {body}
+      <span className={chipClasses("min-h-8 max-w-full text-sm")} style={style}>
+        {body}
+      </span>
     </Link>
   );
 }
@@ -85,21 +87,19 @@ export function EntityChip({
 const isKind = (kind: EntityKind) => (link: SouvenirLink) => link.kind === kind;
 
 /**
- * « Avec » (people) or « Où » (places) on a souvenir: its chips and « Ajouter quelqu'un » /
- * « Ajouter un lieu », which opens the shared LinkPicker on that kind only (create included).
- * `onChange` receives the souvenir's whole link set; other links are kept as they are.
+ * « Avec » (people) or « Où » (places) in the form of a new souvenir: its chips and « Ajouter
+ * quelqu'un » / « Ajouter un lieu », which opens the shared LinkPicker on that kind only (create
+ * included). `onChange` receives the whole link set; other links are kept as they are. On the
+ * page of a souvenir, see `souvenir-entity-row.tsx` (028).
  */
 export function SouvenirEntityField({
   kind,
   links,
   onChange,
-  removable,
 }: {
   kind: EntityKind;
   links: readonly SouvenirLink[];
   onChange: (links: SouvenirLink[]) => void;
-  /** Form: chips carry a remove button; detail: chips open the person's page. */
-  removable: boolean;
 }) {
   const resolved = useResolvedLinks(links);
   const [initial, setInitial] = useState<LinkCandidate[] | null>(null);
@@ -132,17 +132,11 @@ export function SouvenirEntityField({
         {own.map((link) => {
           const row = resolved.get(linkKey(link));
           if (row === undefined) return null;
-          // A deleted person or place can always be let go (FR-017), even on the detail.
-          const gone = row.state !== "present" || row.deleted === true;
           return (
             <EntityChip
               key={linkKey(link)}
               resolved={row}
-              onRemove={
-                removable || gone
-                  ? () => onChange(links.filter((other) => linkKey(other) !== linkKey(link)))
-                  : undefined
-              }
+              onRemove={() => onChange(links.filter((other) => linkKey(other) !== linkKey(link)))}
             />
           );
         })}

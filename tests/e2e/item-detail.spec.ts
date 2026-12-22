@@ -12,6 +12,7 @@ import {
   signIn,
   t,
 } from "./list-helpers";
+import { closePicker } from "./people-places-helpers";
 
 /**
  * 016 US6 (T1669): the item detail reads before it edits. Single-field writes happen in read
@@ -276,8 +277,8 @@ test.describe("item detail Liés", () => {
     await page.getByTestId("souvenir-link-picker").click();
     await picker(page).getByRole("searchbox").fill("monte");
     await picker(page).getByTestId("link-picker-result").filter({ hasText: title }).click();
-    await picker(page).getByTestId("link-picker-done").click();
-    await expect(picker(page)).toHaveCount(0);
+    // 028: on the souvenir's page each pick is saved at once.
+    await closePicker(page);
     await expect(page.getByRole("main")).toContainText(title);
 
     await openBook(page, title);

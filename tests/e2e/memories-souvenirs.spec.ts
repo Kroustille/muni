@@ -1,5 +1,6 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
 
+import { leaveField, openField, typeInField } from "./direct-edit-helpers";
 import { signIn, t } from "./list-helpers";
 import { addSouvenirPlace, linkChip } from "./people-places-helpers";
 
@@ -163,18 +164,19 @@ test.describe("Souvenirs", () => {
 
     await page.context().setOffline(true);
 
-    // Edit in the sheet; the read view updates and says it is saved.
-    await page.getByTestId("souvenir-edit").click();
-    await expect(
-      sheet(page).getByRole("heading", { name: t("memories.sheet.edit") }),
-    ).toBeVisible();
-    await fillSheet(page, {
-      title: "Pique-nique au parc",
-      mood: t("books.mood.apaisant"),
-      body: "Du soleil et des cerises.",
-    });
-    await submitSheet(page);
-    await expect(page.getByTestId("souvenir-save-status")).toHaveText(t("memories.saved"));
+    // 028: edited where it is read, each field saved when it is left.
+    await typeInField(page, "title", "Pique-nique au parc");
+    await leaveField(page, "enter");
+    await expect(page.getByTestId("undo-toast")).toContainText(t("edit.saved.title"));
+    await typeInField(page, "body", "Du soleil et des cerises.");
+    await leaveField(page, "ok");
+    await expect(page.getByTestId("undo-toast")).toContainText(t("edit.added.body"));
+    await (
+      await openField(page, "mood")
+    )
+      .getByRole("button", { name: t("books.mood.apaisant"), exact: true })
+      .click();
+    await expect(page.getByTestId("undo-toast")).toContainText(t("edit.added.mood"));
     await expect(
       page.getByRole("heading", { name: "Pique-nique au parc", level: 1 }),
     ).toBeVisible();
@@ -185,7 +187,7 @@ test.describe("Souvenirs", () => {
     await page.getByTestId("souvenir-delete").click();
     await expect(page.getByRole("status").filter({ hasText: t("memories.deleted") })).toBeVisible();
     await expect(page.getByTestId("souvenir-gone")).toBeVisible();
-    await page.getByTestId("souvenir-undo").click();
+    await page.getByTestId("undo-toast-action").click();
     await expect(
       page.getByRole("heading", { name: "Pique-nique au parc", level: 1 }),
     ).toBeVisible();
@@ -199,8 +201,8 @@ test.describe("Souvenirs", () => {
 
     // Delete for good: once the undo window has passed, it stays deleted after a reload.
     await page.getByTestId("souvenir-delete").click();
-    await expect(page.getByTestId("souvenir-undo")).toBeVisible();
-    await expect(page.getByTestId("souvenir-undo")).toHaveCount(0, { timeout: 10_000 });
+    await expect(page.getByTestId("undo-toast")).toContainText(t("memories.deleted"));
+    await expect(page.getByTestId("undo-toast")).toHaveCount(0, { timeout: 10_000 });
     await expect(page.getByTestId("souvenir-gone")).toHaveText(t("memories.detail.notFound"));
     await page.reload();
     await expect(page.getByTestId("souvenir-gone")).toHaveText(t("memories.detail.notFound"));

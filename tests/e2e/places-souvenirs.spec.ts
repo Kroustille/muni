@@ -74,7 +74,7 @@ test("souvenirs share a place, and the old free-text place joins it", async ({ p
   await addSouvenir(page, { title: "Tarte flambée chez Yvonne", date: "2026-03-14" });
   await page.getByTestId("souvenir-card").filter({ hasText: "Tarte flambée" }).click();
   const where = page.getByTestId("souvenir-where");
-  await addSouvenirPlace(page, where, "Strasbourg");
+  await addSouvenirPlace(page, page.getByRole("main"), "Strasbourg");
   await expect(where.getByTestId("souvenir-entity-chip")).toHaveText(["Strasbourg"]);
 
   await page.goto("/places");

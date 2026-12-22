@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { addItem, openItem, openList } from "./list-helpers";
 import { PHONE, createProject, openSecondDevice, signInReady, t } from "./code-projects-helpers";
+import { closePicker } from "./people-places-helpers";
 
 test.use(PHONE);
 
@@ -56,8 +57,8 @@ test.describe("Projets de code: links and search (020 US6)", () => {
       .getByTestId("link-picker-result")
       .filter({ hasText: "Carnet de code" })
       .click();
-    await picker(page).getByTestId("link-picker-done").click();
-    await expect(picker(page)).toHaveCount(0);
+    // 028: on the souvenir's page each pick is saved at once.
+    await closePicker(page);
     await expect(page.getByRole("main")).toContainText("Carnet de code");
 
     // The project's Liés shows the souvenir (incoming) and the book (outgoing), after a reload.

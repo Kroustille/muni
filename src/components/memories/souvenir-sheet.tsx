@@ -31,9 +31,7 @@ export type SouvenirPrefill = {
 export type SouvenirSheetProps = {
   open: boolean;
   onClose: () => void;
-  /** Souvenir to edit; omit to create a new one. */
-  souvenir?: Souvenir;
-  /** Initial values when creating. */
+  /** Initial values. */
   prefill?: SouvenirPrefill;
   /** Called with the saved souvenir, right before the sheet closes. */
   onSaved?: (souvenir: Souvenir) => void;
@@ -42,13 +40,14 @@ export type SouvenirSheetProps = {
 };
 
 /**
- * Create / edit a souvenir (015 US1): title, date (today by default, never later), mood, text in
- * the user's own words, favourite, people (« Avec ») and places (« Où », 017) and links. Saves to IndexedDB and closes after the
- * local write, offline included; sync follows in the background.
+ * « Nouveau souvenir » (015 US1): title, date (today by default, never later), mood, text in the
+ * user's own words, favourite, people (« Avec ») and places (« Où », 017) and links. Saves to
+ * IndexedDB and closes after the local write, offline included; sync follows in the background.
+ * An existing one is edited on its page (028, `souvenir-detail.tsx`).
  */
 export function SouvenirSheet(props: SouvenirSheetProps) {
   if (!props.open) return null;
-  return <SouvenirSheetForm key={props.souvenir?.id ?? "new"} {...props} />;
+  return <SouvenirSheetForm {...props} />;
 }
 
 const FIELD_LABEL = "text-[13px] font-semibold text-encre";
@@ -91,7 +90,6 @@ function Field({
 
 function SouvenirSheetForm({
   onClose,
-  souvenir,
   prefill,
   onSaved,
   linkPicker = SOUVENIR_LINK_PICKER,
@@ -99,22 +97,16 @@ function SouvenirSheetForm({
   const id = useId();
   const formId = `${id}-form`;
   const [today] = useState(() => souvenirCalendarDay());
-  const [title, setTitle] = useState(souvenir?.title ?? prefill?.title ?? "");
-  const [occurredOn, setOccurredOn] = useState(
-    souvenir?.occurredOn ?? prefill?.occurredOn ?? today,
-  );
-  const [mood, setMood] = useState<BookMood | null>(souvenir?.mood ?? null);
-  // Free text from before 017 (or an older tab) stays as it is until the reconcile turns it into
-  // a place (FR-018); the form only edits place links (« Où »).
-  const [place] = useState(souvenir?.place ?? "");
-  const [body, setBody] = useState(souvenir?.body ?? "");
-  const [favourite, setFavourite] = useState(souvenir?.favourite ?? false);
-  const [links, setLinks] = useState<SouvenirLink[]>(souvenir?.links ?? prefill?.links ?? []);
+  const [title, setTitle] = useState(prefill?.title ?? "");
+  const [occurredOn, setOccurredOn] = useState(prefill?.occurredOn ?? today);
+  const [mood, setMood] = useState<BookMood | null>(null);
+  const [body, setBody] = useState("");
+  const [favourite, setFavourite] = useState(false);
+  const [links, setLinks] = useState<SouvenirLink[]>(prefill?.links ?? []);
   const [error, setError] = useState<SouvenirErrorCode | "save_failed" | null>(null);
   const [saving, setSaving] = useState(false);
   const resolved = useResolvedLinks(links);
 
-  const editing = souvenir !== undefined;
   const titleError = error === "title_required" || error === "title_too_long";
   const dateError = error === "future_date" || error === "invalid_date";
 
@@ -123,13 +115,9 @@ function SouvenirSheetForm({
     if (saving) return;
     setSaving(true);
     setError(null);
-    const fields = { title, occurredOn, mood, place, body, favourite, links };
     try {
       const useCases = await getSouvenirUseCases();
-      const saved = editing
-        ? await useCases.updateSouvenir(souvenir.id, fields)
-        : await useCases.createSouvenir(fields);
-      onSaved?.(saved);
+      onSaved?.(await useCases.createSouvenir({ title, occurredOn, mood, body, favourite, links }));
       onClose();
     } catch (caught) {
       setError(caught instanceof SouvenirError ? caught.code : "save_failed");
@@ -148,7 +136,7 @@ function SouvenirSheetForm({
     <Sheet
       open
       onClose={onClose}
-      title={editing ? t("memories.sheet.edit") : t("memories.sheet.new")}
+      title={t("memories.sheet.new")}
       testId="souvenir-sheet"
       footer={
         <div className="flex flex-col gap-2">
@@ -164,7 +152,7 @@ function SouvenirSheetForm({
             disabled={saving}
             data-testid="souvenir-submit"
           >
-            {editing ? t("action.save") : t("action.add")}
+            {t("action.add")}
           </Button>
         </div>
       }
@@ -249,8 +237,8 @@ function SouvenirSheetForm({
           </FilterChip>
         </div>
 
-        <SouvenirEntityField kind="person" links={links} onChange={setLinks} removable />
-        <SouvenirEntityField kind="place" links={links} onChange={setLinks} removable />
+        <SouvenirEntityField kind="person" links={links} onChange={setLinks} />
+        <SouvenirEntityField kind="place" links={links} onChange={setLinks} />
 
         {links.length > 0 || linkPicker ? (
           <div className="flex flex-col gap-1.5">
