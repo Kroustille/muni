@@ -10,6 +10,7 @@ import {
 } from "@/application/memories-growth/timeline-filter";
 import { WEEK_ACTIVITY_KINDS, type WeekActivityKind } from "@/application/today/week-sentence";
 import { TimelineSummary } from "@/components/memories/timeline-summary";
+import { summaryPartLines } from "@/components/memories/timeline-summary-text";
 import type { MemoriesHighlights } from "@/domain/memories-highlights";
 import type { CompositionRecapSummary } from "@/domain/recap";
 import { buildAchievement, buildSouvenir } from "./fixtures";
@@ -111,6 +112,32 @@ describe("the counts (FR-016)", () => {
     const html = render({ parts: [souvenirs(4), activity("movie", 6), ideas(8, 2)] });
     const strong = [...html.matchAll(/<strong[^>]*>([^<]*)<\/strong>/gu)].map((match) => match[1]);
     expect(strong).toEqual(["4 souvenirs", "6 films", "8 idées", "2 réalisées"]);
+  });
+
+  it("puts a full period in two lines a part, every number at the start of one", () => {
+    const parts = [souvenirs(4), activity("movie", 6), reading(9), code(12, 5), ideas(8, 2)];
+    expect(
+      parts.map((part) => summaryPartLines(part).map((line) => line.map((s) => s.text))),
+    ).toEqual([
+      [["4 souvenirs"]],
+      [["6 films"], [" vus"]],
+      [["9 jours"], [" de lecture"]],
+      [
+        ["12 jours", " de code, "],
+        ["5 idées", " réalisées"],
+      ],
+      [["8 idées", " notées, "], ["2 réalisées"]],
+    ]);
+    const full = [...parts, activity("book", 2), activity("episode", 3)];
+    expect(texts(render({ parts: full }), "timeline-summary-part")).toEqual([
+      "4 souvenirs",
+      "6 films vus",
+      "9 jours de lecture",
+      "12 jours de code, 5 idées réalisées",
+      "8 idées notées, 2 réalisées",
+      "2 livres terminés",
+      "3 épisodes vus",
+    ]);
   });
 
   it("has words for every kind of « Ta semaine »", () => {

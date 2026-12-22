@@ -26,6 +26,8 @@ type TimelinePeriodBarProps = {
   onChange(next: RecapPeriod): void;
   /** Opens « Aller à… ». */
   onOpenJump(): void;
+  /** « Revenir à aujourd'hui », where showing it moves neither ◀ nor ▶. */
+  wayBack?: ReactNode;
 };
 
 /** The period last shown, and what a screen reader was told about it. */
@@ -55,6 +57,7 @@ export function TimelinePeriodBarView({
   today,
   onChange,
   onOpenJump,
+  wayBack,
   announcement,
 }: TimelinePeriodBarProps & { announcement: string }): ReactNode {
   const { startDate, endDate, labelFr } = resolvePeriodBounds(period);
@@ -67,7 +70,8 @@ export function TimelinePeriodBarView({
       data-start={startDate}
       data-end={endDate}
     >
-      <div className="flex flex-wrap items-end gap-2">
+      {/* The label is for screen readers: « Semaine » says enough beside the dates below. */}
+      <div className="flex flex-wrap items-center gap-2 [&_label]:sr-only">
         <Select
           label={t("recap.period.granularity.label")}
           options={GRANULARITIES.map((granularity) => ({
@@ -97,7 +101,9 @@ export function TimelinePeriodBarView({
               {t("recap.period.dayYesterday")}
             </FilterChip>
           </>
-        ) : null}
+        ) : (
+          wayBack
+        )}
       </div>
       {/* Large text on a phone leaves the label no room between ◀ and ▶: it goes above them. */}
       <div className="flex items-center justify-between gap-1 @max-[16rem]:flex-wrap">
@@ -132,6 +138,8 @@ export function TimelinePeriodBarView({
           data-testid="timeline-period-next"
         />
       </div>
+      {/* The two chips of a day leave it no room above. */}
+      {period.granularity === "day" ? wayBack : null}
       <p role="status" className="sr-only">
         {announcement}
       </p>

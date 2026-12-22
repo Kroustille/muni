@@ -45,6 +45,14 @@ export function summaryPartSegments(part: SummaryPart): SentenceSegment[] {
   }
 }
 
+/** The two lines of a part in a full summary, a count first on each when it has two. */
+export function summaryPartLines(part: SummaryPart): SentenceSegment[][] {
+  const segments = summaryPartSegments(part);
+  const second = segments.findIndex((segment, index) => index > 0 && segment.strong);
+  const cut = second < 0 ? 1 : second;
+  return [segments.slice(0, cut), segments.slice(cut)].filter((line) => line.length > 0);
+}
+
 /** `souvenirs`, `movie`, `episode`…: what a part counts, one word per part. */
 export function summaryPartKind(part: SummaryPart): string {
   return part.kind === "activity" ? part.activity.kind : part.kind;

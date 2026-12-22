@@ -84,10 +84,10 @@ const Square = memo(function Square({
   );
 });
 
-function Legend() {
+function Legend({ className }: { className: string }) {
   return (
     <p
-      className="flex items-center justify-end gap-1.5 text-xs text-sourdine"
+      className={`flex shrink-0 items-center gap-1.5 text-xs text-sourdine ${className}`}
       data-testid="timeline-squares-legend"
     >
       {t("memories.squares.less")}
@@ -271,11 +271,11 @@ export function ActivitySquares({
           ))}
         </div>
       </div>
-      <Legend />
-      {/* Always there, so that nothing moves when a day is selected: where large text leaves no
-          room side by side, the button goes under the day and the place kept is taller. */}
+      {/* The legend, then the selected day in its place (beside it on a wide screen): always as
+          tall, so that nothing moves. Where large text leaves no room side by side, the button
+          goes under the day and the place kept is taller. */}
       <div
-        className="flex min-h-11 items-center justify-between gap-2 @max-[16rem]:min-h-28 @max-[16rem]:flex-col @max-[16rem]:items-start"
+        className="flex min-h-11 items-center gap-2 @max-[36rem]:justify-between @max-[16rem]:min-h-28 @max-[16rem]:flex-col @max-[16rem]:items-start"
         data-testid="timeline-squares-caption"
       >
         {selected ? (
@@ -297,6 +297,9 @@ export function ActivitySquares({
             </Button>
           </>
         ) : null}
+        <Legend
+          className={selected ? "ml-auto @max-[36rem]:hidden" : "ml-auto @max-[16rem]:self-end"}
+        />
       </div>
     </div>
   );

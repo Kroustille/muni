@@ -48,7 +48,7 @@ function ThreadLine({
     >
       <span
         aria-hidden
-        className="absolute top-4 -left-[19px] size-2.5 rounded-full ring-[3px] ring-brume"
+        className="absolute top-4 -left-[1.1875rem] size-2.5 rounded-full ring-[3px] ring-brume"
         style={{ backgroundColor: timelineDotColor(timelineEntryVisual(entry).domain) }}
       />
       <TimelineEntryCard entry={entry} resolvedLinks={resolvedLinks} />
@@ -89,7 +89,7 @@ function MonthSection({
             : label.year}
         </span>
       </h2>
-      <ol className="relative flex flex-col gap-5 pl-5 before:absolute before:top-2 before:bottom-2 before:left-[5px] before:w-0.5 before:rounded-full before:bg-trait">
+      <ol className="relative flex flex-col gap-5 pl-5 before:absolute before:top-2 before:bottom-2 before:left-[0.3125rem] before:w-0.5 before:rounded-full before:bg-trait">
         {month.days.map((day) => (
           <Fragment key={day.date}>
             {day.date === earlierFrom ? <Earlier as="li" /> : null}
@@ -97,7 +97,7 @@ function MonthSection({
               <h3 className="surtitre relative">
                 <span
                   aria-hidden
-                  className="absolute top-1/2 -left-[18px] size-2 -translate-y-1/2 rounded-full border-2 border-sourdine bg-brume"
+                  className="absolute top-1/2 -left-[1.125rem] size-2 -translate-y-1/2 rounded-full border-2 border-sourdine bg-brume"
                 />
                 {timelineDayLabel(day.date, today)}
               </h3>

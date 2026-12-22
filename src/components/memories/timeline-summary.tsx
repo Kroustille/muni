@@ -1,6 +1,6 @@
 import { ChevronRight, Feather, Flag, Sprout, type LucideIcon } from "lucide-react";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 
 import type { PeriodSummary, SummaryPart } from "@/application/memories-growth/period-summary";
 import {
@@ -9,6 +9,7 @@ import {
   type TimelineFilter,
 } from "@/application/memories-growth/timeline-filter";
 import { stageLabel } from "@/components/music-practice/composition-format";
+import type { SentenceSegment } from "@/components/today/week-sentence-text";
 import type { HighlightRow } from "@/components/recap/recap-highlights-rows";
 import type { MemoriesHighlights } from "@/domain/memories-highlights";
 import type { CompositionRecapSummary } from "@/domain/recap";
@@ -19,11 +20,12 @@ import {
   compositionLine,
   summaryHighlights,
   summaryPartKind,
+  summaryPartLines,
   summaryPartSegments,
 } from "./timeline-summary-text";
 
-function PartText({ part }: { part: SummaryPart }) {
-  return summaryPartSegments(part).map((segment, index) =>
+function Segments({ segments }: { segments: readonly SentenceSegment[] }) {
+  return segments.map((segment, index) =>
     segment.strong ? (
       <strong key={index} className="font-semibold">
         {segment.text}
@@ -34,25 +36,47 @@ function PartText({ part }: { part: SummaryPart }) {
   );
 }
 
+/** What reads as a tap: the whole part in a line, its counts alone in columns, which calms them. */
+const UNDERLINE = {
+  line: {
+    pressed: "underline underline-offset-4 decoration-plume",
+    idle: "underline underline-offset-4 decoration-controle decoration-dotted group-hover:decoration-encre",
+  },
+  stacked: {
+    pressed: "[&_strong]:underline [&_strong]:underline-offset-4 [&_strong]:decoration-plume",
+    idle: "[&_strong]:underline [&_strong]:underline-offset-4 [&_strong]:decoration-controle [&_strong]:decoration-dotted group-hover:[&_strong]:decoration-encre",
+  },
+};
+
+type Filtering = { filter: TimelineFilter; onFilter(filter: TimelineFilter): void };
+
 /** One part: a button when a chip shows its lines, plain text otherwise. */
 function Part({
   part,
+  stacked,
   filter,
   onFilter,
-}: {
+}: Filtering & {
   part: SummaryPart;
-  filter: TimelineFilter;
-  onFilter(filter: TimelineFilter): void;
+  /** On two lines, in a column. */
+  stacked: boolean;
 }) {
   const { chip } = part;
   const kind = summaryPartKind(part);
-  const box = "inline-flex min-h-11 min-w-0 items-center px-1 text-left";
+  const box = `inline-flex min-h-11 min-w-0 text-left ${stacked ? "w-full items-start pt-1 pl-1" : "items-center px-1"}`;
+  const text = stacked ? (
+    summaryPartLines(part).map((line, index) => (
+      <span key={index} className="block">
+        <Segments segments={line} />
+      </span>
+    ))
+  ) : (
+    <Segments segments={summaryPartSegments(part)} />
+  );
   if (chip === null) {
     return (
       <span className={box} data-testid="timeline-summary-part" data-kind={kind}>
-        <span>
-          <PartText part={part} />
-        </span>
+        <span>{text}</span>
       </span>
     );
   }
@@ -67,31 +91,39 @@ function Part({
       data-kind={kind}
     >
       <span
-        className={`rounded-md underline underline-offset-4 transition-colors duration-150 ${
-          pressed
-            ? "bg-plume-pale text-plume decoration-plume ring-4 ring-plume-pale"
-            : "decoration-controle decoration-dotted group-hover:decoration-encre"
-        }`}
+        className={`rounded-md transition-colors duration-150 ${
+          UNDERLINE[stacked ? "stacked" : "line"][pressed ? "pressed" : "idle"]
+        } ${pressed ? "bg-plume-pale text-plume ring-4 ring-plume-pale" : ""}`}
       >
-        <PartText part={part} />
+        {text}
       </span>
     </button>
   );
 }
 
+/** More parts than this no longer read as a sentence, and would push the thread off the screen. */
+const SENTENCE_PARTS = 6;
+
 /**
  * « 4 souvenirs · 6 films vus · … »: one line that wraps between its parts. Each separator stands
  * before its part, in the margin: the first one of a line falls outside and is clipped, so a line
- * never starts nor ends with one.
+ * never starts nor ends with one. A full month goes in columns, two lines to a part: half as tall.
  */
-function Counts({
-  parts,
-  ...filtering
-}: {
-  parts: readonly SummaryPart[];
-  filter: TimelineFilter;
-  onFilter(filter: TimelineFilter): void;
-}) {
+function Counts({ parts, ...filtering }: Filtering & { parts: readonly SummaryPart[] }) {
+  if (parts.length > SENTENCE_PARTS) {
+    return (
+      <p
+        className="-mx-1 grid grid-cols-[repeat(auto-fill,minmax(min(100%,7rem),1fr))] gap-y-0.5 text-sm leading-snug"
+        data-testid="timeline-summary-counts"
+      >
+        {parts.map((part) => (
+          <Fragment key={summaryPartKind(part)}>
+            <Part part={part} stacked {...filtering} />{" "}
+          </Fragment>
+        ))}
+      </p>
+    );
+  }
   return (
     <p
       className="-ml-3.5 flex flex-wrap text-[0.9375rem] leading-snug [clip-path:inset(0_0_0_0.625rem)]"
@@ -102,7 +134,7 @@ function Counts({
           <span className="w-2.5 shrink-0 text-center text-sourdine">
             {index > 0 ? " · " : null}
           </span>
-          <Part part={part} {...filtering} />
+          <Part part={part} stacked={false} {...filtering} />
         </span>
       ))}
     </p>

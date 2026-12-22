@@ -143,28 +143,26 @@ function Life({
         periodKey={choice}
         onOpenDay={openDay}
       />
-      <div
-        ref={periodBox}
-        tabIndex={-1}
-        className="flex scroll-mt-[calc(var(--safe-top)+0.75rem)] flex-col gap-1"
-      >
+      <div ref={periodBox} tabIndex={-1} className="scroll-mt-[calc(var(--safe-top)+0.75rem)]">
         <TimelinePeriodBar
           period={period}
           today={today}
           onChange={goTo}
           onOpenJump={() => setJumpOpen(true)}
+          wayBack={
+            isCurrentPeriod(period, today) ? null : (
+              <Button
+                variant="quiet"
+                size="sm"
+                className={period.granularity === "day" ? "-mt-2 self-center" : "ml-auto"}
+                onClick={backToToday}
+                data-testid="timeline-back-to-today"
+              >
+                {t("memories.timeline.jump.today")}
+              </Button>
+            )
+          }
         />
-        {isCurrentPeriod(period, today) ? null : (
-          <Button
-            variant="quiet"
-            size="sm"
-            className="self-center"
-            onClick={backToToday}
-            data-testid="timeline-back-to-today"
-          >
-            {t("memories.timeline.jump.today")}
-          </Button>
-        )}
       </div>
       <TimelineSummary summary={summary} today={today} filter={filter} onFilter={changeFilter} />
       <LookBackSection />
