@@ -19,6 +19,7 @@ export {
   RecipeFields,
   recipeFieldValuesToExtra,
   recipeSourcePayloadFromValues,
+  withStoredCookbook,
   emptyRecipeFieldValues,
   type RecipeFieldValues,
   type RecipeFieldsProps,

@@ -23,6 +23,8 @@ export type RecipeFieldValues = {
   sourcePage: string;
   cookbookAuthor: string;
   cookbookIsbn: string;
+  /** What the chosen cookbook holds, or null while it is not loaded. */
+  storedCookbook: Pick<Cookbook, "author" | "isbn"> | null;
   sourceSectionOpen: boolean;
 };
 
@@ -37,6 +39,7 @@ export const emptyRecipeFieldValues = (): RecipeFieldValues => ({
   sourcePage: "",
   cookbookAuthor: "",
   cookbookIsbn: "",
+  storedCookbook: null,
   sourceSectionOpen: false,
 });
 
@@ -75,14 +78,41 @@ export function recipeFieldValuesToExtra(values: RecipeFieldValues): CreateItemE
   return extra;
 }
 
-export function recipeSourcePayloadFromValues(values: RecipeFieldValues): RecipeSourcePayload {
+/** The recipe's stored cookbook, once loaded. A search typed meanwhile is kept. */
+export function withStoredCookbook(
+  values: RecipeFieldValues,
+  cookbook: Cookbook,
+): RecipeFieldValues {
+  if (values.cookbookId !== cookbook.id || values.storedCookbook !== null) return values;
   return {
+    ...values,
+    cookbookQuery: values.cookbookQuery === "" ? cookbook.title : values.cookbookQuery,
+    cookbookAuthor: cookbook.author ?? "",
+    cookbookIsbn: cookbook.isbn ?? "",
+    storedCookbook: { author: cookbook.author, isbn: cookbook.isbn },
+    sourceSectionOpen: true,
+  };
+}
+
+/**
+ * The author and ISBN belong to the cookbook, shared by all its recipes: for an existing one they
+ * are named only when changed here, and never before it is loaded.
+ */
+export function recipeSourcePayloadFromValues(values: RecipeFieldValues): RecipeSourcePayload {
+  const payload: RecipeSourcePayload = {
     cookbookId: values.cookbookId,
     sourcePage: optionalText(values.sourcePage),
     pendingCookbookTitle: values.pendingCookbookTitle,
-    cookbookAuthor: optionalText(values.cookbookAuthor),
-    cookbookIsbn: optionalText(values.cookbookIsbn),
   };
+  const author = optionalText(values.cookbookAuthor);
+  const isbn = optionalText(values.cookbookIsbn);
+  if (values.pendingCookbookTitle !== null) {
+    return { ...payload, cookbookAuthor: author, cookbookIsbn: isbn };
+  }
+  const stored = values.storedCookbook;
+  if (stored !== null && author !== stored.author) payload.cookbookAuthor = author;
+  if (stored !== null && isbn !== stored.isbn) payload.cookbookIsbn = isbn;
+  return payload;
 }
 
 export function RecipeFields({
@@ -97,6 +127,7 @@ export function RecipeFields({
     values.cookbookQuery.trim() !== "";
 
   const hasCookbookSelection = values.cookbookId !== null || values.pendingCookbookTitle !== null;
+  const cookbookLoading = values.cookbookId !== null && values.storedCookbook === null;
 
   const updateIngredient = (index: number, patch: Partial<Ingredient>) => {
     const ingredients = values.ingredients.map((row, i) =>
@@ -119,6 +150,7 @@ export function RecipeFields({
         cookbookQuery: pendingTitle,
         cookbookAuthor: "",
         cookbookIsbn: "",
+        storedCookbook: null,
         sourceSectionOpen: true,
       });
       return;
@@ -132,6 +164,7 @@ export function RecipeFields({
         sourcePage: "",
         cookbookAuthor: "",
         cookbookIsbn: "",
+        storedCookbook: null,
       });
       return;
     }
@@ -142,6 +175,7 @@ export function RecipeFields({
       cookbookQuery: cookbook.title,
       cookbookAuthor: cookbook.author ?? "",
       cookbookIsbn: cookbook.isbn ?? "",
+      storedCookbook: { author: cookbook.author, isbn: cookbook.isbn },
       sourceSectionOpen: true,
     });
   };
@@ -192,12 +226,14 @@ export function RecipeFields({
                 label={t("recipe.source.author")}
                 value={values.cookbookAuthor}
                 onChange={(event) => onChange({ ...values, cookbookAuthor: event.target.value })}
+                disabled={cookbookLoading}
                 autoComplete="off"
               />
               <TextField
                 label={t("recipe.source.isbn")}
                 value={values.cookbookIsbn}
                 onChange={(event) => onChange({ ...values, cookbookIsbn: event.target.value })}
+                disabled={cookbookLoading}
                 autoComplete="off"
               />
             </>

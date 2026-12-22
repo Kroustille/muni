@@ -340,7 +340,10 @@ export function createItemUseCases({
         isbn: source.cookbookIsbn ?? null,
       });
       cookbookId = created.id;
-    } else if (cookbookId) {
+    } else if (
+      cookbookId &&
+      (source.cookbookAuthor !== undefined || source.cookbookIsbn !== undefined)
+    ) {
       const existing = await cookbooks.getCookbook(cookbookId);
       if (existing !== undefined) {
         await cookbooks.upsertCookbook({

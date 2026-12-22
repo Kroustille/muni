@@ -234,6 +234,7 @@ export function itemToRecipeValues(item: Item): RecipeFieldValues {
     sourcePage: item.sourcePage ?? "",
     cookbookAuthor: "",
     cookbookIsbn: "",
+    storedCookbook: null,
     sourceSectionOpen: item.cookbookId !== null,
   };
 }

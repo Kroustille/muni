@@ -10,6 +10,7 @@ import {
   RecipeFields,
   recipeSourcePayloadFromValues,
   type RecipeFieldValues,
+  withStoredCookbook,
   ShoppingFields,
   type ShoppingFieldValues,
 } from "@/components/fields";
@@ -121,23 +122,13 @@ export function ItemDetailForm({
     void getCookbookUseCases().then(async (useCases) => {
       const cookbook = await useCases.getCookbook(item.cookbookId!);
       if (cancelled || cookbook === undefined) return;
-      setDraft((current) => {
-        const recipe = current.values as RecipeFieldValues;
-        if (recipe.cookbookQuery !== "") return current;
-        const next = {
-          ...current,
-          values: {
-            ...recipe,
-            cookbookQuery: cookbook.title,
-            cookbookAuthor: cookbook.author ?? "",
-            cookbookIsbn: cookbook.isbn ?? "",
-            sourceSectionOpen: true,
-          },
-        };
-        // Filling in the stored cookbook is not an edit.
-        baseline.current = serialize(next);
-        return next;
+      const fill = (current: Draft): Draft => ({
+        ...current,
+        values: withStoredCookbook(current.values as RecipeFieldValues, cookbook),
       });
+      // Filling in the stored cookbook is not an edit; what was typed meanwhile still is.
+      baseline.current = serialize(fill(JSON.parse(baseline.current) as Draft));
+      setDraft(fill);
     });
     return () => {
       cancelled = true;

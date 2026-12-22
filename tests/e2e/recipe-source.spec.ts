@@ -46,3 +46,34 @@ test("search finds recipes by cookbook title", async ({ page }) => {
   await expect(page.getByRole("link", { name: "Tarte A" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Tarte B" })).toBeVisible();
 });
+
+test("the author of a shared cookbook stays when another recipe is edited, and clears on purpose", async ({
+  page,
+}) => {
+  await signIn(page);
+  await addItemAndComplete(page, "recipe", "Soupe A");
+  await setCookbook(page, "Potages", fr["recipe.source.create"].replace("{query}", "Potages"));
+  await page.getByLabel(fr["recipe.source.author"]).fill("Chef Potage");
+  await page.getByLabel(fr["recipe.source.isbn"]).fill("9782012345678");
+  await saveItem(page);
+
+  await page.goto("/");
+  await addItemAndComplete(page, "recipe", "Soupe B");
+  await setCookbook(page, "Potages", "Potages");
+  await expect(page.getByLabel(fr["recipe.source.author"])).toHaveValue("Chef Potage");
+  await saveItem(page);
+
+  await page.reload();
+  await editItem(page);
+  await page.getByLabel(fr["recipe.source.page"]).fill("12");
+  await saveItem(page);
+  await editItem(page);
+  await expect(page.getByLabel(fr["recipe.source.author"])).toHaveValue("Chef Potage");
+  await page.getByLabel(fr["recipe.source.author"]).fill("");
+  await saveItem(page);
+
+  await page.reload();
+  await editItem(page);
+  await expect(page.getByLabel(fr["recipe.source.isbn"])).toHaveValue("9782012345678");
+  await expect(page.getByLabel(fr["recipe.source.author"])).toHaveValue("");
+});
