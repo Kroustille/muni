@@ -7,6 +7,10 @@ import type {
   MetaValues,
   Unsubscribe,
 } from "../../src/application/ports/item-repository";
+import type {
+  ReadingDayChange,
+  ReadingDayStore,
+} from "../../src/application/ports/reading-days-repositories";
 import type { RemoteRowResolution } from "../../src/application/ports/remote-row-store";
 import { compareHlc } from "../../src/domain/clock";
 
@@ -24,6 +28,9 @@ export class InMemoryItemRepository implements ItemRepository {
   private readonly pending = new Set<string>();
   private readonly listeners = new Set<() => void>();
   private readonly metaValues = new Map<MetaKey, MetaValues[MetaKey]>();
+
+  /** `readingDays` (026): where `put` applies the reading days written with an item. */
+  constructor(private readonly readingDays?: Pick<ReadingDayStore, "write">) {}
 
   readonly meta: MetaStore = {
     get: async <K extends MetaKey>(key: K) => this.metaValues.get(key) as MetaValues[K] | undefined,
@@ -46,7 +53,11 @@ export class InMemoryItemRepository implements ItemRepository {
     return this.items.get(id);
   }
 
-  async put(item: Item, options: { enqueue: boolean }): Promise<void> {
+  async put(
+    item: Item,
+    options: { enqueue: boolean; readingDays?: readonly ReadingDayChange[] },
+  ): Promise<void> {
+    if (options.readingDays?.length) await this.readingDays?.write(options.readingDays);
     this.items.set(item.id, item);
     if (options.enqueue) this.pending.add(item.id);
     for (const listener of [...this.listeners]) listener();

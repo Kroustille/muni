@@ -45,6 +45,13 @@ import type {
 } from "./music/upsert-from-catalog";
 import type { IdGenerator } from "./ports/id-generator";
 import type { ItemRepository, Unsubscribe } from "./ports/item-repository";
+import type { ReadingDayChange } from "./ports/reading-days-repositories";
+import {
+  markChange,
+  readingDaysOfCreate,
+  readingDaysOfWrite,
+  type ReadingWrite,
+} from "./reading-days/item-write-days";
 import type { CookbookUseCases } from "./cookbooks/cookbook-use-cases";
 
 export type RecipeSourcePayload = {
@@ -64,6 +71,11 @@ export type ItemUseCasesDeps = {
   idGenerator: IdGenerator;
   now: () => number;
   cookbooks?: CookbookUseCases;
+  /**
+   * 026: a book's new page records its reading day in the item's own write, and
+   * `ItemWriteOptions.reading` applies. Without it, no write touches the reading days.
+   */
+  recordsReadingDays?: boolean;
 };
 
 export type ItemWriteOptions = {
@@ -73,6 +85,8 @@ export type ItemWriteOptions = {
    * written when no field changed.
    */
   stampTogether?: boolean;
+  /** 026: what the gesture says of the book's reading days (ignored for other items). */
+  reading?: ReadingWrite;
 };
 
 export type ItemUseCases = {
@@ -107,6 +121,10 @@ const ITEM_CODEC = {
   merge,
   holdsUnsynced: holdsUnsyncedChanges,
 };
+
+/** `put` options; `readingDays` is only named when there is something to write. */
+const queued = (readingDays: readonly ReadingDayChange[]) =>
+  readingDays.length === 0 ? { enqueue: true } : { enqueue: true, readingDays };
 
 const byNewest = (a: Item, b: Item): number =>
   a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0;
@@ -189,6 +207,7 @@ export function createItemUseCases({
   idGenerator,
   now,
   cookbooks,
+  recordsReadingDays = false,
 }: ItemUseCasesDeps): ItemUseCases {
   let queue: Promise<unknown> = Promise.resolve();
   const serialized = <T>(task: () => Promise<T>): Promise<T> => {
@@ -274,7 +293,14 @@ export function createItemUseCases({
       changedOnly.push(...Object.entries(whole));
       Object.assign(fields, whole);
     }
-    if (changedOnly.length === 0) return applyPatch(current, {});
+    const reading = recordsReadingDays && current.type === "book" ? options.reading : undefined;
+    if (changedOnly.length === 0) {
+      if (reading !== undefined && reading.kind !== "undo") {
+        const readingDays = await Promise.all(markChange(id, reading, await nextStamp()));
+        await repository.put(current, { enqueue: false, readingDays });
+      }
+      return applyPatch(current, {});
+    }
     const changed = options.stampTogether ? defined : changedOnly;
     applyPatch(current, fields);
     assertFinishDaysNotFuture(Object.fromEntries(changed) as Partial<Item>, now());
@@ -291,7 +317,10 @@ export function createItemUseCases({
         ...activityStamps,
       },
     });
-    await repository.put(updated, { enqueue: true });
+    const readingDays = recordsReadingDays
+      ? await readingDaysOfWrite({ before: current, after: updated, stamp, reading, nextStamp })
+      : [];
+    await repository.put(updated, queued(readingDays));
     return updated;
   }
 
@@ -350,7 +379,8 @@ export function createItemUseCases({
           ...item,
           fieldsUpdatedAt: Object.fromEntries(["title", ...provided].map((key) => [key, stamp])),
         };
-        await repository.put(stamped, { enqueue: true });
+        const readingDays = recordsReadingDays ? await readingDaysOfCreate(stamped) : [];
+        await repository.put(stamped, queued(readingDays));
         return stamped;
       }),
 
