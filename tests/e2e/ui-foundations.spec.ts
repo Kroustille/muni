@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { quickAdd, signIn } from "./list-helpers";
+import { quickAdd, signIn, t } from "./list-helpers";
 import { openListTab, row, swipeRow } from "./list-row-helpers";
 import { seedLocal, todayFixtures, waitForTodayReady } from "./today-helpers";
 
@@ -175,6 +175,44 @@ test("at 200 % text, rows grow instead of clipping and the book page still fits"
   await expect(page.getByTestId("detail-title")).toHaveText("Veiller sur elle");
   expect(await clippedText(page.locator("main"))).toEqual([]);
   expect(await pageWidth(page)).toBeLessThanOrEqual(390);
+});
+
+test("at 200 % text, the bottom bar keeps its five slots whole on a small phone", async ({
+  page,
+}) => {
+  await signIn(page);
+  await waitForTodayReady(page);
+  await page.addStyleTag({ content: LARGE_TEXT });
+  const slots = page.getByRole("navigation", { name: t("nav.bottom") }).getByRole("listitem");
+  await expect(slots).toHaveCount(5);
+  for (const width of [390, 320]) {
+    await page.setViewportSize({ width, height: 640 });
+    // What a slot draws: its label and its icon's pill, or the + tile.
+    const drawn = await slots.evaluateAll((items) =>
+      items.map((item) => {
+        const parts = [...item.querySelectorAll("a > span, button")];
+        const rects = parts.map((part) => part.getBoundingClientRect());
+        return {
+          name: item.textContent || "+",
+          left: Math.min(...rects.map((rect) => rect.left)),
+          right: Math.max(...rects.map((rect) => rect.right)),
+          cut: parts.some((part) => part.scrollWidth > part.clientWidth + 1),
+          target: item.firstElementChild!.getBoundingClientRect().width,
+        };
+      }),
+    );
+    let end = 0;
+    for (const { name, left, right, cut, target } of drawn) {
+      expect(left, `${name} at ${width} px, after its neighbour`).toBeGreaterThanOrEqual(end);
+      expect(right, `${name} at ${width} px, on screen`).toBeLessThanOrEqual(width);
+      expect(cut, `${name} at ${width} px, cut`).toBe(false);
+      expect(target, `${name} at ${width} px, target`).toBeGreaterThanOrEqual(44);
+      end = right;
+    }
+    expect(await pageWidth(page)).toBeLessThanOrEqual(width);
+  }
+  await page.getByTestId("nav-slot-pratiques").click();
+  await expect(page).toHaveURL(/\/pratiques$/);
 });
 
 test("under reduced motion a swipe acts at once, without a slide", async ({ page }) => {

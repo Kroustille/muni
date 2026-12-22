@@ -19,12 +19,12 @@ function NavSlot({ destination, pathname }: { destination: NavDestination; pathn
         href={href}
         aria-current={active ? "page" : undefined}
         data-testid={testId}
-        className={`flex w-full min-w-0 flex-col items-center justify-center gap-0.5 text-[0.6875rem] font-semibold ${
+        className={`flex w-full min-w-0 flex-col items-center justify-center gap-0.5 text-[min(0.6875rem,3.5vw)] font-semibold ${
           active ? "text-encre" : "text-sourdine"
         }`}
       >
         <span
-          className={`flex h-7 w-12 items-center justify-center rounded-full transition-colors duration-150 ${
+          className={`flex h-7 w-full max-w-12 items-center justify-center rounded-full transition-colors duration-150 ${
             active ? "bg-plume-pale" : ""
           }`}
         >
@@ -53,8 +53,10 @@ export function BottomNav() {
     >
       {/* « Hors ligne », « Synchronisation… »: a line of the bar itself, never over the page. */}
       <SyncStatus placement="bar" />
-      {/* Slots at least as wide as their label (« Bibliothèque » at 320 px), the + its 48 px tile. */}
-      <ul className="mx-auto grid h-16 max-w-xl grid-cols-[repeat(2,minmax(max-content,1fr))_3.25rem_repeat(2,minmax(max-content,1fr))] items-stretch">
+      {/* Slots at least as wide as their label (« Bibliothèque » at 320 px), the + its 48 px tile.
+          Large text grows them while the five fit: past a share of the screen, labels and tile
+          stop growing, so no slot is ever pushed off it. */}
+      <ul className="mx-auto grid h-16 max-w-xl grid-cols-[repeat(2,minmax(max-content,1fr))_min(3.25rem,16.25vw)_repeat(2,minmax(max-content,1fr))] items-stretch">
         {BOTTOM_NAV_START.map((destination) => (
           <NavSlot key={destination.href} destination={destination} pathname={pathname} />
         ))}
@@ -64,7 +66,7 @@ export function BottomNav() {
             data-testid="nav-quick-add"
             data-variant="primary"
             aria-label={t("nav.quickAdd")}
-            className="flex size-12 items-center justify-center rounded-[15px] bg-aube text-sur-aube shadow-aube transition-transform duration-150 active:scale-95"
+            className="flex size-[min(3rem,15vw)] items-center justify-center rounded-[15px] bg-aube text-sur-aube shadow-aube transition-transform duration-150 active:scale-95"
             onClick={() => openQuickAdd(presetType ?? undefined)}
           >
             <Plus className="size-6" strokeWidth={2.4} aria-hidden />
