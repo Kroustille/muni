@@ -136,7 +136,7 @@ function LiveSouvenir({
 
   return (
     <main className={MAIN} data-editing="direct">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex items-center justify-between">
         <DetailBackLink href={LIST_HREF} label={t("memories.tab.list")} />
         <IconButton
           label={t("memories.field.favourite")}
@@ -153,7 +153,8 @@ function LiveSouvenir({
               t(favourite ? "edit.removed.favourite" : "edit.added.favourite"),
             )
           }
-          className="-mr-2"
+          // At 200 % text on a 320 px screen, it still fits beside the way back.
+          className="-mr-2 w-auto! min-w-[44px] px-1"
           data-field="favourite"
           data-pattern="toggle"
           data-testid="souvenir-favourite"
@@ -191,7 +192,9 @@ function LiveSouvenir({
         />
         <UnfinishedOffer field="title" />
         {moodAbove || place ? (
-          <div className="flex flex-wrap items-center gap-x-1.5">
+          <div
+            className={`flex flex-wrap items-center gap-x-1.5 ${openField === "mood" ? "pt-2" : ""}`}
+          >
             {moodAbove ? moodField : null}
             {place ? <PlaceChip place={place} /> : null}
           </div>

@@ -117,7 +117,15 @@ function SouvenirSheetForm({
     setError(null);
     try {
       const useCases = await getSouvenirUseCases();
-      onSaved?.(await useCases.createSouvenir({ title, occurredOn, mood, body, favourite, links }));
+      const saved = await useCases.createSouvenir({
+        title,
+        occurredOn,
+        mood,
+        body,
+        favourite,
+        links,
+      });
+      onSaved?.(saved);
       onClose();
     } catch (caught) {
       setError(caught instanceof SouvenirError ? caught.code : "save_failed");
