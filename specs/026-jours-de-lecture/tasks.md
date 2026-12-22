@@ -186,7 +186,7 @@
 
 ## Phase 7: Wiring (one agent, on the integration branch, after wave 2)
 
-- [ ] T2630 Wire everything ([plan § Order of things](plan.md#order-of-things-reading-historyts)):
+- [x] T2630 Wire everything ([plan § Order of things](plan.md#order-of-things-reading-historyts)):
   - `src/composition/client-reading-days.ts` (stores, engine, use cases, history, query);
   - in `src/composition/client.ts`: `recordsReadingDays` on; `prepare()` awaited before the context is returned; `keep()` at start, awaited before the engines and called after them; the engine in `runSync` with a pull limit of 500; `getReadingDayUseCases`, `getReadingDaysQuery`, `getReadingInsightDays`;
   - `src/composition/client-today.ts` (the two reads, and `subscribeToday`), `src/composition/client-memories-resurfacing.ts` (the query and its subscription), `src/composition/client-suggestions.ts`;
@@ -199,21 +199,21 @@
 
 **Independent test**: `reading-days-today.spec.ts`.
 
-- [ ] T2631 [US1] Write e2e `tests/e2e/reading-days-today.spec.ts` (failing first), covering US1 scenarios 1, 2, 3 and 6, offline:
+- [x] T2631 [US1] Write e2e `tests/e2e/reading-days-today.spec.ts` (failing first), covering US1 scenarios 1, 2, 3 and 6, offline:
   - two books and a series « En cours »: one tap records the day, the tile does not open, no request is made, the toast reads as in the spec;
   - « Annuler » removes that day;
   - a second tap adds nothing and opens « Où en es-tu ? »; « 212 » is saved on the book; « Retirer ce jour » works;
   - the rest of the tile opens the fiche; the series tile has no button;
   - the marked tile stays in place, and comes first at the next opening (FR-010);
   - after midnight in Paris (`page.clock`), the button is ready again.
-- [ ] T2632 [US1] Change the tile and the grid in `src/components/today/in-progress-section.tsx`, and keep the order in `src/components/today/today-screen.tsx` ([plan § The tile](plan.md#the-tile-fr-006-sc-007)). Depends on T2630 and T2631.
-- [ ] T2633 [US1] Write e2e `tests/e2e/reading-days-fiche.spec.ts`, first part (failing first), covering US1 scenarios 4 and 5:
+- [x] T2632 [US1] Change the tile and the grid in `src/components/today/in-progress-section.tsx`, and keep the order in `src/components/today/today-screen.tsx` ([plan § The tile](plan.md#the-tile-fr-006-sc-007)). Depends on T2630 and T2631.
+- [x] T2633 [US1] Write e2e `tests/e2e/reading-days-fiche.spec.ts`, first part (failing first), covering US1 scenarios 4 and 5:
   - − / +, typing and the edit form record today without a toast; ten taps make one day;
   - focusing and leaving the empty page field records nothing;
   - « À lire » and « En pause » books move to « En cours », and « Annuler » restores both;
   - a « Lu » book stays « Lu »;
   - « Lu » from a list then « Annuler » puts the page back and records nothing.
-- [ ] T2634 [US1] Implement, depending on T2630 and T2633:
+- [x] T2634 [US1] Implement, depending on T2630 and T2633:
   - the button in `QuickActions`, and the `PagesStepper` guard, in `src/components/items/item-read-view.tsx`;
   - `reading: { kind: "undo" }` on the list's « Annuler », through an optional `options` on `patchItem`, in `src/components/lists/use-list-items.ts` and `src/components/lists/use-list-row-actions.ts`.
 
@@ -223,14 +223,14 @@
 
 **Independent test**: `reading-days-fiche.spec.ts`, second part.
 
-- [ ] T2635 [US2] Add the second part of `tests/e2e/reading-days-fiche.spec.ts` (failing first), covering US2 scenarios 1–5 and SC-002:
+- [x] T2635 [US2] Add the second part of `tests/e2e/reading-days-fiche.spec.ts` (failing first), covering US2 scenarios 1–5 and SC-002:
   - « Hier » in one tap, « Autre jour… » in three, with « Annuler »;
   - tomorrow cannot be picked; a recorded day answers « Déjà noté. »;
   - « Retirer ce jour » leaves the book's page alone, and « Annuler » restores the day with its page;
   - the finish day reads « Terminé » without a remove button, and follows « Terminé quand ? »;
   - a past day changes neither the status nor the page;
   - 12 days show 10, then « Voir plus »; after an offline reload, everything is there.
-- [ ] T2636 [US2] Mount « Jours de lecture » in `src/components/items/item-read-view.tsx` with the hook `src/components/reading-days/use-book-reading-days.ts` ([plan § The fiche](plan.md#the-fiche-fr-007-fr-008)). Depends on T2634 and T2635.
+- [x] T2636 [US2] Mount « Jours de lecture » in `src/components/items/item-read-view.tsx` with the hook `src/components/reading-days/use-book-reading-days.ts` ([plan § The fiche](plan.md#the-fiche-fr-007-fr-008)). Depends on T2634 and T2635.
 
 ---
 
@@ -238,7 +238,7 @@
 
 **Independent test**: `reading-days-look-back.spec.ts`.
 
-- [ ] T2637 [US3] Write e2e `tests/e2e/reading-days-look-back.spec.ts`, covering US3 scenarios 1–4 (days seeded through the sync API), then fix what it reveals:
+- [x] T2637 [US3] Write e2e `tests/e2e/reading-days-look-back.spec.ts`, covering US3 scenarios 1–4 (days seeded through the sync API), then fix what it reveals:
   - « Ta semaine » counts days, not books, and leaves the part out when the week only holds a finish day;
   - one slim line per book in the thread, last in the day, under the « Livres » chip, opening the fiche;
   - a finished book shows « Livre terminé » alone;
@@ -251,7 +251,7 @@
 
 **Independent test**: `reading-days-history.spec.ts`.
 
-- [ ] T2638 [US4] Write e2e `tests/e2e/reading-days-history.spec.ts` (failing first):
+- [x] T2638 [US4] Write e2e `tests/e2e/reading-days-history.spec.ts` (failing first):
   - books seeded through the sync API with old stamps (page, « En cours », « En pause », « Lu ») light every day of the old rule on `/books/insights`;
   - the « En pause » day has no line in the thread;
   - a page changed today leaves the old page's day lit;
@@ -260,13 +260,13 @@
   - « Série actuelle » counts up to yesterday before today is marked, and the line is absent when the streak has ended.
 
   (The device that updates in place is covered by T2622: an e2e cannot run the previous build.)
-- [ ] T2639 [US4] Switch `src/app/(app)/books/insights/page.tsx` to `getReadingInsightDays()`, `heatmapForDays` and `currentStreak`. Then remove `deriveReadingActivityDays` and the item-based functions of `reading-insights.ts` that nothing calls, and point `tests/unit/reading-activity.test.ts` and `tests/unit/finish-day-consumers.test.ts` to the new rule. `readingActivityFieldStamps` stays: older finish days need the `read` stamp. Depends on T2630 and T2638.
+- [x] T2639 [US4] Switch `src/app/(app)/books/insights/page.tsx` to `getReadingInsightDays()`, `heatmapForDays` and `currentStreak`. Then remove `deriveReadingActivityDays` and the item-based functions of `reading-insights.ts` that nothing calls, and point `tests/unit/reading-activity.test.ts` and `tests/unit/finish-day-consumers.test.ts` to the new rule. `readingActivityFieldStamps` stays: older finish days need the `read` stamp. Depends on T2630 and T2638.
 
 ---
 
 ## Phase 12: Polish and rollout
 
-- [ ] T2640 [P] Write the **SC-003 property test** `tests/unit/reading-days/two-devices-property.test.ts`: two devices with the real stores on fake IndexedDB and the in-memory server; random marks, page changes, removals, undos and finishes, offline then synced. Both end with the same days, none lost or doubled, and no removed day comes back without a new gesture.
+- [x] T2640 [P] Write the **SC-003 property test** `tests/unit/reading-days/two-devices-property.test.ts`: two devices with the real stores on fake IndexedDB and the in-memory server; random marks, page changes, removals, undos and finishes, offline then synced. Both end with the same days, none lost or doubled, and no removed day comes back without a new gesture.
 - [ ] T2641 [P] Write e2e `tests/e2e/reading-days-two-devices.spec.ts`:
   - the same book and day marked offline on both → one day; different days → both;
   - removed on one, recorded later on the other → the day is there; the other way round → it is not;
@@ -282,7 +282,7 @@
   - axe on Aujourd'hui, the fiche (section and sheet), the thread and `/books/insights`;
   - every tile shows its whole title area and its whole button, and nothing scrolls sideways;
   - 44 × 44 px targets, the button outside the link, names, `aria-pressed` and announcements.
-- [ ] T2644 [P] Add the amendment notes listed in the spec, and update the spec's status:
+- [x] T2644 [P] Add the amendment notes listed in the spec, and update the spec's status:
   - **002**: `specs/002-books-library/spec.md` (the « reading activity » answer, FR-D02, US11) and `specs/002-books-library/contracts/book-insights-ui.md`;
   - **011**: `spec.md`, Out of scope;
   - **014**: `spec.md`, « resume_reading »;

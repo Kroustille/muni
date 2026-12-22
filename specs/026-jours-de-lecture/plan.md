@@ -172,6 +172,8 @@ A new device has no snapshot. It pulls the rows other devices kept, and keeps th
 **Accepted limits**:
 - An older build that changes the page on Monday and Tuesday and syncs only on Wednesday tells Tuesday alone. Its item holds one stamp, and nothing can recover the other day.
 - A device still on the older build after the account's first use shows its own later status changes (« En pause ») on `/books/insights`. They go when it updates: FR-021 counts a status change only before the account's update.
+- « Annuler » on a status change puts the page back under a new stamp, which looks like an older build's page change. `declineDay` answers with a removal. If the other device holds an unsent gesture for the same book and day, that day can be lost, or a removed one can come back (found by T2640). A cure needs a marker in the sync format; the case is rare and « Autre jour… » or « Retirer ce jour » repairs it.
+- On the account's update day, the same « Annuler » can lose or add that one day on `/books/insights`. Marking a day that only `/books/insights` showed, then « Annuler », removes it there too.
 
 ## Sync
 
