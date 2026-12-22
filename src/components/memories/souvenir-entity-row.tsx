@@ -99,10 +99,15 @@ export function SouvenirEntityRow({
   const rowRef = useRef<HTMLDivElement>(null);
   const [closings, setClosings] = useState(0);
   const focusLost = useRef(false);
+  /** Whether the last pick leaves someone here; null without a pick. */
+  const leavesSome = useRef<boolean | null>(null);
   const filled = own.length > 0;
   // The « + » or the « Changer » that opened the picker may be gone: the other one has the focus.
   useEffect(() => {
     if (!focusLost.current) return;
+    // Saved, not read back yet: the button that has the focus now is about to go.
+    if (leavesSome.current !== null && leavesSome.current !== filled) return;
+    leavesSome.current = null;
     if (document.activeElement !== document.body) {
       focusLost.current = false;
       return;
@@ -170,6 +175,7 @@ export function SouvenirEntityRow({
             const next = linksOf(selection, kind);
             await picks.pick(changeSouvenirLinks(selected.current, next), created);
             selected.current = next;
+            leavesSome.current = next.length > 0;
           },
           onClosed() {
             picks.closed();
