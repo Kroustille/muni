@@ -390,11 +390,14 @@ describe("a source that fails (D5)", () => {
   it.each(cases)("leaves the others when it is %s", async (_, breakSource, gone) => {
     const logged = vi.spyOn(console, "error").mockImplementation(() => {});
     const life = await createLife(await seededYear());
-    const whole = everyEntry(await ledgerOf(life).load());
+    const everySource = await ledgerOf(life).load();
+    const whole = everyEntry(everySource);
+    expect(everySource.complete).toBe(true);
     expect(logged).not.toHaveBeenCalled();
     expect(whole.map(sourceOf)).toEqual(expect.arrayContaining(gone));
 
     const ledger = await ledgerOf(life, breakSource(life)).load();
+    expect(ledger.complete).toBe(false);
     // Goals are counted on the other sources: theirs may be missing too, never on a wrong day.
     const goals = whole.filter((entry) => entry.kind === "goal_completed").map(timelineEntryKey);
     const left = everyEntry(ledger);
@@ -408,6 +411,18 @@ describe("a source that fails (D5)", () => {
       expect(whole).toContainEqual(entry);
     }
     expect(logged).toHaveBeenCalled();
+  });
+
+  it("tells an account it cannot read from a new one", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const life = await createLife(emptyLife());
+    expect(await ledgerOf(life).load()).toMatchObject({ days: [], complete: true });
+    const unreadable = ledgerOf(life, {
+      items: { query: broken },
+      souvenirs: { list: broken, subscribe: vi.fn() },
+      achievements: { list: broken, subscribe: vi.fn() },
+    });
+    expect(await unreadable.load()).toMatchObject({ days: [], complete: false });
   });
 
   it("keeps only the ideas without a project when the projects cannot be read", async () => {

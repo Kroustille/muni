@@ -19,11 +19,13 @@ import { t, tPlural } from "@/i18n";
 import { formatWeekdayDateFr } from "@/i18n/format";
 import {
   isHorizontalSlide,
+  selectionInPeriod,
   squareAfterKey,
   squareAt,
   squareCell,
   squaresLayout,
   type Point,
+  type SquaresSelection,
 } from "./activity-squares-logic";
 
 const SHADE_CLASS: Record<SquareShade, string> = {
@@ -108,19 +110,20 @@ function Legend() {
 export function ActivitySquares({
   squares,
   periodDay,
+  periodKey,
   onOpenDay,
 }: {
   squares: readonly ActivitySquare[];
   /** The day of a « Jour » period, selected when it is in the window. */
   periodDay: string | null;
+  /** Tells one period from another: a new one drops the selected day. */
+  periodKey?: string;
   onOpenDay(day: string): void;
 }): ReactNode {
-  const [selectedDay, setSelectedDay] = useState(periodDay);
-  const [shownPeriodDay, setShownPeriodDay] = useState(periodDay);
-  if (periodDay !== shownPeriodDay) {
-    setShownPeriodDay(periodDay);
-    setSelectedDay(periodDay);
-  }
+  const [held, setHeld] = useState<SquaresSelection>({ day: periodDay, periodDay, periodKey });
+  const selection = selectionInPeriod(held, periodDay, periodKey);
+  if (selection !== held) setHeld(selection);
+  const setSelectedDay = (day: string) => setHeld({ day, periodDay, periodKey });
 
   const scroller = useRef<HTMLDivElement>(null);
   const grid = useRef<HTMLDivElement>(null);
@@ -131,7 +134,7 @@ export function ActivitySquares({
   const names = useMemo(() => squares.map(squareName), [squares]);
   const wide = layout.columns > PHONE_COLUMNS;
   const today = squares.at(-1)?.day;
-  const selected = squares.find(({ day }) => day === selectedDay);
+  const selected = squares.find(({ day }) => day === selection.day);
   const tabStop = selected?.day ?? today;
 
   // Where the twelve months don't fit, they scroll, and open on today.

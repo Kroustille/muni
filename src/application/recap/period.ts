@@ -62,7 +62,7 @@ const MONTH_FR = [
 
 function formatDayLabelFr(dateKey: string): string {
   const { y, m, d } = parseLocalDate(dateKey);
-  return `${d} ${MONTH_FR[m - 1]} ${y}`;
+  return `${d === 1 ? "1er" : d} ${MONTH_FR[m - 1]} ${y}`;
 }
 
 function formatMonthLabelFr(anchorDate: string): string {

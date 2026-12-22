@@ -152,8 +152,7 @@ describe("a saved filter", () => {
 
 describe("the chips", () => {
   it("starts from « Tout » with no single chip selected", () => {
-    // « Idées » joins them with the page (T2732).
-    expect(TIMELINE_CHIPS).toEqual(["souvenirs", "achievements", ...RECAP_DOMAIN_IDS]);
+    expect(TIMELINE_CHIPS).toEqual(EVERY_CHIP);
     for (const chip of EVERY_CHIP) {
       expect(isTimelineChipSelected(ALL_TIMELINE_FILTER, chip)).toBe(false);
     }

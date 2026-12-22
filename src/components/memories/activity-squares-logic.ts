@@ -86,3 +86,21 @@ export function isHorizontalSlide(from: Point, to: Point): boolean {
   const across = Math.abs(to.x - from.x);
   return across >= SLIDE_START_PX && across > Math.abs(to.y - from.y);
 }
+
+/** The day selected, and the period it was selected in. */
+export type SquaresSelection = {
+  day: string | null;
+  periodDay: string | null;
+  periodKey: string | undefined;
+};
+
+/** Another period selects its own day, or none; the same one keeps the owner's choice. */
+export function selectionInPeriod(
+  selection: SquaresSelection,
+  periodDay: string | null,
+  periodKey?: string,
+): SquaresSelection {
+  return selection.periodDay === periodDay && selection.periodKey === periodKey
+    ? selection
+    : { day: periodDay, periodDay, periodKey };
+}

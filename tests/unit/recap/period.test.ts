@@ -25,6 +25,14 @@ describe("recap period math", () => {
     expect(resolved.endDate).toBe("2026-11-01");
   });
 
+  it("writes « 1er » in a label, as everywhere else", () => {
+    const label = (granularity: "day" | "week", anchorDate: string) =>
+      resolvePeriodBounds({ granularity, anchorDate, timeZone: tz }).labelFr;
+    expect(label("day", "2026-06-01")).toBe("1er juin 2026");
+    expect(label("day", "2026-06-11")).toBe("11 juin 2026");
+    expect(label("week", "2026-06-03")).toBe("Semaine du 1er juin 2026");
+  });
+
   it("resolves calendar month bounds", () => {
     const resolved = resolvePeriodBounds({
       granularity: "month",

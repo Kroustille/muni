@@ -150,7 +150,10 @@ function IconTile({ visual }: { visual: TimelineEntryVisual }) {
   );
 }
 
-/** What happened, its title on two lines at most, and its secondary line when it has one. */
+/**
+ * What happened, its title on two lines at most, and its secondary line when it has one. It goes
+ * under the icon or the cover when large text leaves it less than 7 rem beside them.
+ */
 function LineText({
   visual,
   title,
@@ -161,7 +164,7 @@ function LineText({
   meta: string | null;
 }) {
   return (
-    <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+    <span className="flex min-w-0 grow basis-28 flex-col gap-0.5">
       <KindLabel visual={visual} />
       <span className="line-clamp-2 text-[0.9375rem] leading-snug font-semibold break-words">
         {title}

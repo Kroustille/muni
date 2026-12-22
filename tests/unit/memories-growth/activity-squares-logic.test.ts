@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { activitySquares } from "@/application/memories-growth/activity-squares";
 import {
   isHorizontalSlide,
+  selectionInPeriod,
   squareAfterKey,
   squareAt,
   squareCell,
@@ -138,5 +139,23 @@ describe("isHorizontalSlide: a slide selects, a scroll does not", () => {
     ["a scroll that drifts", { x: 120, y: 160 }, false],
   ])("%s", (_, to, expected) => {
     expect(isHorizontalSlide(from, to)).toBe(expected);
+  });
+});
+
+describe("selectionInPeriod: whose selection the squares show", () => {
+  const picked = { day: "2026-12-19", periodDay: null, periodKey: "" };
+
+  it("keeps the day picked while the period stays the same", () => {
+    expect(selectionInPeriod(picked, null, "")).toBe(picked);
+  });
+
+  it("drops it for another week, though neither is a day", () => {
+    expect(selectionInPeriod(picked, null, "period=month").day).toBeNull();
+  });
+
+  it("selects the day of a « Jour » period, then drops it with the period", () => {
+    const day = selectionInPeriod(picked, "2026-12-19", "period=day&date=2026-12-19");
+    expect(day.day).toBe("2026-12-19");
+    expect(selectionInPeriod(day, null, "").day).toBeNull();
   });
 });

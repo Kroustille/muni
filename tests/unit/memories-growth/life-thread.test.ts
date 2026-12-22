@@ -70,6 +70,7 @@ function ledgerOf(entries: readonly (TimelineEntry | string)[]): LifeLedger {
     compositionSessions: [],
     compositions: [],
     readingDays: [],
+    complete: true,
   };
 }
 

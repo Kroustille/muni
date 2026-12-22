@@ -1705,6 +1705,8 @@
   "memories.error.invalidLink": "Les courses ne se relient pas à un souvenir.",
   "memories.error.saveFailed": "Impossible d'enregistrer pour l'instant. Réessaie dans un instant.",
   "memories.search.kind": "Souvenir",
+  "memories.timeline.unavailable": "Impossible d'afficher ton fil de vie pour l'instant.",
+  "memories.timeline.retry": "Réessayer",
   "memories.timeline.kind.souvenir": "Souvenir",
   "memories.timeline.kind.achievement": "Réalisation",
   "memories.timeline.kind.goal": "Objectif atteint",

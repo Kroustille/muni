@@ -34,10 +34,11 @@ const NOTHING: TimelineFilter = {
 /** One chip of the filter row (after « Tout »). */
 export type TimelineChip = "souvenirs" | "achievements" | "ideas" | RecapDomainId;
 
-/** The chips shown. « Idées » joins them with the merged page (027 T2732). */
+/** The chips shown, in their order. « Idées » keeps the free ones; a project's go with « Code ». */
 export const TIMELINE_CHIPS: readonly TimelineChip[] = [
   "souvenirs",
   "achievements",
+  "ideas",
   ...RECAP_DOMAIN_IDS,
 ];
 

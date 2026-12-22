@@ -1,6 +1,6 @@
 import { ChevronRight, Feather, Flag, Sprout, type LucideIcon } from "lucide-react";
 import Link from "next/link";
-import { Fragment, type ReactNode } from "react";
+import type { ReactNode } from "react";
 
 import type { PeriodSummary, SummaryPart } from "@/application/memories-growth/period-summary";
 import {
@@ -46,7 +46,7 @@ function Part({
 }) {
   const { chip } = part;
   const kind = summaryPartKind(part);
-  const box = "inline-flex min-h-11 min-w-0 items-center px-1.5 text-left";
+  const box = "inline-flex min-h-11 min-w-0 items-center px-1 text-left";
   if (chip === null) {
     return (
       <span className={box} data-testid="timeline-summary-part" data-kind={kind}>
@@ -62,7 +62,7 @@ function Part({
       type="button"
       aria-pressed={pressed}
       onClick={() => onFilter(onlyChip(filter, chip))}
-      className={`${box} group rounded-control`}
+      className={`${box} group rounded-control focus-visible:-outline-offset-2`}
       data-testid="timeline-summary-part"
       data-kind={kind}
     >
@@ -79,7 +79,11 @@ function Part({
   );
 }
 
-/** « 4 souvenirs · 6 films vus · … »: one line that wraps between its parts. */
+/**
+ * « 4 souvenirs · 6 films vus · … »: one line that wraps between its parts. Each separator stands
+ * before its part, in the margin: the first one of a line falls outside and is clipped, so a line
+ * never starts nor ends with one.
+ */
 function Counts({
   parts,
   ...filtering
@@ -89,17 +93,17 @@ function Counts({
   onFilter(filter: TimelineFilter): void;
 }) {
   return (
-    <p className="-ml-1.5 text-[0.9375rem] leading-snug" data-testid="timeline-summary-counts">
+    <p
+      className="-ml-3.5 flex flex-wrap text-[0.9375rem] leading-snug [clip-path:inset(0_0_0_0.625rem)]"
+      data-testid="timeline-summary-counts"
+    >
       {parts.map((part, index) => (
-        <Fragment key={summaryPartKind(part)}>
-          {/* The separator stays with the part before it, at the end of a line. */}
-          <span className="inline-flex max-w-full items-center align-middle">
-            <Part part={part} {...filtering} />
-            {index < parts.length - 1 ? (
-              <span className="shrink-0 whitespace-pre text-sourdine"> ·</span>
-            ) : null}
-          </span>{" "}
-        </Fragment>
+        <span key={summaryPartKind(part)} className="inline-flex max-w-full items-center">
+          <span className="w-2.5 shrink-0 text-center text-sourdine">
+            {index > 0 ? " · " : null}
+          </span>
+          <Part part={part} {...filtering} />
+        </span>
       ))}
     </p>
   );

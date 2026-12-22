@@ -248,6 +248,10 @@ test("a manual réalisation is editable and shows in Fil de vie under « Réalis
     "true",
   );
   await page.goto(`/souvenirs?month=${earnedOn.slice(0, 7)}`);
+  await expect(page.getByTestId("timeline-period")).toHaveAttribute(
+    "data-start",
+    `${earnedOn.slice(0, 7)}-01`,
+  );
   const entry = page.getByTestId("timeline-entry").filter({ hasText: renamed });
   await expect(entry).toBeVisible();
   await expect(entry.getByTestId("timeline-entry-kind")).toHaveText(

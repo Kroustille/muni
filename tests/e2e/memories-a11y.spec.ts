@@ -5,8 +5,8 @@ import { signIn, t } from "./list-helpers";
 import { addSouvenirPlace } from "./people-places-helpers";
 
 /**
- * 015 T1581: the Souvenirs and Progression screens, the souvenir sheet and the récap's Moments
- * forts pass axe (WCAG 2.1 AA, serious and critical) in light and dark, on a phone.
+ * 015 T1581: the Souvenirs and Progression screens, the souvenir sheet and the Fil de vie, its
+ * squares, period and « Moments forts » included (027), pass axe (WCAG 2.1 AA, serious and critical) in light and dark, on a phone.
  */
 test.use({ viewport: { width: 390, height: 844 } });
 
@@ -41,7 +41,7 @@ test("Souvenirs, Progression and Moments forts pass axe in light and dark", asyn
   await expect(page.getByRole("heading", { name: "Fête de la musique", level: 1 })).toBeVisible();
   await expectNoSeriousA11yViolations(page);
 
-  // Fil de vie: tabs, look-back tiles, filters and the souvenir entry.
+  // Fil de vie: tabs, squares, period, look-back tiles, filters and the souvenir entry.
   await page.goto("/souvenirs");
   await expect(page.getByTestId("timeline-filters")).toBeVisible();
   await expect(page.getByTestId("timeline-month").first()).toContainText("Fête de la musique");
@@ -61,7 +61,10 @@ test("Souvenirs, Progression and Moments forts pass axe in light and dark", asyn
   await expect(page.getByText(firstSouvenir)).toBeVisible();
   await expectNoSeriousA11yViolations(page);
 
-  await page.goto("/recap?period=month");
-  await expect(page.getByTestId("recap-highlights")).toContainText("Fête de la musique");
-  await expectNoSeriousA11yViolations(page, { include: "[data-testid=recap-highlights]" });
+  // « Mois »: the summary with « Moments forts », and a day selected in the squares.
+  await page.goto("/souvenirs?period=month");
+  await expect(page.getByTestId("timeline-highlights")).toContainText("Fête de la musique");
+  await page.getByTestId("timeline-square").last().click();
+  await expect(page.getByTestId("timeline-squares-open")).toBeVisible();
+  await expectNoSeriousA11yViolations(page);
 });

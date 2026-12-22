@@ -56,6 +56,8 @@ export type LifeLedger = {
   compositions: readonly MusicCompositionRecapRow[];
   /** Finish days included, though the thread shows « Livre terminé » instead. */
   readingDays: readonly ReadingDayLine[];
+  /** False when a source could not be read: what is missing here may exist all the same. */
+  complete: boolean;
 };
 
 type DayRange = { startDate: string; endDate: string };
@@ -111,14 +113,22 @@ export function timelineEntryKey(entry: TimelineEntry): string {
   }
 }
 
-/** One source's rows; none when it cannot be read, so the page shows the others (027 D5). */
-async function rowsOrNone<T>(source: string, read: () => Promise<readonly T[]>): Promise<T[]> {
-  try {
-    return [...(await read())];
-  } catch (error) {
-    console.error(`Fil de vie: ${source} could not be read`, error);
-    return [];
-  }
+/** The sources of one load: one that cannot be read gives no rows, and the others stay (027 D5). */
+function sourceReader() {
+  let complete = true;
+  return {
+    async rowsOrNone<T>(source: string, read: () => Promise<readonly T[]>): Promise<T[]> {
+      try {
+        return [...(await read())];
+      } catch (error) {
+        complete = false;
+        console.error(`Fil de vie: ${source} could not be read`, error);
+        return [];
+      }
+    },
+    /** Every source was read, so far. */
+    isComplete: () => complete,
+  };
 }
 
 /** Runs `read` at the first call only; the others share its answer. */
@@ -298,6 +308,7 @@ export function createLifeLedger(deps: LifeLedgerDeps): LifeLedgerUseCases {
       const recap: RecapDeps = { ...ports, musicPractice: sharedMusic(ports.musicPractice) };
       const { listCompositions, listCompositionSessions } = recap.musicPractice;
       const events = createDomainEventsQuery(recap);
+      const { rowsOrNone, isComplete } = sourceReader();
 
       const eventsAndSouvenirs = Promise.all([
         Promise.all(
@@ -348,6 +359,7 @@ export function createLifeLedger(deps: LifeLedgerDeps): LifeLedgerUseCases {
         compositionSessions,
         compositions,
         readingDays,
+        complete: isComplete(),
       };
       const days = groupTimelineDays(entriesOf(sources, await items.byId()));
       return { ...sources, days, counts: countDays(days) };

@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 
 import { ACHIEVEMENT_RULES } from "../../src/application/memories-growth/achievement-rules";
 import { achievementId } from "../../src/application/memories-growth/evaluate-achievements";
@@ -13,7 +13,7 @@ import type { Plant } from "../../src/domain/plant";
 import type { PlantCareEvent } from "../../src/domain/plant-care-event";
 import type { PracticeExercise } from "../../src/domain/practice-exercise";
 import type { PracticeLog } from "../../src/domain/practice-log";
-import type { Souvenir } from "../../src/domain/souvenir";
+import { souvenirToWire, type Souvenir } from "../../src/domain/souvenir";
 import type { VegetableCulture } from "../../src/domain/vegetable-culture";
 import type { VegetableMilestone } from "../../src/domain/vegetable-milestone";
 import { buildProgress, buildProject } from "../unit/code-projects/fixtures";
@@ -21,6 +21,7 @@ import { workoutLog } from "../unit/fitness/fixtures";
 import { buildAchievement, buildGoal, buildGoalCheckin } from "../unit/memories-growth/fixtures";
 import { fiveYears } from "../unit/memories-growth/life-fixtures";
 import { buildReadingDay } from "../unit/reading-days/fixtures";
+import { signInReady } from "./ideas-helpers";
 import { buildItem, buildSouvenir, parisDateKey, seedLocal } from "./today-helpers";
 
 /**
@@ -38,23 +39,28 @@ const row = () => ({ id: randomUUID(), deletedAt: null, fieldsUpdatedAt: {} });
 // One row of each source, on one day
 // ---------------------------------------------------------------------------------------------
 
-const souvenir = (title: string, day: string, more: Partial<Souvenir> = {}): Souvenir => ({
+export const souvenir = (title: string, day: string, more: Partial<Souvenir> = {}): Souvenir => ({
   ...buildSouvenir(title, day),
   createdAt: noon(day),
   ...more,
 });
 
-const film = (title: string, day: string): Item =>
+export const film = (title: string, day: string): Item =>
   buildItem({ type: "movie", title, status: "watched", mediaKind: "film", watchedAt: day });
 
-const finishedBook = (title: string, day: string): Item =>
+export const finishedBook = (title: string, day: string): Item =>
   buildItem({ type: "book", title, status: "read", finishedOn: day });
 
-const recipe = (title: string, cookedDates: string[]): Item =>
+export const recipe = (title: string, cookedDates: string[]): Item =>
   buildItem({ type: "recipe", title, cookedDates });
 
 /** An idea noted on `notedOn`, and realised on `realizedOn` when given. */
-function idea(title: string, notedOn: string, realizedOn?: string, projectId?: string): Item {
+export function idea(
+  title: string,
+  notedOn: string,
+  realizedOn?: string,
+  projectId?: string,
+): Item {
   const stamp = noon(realizedOn ?? notedOn);
   return buildItem(
     {
@@ -70,7 +76,7 @@ function idea(title: string, notedOn: string, realizedOn?: string, projectId?: s
   );
 }
 
-const workout = (title: string, day: string) =>
+export const workout = (title: string, day: string) =>
   workoutLog({ title, calendarDate: day, completedAt: noon(day) });
 
 const plant = (title: string): Plant => ({
@@ -112,7 +118,7 @@ async function noEarnedAchievements(): Promise<Achievement[]> {
 }
 
 /** A réalisation written by hand, and a goal « fait » reached, both on `day`. */
-function milestones(day: string, achievement: string, goal: string) {
+export function milestones(day: string, achievement: string, goal: string) {
   const goalId = randomUUID();
   return {
     achievements: [
@@ -144,6 +150,32 @@ function milestones(day: string, achievement: string, goal: string) {
       buildGoalCheckin({ id: randomUUID(), goalId, occurredOn: day, createdAt: noon(day) }),
     ],
   };
+}
+
+/** Writes `rows` on this device, without any réalisation the app would earn from them. */
+export async function seedLife(page: Page, rows: Rows): Promise<void> {
+  await seedLocal(page, {
+    ...rows,
+    achievements: [...(rows.achievements ?? []), ...(await noEarnedAchievements())],
+  });
+}
+
+/** Signed in on the Fil de vie, on a clock that flows from `now`. */
+export async function signInAt(page: Page, now: string): Promise<void> {
+  await signInReady(page);
+  await page.clock.install({ time: new Date(now) });
+  await page.goto("/souvenirs");
+  await expect(page.getByTestId("memories-timeline-empty")).toBeVisible();
+}
+
+/** A souvenir written on another device, brought to this one by its next sync. */
+export async function pullSouvenir(page: Page, row: Souvenir): Promise<void> {
+  const response = await page.request.post("/api/sync/memories-growth/push", {
+    headers: { origin: new URL(page.url()).origin },
+    data: { souvenirs: [souvenirToWire(row)] },
+  });
+  expect(response.ok(), await response.text()).toBe(true);
+  await page.evaluate(() => window.dispatchEvent(new Event("online")));
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -444,6 +476,20 @@ export async function seedFiveYears(page: Page): Promise<void> {
 // ---------------------------------------------------------------------------------------------
 // Numbers read from the page
 // ---------------------------------------------------------------------------------------------
+
+/** Opens the Fil de vie and waits for what the device holds. */
+export async function openLife(page: Page, query = ""): Promise<void> {
+  await page.goto(`/souvenirs${query}`);
+  await expect(page.getByTestId("timeline-squares")).toBeVisible();
+}
+
+/** Scrolls to the start of the history: every month of the thread is on the page. */
+export async function showWholeThread(page: Page): Promise<void> {
+  await expect(async () => {
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await expect(page.getByTestId("timeline-start")).toBeVisible({ timeout: 100 });
+  }).toPass({ intervals: [20], timeout: 30_000 });
+}
 
 /** The number of each square, by day, days at 0 included. */
 export function squareCounts(page: Page): Promise<Record<string, number>> {

@@ -4,7 +4,7 @@ import { addItem, openItem, openList, selectors, signIn, t } from "./list-helper
 
 /**
  * 015 US2 (T1536): the Fil de vie mixes souvenirs and what Muni already knows, newest first,
- * remembers its filter on the device, jumps to a month, and is derived — a book marked unread
+ * remembers its filter on the device, jumps to a month from the period (027), and is derived — a book marked unread
  * leaves it. Writes are local; routes only change once the write has landed (015 e2e rules).
  */
 
@@ -112,12 +112,12 @@ test("Fil de vie: souvenirs and finished books in order, filter remembered, mont
 
   // Jump to the souvenir's month, then back to today.
   const month = souvenirDay.slice(0, 7);
-  await page.getByTestId("timeline-jump").click();
+  await page.getByTestId("timeline-period-label").click();
   const sheet = page.getByTestId("timeline-jump-sheet");
   await expect(sheet).toBeVisible();
   await sheet.getByTestId(`timeline-jump-year-${month.slice(0, 4)}`).click();
   await sheet.getByTestId(`timeline-jump-month-${month}`).click();
-  await expect(page).toHaveURL(new RegExp(`/souvenirs\\?month=${month}$`));
+  await expect(page).toHaveURL(new RegExp(`/souvenirs\\?period=month&date=${month}-\\d\\d$`));
   await expect(page.getByTestId("timeline-month").first()).toHaveAttribute("data-month", month);
   await expect(entry(page, souvenir)).toBeVisible();
   await expect(entry(page, book)).toHaveCount(0);
