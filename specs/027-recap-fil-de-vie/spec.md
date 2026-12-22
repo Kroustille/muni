@@ -6,7 +6,7 @@
 
 **Created**: 2026-12-22
 
-**Status**: Specified. The owner locked the product decisions on **2026-12-22** ([Clarifications](#clarifications)). The [open points](#open-points) each carry a proposal, already written into the requirements; the owner can accept them in one go. No plan, no tasks yet.
+**Status**: Specified. The owner locked the product decisions on **2026-12-22** ([Clarifications](#clarifications)). The owner accepted every proposal of the former open points on **2026-12-22** ([Accepted proposals](#accepted-proposals)): they are locked too.
 
 No schema migration, no new synced data and no IndexedDB version change are expected: the page is computed from what the device already holds.
 
@@ -218,11 +218,11 @@ All derived, never stored:
 - **SC-008**: Goals, réalisations and « Ta semaine » give identical figures before and after 027 on the same data.
 - **SC-009**: Every string passes the 009 tone check. No text calls a day empty, weak or better than another.
 
-## Open points
+## Accepted proposals
 
-Proposals written into the requirements. « OK » accepts them all.
+The former open points. The owner accepted them all on **2026-12-22** (« OK pour tout »). They are written into the requirements.
 
-| # | Question | Proposal |
+| # | Question | Decision |
 |---|---|---|
 | P1 | **Over which days is the maximum taken?** | The days **shown** (12 weeks on a phone, 12 months on a computer). A very busy day stops weighing after 12 weeks on the phone. |
 | P2 | **How many shades, and quiet periods** | Four, plus empty. The darkest needs at least **4** activities, so a quiet period stays pale. This is a small exception to « the busiest day is the darkest ». |

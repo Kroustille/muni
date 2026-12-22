@@ -6,7 +6,7 @@
 
 **Created**: 2026-12-22
 
-**Status**: Specified. The owner locked the product decisions on **2026-12-22** ([Clarifications](#clarifications)). The [open points](#open-points) each carry a proposal, already written into the requirements; the owner can accept them in one go. No plan, no tasks yet.
+**Status**: Specified. The owner locked the product decisions on **2026-12-22** ([Clarifications](#clarifications)). The owner accepted every proposal of the former open points on **2026-12-22** ([Accepted proposals](#accepted-proposals)): they are locked too.
 
 If the change needs a schema migration, it takes the **next free migration number at merge time** (**0033** today, after 025's 0032). If an IndexedDB store is needed, it takes the next IndexedDB version (**14** today; the code is at 13).
 
@@ -195,11 +195,11 @@ After the update, `/books/insights` still shows every day it showed the day befo
 - **SC-007**: At 320 px and at 200 % text, every tile shows its whole title area and its whole button, and axe reports no serious violation, in light and dark.
 - **SC-008**: Every string passes the 009 tone check: « tu », no lost streak, no « tu n'as pas lu ».
 
-## Open points
+## Accepted proposals
 
-Proposals written into the requirements. « OK » accepts them all.
+The former open points. The owner accepted them all on **2026-12-22** (« OK pour tout »). They are written into the requirements.
 
-| # | Question | Proposal |
+| # | Question | Decision |
 |---|---|---|
 | P1 | **An already-marked day, and undoing it** | « ✓ Lu aujourd'hui ». « Annuler » right after the tap; later, a second tap opens « Où en es-tu ? » with « Retirer ce jour ». A second tap never removes by itself (as « Avancé aujourd'hui »). |
 | P2 | **« À lire » or « En pause » books** | Marking **today** moves them to « En cours », undone by the same « Annuler ». A past day changes nothing else. |
