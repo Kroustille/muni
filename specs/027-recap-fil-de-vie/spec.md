@@ -238,6 +238,7 @@ Proposals written into the requirements. « OK » accepts them all.
 | P12 | **Old addresses** | `/recap` and `?month=` open the right period, offline too. |
 | P13 | **« Regarder en arrière » and « Ton carnet »** | The « Récap » tile goes; both sections move below the summary, so the squares come first. |
 | P14 | **« Ta semaine »** | Opens the Fil de vie on this week. Its sentence does not change (souvenirs and ideas show in the summary, one tap away). |
+| P15 | **How the period choice behaves** (found in the code) | The page opens on **this week**. Changing « Semaine » → « Mois » keeps the place, instead of jumping back to today as now, and ▶ stops at the current period, instead of going into the future. |
 
 ## Assumptions
 
