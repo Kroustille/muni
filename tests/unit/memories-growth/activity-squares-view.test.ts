@@ -2,7 +2,10 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import { activitySquares, type SquaresWindow } from "@/application/memories-growth/activity-squares";
+import {
+  activitySquares,
+  type SquaresWindow,
+} from "@/application/memories-growth/activity-squares";
 import { ActivitySquares } from "@/components/memories/activity-squares";
 
 /** 027 FR-011, FR-024, FR-026: what the squares say to a screen reader and to a keyboard. */
@@ -91,7 +94,9 @@ describe("ActivitySquares: the grid", () => {
 
 describe("ActivitySquares: one keyboard stop", () => {
   const stops = (html: string) =>
-    cells(html).filter((tag) => attr(tag, "tabindex") === "0").map((tag) => attr(tag, "data-date"));
+    cells(html)
+      .filter((tag) => attr(tag, "tabindex") === "0")
+      .map((tag) => attr(tag, "data-date"));
   const selected = (html: string) =>
     cells(html)
       .filter((tag) => attr(tag, "aria-selected") === "true")
@@ -138,6 +143,12 @@ describe("ActivitySquares: the caption and the legend", () => {
     expect(text(html)).toMatch(/^\|?moins\|plus/u);
     const samples = html.slice(html.indexOf("moins"), html.indexOf("plus"));
     expect(tags(samples, 'aria-hidden="true"')).toHaveLength(1);
-    expect(tags(samples, 'data-sample="[0-4]"')).toHaveLength(5);
+    expect(samples.match(/bg-(trait|carre-\d)/gu)).toEqual([
+      "bg-trait",
+      "bg-carre-1",
+      "bg-carre-2",
+      "bg-carre-3",
+      "bg-carre-4",
+    ]);
   });
 });
