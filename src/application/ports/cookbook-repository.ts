@@ -1,6 +1,6 @@
 import type { Cookbook } from "@/domain/cookbook";
 import type { RemoteRowStore } from "./remote-row-store";
-import type { PushTransactions } from "./push-transactions";
+import type { PushTransactions, ServerStamped } from "./push-transactions";
 
 export type Unsubscribe = () => void;
 
@@ -17,7 +17,8 @@ export interface CookbookRepository extends RemoteRowStore<Cookbook> {
 export interface ServerCookbookRepository extends PushTransactions<ServerCookbookRepository> {
   findByIds(userId: string, ids: string[]): Promise<Cookbook[]>;
 
-  upsert(userId: string, cookbook: Cookbook): Promise<Cookbook>;
+  /** `serverTime`: when the server writes the row (the pull cursor); now by default. */
+  upsert(userId: string, cookbook: Cookbook, serverTime?: string): Promise<Cookbook>;
 
-  pullSince(userId: string, since: Date | null, limit: number): Promise<Cookbook[]>;
+  pullSince(userId: string, since: Date | null, limit: number): Promise<ServerStamped<Cookbook>[]>;
 }

@@ -1,6 +1,6 @@
 import type { MovieQuote } from "@/domain/movie-quote";
 import type { RemoteRowStore } from "./remote-row-store";
-import type { PushTransactions } from "./push-transactions";
+import type { PushTransactions, ServerStamped } from "./push-transactions";
 
 export type Unsubscribe = () => void;
 
@@ -19,8 +19,13 @@ export interface ServerMovieQuoteRepository extends PushTransactions<ServerMovie
   /** `(user_id, id)` row locks for the given ids; omits missing rows. */
   findByIds(userId: string, ids: string[]): Promise<MovieQuote[]>;
 
-  upsert(userId: string, quote: MovieQuote): Promise<MovieQuote>;
+  /** `serverTime`: when the server writes the row (the pull cursor); now by default. */
+  upsert(userId: string, quote: MovieQuote, serverTime?: string): Promise<MovieQuote>;
 
   /** Ascending by `server_updated_at`, including soft-deleted rows. */
-  pullSince(userId: string, since: Date | null, limit: number): Promise<MovieQuote[]>;
+  pullSince(
+    userId: string,
+    since: Date | null,
+    limit: number,
+  ): Promise<ServerStamped<MovieQuote>[]>;
 }

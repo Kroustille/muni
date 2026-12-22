@@ -1,5 +1,5 @@
 import type { VegetableMilestone } from "@/domain/vegetable-milestone";
-import type { PushTransactions } from "./push-transactions";
+import type { PushTransactions, ServerStamped } from "./push-transactions";
 
 export type Unsubscribe = () => void;
 
@@ -26,7 +26,16 @@ export interface ServerPlantsGardenMilestoneRepository extends PushTransactions<
     day: string,
     excludeId?: string,
   ): Promise<VegetableMilestone | undefined>;
-  upsert(userId: string, milestone: VegetableMilestone): Promise<VegetableMilestone>;
-  pullSince(userId: string, since: Date | null, limit: number): Promise<VegetableMilestone[]>;
+  /** `serverTime`: when the server writes the row (the pull cursor); now by default. */
+  upsert(
+    userId: string,
+    milestone: VegetableMilestone,
+    serverTime?: string,
+  ): Promise<VegetableMilestone>;
+  pullSince(
+    userId: string,
+    since: Date | null,
+    limit: number,
+  ): Promise<ServerStamped<VegetableMilestone>[]>;
   listInRange(userId: string, from: string, to: string): Promise<VegetableMilestone[]>;
 }

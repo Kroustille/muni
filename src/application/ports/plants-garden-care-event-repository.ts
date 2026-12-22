@@ -1,5 +1,5 @@
 import type { PlantCareEvent } from "@/domain/plant-care-event";
-import type { PushTransactions } from "./push-transactions";
+import type { PushTransactions, ServerStamped } from "./push-transactions";
 
 export type Unsubscribe = () => void;
 
@@ -22,7 +22,12 @@ export interface ServerPlantsGardenCareEventRepository extends PushTransactions<
     day: string,
     excludeId?: string,
   ): Promise<PlantCareEvent | undefined>;
-  upsert(userId: string, event: PlantCareEvent): Promise<PlantCareEvent>;
-  pullSince(userId: string, since: Date | null, limit: number): Promise<PlantCareEvent[]>;
+  /** `serverTime`: when the server writes the row (the pull cursor); now by default. */
+  upsert(userId: string, event: PlantCareEvent, serverTime?: string): Promise<PlantCareEvent>;
+  pullSince(
+    userId: string,
+    since: Date | null,
+    limit: number,
+  ): Promise<ServerStamped<PlantCareEvent>[]>;
   listInRange(userId: string, from: string, to: string): Promise<PlantCareEvent[]>;
 }

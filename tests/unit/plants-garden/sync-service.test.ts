@@ -15,6 +15,8 @@ import { plantCareEventToWire } from "@/domain/plant-care-event";
 import type { Plant } from "@/domain/plant";
 import type { PlantCareEvent } from "@/domain/plant-care-event";
 
+const SERVED_AT = "2026-01-01T12:00:00.000Z";
+
 function makeCareEventRepo(initial: PlantCareEvent[] = []): ServerPlantsGardenCareEventRepository {
   const store = new Map(initial.map((e) => [e.id, e]));
   const repo: ServerPlantsGardenCareEventRepository = {
@@ -35,7 +37,8 @@ function makeCareEventRepo(initial: PlantCareEvent[] = []): ServerPlantsGardenCa
       store.set(row.id, row);
       return row;
     },
-    pullSince: async () => [...store.values()],
+    pullSince: async () =>
+      [...store.values()].map((row) => ({ ...row, serverUpdatedAt: SERVED_AT })),
     listInRange: async () => [...store.values()],
   };
   return repo;
@@ -52,7 +55,8 @@ function makePlantRepo(initial: Plant[] = []): ServerPlantsGardenPlantRepository
       store.set(row.id, row);
       return row;
     },
-    pullSince: async () => [...store.values()],
+    pullSince: async () =>
+      [...store.values()].map((row) => ({ ...row, serverUpdatedAt: SERVED_AT })),
   };
   return repo;
 }

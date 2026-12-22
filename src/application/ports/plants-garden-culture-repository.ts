@@ -1,5 +1,5 @@
 import type { VegetableCulture } from "@/domain/vegetable-culture";
-import type { PushTransactions } from "./push-transactions";
+import type { PushTransactions, ServerStamped } from "./push-transactions";
 
 export type Unsubscribe = () => void;
 
@@ -14,6 +14,11 @@ export interface PlantsGardenCultureRepository {
 
 export interface ServerPlantsGardenCultureRepository extends PushTransactions<ServerPlantsGardenCultureRepository> {
   findByIds(userId: string, ids: string[]): Promise<VegetableCulture[]>;
-  upsert(userId: string, culture: VegetableCulture): Promise<VegetableCulture>;
-  pullSince(userId: string, since: Date | null, limit: number): Promise<VegetableCulture[]>;
+  /** `serverTime`: when the server writes the row (the pull cursor); now by default. */
+  upsert(userId: string, culture: VegetableCulture, serverTime?: string): Promise<VegetableCulture>;
+  pullSince(
+    userId: string,
+    since: Date | null,
+    limit: number,
+  ): Promise<ServerStamped<VegetableCulture>[]>;
 }

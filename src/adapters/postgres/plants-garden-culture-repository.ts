@@ -68,10 +68,10 @@ function createRepo(db: DbOrTrx, inTransaction: boolean): ServerPlantsGardenCult
       return ids.filter((id) => byId.has(id)).map((id) => toDomain(byId.get(id)!));
     },
 
-    async upsert(userId, culture) {
+    async upsert(userId, culture, serverTime) {
       if (!inTransaction) throw new Error("upsert must run inside transaction");
       const wire = vegetableCultureToWire(culture);
-      const serverUpdatedAt = wire.server_updated_at ?? new Date().toISOString();
+      const serverUpdatedAt = serverTime ?? wire.server_updated_at ?? new Date().toISOString();
       const values = toRow(
         userId,
         { ...wire, server_updated_at: serverUpdatedAt },
@@ -107,7 +107,11 @@ function createRepo(db: DbOrTrx, inTransaction: boolean): ServerPlantsGardenCult
       if (since !== null) {
         query = query.where("server_updated_at", ">", since);
       }
-      return (await query.execute()).map(toDomain);
+      // Each row carries its server time: the pull cursor is made of them.
+      return (await query.execute()).map((row) => ({
+        ...toDomain(row),
+        serverUpdatedAt: toIso(row.server_updated_at),
+      }));
     },
   };
 }

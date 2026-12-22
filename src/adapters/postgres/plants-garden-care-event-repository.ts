@@ -84,10 +84,10 @@ function createRepo(db: DbOrTrx, inTransaction: boolean): ServerPlantsGardenCare
       return row === undefined ? undefined : toDomain(row);
     },
 
-    async upsert(userId, event) {
+    async upsert(userId, event, serverTime) {
       if (!inTransaction) throw new Error("upsert must run inside transaction");
       const wire = plantCareEventToWire(event);
-      const serverUpdatedAt = wire.server_updated_at ?? new Date().toISOString();
+      const serverUpdatedAt = serverTime ?? wire.server_updated_at ?? new Date().toISOString();
       const values = toRow(
         userId,
         { ...wire, server_updated_at: serverUpdatedAt },
@@ -124,7 +124,11 @@ function createRepo(db: DbOrTrx, inTransaction: boolean): ServerPlantsGardenCare
         query = query.where("server_updated_at", ">", since);
       }
       const rows = await query.execute();
-      return rows.map(toDomain);
+      // Each row carries its server time: the pull cursor is made of them.
+      return rows.map((row) => ({
+        ...toDomain(row),
+        serverUpdatedAt: toIso(row.server_updated_at),
+      }));
     },
 
     async listInRange(userId, from, to) {

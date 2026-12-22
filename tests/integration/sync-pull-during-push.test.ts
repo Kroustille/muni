@@ -1,20 +1,26 @@
 import { randomUUID } from "node:crypto";
+import { sql } from "kysely";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { createPostgresUserRepository } from "@/adapters/postgres/user-repository";
 import { loadConfig } from "@/composition/config";
 import { createServerContainer, type ServerContainer } from "@/composition/server";
+import { bookQuoteToWire, newBookQuote } from "@/domain/book-quote";
 import { codeProgressToWire } from "@/domain/code-progress";
 import { codeProjectToWire } from "@/domain/code-project";
+import { cookbookToWire, newCookbook } from "@/domain/cookbook";
 import { djSetToWire } from "@/domain/dj-set";
 import { fitnessSessionTemplateToWire } from "@/domain/fitness/session-template";
 import { fitnessWorkoutLogToWire } from "@/domain/fitness/workout-log";
 import { goalToWire } from "@/domain/goal";
+import { movieQuoteToWire, newMovieQuote } from "@/domain/movie-quote";
 import { musicCompositionToWire } from "@/domain/music-composition";
 import { personToWire } from "@/domain/person";
 import { placeToWire } from "@/domain/place";
+import { plantToWire } from "@/domain/plant";
 import { readingDayToWire } from "@/domain/reading-day";
 import { souvenirToWire } from "@/domain/souvenir";
+import { vegetableCultureToWire } from "@/domain/vegetable-culture";
 import { createHoldableDatabase, type HoldableDatabase } from "../helpers/held-commits";
 import { createTestDatabase, type TestDatabase } from "../helpers/postgres-test-db";
 import { makeServerItemWire } from "../helpers/server-item-wire";
@@ -23,6 +29,7 @@ import { template, workoutLog } from "../unit/fitness/fixtures";
 import { buildGoal, buildSouvenir } from "../unit/memories-growth/fixtures";
 import { buildDjSet, buildMusicComposition } from "../unit/music-practice/fixtures";
 import { buildPerson, buildPlace } from "../unit/people-places/fixtures";
+import { buildPlant } from "../unit/plants-garden/fixtures";
 import { buildReadingDay } from "../unit/reading-days/fixtures";
 
 /**
@@ -138,11 +145,13 @@ const NO_FITNESS = {
   skipRecords: [],
   settings: [],
 };
+const NO_PLANTS = { plants: [], careEvents: [], careProfiles: [], cultures: [], milestones: [] };
 const NO_MEMORIES = { souvenirs: [], goals: [], goalCheckins: [], achievements: [] };
 
 const itemRow = () => makeServerItemWire({ id: randomUUID() });
 const compositionRow = () => musicCompositionToWire(buildMusicComposition({ id: randomUUID() }));
 const workoutRow = () => fitnessWorkoutLogToWire(workoutLog({ id: randomUUID() }));
+const plantRow = () => plantToWire(buildPlant({ id: randomUUID() }));
 const souvenirRow = () => souvenirToWire(buildSouvenir({ id: randomUUID() }));
 const personRow = () => personToWire(buildPerson({ id: randomUUID() }));
 
@@ -270,6 +279,92 @@ const CASES: Case[] = [
       return { early: [{ days: [a] }, a.id], late: [{ days: [b] }, b.id] };
     },
   }),
+  groupCase({
+    group: "cookbooks",
+    tables: "one table",
+    service: (server) => server.cookbookSync,
+    bodies: async () => {
+      const row = (title: string) =>
+        cookbookToWire(newCookbook({ id: randomUUID(), title, createdAt: NOW }));
+      const [a, b] = [row("Simple"), row("Plenty")];
+      return { early: [[a], a.id], late: [[b], b.id] };
+    },
+  }),
+  groupCase({
+    group: "book quotes",
+    tables: "one table",
+    service: (server) => server.bookQuoteSync,
+    bodies: async (userId) => {
+      // One book each: two quotes of one book wait for each other on its row.
+      const parents = [0, 1].map(() =>
+        makeServerItemWire({ id: randomUUID(), item: { type: "book", status: "reading" } }),
+      );
+      await laptop.sync.push(userId, parents);
+      const row = (text: string, parent: number) =>
+        bookQuoteToWire(
+          newBookQuote({ id: randomUUID(), bookItemId: parents[parent]!.id, text, createdAt: NOW }),
+        );
+      const [a, b] = [row("Un", 0), row("Deux", 1)];
+      return { early: [[a], a.id], late: [[b], b.id] };
+    },
+  }),
+  groupCase({
+    group: "movie quotes",
+    tables: "one table",
+    service: (server) => server.movieQuoteSync,
+    bodies: async (userId) => {
+      // One movie each: two quotes of one movie wait for each other on its row.
+      const parents = [0, 1].map(() =>
+        makeServerItemWire({ id: randomUUID(), item: { type: "movie", status: "watched" } }),
+      );
+      await laptop.sync.push(userId, parents);
+      const row = (text: string, parent: number) =>
+        movieQuoteToWire(
+          newMovieQuote({
+            id: randomUUID(),
+            movieItemId: parents[parent]!.id,
+            text,
+            createdAt: NOW,
+          }),
+        );
+      const [a, b] = [row("Un", 0), row("Deux", 1)];
+      return { early: [[a], a.id], late: [[b], b.id] };
+    },
+  }),
+  groupCase({
+    group: "plants and garden",
+    tables: "one table",
+    service: (server) => server.plantsGardenSync,
+    bodies: async () => {
+      const [a, b] = [plantRow(), plantRow()];
+      return {
+        early: [{ ...NO_PLANTS, plants: [a] }, a.id],
+        late: [{ ...NO_PLANTS, plants: [b] }, b.id],
+      };
+    },
+  }),
+  groupCase({
+    group: "plants and garden",
+    tables: "two tables",
+    service: (server) => server.plantsGardenSync,
+    bodies: async () => {
+      const a = plantRow();
+      const b = vegetableCultureToWire({
+        id: randomUUID(),
+        title: "Tomates",
+        locationNote: null,
+        variety: null,
+        notes: null,
+        plantId: null,
+        deletedAt: null,
+        fieldsUpdatedAt: { title: `${Date.parse(NOW)}-0-dev` },
+      });
+      return {
+        early: [{ ...NO_PLANTS, plants: [a] }, a.id],
+        late: [{ ...NO_PLANTS, cultures: [b] }, b.id],
+      };
+    },
+  }),
 ];
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -324,6 +419,93 @@ describe("a pull that lands while a push is committing", () => {
     ).rejects.toThrow();
     await phone.musicPracticeSync.push(userId, { compositions: [row] });
     expect((await tablet.musicPracticeSync.pull(userId, null, 100)).compositions).toHaveLength(1);
+  });
+});
+
+describe("a device pulling a group with more rows than a page", () => {
+  const cookbook = (n: number) =>
+    cookbookToWire(newCookbook({ id: randomUUID(), title: `Livre ${n}`, createdAt: NOW }));
+  const GROUPS: {
+    group: string;
+    table: "items" | "cookbooks" | "plant";
+    push(userId: string, count: number): Promise<{ id: string }[]>;
+    pull: Case["pull"];
+  }[] = [
+    {
+      group: "items",
+      table: "items",
+      push: (userId, count) => laptop.sync.push(userId, Array.from({ length: count }, itemRow)),
+      pull: async (server, userId, since) => {
+        const answer = await server.sync.pull(userId, since, 10);
+        return { ids: idsOf(answer), cursor: answer.cursor };
+      },
+    },
+    {
+      group: "cookbooks",
+      table: "cookbooks",
+      push: (userId, count) =>
+        laptop.cookbookSync.push(
+          userId,
+          Array.from({ length: count }, (_, n) => cookbook(n)),
+        ),
+      pull: async (server, userId, since) => {
+        const answer = await server.cookbookSync.pull(userId, since, 10);
+        return { ids: idsOf(answer), cursor: answer.cursor };
+      },
+    },
+    {
+      group: "plants and garden",
+      table: "plant",
+      push: async (userId, count) =>
+        (
+          await laptop.plantsGardenSync.push(userId, {
+            ...NO_PLANTS,
+            plants: Array.from({ length: count }, plantRow),
+          })
+        ).plants,
+      pull: async (server, userId, since) => {
+        const answer = await server.plantsGardenSync.pull(userId, since, 10);
+        return { ids: idsOf(answer), cursor: answer.cursor };
+      },
+    },
+  ];
+
+  /** Pulls as the client does until a short page; fails rather than turn for ever. */
+  async function pullAll(group: (typeof GROUPS)[number], userId: string): Promise<string[]> {
+    const received: string[] = [];
+    let since: string | null = null;
+    for (let page = 0; page < 20; page++) {
+      const { ids, cursor } = await group.pull(tablet, userId, since);
+      received.push(...ids);
+      since = cursor || null;
+      if (ids.length < 10) return received;
+    }
+    throw new Error("the pull never ends");
+  }
+
+  it.each(GROUPS)("$group: receives each row once, page after page", async (group) => {
+    const userId = await newAccount();
+    const rows = await group.push(userId, 25);
+    const received = await pullAll(group, userId);
+    expect(received.toSorted()).toEqual(rows.map((row) => row.id).toSorted());
+  });
+
+  it.each(GROUPS)("$group: receives rows that share a server time", async (group) => {
+    const userId = await newAccount();
+    const rows = await group.push(userId, 33);
+    // As rows were stamped before: 5, then 12 at once, then the rest three by three.
+    await sql`
+      update ${sql.table(group.table)} as t
+      set server_updated_at = ${NOW}::timestamptz + interval '1 millisecond'
+        * case when r.n <= 5 then r.n when r.n <= 17 then 10 else 20 + r.n / 3 end
+      from (
+        select id, row_number() over (order by server_updated_at) as n
+        from ${sql.table(group.table)} where user_id = ${userId}
+      ) as r
+      where t.user_id = ${userId} and t.id = r.id
+    `.execute(testDb.db);
+    const received = new Set(await pullAll(group, userId));
+    expect(rows.filter((row) => !received.has(row.id))).toEqual([]);
   });
 });
 

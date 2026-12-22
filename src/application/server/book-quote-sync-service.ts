@@ -7,6 +7,8 @@ import {
 } from "@/domain/book-quote";
 import type { ServerBookQuoteRepository } from "@/application/ports/book-quote-repository";
 import type { ServerItemRepository } from "@/application/ports/server-item-repository";
+import { openPull, pullCursor, readStampedPage } from "./pull-cursor";
+import { createServerClock } from "./server-clock";
 import { SyncAuthError, SyncValidationError, type RowError } from "./sync-service";
 
 export type BookQuoteSyncService = {
@@ -65,10 +67,6 @@ export function validatePushQuotes(quotes: unknown[]): BookQuoteWire[] {
   return validated;
 }
 
-function serverUpdatedAtIso(now: () => Date): string {
-  return now().toISOString();
-}
-
 async function assertBookParent(
   userId: string,
   bookItemId: string,
@@ -84,7 +82,7 @@ async function assertBookParent(
 }
 
 export function createBookQuoteSyncService(deps: BookQuoteSyncServiceDeps): BookQuoteSyncService {
-  const now = deps.now ?? (() => new Date());
+  const clock = createServerClock(deps.now ?? (() => new Date()));
   const { quotes, items } = deps;
 
   return {
@@ -99,47 +97,34 @@ export function createBookQuoteSyncService(deps: BookQuoteSyncServiceDeps): Book
         }
       });
 
-      return quotes.transaction(userId, async (quoteRepo) => {
+      const saved = await quotes.transaction(userId, async (quoteRepo) => {
         const results: BookQuoteWire[] = [];
         for (const incoming of validated) {
           const locked = await quoteRepo.findByIds(userId, [incoming.id]);
           const existing = locked[0];
 
-          let merged: BookQuoteWire;
-          if (!existing) {
-            merged = {
-              ...incoming,
-              server_updated_at: serverUpdatedAtIso(now),
-            };
-          } else {
-            const existingWire = bookQuoteToWire(existing);
-            if (JSON.stringify(incoming) === JSON.stringify(existingWire)) {
-              merged = {
-                ...existingWire,
-                server_updated_at: existingWire.server_updated_at ?? null,
-              };
-            } else {
-              merged = {
-                ...mergeBookQuote(incoming, existingWire),
-                server_updated_at: serverUpdatedAtIso(now),
-              };
-            }
-          }
-
-          const saved = await quoteRepo.upsert(userId, wireToBookQuote(merged));
-          results.push(bookQuoteToWire(saved, merged.server_updated_at ?? null));
+          const existingWire = existing === undefined ? undefined : bookQuoteToWire(existing);
+          // The domain row carries no server time, so even an unchanged row is written again.
+          const merged: BookQuoteWire =
+            existingWire === undefined || JSON.stringify(incoming) === JSON.stringify(existingWire)
+              ? incoming
+              : mergeBookQuote(incoming, existingWire);
+          const stamp = clock.nextStamp();
+          const stored = await quoteRepo.upsert(userId, wireToBookQuote(merged), stamp);
+          results.push(bookQuoteToWire(stored, stamp));
         }
         return results;
       });
+      await clock.catchUp();
+      return saved;
     },
 
     async pull(userId, since, limit) {
       assertUserId(userId);
-      const batch = await quotes.pullSince(userId, since === null ? null : new Date(since), limit);
-      const wires = batch.map((row) => bookQuoteToWire(row));
-      const last = wires.at(-1);
-      const cursor = last?.server_updated_at ?? since ?? "";
-      return { quotes: wires, cursor };
+      const horizon = await openPull(quotes, userId, clock);
+      const query = { userId, since: since === null ? null : new Date(since), limit };
+      const page = await readStampedPage(quotes, bookQuoteToWire, query);
+      return { quotes: page.rows, cursor: pullCursor([page], since, horizon).cursor };
     },
   };
 }

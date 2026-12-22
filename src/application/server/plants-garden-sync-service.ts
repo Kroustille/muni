@@ -38,6 +38,8 @@ import type { ServerPlantsGardenCareEventRepository } from "@/application/ports/
 import type { ServerPlantsGardenCareProfileRepository } from "@/application/ports/plants-garden-care-profile-repository";
 import type { ServerPlantsGardenCultureRepository } from "@/application/ports/plants-garden-culture-repository";
 import type { ServerPlantsGardenMilestoneRepository } from "@/application/ports/plants-garden-milestone-repository";
+import { openPull, pullCursor, readStampedPage } from "./pull-cursor";
+import { createServerClock } from "./server-clock";
 import { SyncAuthError, SyncValidationError, type RowError } from "./sync-service";
 
 export type PlantsGardenSyncService = {
@@ -149,15 +151,11 @@ export function validatePushPlantsGarden(body: {
   };
 }
 
-function serverUpdatedAtIso(now: () => Date): string {
-  return now().toISOString();
-}
-
 async function pushPlants(
   userId: string,
   repo: ServerPlantsGardenPlantRepository,
   incoming: PlantWire[],
-  now: () => Date,
+  nextStamp: () => string,
 ): Promise<PlantWire[]> {
   if (incoming.length === 0) return [];
   return repo.transaction(userId, async (plants) => {
@@ -165,21 +163,15 @@ async function pushPlants(
     for (const row of incoming) {
       const locked = await plants.findByIds(userId, [row.id]);
       const existing = locked[0];
-      let merged: PlantWire;
-      if (!existing) {
-        merged = { ...row, server_updated_at: serverUpdatedAtIso(now) };
-      } else {
-        const existingWire = plantToWire(existing);
-        merged =
-          JSON.stringify(row) === JSON.stringify(existingWire)
-            ? { ...existingWire, server_updated_at: existingWire.server_updated_at ?? null }
-            : {
-                ...mergePlant(row, existingWire),
-                server_updated_at: serverUpdatedAtIso(now),
-              };
-      }
-      const saved = await plants.upsert(userId, wireToPlant(merged));
-      results.push(plantToWire(saved, merged.server_updated_at ?? null));
+      const existingWire = existing === undefined ? undefined : plantToWire(existing);
+      // The domain row carries no server time, so even an unchanged row is written again.
+      const merged: PlantWire =
+        existingWire === undefined || JSON.stringify(row) === JSON.stringify(existingWire)
+          ? row
+          : mergePlant(row, existingWire);
+      const stamp = nextStamp();
+      const saved = await plants.upsert(userId, wireToPlant(merged), stamp);
+      results.push(plantToWire(saved, stamp));
     }
     return results;
   });
@@ -189,7 +181,7 @@ async function pushCareEvents(
   userId: string,
   repo: ServerPlantsGardenCareEventRepository,
   incoming: PlantCareEventWire[],
-  now: () => Date,
+  nextStamp: () => string,
 ): Promise<PlantCareEventWire[]> {
   if (incoming.length === 0) return [];
   return repo.transaction(userId, async (events) => {
@@ -211,21 +203,15 @@ async function pushCareEvents(
       }
       const locked = await events.findByIds(userId, [row.id]);
       const existing = locked[0];
-      let merged: PlantCareEventWire;
-      if (!existing) {
-        merged = { ...row, server_updated_at: serverUpdatedAtIso(now) };
-      } else {
-        const existingWire = plantCareEventToWire(existing);
-        merged =
-          JSON.stringify(row) === JSON.stringify(existingWire)
-            ? { ...existingWire, server_updated_at: existingWire.server_updated_at ?? null }
-            : {
-                ...mergePlantCareEvent(row, existingWire),
-                server_updated_at: serverUpdatedAtIso(now),
-              };
-      }
-      const saved = await events.upsert(userId, wireToPlantCareEvent(merged));
-      results.push(plantCareEventToWire(saved, merged.server_updated_at ?? null));
+      const existingWire = existing === undefined ? undefined : plantCareEventToWire(existing);
+      // The domain row carries no server time, so even an unchanged row is written again.
+      const merged: PlantCareEventWire =
+        existingWire === undefined || JSON.stringify(row) === JSON.stringify(existingWire)
+          ? row
+          : mergePlantCareEvent(row, existingWire);
+      const stamp = nextStamp();
+      const saved = await events.upsert(userId, wireToPlantCareEvent(merged), stamp);
+      results.push(plantCareEventToWire(saved, stamp));
     }
     return results;
   });
@@ -235,7 +221,7 @@ async function pushCareProfiles(
   userId: string,
   repo: ServerPlantsGardenCareProfileRepository,
   incoming: PlantCareProfileWire[],
-  now: () => Date,
+  nextStamp: () => string,
 ): Promise<PlantCareProfileWire[]> {
   if (incoming.length === 0) return [];
   return repo.transaction(userId, async (profiles) => {
@@ -243,21 +229,15 @@ async function pushCareProfiles(
     for (const row of incoming) {
       const locked = await profiles.findByIds(userId, [row.id]);
       const existing = locked[0];
-      let merged: PlantCareProfileWire;
-      if (!existing) {
-        merged = { ...row, server_updated_at: serverUpdatedAtIso(now) };
-      } else {
-        const existingWire = plantCareProfileToWire(existing);
-        merged =
-          JSON.stringify(row) === JSON.stringify(existingWire)
-            ? { ...existingWire, server_updated_at: existingWire.server_updated_at ?? null }
-            : {
-                ...mergePlantCareProfile(row, existingWire),
-                server_updated_at: serverUpdatedAtIso(now),
-              };
-      }
-      const saved = await profiles.upsert(userId, wireToPlantCareProfile(merged));
-      results.push(plantCareProfileToWire(saved, merged.server_updated_at ?? null));
+      const existingWire = existing === undefined ? undefined : plantCareProfileToWire(existing);
+      // The domain row carries no server time, so even an unchanged row is written again.
+      const merged: PlantCareProfileWire =
+        existingWire === undefined || JSON.stringify(row) === JSON.stringify(existingWire)
+          ? row
+          : mergePlantCareProfile(row, existingWire);
+      const stamp = nextStamp();
+      const saved = await profiles.upsert(userId, wireToPlantCareProfile(merged), stamp);
+      results.push(plantCareProfileToWire(saved, stamp));
     }
     return results;
   });
@@ -267,7 +247,7 @@ async function pushCultures(
   userId: string,
   repo: ServerPlantsGardenCultureRepository,
   incoming: VegetableCultureWire[],
-  now: () => Date,
+  nextStamp: () => string,
 ): Promise<VegetableCultureWire[]> {
   if (incoming.length === 0) return [];
   return repo.transaction(userId, async (cultures) => {
@@ -275,21 +255,15 @@ async function pushCultures(
     for (const row of incoming) {
       const locked = await cultures.findByIds(userId, [row.id]);
       const existing = locked[0];
-      let merged: VegetableCultureWire;
-      if (!existing) {
-        merged = { ...row, server_updated_at: serverUpdatedAtIso(now) };
-      } else {
-        const existingWire = vegetableCultureToWire(existing);
-        merged =
-          JSON.stringify(row) === JSON.stringify(existingWire)
-            ? { ...existingWire, server_updated_at: existingWire.server_updated_at ?? null }
-            : {
-                ...mergeVegetableCulture(row, existingWire),
-                server_updated_at: serverUpdatedAtIso(now),
-              };
-      }
-      const saved = await cultures.upsert(userId, wireToVegetableCulture(merged));
-      results.push(vegetableCultureToWire(saved, merged.server_updated_at ?? null));
+      const existingWire = existing === undefined ? undefined : vegetableCultureToWire(existing);
+      // The domain row carries no server time, so even an unchanged row is written again.
+      const merged: VegetableCultureWire =
+        existingWire === undefined || JSON.stringify(row) === JSON.stringify(existingWire)
+          ? row
+          : mergeVegetableCulture(row, existingWire);
+      const stamp = nextStamp();
+      const saved = await cultures.upsert(userId, wireToVegetableCulture(merged), stamp);
+      results.push(vegetableCultureToWire(saved, stamp));
     }
     return results;
   });
@@ -299,7 +273,7 @@ async function pushMilestones(
   userId: string,
   repo: ServerPlantsGardenMilestoneRepository,
   incoming: VegetableMilestoneWire[],
-  now: () => Date,
+  nextStamp: () => string,
 ): Promise<VegetableMilestoneWire[]> {
   if (incoming.length === 0) return [];
   return repo.transaction(userId, async (milestones) => {
@@ -326,21 +300,15 @@ async function pushMilestones(
       }
       const locked = await milestones.findByIds(userId, [row.id]);
       const existing = locked[0];
-      let merged: VegetableMilestoneWire;
-      if (!existing) {
-        merged = { ...row, server_updated_at: serverUpdatedAtIso(now) };
-      } else {
-        const existingWire = vegetableMilestoneToWire(existing);
-        merged =
-          JSON.stringify(row) === JSON.stringify(existingWire)
-            ? { ...existingWire, server_updated_at: existingWire.server_updated_at ?? null }
-            : {
-                ...mergeVegetableMilestone(row, existingWire),
-                server_updated_at: serverUpdatedAtIso(now),
-              };
-      }
-      const saved = await milestones.upsert(userId, wireToVegetableMilestone(merged));
-      results.push(vegetableMilestoneToWire(saved, merged.server_updated_at ?? null));
+      const existingWire = existing === undefined ? undefined : vegetableMilestoneToWire(existing);
+      // The domain row carries no server time, so even an unchanged row is written again.
+      const merged: VegetableMilestoneWire =
+        existingWire === undefined || JSON.stringify(row) === JSON.stringify(existingWire)
+          ? row
+          : mergeVegetableMilestone(row, existingWire);
+      const stamp = nextStamp();
+      const saved = await milestones.upsert(userId, wireToVegetableMilestone(merged), stamp);
+      results.push(vegetableMilestoneToWire(saved, stamp));
     }
     return results;
   });
@@ -349,52 +317,44 @@ async function pushMilestones(
 export function createPlantsGardenSyncService(
   deps: PlantsGardenSyncServiceDeps,
 ): PlantsGardenSyncService {
-  const now = deps.now ?? (() => new Date());
+  const clock = createServerClock(deps.now ?? (() => new Date()));
 
   return {
     async push(userId, body) {
       assertUserId(userId);
       const validated = validatePushPlantsGarden(body);
       const [plants, careEvents, careProfiles, cultures, milestones] = await Promise.all([
-        pushPlants(userId, deps.plants, validated.plants, now),
-        pushCareEvents(userId, deps.careEvents, validated.careEvents, now),
-        pushCareProfiles(userId, deps.careProfiles, validated.careProfiles, now),
-        pushCultures(userId, deps.cultures, validated.cultures, now),
-        pushMilestones(userId, deps.milestones, validated.milestones, now),
+        pushPlants(userId, deps.plants, validated.plants, clock.nextStamp),
+        pushCareEvents(userId, deps.careEvents, validated.careEvents, clock.nextStamp),
+        pushCareProfiles(userId, deps.careProfiles, validated.careProfiles, clock.nextStamp),
+        pushCultures(userId, deps.cultures, validated.cultures, clock.nextStamp),
+        pushMilestones(userId, deps.milestones, validated.milestones, clock.nextStamp),
       ]);
+      await clock.catchUp();
       return { plants, careEvents, careProfiles, cultures, milestones };
     },
 
     async pull(userId, since, limit) {
       assertUserId(userId);
-      const sinceDate = since === null ? null : new Date(since);
+      const query = { userId, since: since === null ? null : new Date(since), limit };
+      // One lock for the group: any of its repositories waits for the pushes to all five tables.
+      const horizon = await openPull(deps.plants, userId, clock);
       const [plants, careEvents, careProfiles, cultures, milestones] = await Promise.all([
-        deps.plants.pullSince(userId, sinceDate, limit),
-        deps.careEvents.pullSince(userId, sinceDate, limit),
-        deps.careProfiles.pullSince(userId, sinceDate, limit),
-        deps.cultures.pullSince(userId, sinceDate, limit),
-        deps.milestones.pullSince(userId, sinceDate, limit),
+        readStampedPage(deps.plants, plantToWire, query),
+        readStampedPage(deps.careEvents, plantCareEventToWire, query),
+        readStampedPage(deps.careProfiles, plantCareProfileToWire, query),
+        readStampedPage(deps.cultures, vegetableCultureToWire, query),
+        readStampedPage(deps.milestones, vegetableMilestoneToWire, query),
       ]);
-      const plantWires = plants.map((p) => plantToWire(p));
-      const careEventWires = careEvents.map((e) => plantCareEventToWire(e));
-      const careProfileWires = careProfiles.map((p) => plantCareProfileToWire(p));
-      const cultureWires = cultures.map((c) => vegetableCultureToWire(c));
-      const milestoneWires = milestones.map((m) => vegetableMilestoneToWire(m));
-      const cursors = [
-        ...plantWires.map((w) => w.server_updated_at),
-        ...careEventWires.map((w) => w.server_updated_at),
-        ...careProfileWires.map((w) => w.server_updated_at),
-        ...cultureWires.map((w) => w.server_updated_at),
-        ...milestoneWires.map((w) => w.server_updated_at),
-      ].filter((c): c is string => typeof c === "string");
-      const cursor = cursors.sort().at(-1) ?? since ?? "";
+      const pages = [plants, careEvents, careProfiles, cultures, milestones];
       return {
-        plants: plantWires,
-        careEvents: careEventWires,
-        careProfiles: careProfileWires,
-        cultures: cultureWires,
-        milestones: milestoneWires,
-        cursor,
+        plants: plants.rows,
+        careEvents: careEvents.rows,
+        careProfiles: careProfiles.rows,
+        cultures: cultures.rows,
+        milestones: milestones.rows,
+        // This client asks once per sync: a table with more goes on at the next one.
+        cursor: pullCursor(pages, since, horizon).cursor,
       };
     },
   };

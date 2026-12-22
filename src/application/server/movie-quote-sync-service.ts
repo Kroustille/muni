@@ -7,6 +7,8 @@ import {
 } from "@/domain/movie-quote";
 import type { ServerMovieQuoteRepository } from "@/application/ports/movie-quote-repository";
 import type { ServerItemRepository } from "@/application/ports/server-item-repository";
+import { openPull, pullCursor, readStampedPage } from "./pull-cursor";
+import { createServerClock } from "./server-clock";
 import { SyncAuthError, SyncValidationError, type RowError } from "./sync-service";
 
 export type MovieQuoteSyncService = {
@@ -65,10 +67,6 @@ export function validatePushMovieQuotes(quotes: unknown[]): MovieQuoteWire[] {
   return validated;
 }
 
-function serverUpdatedAtIso(now: () => Date): string {
-  return now().toISOString();
-}
-
 async function assertBookParent(
   userId: string,
   movieItemId: string,
@@ -86,7 +84,7 @@ async function assertBookParent(
 export function createMovieQuoteSyncService(
   deps: MovieQuoteSyncServiceDeps,
 ): MovieQuoteSyncService {
-  const now = deps.now ?? (() => new Date());
+  const clock = createServerClock(deps.now ?? (() => new Date()));
   const { quotes, items } = deps;
 
   return {
@@ -101,47 +99,34 @@ export function createMovieQuoteSyncService(
         }
       });
 
-      return quotes.transaction(userId, async (quoteRepo) => {
+      const saved = await quotes.transaction(userId, async (quoteRepo) => {
         const results: MovieQuoteWire[] = [];
         for (const incoming of validated) {
           const locked = await quoteRepo.findByIds(userId, [incoming.id]);
           const existing = locked[0];
 
-          let merged: MovieQuoteWire;
-          if (!existing) {
-            merged = {
-              ...incoming,
-              server_updated_at: serverUpdatedAtIso(now),
-            };
-          } else {
-            const existingWire = movieQuoteToWire(existing);
-            if (JSON.stringify(incoming) === JSON.stringify(existingWire)) {
-              merged = {
-                ...existingWire,
-                server_updated_at: existingWire.server_updated_at ?? null,
-              };
-            } else {
-              merged = {
-                ...mergeMovieQuote(incoming, existingWire),
-                server_updated_at: serverUpdatedAtIso(now),
-              };
-            }
-          }
-
-          const saved = await quoteRepo.upsert(userId, wireToMovieQuote(merged));
-          results.push(movieQuoteToWire(saved, merged.server_updated_at ?? null));
+          const existingWire = existing === undefined ? undefined : movieQuoteToWire(existing);
+          // The domain row carries no server time, so even an unchanged row is written again.
+          const merged: MovieQuoteWire =
+            existingWire === undefined || JSON.stringify(incoming) === JSON.stringify(existingWire)
+              ? incoming
+              : mergeMovieQuote(incoming, existingWire);
+          const stamp = clock.nextStamp();
+          const stored = await quoteRepo.upsert(userId, wireToMovieQuote(merged), stamp);
+          results.push(movieQuoteToWire(stored, stamp));
         }
         return results;
       });
+      await clock.catchUp();
+      return saved;
     },
 
     async pull(userId, since, limit) {
       assertUserId(userId);
-      const batch = await quotes.pullSince(userId, since === null ? null : new Date(since), limit);
-      const wires = batch.map((row) => movieQuoteToWire(row));
-      const last = wires.at(-1);
-      const cursor = last?.server_updated_at ?? since ?? "";
-      return { quotes: wires, cursor };
+      const horizon = await openPull(quotes, userId, clock);
+      const query = { userId, since: since === null ? null : new Date(since), limit };
+      const page = await readStampedPage(quotes, movieQuoteToWire, query);
+      return { quotes: page.rows, cursor: pullCursor([page], since, horizon).cursor };
     },
   };
 }

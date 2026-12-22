@@ -66,12 +66,12 @@ function createRepo(db: DbOrTrx, inTransaction: boolean): ServerCookbookReposito
       return ids.filter((id) => byId.has(id)).map((id) => toDomain(byId.get(id)!));
     },
 
-    async upsert(userId, cookbook) {
+    async upsert(userId, cookbook, serverTime) {
       if (!inTransaction) {
         throw new Error("upsert must run inside transaction");
       }
       const wire = cookbookToWire(cookbook);
-      const serverUpdatedAt = wire.server_updated_at ?? new Date().toISOString();
+      const serverUpdatedAt = serverTime ?? wire.server_updated_at ?? new Date().toISOString();
       const values = toRow(
         userId,
         { ...wire, server_updated_at: serverUpdatedAt },
@@ -109,7 +109,11 @@ function createRepo(db: DbOrTrx, inTransaction: boolean): ServerCookbookReposito
       }
 
       const rows = await query.execute();
-      return rows.map(toDomain);
+      // Each row carries its server time: the pull cursor is made of them.
+      return rows.map((row) => ({
+        ...toDomain(row),
+        serverUpdatedAt: toIso(row.server_updated_at),
+      }));
     },
   };
 }

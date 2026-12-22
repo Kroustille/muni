@@ -8,6 +8,8 @@ import {
 import type { ServerCookbookRepository } from "@/application/ports/cookbook-repository";
 import type { ItemWire } from "@/domain/item";
 import type { ServerItemRepository } from "@/application/ports/server-item-repository";
+import { openPull, pullCursor, readStampedPage } from "./pull-cursor";
+import { createServerClock } from "./server-clock";
 import { SyncAuthError, SyncValidationError, type RowError } from "./sync-service";
 
 export type CookbookSyncService = {
@@ -65,12 +67,8 @@ export function validatePushCookbooks(cookbooks: unknown[]): CookbookWire[] {
   return validated;
 }
 
-function serverUpdatedAtIso(now: () => Date): string {
-  return now().toISOString();
-}
-
 export function createCookbookSyncService(deps: CookbookSyncServiceDeps): CookbookSyncService {
-  const now = deps.now ?? (() => new Date());
+  const clock = createServerClock(deps.now ?? (() => new Date()));
   const { cookbooks } = deps;
 
   return {
@@ -78,46 +76,33 @@ export function createCookbookSyncService(deps: CookbookSyncServiceDeps): Cookbo
       assertUserId(userId);
       const validated = validatePushCookbooks(incoming);
 
-      return cookbooks.transaction(userId, async (repo) => {
+      const saved = await cookbooks.transaction(userId, async (repo) => {
         const results: CookbookWire[] = [];
         for (const row of validated) {
           const locked = await repo.findByIds(userId, [row.id]);
           const existing = locked[0];
-          let merged: CookbookWire;
-          if (!existing) {
-            merged = { ...row, server_updated_at: serverUpdatedAtIso(now) };
-          } else {
-            const existingWire = cookbookToWire(existing);
-            if (JSON.stringify(row) === JSON.stringify(existingWire)) {
-              merged = {
-                ...existingWire,
-                server_updated_at: existingWire.server_updated_at ?? null,
-              };
-            } else {
-              merged = {
-                ...mergeCookbook(row, existingWire),
-                server_updated_at: serverUpdatedAtIso(now),
-              };
-            }
-          }
-          const saved = await repo.upsert(userId, wireToCookbook(merged));
-          results.push(cookbookToWire(saved, merged.server_updated_at ?? null));
+          const existingWire = existing === undefined ? undefined : cookbookToWire(existing);
+          // The domain row carries no server time, so even an unchanged row is written again.
+          const merged: CookbookWire =
+            existingWire === undefined || JSON.stringify(row) === JSON.stringify(existingWire)
+              ? row
+              : mergeCookbook(row, existingWire);
+          const stamp = clock.nextStamp();
+          const stored = await repo.upsert(userId, wireToCookbook(merged), stamp);
+          results.push(cookbookToWire(stored, stamp));
         }
         return results;
       });
+      await clock.catchUp();
+      return saved;
     },
 
     async pull(userId, since, limit) {
       assertUserId(userId);
-      const batch = await cookbooks.pullSince(
-        userId,
-        since === null ? null : new Date(since),
-        limit,
-      );
-      const wires = batch.map((row) => cookbookToWire(row));
-      const last = wires.at(-1);
-      const cursor = last?.server_updated_at ?? since ?? "";
-      return { cookbooks: wires, cursor };
+      const horizon = await openPull(cookbooks, userId, clock);
+      const query = { userId, since: since === null ? null : new Date(since), limit };
+      const page = await readStampedPage(cookbooks, cookbookToWire, query);
+      return { cookbooks: page.rows, cursor: pullCursor([page], since, horizon).cursor };
     },
   };
 }

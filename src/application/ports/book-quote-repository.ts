@@ -1,6 +1,6 @@
 import type { BookQuote } from "@/domain/book-quote";
 import type { RemoteRowStore } from "./remote-row-store";
-import type { PushTransactions } from "./push-transactions";
+import type { PushTransactions, ServerStamped } from "./push-transactions";
 
 export type Unsubscribe = () => void;
 
@@ -19,8 +19,9 @@ export interface ServerBookQuoteRepository extends PushTransactions<ServerBookQu
   /** `(user_id, id)` row locks for the given ids; omits missing rows. */
   findByIds(userId: string, ids: string[]): Promise<BookQuote[]>;
 
-  upsert(userId: string, quote: BookQuote): Promise<BookQuote>;
+  /** `serverTime`: when the server writes the row (the pull cursor); now by default. */
+  upsert(userId: string, quote: BookQuote, serverTime?: string): Promise<BookQuote>;
 
   /** Ascending by `server_updated_at`, including soft-deleted rows. */
-  pullSince(userId: string, since: Date | null, limit: number): Promise<BookQuote[]>;
+  pullSince(userId: string, since: Date | null, limit: number): Promise<ServerStamped<BookQuote>[]>;
 }

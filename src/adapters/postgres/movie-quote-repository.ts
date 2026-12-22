@@ -70,12 +70,12 @@ function createRepo(db: DbOrTrx, inTransaction: boolean): ServerMovieQuoteReposi
       return ids.filter((id) => byId.has(id)).map((id) => toDomain(byId.get(id)!));
     },
 
-    async upsert(userId, quote) {
+    async upsert(userId, quote, serverTime) {
       if (!inTransaction) {
         throw new Error("upsert must run inside transaction");
       }
       const wire = movieQuoteToWire(quote);
-      const serverUpdatedAt = wire.server_updated_at ?? new Date().toISOString();
+      const serverUpdatedAt = serverTime ?? wire.server_updated_at ?? new Date().toISOString();
       const values = toRow(
         userId,
         { ...wire, server_updated_at: serverUpdatedAt },
@@ -113,7 +113,11 @@ function createRepo(db: DbOrTrx, inTransaction: boolean): ServerMovieQuoteReposi
       }
 
       const rows = await query.execute();
-      return rows.map(toDomain);
+      // Each row carries its server time: the pull cursor is made of them.
+      return rows.map((row) => ({
+        ...toDomain(row),
+        serverUpdatedAt: toIso(row.server_updated_at),
+      }));
     },
   };
 }

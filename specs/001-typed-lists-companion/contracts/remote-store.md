@@ -16,6 +16,8 @@ All endpoints require a valid session cookie. The user id is taken from the sess
 ## `pull(since: string | null, limit: number) -> { items: ItemWire[], cursor: string }`  (`GET /api/sync/pull?since=&limit=`)
 - Returns the caller's rows with `server_updated_at > since`, ordered ascending, including soft-deleted rows. Client repeats until fewer than `limit` rows return.
 - Client merges each row per field and clears outbox entries only if the merged result equals what was pushed.
+- **The cursor never passes a row this pull could not see** *(amended 2026-12-22, every sync group)*. A row takes its server time before its transaction commits. Each push therefore takes a shared PostgreSQL advisory lock, per account and group, before it stamps anything (`src/application/ports/push-transactions.ts`); a pull notes the time, waits for the pushes already under way, then reads (`src/application/server/pull-cursor.ts`). Its cursor stops at that time: a row pushed meanwhile may come twice, never not at all. Any new sync group must use both.
+- A page never ends between two rows of the same server time: the cursor stays before both. A page may hold more than `limit` rows when more than `limit` share one.
 
 ## `ItemWire`
 JSON form of the Item in [data-model.md](../data-model.md) using snake_case names, without `user_id`.
