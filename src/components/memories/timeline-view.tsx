@@ -34,8 +34,10 @@ import { useLifeLedger } from "./use-life-ledger";
 import { useReadingPlace } from "./use-reading-place";
 import { useSquaresWindow } from "./use-squares-window";
 
+type SetFilter = (next: TimelineFilter) => void;
+
 /** The chips' choice, remembered on this device; null while it is read. */
-function useTimelineFilter(): [TimelineFilter | null, (next: TimelineFilter) => void] {
+function useTimelineFilter(): [TimelineFilter | null, SetFilter] {
   const [filter, setFilter] = useState<TimelineFilter | null>(null);
 
   useEffect(() => {
