@@ -34,6 +34,7 @@ import { wireClientMemoriesResurfacing } from "./client-memories-resurfacing";
 import { wireClientGoals } from "./client-goals";
 import { wireClientAchievements } from "./client-achievements";
 import type { AchievementTriggers } from "../application/memories-growth/achievement-triggers";
+import type { GoalReachedEvents } from "../application/memories-growth/goal-reached-events";
 import type { AchievementUseCases } from "../application/memories-growth/achievement-use-cases";
 import { souvenirLinkActionsFrom } from "../application/links/souvenir-link-actions";
 import { wireClientLinks, type ClientLinksBundle } from "./client-links";
@@ -42,6 +43,7 @@ import {
   wireClientCelebrations,
   wireCompositionCelebrations,
 } from "./client-celebrations";
+import { getUndoHandoff } from "./client-undo-handoff";
 import type { CookbookUseCases } from "../application/cookbooks/cookbook-use-cases";
 import {
   createSyncRunner,
@@ -209,6 +211,9 @@ let codeProjectsSyncEngine: PausableSyncEngine | undefined;
 let peoplePlacesSyncEngine: PausableSyncEngine | undefined;
 let readingDaysSyncEngine: PausableSyncEngine | undefined;
 let syncStarted = false;
+/** 028: held while « Annuler » is offered, and goals told apart from it. */
+let sessionAchievements: AchievementTriggers | undefined;
+let sessionGoalEvents: GoalReachedEvents | undefined;
 
 function publishSyncStatus(next: SyncStatusState): void {
   if (syncStatus === next) return;
@@ -255,6 +260,8 @@ function createLocalDataWiper(db: MuniDb) {
     // Background sync stops only once the wipe is decided (sign-out flushes through it first).
     closeConnections: () => {
       stopClientSync();
+      // The page leaves after the wipe: its « Annuler » must not write to the storage again.
+      getUndoHandoff().close();
       db.close();
     },
     indexedDB: typeof indexedDB === "undefined" ? undefined : indexedDB,
@@ -275,6 +282,7 @@ function buildClientContext(): Promise<ClientContext> {
   return openMuniDb(MUNI_DB_NAME, {
     // Another tab signed out (database deletion) or upgraded: close, then start over.
     blocking: () => {
+      getUndoHandoff().close();
       openedDb?.close();
       window.location.reload();
     },
@@ -440,6 +448,7 @@ function buildClientContext(): Promise<ClientContext> {
       onLocalWrite: notifyLocalWrite,
       subscriptions: [(listener) => plantsGardenSync.plantUseCases.subscribe(listener)],
     });
+    sessionGoalEvents = goals.goalReachedEvents;
     goalsLocalWrite = () => goals.goalReachedEvents.localWriteHappened();
 
     const missedRowsRepair = createMissedRowsRepair(createIndexedDbPullCursorReset(db));
@@ -635,7 +644,8 @@ function buildClientContext(): Promise<ClientContext> {
       compositions: { listCompositions: () => musicCompositionUseCases.listAllCompositions() },
     });
     achievementTriggers = achievements.triggers;
-    void achievementTriggers.appStarted();
+    sessionAchievements = achievementTriggers;
+    void achievementTriggers.appStarted({ undoOffered: getUndoHandoff().waiting() });
     // 017: convert legacy text already on this device, offline included (FR-018).
     void peoplePlaces.maintain();
 
@@ -1007,6 +1017,24 @@ export { getCelebrationQueue } from "./client-celebrations";
 /** Runs a bulk action (007): none of its writes celebrates (016 FR-045). */
 export function withoutCelebrations<T>(task: () => Promise<T>): Promise<T> {
   return getClientContext().then(() => runWithoutCelebrations(task));
+}
+
+/**
+ * 028 FR-018: no réalisation is created while « Annuler » is offered. Returns the release; the
+ * toast only shows over a page, which the client context comes before.
+ */
+export function holdAchievements(): () => void {
+  return sessionAchievements?.hold() ?? (() => undefined);
+}
+
+/**
+ * Runs « Annuler » (028 FR-018): it celebrates nothing, and takes back the goal that the undone
+ * change had reached.
+ */
+export function runAsUndo<T>(task: () => Promise<T>): Promise<T> {
+  return withoutCelebrations(() =>
+    sessionGoalEvents === undefined ? task() : sessionGoalEvents.asUndo(task),
+  );
 }
 
 export function getClientLinks(): Promise<ClientLinksBundle> {

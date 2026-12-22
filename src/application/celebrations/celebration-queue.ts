@@ -24,6 +24,12 @@ export const CELEBRATION_REQUEUE_WITHIN_MS = 1_000;
  */
 export const CELEBRATION_YIELD_HOLD_MS = 3_500;
 
+/**
+ * 028: the réalisations are not evaluated while « Annuler » is offered, only once its toast is
+ * gone. A yielding celebration that waited behind it leaves them this long, the same margin.
+ */
+export const CELEBRATION_YIELD_AFTER_BLOCK_MS = 1_500;
+
 export type CelebrationQueue = {
   /** Queues a celebration; false (and nothing shown) when its key was seen this session. */
   push(celebration: Celebration): boolean;
@@ -185,6 +191,8 @@ export function createCelebrationQueue({
       if (next === blocked) return;
       blocked = next;
       if (!blocked) {
+        const until = clock.now() + CELEBRATION_YIELD_AFTER_BLOCK_MS;
+        for (const [key, held] of heldUntil) heldUntil.set(key, Math.max(held, until));
         showNext();
         return;
       }

@@ -14,7 +14,7 @@ import {
   type YearGoalsPort,
 } from "@/application/celebrations/triggers";
 import { createItemUseCases, type ItemUseCases } from "@/application/items";
-import type { GoalReached } from "@/application/ports/celebrations";
+import type { GoalReached, GoalUndone } from "@/application/ports/celebrations";
 import type { Item, ItemType } from "@/domain/item";
 
 import { InMemoryItemRepository } from "../../helpers/in-memory-item-repository";
@@ -473,6 +473,7 @@ describe("goal reached (015 Objectifs, behind a port)", () => {
 
   it("celebrates local progress only, through the connected port", async () => {
     let emit: ((e: GoalReached) => void) | undefined;
+    let emitUndone: ((e: GoalUndone) => void) | undefined;
     const unsubscribe = vi.fn();
     const triggers: CelebrationTriggers = createCelebrationTriggers({
       queue: ctx.queue,
@@ -482,6 +483,10 @@ describe("goal reached (015 Objectifs, behind a port)", () => {
       {
         onGoalReached(listener) {
           emit = listener;
+          return unsubscribe;
+        },
+        onGoalUndone(listener) {
+          emitUndone = listener;
           return unsubscribe;
         },
       },
@@ -495,7 +500,23 @@ describe("goal reached (015 Objectifs, behind a port)", () => {
     emit!(event("local"));
     await ctx.settle();
     expect(ctx.queue.current()?.kind).toBe("goal_reached");
+    ctx.queue.dismiss();
+
+    // « Annuler » while the celebration waits behind the toast (028 FR-018).
+    const december = { ...event("local"), periodKey: "2026-12" };
+    ctx.queue.setBlocked(true);
+    emit!(december);
+    emitUndone!({ goalId: "goal-1", periodKey: "2026-12" });
+    await ctx.settle();
+    ctx.queue.setBlocked(false);
+    ctx.advance(1_000);
+    expect(ctx.queue.current()).toBeNull();
+
+    // Reached again later, it is celebrated.
+    emit!(december);
+    await ctx.settle();
+    expect(ctx.queue.current()?.key).toBe("goal_reached:goal-1:2026-12");
     off();
-    expect(unsubscribe).toHaveBeenCalled();
+    expect(unsubscribe).toHaveBeenCalledTimes(2);
   });
 });

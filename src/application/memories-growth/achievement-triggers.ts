@@ -9,10 +9,17 @@ import { achievementsToCelebrate } from "./evaluate-achievements";
  * 2 s after the last local write, and after a sync pull. Only what this device just earned
  * celebrates; a sync pull never does, so a réalisation received from another device (or earned
  * from data it sent) stays silent here (016 FR-045).
+ *
+ * While « Annuler » is offered, nothing is evaluated (028 D7): a réalisation is never deleted to
+ * be earned again, so an undone change must not have earned one. What waited is only in memory;
+ * closed meanwhile, the app evaluates at its next start.
  */
 
 /** Same quiet period as the sync scheduler (contract § Evaluator: debounced 2 s). */
 export const ACHIEVEMENT_EVALUATION_DEBOUNCE_MS = 2_000;
+
+/** How long a starting page keeps its evaluation for the toast the previous page handed over. */
+export const UNDO_HANDOVER_GRACE_MS = 5_000;
 
 export function achievementCelebrationKey(id: string): string {
   return `achievement:${id}`;
@@ -45,12 +52,21 @@ export type AchievementTriggersDeps = {
 };
 
 export type AchievementTriggers = {
-  /** App start: evaluates now; what it earns celebrates when recent (backfill stays silent). */
-  appStarted(): Promise<void>;
+  /**
+   * App start: evaluates now, held or not; what it earns celebrates when recent (backfill stays
+   * silent). `undoOffered`: the previous page handed its « Annuler » over, so the evaluation
+   * leaves that toast the time to show and hold it.
+   */
+  appStarted(options?: { undoOffered?: boolean }): Promise<void>;
   /** A local write that may cross a threshold: evaluates after a quiet period, celebrating. */
   localWrite(): void;
   /** A sync pull applied rows: evaluates silently, unless a local evaluation is pending. */
   syncPulled(): Promise<void>;
+  /**
+   * « Annuler » is offered: local writes and sync pulls wait for every returned release, then
+   * one evaluation covers them all.
+   */
+  hold(): () => void;
   /** Resolves once every evaluation started so far has run. */
   settled(): Promise<void>;
   /** Cancels the pending local evaluation. */
@@ -61,10 +77,21 @@ export function createAchievementTriggers(deps: AchievementTriggersDeps): Achiev
   const debounceMs = deps.debounceMs ?? ACHIEVEMENT_EVALUATION_DEBOUNCE_MS;
   let chain: Promise<void> = Promise.resolve();
   let timer: unknown = null;
+  let holds = 0;
+  /** What waits for the last release, and whether what it earns celebrates. */
+  let due: { celebrate: boolean } | null = null;
+
+  function markDue(celebrate: boolean): void {
+    due = { celebrate: celebrate || due?.celebrate === true };
+  }
 
   /** One evaluation at a time: two runs would race on the same deterministic rows. */
-  function run(celebrate: boolean): Promise<void> {
+  function run(celebrate: boolean, options: { holdable: boolean }): Promise<void> {
     const next = chain.then(async () => {
+      if (options.holdable && holds > 0) {
+        markDue(celebrate);
+        return;
+      }
       const created = await deps.evaluate();
       if (!celebrate) return;
       for (const achievement of achievementsToCelebrate(created, deps.today())) {
@@ -82,22 +109,52 @@ export function createAchievementTriggers(deps: AchievementTriggersDeps): Achiev
     timer = null;
   }
 
+  function hold(): () => void {
+    holds += 1;
+    if (timer !== null) {
+      clearTimer();
+      markDue(true);
+    }
+    let released = false;
+    return () => {
+      if (released) return;
+      released = true;
+      holds -= 1;
+      if (holds > 0 || due === null) return;
+      const { celebrate } = due;
+      due = null;
+      void run(celebrate, { holdable: true });
+    };
+  }
+
   return {
-    appStarted: () => run(true),
+    appStarted(options) {
+      if (options?.undoOffered !== true) return run(true, { holdable: false });
+      const release = hold();
+      markDue(true);
+      deps.timers.setTimeout(release, UNDO_HANDOVER_GRACE_MS);
+      return chain;
+    },
 
     localWrite() {
+      if (holds > 0) {
+        markDue(true);
+        return;
+      }
       clearTimer();
       timer = deps.timers.setTimeout(() => {
         timer = null;
-        void run(true);
+        void run(true, { holdable: true });
       }, debounceMs);
     },
 
     syncPulled() {
       // The local evaluation about to run covers the pulled rows too, and must still celebrate.
       if (timer !== null) return chain;
-      return run(false);
+      return run(false, { holdable: true });
     },
+
+    hold,
 
     settled: () => chain,
 

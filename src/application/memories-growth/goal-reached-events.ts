@@ -1,6 +1,7 @@
 import type {
   GoalProgressEvents,
   GoalReached,
+  GoalUndone,
   Unsubscribe,
 } from "@/application/ports/celebrations";
 import type { GoalSummary } from "./goal-use-cases";
@@ -16,6 +17,9 @@ import type { GoalSummary } from "./goal-use-cases";
  * Never celebrated: goals already reached when watching starts, goals first seen reached
  * (created, restored, reactivated or pulled that way), a target or period edited down to what
  * is already counted, and a goal period that was already announced once in this session.
+ *
+ * « Annuler » runs inside `asUndo` (028 FR-018): a goal it puts back above its target stays
+ * silent, and one it leaves below is taken back, then may be celebrated again later.
  */
 
 export type GoalReachedEventsDeps = {
@@ -34,6 +38,8 @@ export type GoalReachedEventsDeps = {
 export type GoalReachedEvents = GoalProgressEvents & {
   /** A local write just landed: the next evaluation speaks for the user's own action. */
   localWriteHappened(): void;
+  /** Runs « Annuler », and resolves once the goals it moved are evaluated as undone. */
+  asUndo<T>(task: () => Promise<T>): Promise<T>;
   /** Resolves once the evaluations already started are done. */
   settle(): Promise<void>;
 };
@@ -53,18 +59,24 @@ export function createGoalReachedEvents(deps: GoalReachedEventsDeps): GoalReache
   };
   const debounceMs = deps.debounceMs ?? DEFAULT_DEBOUNCE_MS;
   const listeners = new Set<(event: GoalReached) => void>();
+  const undoneListeners = new Set<(event: GoalUndone) => void>();
   /** Completion seen at the last evaluation, per goal definition. */
   const known = new Map<string, boolean>();
   /** `goalId|periodKey` already announced. */
   const announced = new Set<string>();
   let pendingLocal = false;
+  /** « Annuler » running, and whether the next evaluation follows one that ended. */
+  let undoing = 0;
+  let pendingUndo = false;
   let timer: unknown;
   let chain: Promise<void> = Promise.resolve();
   let unsubscribe: Unsubscribe | undefined;
 
   async function evaluate(): Promise<void> {
     const origin: GoalReached["origin"] = pendingLocal ? "local" : "sync";
+    const undo = undoing > 0 || pendingUndo;
     pendingLocal = false;
+    pendingUndo = false;
     const summaries = await deps.listActiveProgress();
     const seen = new Set<string>();
     for (const summary of summaries) {
@@ -72,8 +84,15 @@ export function createGoalReachedEvents(deps: GoalReachedEventsDeps): GoalReache
       seen.add(key);
       const before = known.get(key);
       known.set(key, summary.progress.isComplete);
-      if (before !== false || !summary.progress.isComplete) continue;
       const period = `${summary.goal.id}|${summary.periodKey}`;
+      if (undo) {
+        if (before !== true || summary.progress.isComplete) continue;
+        announced.delete(period);
+        const event: GoalUndone = { goalId: summary.goal.id, periodKey: summary.periodKey };
+        for (const listener of [...undoneListeners]) listener(event);
+        continue;
+      }
+      if (before !== false || !summary.progress.isComplete) continue;
       if (announced.has(period)) continue;
       announced.add(period);
       const event: GoalReached = {
@@ -91,8 +110,13 @@ export function createGoalReachedEvents(deps: GoalReachedEventsDeps): GoalReache
     chain = chain.then(evaluate).catch(() => undefined);
   };
 
-  function schedule(): void {
+  function clearTimer(): void {
     if (timer !== undefined) timers.clearTimeout(timer);
+    timer = undefined;
+  }
+
+  function schedule(): void {
+    clearTimer();
     timer = timers.setTimeout(() => {
       timer = undefined;
       enqueue();
@@ -108,25 +132,45 @@ export function createGoalReachedEvents(deps: GoalReachedEventsDeps): GoalReache
   function stop(): void {
     unsubscribe?.();
     unsubscribe = undefined;
-    if (timer !== undefined) timers.clearTimeout(timer);
-    timer = undefined;
+    clearTimer();
     known.clear();
   }
 
+  function listen<E>(set: Set<(event: E) => void>, listener: (event: E) => void): Unsubscribe {
+    set.add(listener);
+    start();
+    return () => {
+      set.delete(listener);
+      if (listeners.size === 0 && undoneListeners.size === 0) stop();
+    };
+  }
+
   return {
-    onGoalReached(listener) {
-      listeners.add(listener);
-      start();
-      return () => {
-        listeners.delete(listener);
-        if (listeners.size === 0) stop();
-      };
-    },
+    onGoalReached: (listener) => listen(listeners, listener),
+
+    onGoalUndone: (listener) => listen(undoneListeners, listener),
 
     localWriteHappened() {
       if (unsubscribe === undefined) return;
       pendingLocal = true;
       schedule();
+    },
+
+    async asUndo(task) {
+      undoing += 1;
+      try {
+        return await task();
+      } finally {
+        undoing -= 1;
+        if (unsubscribe !== undefined) {
+          // Now rather than after the quiet period: a celebration waiting behind the toast must
+          // be gone before the toast is.
+          pendingUndo = true;
+          clearTimer();
+          enqueue();
+          await chain;
+        }
+      }
     },
 
     settle: () => chain,

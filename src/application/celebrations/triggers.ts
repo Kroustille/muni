@@ -3,6 +3,7 @@ import { countMoviesFinishedInYear } from "@/application/movies/watch-insights";
 import type {
   GoalProgressEvents,
   GoalReached,
+  GoalUndone,
   Unsubscribe,
 } from "@/application/ports/celebrations";
 import { DEFAULT_ACTIVITY_TIMEZONE, toLocalDateKey } from "@/application/shared/activity-days";
@@ -125,10 +126,14 @@ export async function yearLineFor(
   };
 }
 
+export function goalCelebrationKey({ goalId, periodKey }: GoalUndone): string {
+  return `goal_reached:${goalId}:${periodKey}`;
+}
+
 /** A 015 goal reached through a local action (one celebration per goal period). */
 export function goalCelebration(event: GoalReached): Celebration {
   return {
-    key: `goal_reached:${event.goalId}:${event.periodKey}`,
+    key: goalCelebrationKey(event),
     kind: "goal_reached",
     title: event.title,
     target: { kind: "goal", id: event.goalId },
@@ -145,6 +150,8 @@ export type CelebrationTriggers = {
   ): Promise<void>;
   /** 015 goal progress (US3): a goal target was reached. */
   goalReached(event: GoalReached): Promise<void>;
+  /** « Annuler » left a goal below its target: its waiting celebration goes (028 FR-018). */
+  goalUndone(event: GoalUndone): Promise<void>;
 };
 
 export type CelebrationTriggersDeps = {
@@ -221,6 +228,8 @@ export function createCelebrationTriggers({
         queue.push(goalCelebration(event));
       });
     },
+
+    goalUndone: (event) => inOrder(() => queue.retract(goalCelebrationKey(event))),
   };
 }
 
@@ -232,7 +241,11 @@ export function connectGoalCelebrations(
   events: GoalProgressEvents,
   triggers: CelebrationTriggers,
 ): Unsubscribe {
-  return events.onGoalReached((event) => {
-    void triggers.goalReached(event);
-  });
+  const stops = [
+    events.onGoalReached((event) => void triggers.goalReached(event)),
+    events.onGoalUndone((event) => void triggers.goalUndone(event)),
+  ];
+  return () => {
+    for (const stop of stops) stop();
+  };
 }

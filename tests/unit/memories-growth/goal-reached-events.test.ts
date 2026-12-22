@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { GoalSummary } from "@/application/memories-growth/goal-use-cases";
 import { createGoalReachedEvents } from "@/application/memories-growth/goal-reached-events";
-import type { GoalReached } from "@/application/ports/celebrations";
+import type { GoalReached, GoalUndone } from "@/application/ports/celebrations";
 import type { Goal } from "@/domain/goal";
 import { buildGoal } from "./fixtures";
 
@@ -59,13 +59,27 @@ function setup(initial: GoalSummary[]) {
     timers,
   });
   const received: GoalReached[] = [];
+  const undone: GoalUndone[] = [];
   return {
     events,
     received,
+    undone,
     listeners,
     timers,
     listen() {
-      return events.onGoalReached((event) => received.push(event));
+      const stops = [
+        events.onGoalUndone((event) => undone.push(event)),
+        events.onGoalReached((event) => received.push(event)),
+      ];
+      return () => stops.forEach((stop) => stop());
+    },
+    /** « Annuler »: the write and its notification happen inside. */
+    undo(next: GoalSummary[]) {
+      return events.asUndo(async () => {
+        state = next;
+        for (const listener of listeners) listener();
+        events.localWriteHappened();
+      });
     },
     set(next: GoalSummary[]) {
       state = next;
@@ -210,5 +224,107 @@ describe("goal-reached events (GoalProgressEvents)", () => {
     timers.run();
     await events.settle();
     expect(received).toHaveLength(1);
+  });
+});
+
+describe("« Annuler » and goals (028 FR-018)", () => {
+  it("takes back a goal it leaves below its target, before it returns", async () => {
+    const t = setup([summary(goal, 2)]);
+    t.listen();
+    await t.flush();
+    t.set([summary(goal, 3)]);
+    t.events.localWriteHappened();
+    await t.flush();
+    expect(t.received).toHaveLength(1);
+
+    await t.undo([summary(goal, 2)]);
+    expect(t.undone).toEqual([{ goalId: goal.id, periodKey: "2026-11" }]);
+    expect(t.timers.pending()).toBe(0);
+  });
+
+  it("lets the goal be celebrated again later", async () => {
+    const t = setup([summary(goal, 2)]);
+    t.listen();
+    await t.flush();
+    t.set([summary(goal, 3)]);
+    t.events.localWriteHappened();
+    await t.flush();
+    await t.undo([summary(goal, 2)]);
+    t.set([summary(goal, 3)]);
+    t.events.localWriteHappened();
+    await t.flush();
+    expect(t.received.map((event) => event.origin)).toEqual(["local", "local"]);
+  });
+
+  it("celebrates nothing when it puts a goal back above its target", async () => {
+    const t = setup([summary(goal, 3)]);
+    t.listen();
+    await t.flush();
+    t.set([summary(goal, 2)]);
+    t.events.localWriteHappened();
+    await t.flush();
+    await t.undo([summary(goal, 3)]);
+    await t.flush();
+    expect(t.received).toEqual([]);
+    expect(t.undone).toEqual([]);
+  });
+
+  it("celebrates nothing either when the change and its undo are read together", async () => {
+    const t = setup([summary(goal, 3)]);
+    t.listen();
+    await t.flush();
+    t.set([summary(goal, 2)]);
+    t.events.localWriteHappened();
+    await t.undo([summary(goal, 3)]);
+    await t.flush();
+    expect(t.received).toEqual([]);
+  });
+
+  it("stays an undo however many times a long one is read", async () => {
+    const t = setup([summary(goal, 2)]);
+    t.listen();
+    await t.flush();
+    await t.events.asUndo(async () => {
+      for (const count of [1, 3]) {
+        t.set([summary(goal, count)]);
+        t.events.localWriteHappened();
+        await t.flush();
+      }
+    });
+    expect(t.received).toEqual([]);
+  });
+
+  it("speaks for the user again once the undo is over", async () => {
+    const t = setup([summary(goal, 1)]);
+    t.listen();
+    await t.flush();
+    await t.undo([summary(goal, 2)]);
+    t.set([summary(goal, 3)]);
+    t.events.localWriteHappened();
+    await t.flush();
+    expect(t.received.map((event) => event.origin)).toEqual(["local"]);
+  });
+
+  it("gives back the undo's result or error, watched or not", async () => {
+    const t = setup([]);
+    expect(await t.events.asUndo(async () => 3)).toBe(3);
+    t.listen();
+    await expect(
+      t.events.asUndo(async () => {
+        throw new Error("storage full");
+      }),
+    ).rejects.toThrow("storage full");
+  });
+
+  it("a goal lowered by hand keeps its celebration", async () => {
+    const t = setup([summary(goal, 2)]);
+    t.listen();
+    await t.flush();
+    for (const count of [3, 2]) {
+      t.set([summary(goal, count)]);
+      t.events.localWriteHappened();
+      await t.flush();
+    }
+    expect(t.undone).toEqual([]);
   });
 });

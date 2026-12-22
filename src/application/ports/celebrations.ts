@@ -35,7 +35,11 @@ export type GoalReached = {
   origin: "local" | "sync" | "bulk";
 };
 
+/** « Annuler » left this goal below its target again: it was never reached (028 FR-018). */
+export type GoalUndone = Pick<GoalReached, "goalId" | "periodKey">;
+
 /** Emits goal-reached events from 015 goal progress (`createGoalReachedEvents`). */
 export interface GoalProgressEvents {
   onGoalReached(listener: (event: GoalReached) => void): Unsubscribe;
+  onGoalUndone(listener: (event: GoalUndone) => void): Unsubscribe;
 }

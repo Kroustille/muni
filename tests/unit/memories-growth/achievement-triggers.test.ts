@@ -6,6 +6,7 @@ import {
   achievementCelebration,
   createAchievementTriggers,
   markShownAchievementCelebrations,
+  UNDO_HANDOVER_GRACE_MS,
 } from "@/application/memories-growth/achievement-triggers";
 import type { Achievement } from "@/domain/achievement";
 import { createFakeClock, createMemorySeenStore } from "../celebrations/fake-clock";
@@ -136,6 +137,128 @@ describe("achievement triggers", () => {
     advance(ACHIEVEMENT_EVALUATION_DEBOUNCE_MS);
     await triggers.settled();
     expect(evaluate).not.toHaveBeenCalled();
+  });
+});
+
+describe("réalisations wait while « Annuler » is offered (028 FR-018)", () => {
+  it("holds a local write, then evaluates once on release and celebrates", async () => {
+    const { triggers, evaluate, pushed, advance } = setup([[earned({ title: "10 livres lus" })]]);
+    triggers.localWrite();
+    const release = triggers.hold();
+    triggers.localWrite();
+    advance(60_000);
+    await triggers.settled();
+    expect(evaluate).not.toHaveBeenCalled();
+    release();
+    await triggers.settled();
+    expect(evaluate).toHaveBeenCalledTimes(1);
+    expect(pushed).toEqual(["10 livres lus"]);
+    advance(60_000);
+    await triggers.settled();
+    expect(evaluate).toHaveBeenCalledTimes(1);
+  });
+
+  it("holds a sync pull, which stays silent on release", async () => {
+    const { triggers, evaluate, pushed } = setup([[earned()]]);
+    const release = triggers.hold();
+    await triggers.syncPulled();
+    await triggers.syncPulled();
+    expect(evaluate).not.toHaveBeenCalled();
+    release();
+    await triggers.settled();
+    expect(evaluate).toHaveBeenCalledTimes(1);
+    expect(pushed).toEqual([]);
+  });
+
+  it("celebrates when a local write and a sync pull waited together", async () => {
+    const { triggers, evaluate, pushed } = setup([[earned()]]);
+    const release = triggers.hold();
+    triggers.localWrite();
+    await triggers.syncPulled();
+    release();
+    await triggers.settled();
+    expect(evaluate).toHaveBeenCalledTimes(1);
+    expect(pushed).toEqual(["Premier livre lu"]);
+  });
+
+  it("needs as many releases as holds, each counting once", async () => {
+    const { triggers, evaluate } = setup();
+    const first = triggers.hold();
+    const second = triggers.hold();
+    triggers.localWrite();
+    first();
+    first();
+    await triggers.settled();
+    expect(evaluate).not.toHaveBeenCalled();
+    second();
+    await triggers.settled();
+    expect(evaluate).toHaveBeenCalledTimes(1);
+  });
+
+  it("evaluates nothing on release when nothing changed", async () => {
+    const { triggers, evaluate } = setup();
+    triggers.hold()();
+    await triggers.settled();
+    expect(evaluate).not.toHaveBeenCalled();
+  });
+
+  it("holds an evaluation that had not started yet", async () => {
+    const { triggers, evaluate } = setup();
+    void triggers.appStarted();
+    void triggers.syncPulled();
+    const release = triggers.hold();
+    await triggers.settled();
+    expect(evaluate).toHaveBeenCalledTimes(1);
+    release();
+    await triggers.settled();
+    expect(evaluate).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not hold the app start", async () => {
+    const { triggers, evaluate, pushed } = setup([[earned()]]);
+    triggers.hold();
+    await triggers.appStarted();
+    expect(evaluate).toHaveBeenCalledTimes(1);
+    expect(pushed).toEqual(["Premier livre lu"]);
+  });
+
+  it("loses nothing when the app is closed meanwhile: the next opening evaluates", async () => {
+    const held = setup([[earned({ title: "10 livres lus" })]]);
+    held.triggers.hold();
+    held.triggers.localWrite();
+    held.advance(60_000);
+    await held.triggers.settled();
+    expect(held.evaluate).not.toHaveBeenCalled();
+
+    // A new page over the same rows: nothing was marked done, so the start earns it.
+    const reopened = setup([[earned({ title: "10 livres lus" })]]);
+    await reopened.triggers.appStarted();
+    expect(reopened.pushed).toEqual(["10 livres lus"]);
+  });
+
+  describe("a page that starts with the « Annuler » of the previous one", () => {
+    it("evaluates once that toast is gone", async () => {
+      const { triggers, evaluate, pushed, advance } = setup([[earned()]]);
+      await triggers.appStarted({ undoOffered: true });
+      advance(200);
+      const release = triggers.hold();
+      advance(UNDO_HANDOVER_GRACE_MS * 2);
+      await triggers.settled();
+      expect(evaluate).not.toHaveBeenCalled();
+      release();
+      await triggers.settled();
+      expect(evaluate).toHaveBeenCalledTimes(1);
+      expect(pushed).toEqual(["Premier livre lu"]);
+    });
+
+    it("still evaluates when no toast comes", async () => {
+      const { triggers, evaluate, pushed, advance } = setup([[earned()]]);
+      await triggers.appStarted({ undoOffered: true });
+      advance(UNDO_HANDOVER_GRACE_MS);
+      await triggers.settled();
+      expect(evaluate).toHaveBeenCalledTimes(1);
+      expect(pushed).toEqual(["Premier livre lu"]);
+    });
   });
 });
 

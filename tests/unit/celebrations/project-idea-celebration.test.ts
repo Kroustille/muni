@@ -4,6 +4,7 @@ import type { Celebration } from "@/application/celebrations/celebration";
 import {
   CELEBRATION_SETTLE_MS,
   CELEBRATION_VISIBLE_MS,
+  CELEBRATION_YIELD_AFTER_BLOCK_MS,
   CELEBRATION_YIELD_HOLD_MS,
   createCelebrationQueue,
 } from "@/application/celebrations/celebration-queue";
@@ -91,6 +92,19 @@ describe("the celebration queue: a celebration that yields to a réalisation", (
     advance(5_000);
     queue.setBlocked(false);
     advance(CELEBRATION_SETTLE_MS + CELEBRATION_YIELD_HOLD_MS + CELEBRATION_VISIBLE_MS * 3);
+    expect(shown).toEqual(["achievement:ten-days"]);
+  });
+
+  it("still gives way to a réalisation evaluated once the undo toast is gone (028 D7)", () => {
+    const { queue, advance, shown } = queueSetup();
+    queue.setBlocked(true);
+    queue.push(ideaCelebration("a"));
+    advance(5_000);
+    queue.setBlocked(false);
+    advance(CELEBRATION_YIELD_AFTER_BLOCK_MS - 1);
+    expect(queue.current()).toBeNull();
+    queue.push(milestone());
+    advance(CELEBRATION_SETTLE_MS + CELEBRATION_VISIBLE_MS * 3);
     expect(shown).toEqual(["achievement:ten-days"]);
   });
 
