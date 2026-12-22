@@ -77,18 +77,18 @@
 
 ### « Annuler » (wave 1, agent **undo**)
 
-- [ ] T2814 [P] [S0] Write the tests (failing first) in `tests/unit/undo/undo-toast-logic.test.ts` and `tests/unit/undo/undo-handoff.test.ts`: 5 s; paused by the pointer, the focus and an open sheet; resumed with the time left; a newer change replaces the older; a plan saved on `pagehide` is taken once by the next page, and refused when it is older than 30 s or unreadable.
-- [ ] T2815 [S0] Update `src/components/UndoToast.tsx` and `src/components/ui/Toast.tsx` with `src/components/undo-toast-logic.ts` and `src/adapters/browser/undo-handoff.ts` ([plan § The toast](plan.md#the-toast-srccomponentsundotoasttsx)):
+- [x] T2814 [P] [S0] Write the tests (failing first) in `tests/unit/undo/undo-toast-logic.test.ts` and `tests/unit/undo/undo-handoff.test.ts`: 5 s; paused by the pointer, the focus and an open sheet; resumed with the time left; a newer change replaces the older; a plan saved on `pagehide` is taken once by the next page, and refused when it is older than 30 s or unreadable.
+- [x] T2815 [S0] Update `src/components/UndoToast.tsx` and `src/components/ui/Toast.tsx` with `src/components/undo-toast-logic.ts` and `src/adapters/browser/undo-handoff.ts` ([plan § The toast](plan.md#the-toast-srccomponentsundotoasttsx)):
   - `showChange(change)` for an `UndoPlan`, beside today's `showUndo`;
   - pause and resume; above the keyboard; a status region always mounted; `data-keeps-typing`, and a `mousedown` that doesn't take the focus.
 
   Today's callers don't change. Depends on T2803 and T2814.
-- [ ] T2816 [P] [S0] Write the tests (failing first) in `tests/unit/memories-growth/achievement-triggers.test.ts`, `tests/unit/memories-growth/goal-reached-events.test.ts` and `tests/unit/celebrations/`:
+- [x] T2816 [P] [S0] Write the tests (failing first) in `tests/unit/memories-growth/achievement-triggers.test.ts`, `tests/unit/memories-growth/goal-reached-events.test.ts` and `tests/unit/celebrations/`:
   - `hold()`: a local write and a sync pull wait; one evaluation runs on release; two holds need two releases; app start isn't held;
   - an undo that leaves a goal below its target retracts the waiting celebration, and the goal can be celebrated again later;
   - an undo that puts a goal back above its target celebrates nothing.
-- [ ] T2817 [S0] Implement them in `src/application/memories-growth/achievement-triggers.ts`, `src/application/memories-growth/goal-reached-events.ts`, `src/application/ports/celebrations.ts`, `src/application/celebrations/triggers.ts` and `src/composition/client.ts` (`holdAchievements()`, `runAsUndo()`), and hold from the toast. Depends on T2815 and T2816.
-- [ ] T2818 [S0] Change `action.undo` to « Annuler » in `src/i18n/fr.json` (FR-037). Check the specs that press it: `fitness-data-safety`, `fitness-delete`, `fitness-planning`, `fitness-sessions`, `ideas-list`, `lists-calm`, `reading-days-two-devices` and those using `selectors.actionUndo`. Where « Annuler » now matches two buttons, look inside the toast. Depends on T2815.
+- [x] T2817 [S0] Implement them in `src/application/memories-growth/achievement-triggers.ts`, `src/application/memories-growth/goal-reached-events.ts`, `src/application/ports/celebrations.ts`, `src/application/celebrations/triggers.ts` and `src/composition/client.ts` (`holdAchievements()`, `runAsUndo()`), and hold from the toast. Depends on T2815 and T2816.
+- [x] T2818 [S0] Change `action.undo` to « Annuler » in `src/i18n/fr.json` (FR-037). Check the specs that press it: `fitness-data-safety`, `fitness-delete`, `fitness-planning`, `fitness-sessions`, `ideas-list`, `lists-calm`, `reading-days-two-devices` and those using `selectors.actionUndo`. Where « Annuler » now matches two buttons, look inside the toast. Depends on T2815.
 
 ### The text field (wave 1, agent **text-field**)
 
