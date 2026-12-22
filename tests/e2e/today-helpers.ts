@@ -3,6 +3,7 @@ import type { Page } from "@playwright/test";
 
 import { newItem, type Item, type NewItemInput } from "../../src/domain/item";
 import type { BookQuote } from "../../src/domain/book-quote";
+import { readingDayId, type ReadingDay } from "../../src/domain/reading-day";
 import type { Souvenir } from "../../src/domain/souvenir";
 
 /** Calendar day in Paris, `YYYY-MM-DD`, `offsetDays` from today. */
@@ -75,6 +76,49 @@ type LocalStore =
   | "codeProjects"
   | "codeProgress"
   | "readingDays";
+
+/** A book and a day, as the owner sees them. */
+export type StoredDay = { day: string; page: number | null };
+
+/** A book's reading days as IndexedDB stores them, for `seedLocal`. */
+export function buildReadingDays(
+  bookId: string,
+  days: readonly StoredDay[],
+): Promise<ReadingDay[]> {
+  return Promise.all(
+    days.map(async ({ day, page }) => ({
+      id: await readingDayId(bookId, day),
+      bookId,
+      readOn: day,
+      page,
+      insightsOnly: false,
+      createdAt: `${day}T20:00:00.000Z`,
+      deletedAt: null,
+      fieldsUpdatedAt: {},
+    })),
+  );
+}
+
+/** The reading days this device holds for a book, without those kept for the statistics alone. */
+export function storedDays(page: Page, bookId: string): Promise<StoredDay[]> {
+  return page.evaluate(async (id) => {
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open("muni");
+      request.onerror = () => reject(request.error);
+      request.onsuccess = () => resolve(request.result);
+    });
+    const rows = await new Promise<Record<string, unknown>[]>((resolve, reject) => {
+      const request = db.transaction("readingDays").objectStore("readingDays").getAll();
+      request.onerror = () => reject(request.error);
+      request.onsuccess = () => resolve(request.result);
+    });
+    db.close();
+    return rows
+      .filter((row) => row.bookId === id && row.deletedAt === null && !row.insightsOnly)
+      .map((row) => ({ day: row.readOn as string, page: row.page as number | null }))
+      .sort((a, b) => a.day.localeCompare(b.day));
+  }, bookId);
+}
 
 /** Waits until Aujourd'hui has done its first local reads (and stored today's 014 snapshot). */
 export async function waitForTodayReady(page: Page): Promise<void> {

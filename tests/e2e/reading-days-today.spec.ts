@@ -2,7 +2,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { formatWeekdayDateFr } from "../../src/i18n/format";
 import { readLocalItem, signIn, t } from "./list-helpers";
-import { buildItem, parisDateKey, seedLocal, waitForTodayReady } from "./today-helpers";
+import { buildItem, parisDateKey, seedLocal, storedDays, waitForTodayReady } from "./today-helpers";
 
 /**
  * 026 US1 on Aujourd'hui: « J'ai lu aujourd'hui » in one tap on a book's tile (scenarios 1, 2, 3
@@ -66,27 +66,6 @@ async function openSeeded(page: Page) {
   await waitForTodayReady(page);
   await expect(tiles(page)).toHaveCount(3);
   return seeded;
-}
-
-/** The reading days this device holds for a book, without those kept for the statistics alone. */
-function storedDays(page: Page, bookId: string): Promise<{ day: string; page: number | null }[]> {
-  return page.evaluate(async (id) => {
-    const db = await new Promise<IDBDatabase>((resolve, reject) => {
-      const request = indexedDB.open("muni");
-      request.onerror = () => reject(request.error);
-      request.onsuccess = () => resolve(request.result);
-    });
-    const rows = await new Promise<Record<string, unknown>[]>((resolve, reject) => {
-      const request = db.transaction("readingDays").objectStore("readingDays").getAll();
-      request.onerror = () => reject(request.error);
-      request.onsuccess = () => resolve(request.result);
-    });
-    db.close();
-    return rows
-      .filter((row) => row.bookId === id && row.deletedAt === null && !row.insightsOnly)
-      .map((row) => ({ day: row.readOn as string, page: row.page as number | null }))
-      .sort((a, b) => a.day.localeCompare(b.day));
-  }, bookId);
 }
 
 async function expectOrder(page: Page, titles: readonly string[]): Promise<void> {

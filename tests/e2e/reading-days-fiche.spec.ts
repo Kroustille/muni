@@ -1,10 +1,16 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
-import { readingDayId } from "../../src/domain/reading-day";
 import { formatMonthYearFr, formatWeekdayDateFr } from "../../src/i18n/format";
 import { editItem, saveItem, signIn, t } from "./list-helpers";
 import { openListTab, row, swipeRow } from "./list-row-helpers";
-import { buildItem, parisDateKey, seedLocal } from "./today-helpers";
+import {
+  buildItem,
+  buildReadingDays,
+  parisDateKey,
+  seedLocal,
+  storedDays,
+  type StoredDay,
+} from "./today-helpers";
 
 /**
  * 026 « J'ai lu aujourd'hui » and « Jours de lecture » in a book's fiche (US1 scenarios 4 and 5,
@@ -17,7 +23,6 @@ const TODAY = parisDateKey();
 const YESTERDAY = parisDateKey(-1);
 
 type BookInput = Partial<Parameters<typeof buildItem>[0]>;
-type StoredDay = { day: string; page: number | null };
 
 const fill = (key: Parameters<typeof t>[0], values: Record<string, string>) =>
   Object.entries(values).reduce((text, [name, value]) => text.replace(`{${name}}`, value), t(key));
@@ -67,48 +72,10 @@ async function readStore(page: Page, store: string): Promise<Record<string, unkn
   }, store);
 }
 
-/** The days this device holds for the book, without those kept for the statistics alone. */
-async function storedDays(page: Page, bookId: string): Promise<StoredDay[]> {
-  const rows = await readStore(page, "readingDays");
-  return rows
-    .filter((day) => day.bookId === bookId && day.deletedAt === null && !day.insightsOnly)
-    .map((day) => ({ day: day.readOn as string, page: day.page as number | null }))
-    .sort((a, b) => a.day.localeCompare(b.day));
-}
-
 /** What the book itself holds on the device. */
 async function storedBook(page: Page, bookId: string) {
   const book = (await readStore(page, "items")).find((item) => item.id === bookId);
   return { status: book?.status, pagesRead: book?.pagesRead };
-}
-
-async function seedDays(page: Page, bookId: string, days: StoredDay[]): Promise<void> {
-  const rows = await Promise.all(
-    days.map(async ({ day, page: reached }) => ({
-      id: await readingDayId(bookId, day),
-      bookId,
-      readOn: day,
-      page: reached,
-      insightsOnly: false,
-      createdAt: `${day}T20:00:00.000Z`,
-      deletedAt: null,
-      fieldsUpdatedAt: {},
-    })),
-  );
-  await page.evaluate(async (toWrite) => {
-    const db = await new Promise<IDBDatabase>((resolve, reject) => {
-      const request = indexedDB.open("muni");
-      request.onerror = () => reject(request.error);
-      request.onsuccess = () => resolve(request.result);
-    });
-    await new Promise<void>((resolve, reject) => {
-      const tx = db.transaction("readingDays", "readwrite");
-      for (const day of toWrite) tx.objectStore("readingDays").put(day);
-      tx.oncomplete = () => resolve();
-      tx.onerror = () => reject(tx.error);
-    });
-    db.close();
-  }, rows);
 }
 
 /** Signs in with one book and its days on the device, opens its fiche and goes offline. */
@@ -122,8 +89,7 @@ async function openFiche(page: Page, input: BookInput, days: StoredDay[] = []): 
     createdAt: `${parisDateKey(-60)}T10:00:00.000Z`,
     ...input,
   });
-  await seedLocal(page, { items: [book] });
-  await seedDays(page, book.id, days);
+  await seedLocal(page, { items: [book], readingDays: await buildReadingDays(book.id, days) });
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
   await page.goto(`/items/${book.id}`);
   await expect(page.getByTestId("reading-days-section")).toBeVisible();
