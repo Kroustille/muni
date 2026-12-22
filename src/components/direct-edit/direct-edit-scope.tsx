@@ -40,6 +40,8 @@ export type FieldTools = {
   resumed: string | undefined;
   /** Applies, without a toast nor an alert: the session decides what to say. */
   applyEdit(edit: FieldEdit): Promise<AppliedEdit | null>;
+  /** The toast, with a second line (« Ce texte avait aussi changé ailleurs. »). */
+  tell(undo: UndoPlan, message: string, note?: string): void;
 };
 const ToolsContext = createContext<FieldTools | null>(null);
 
@@ -58,13 +60,13 @@ export function DirectEditScope({
   children: ReactNode;
 }): ReactNode {
   const backend = useDirectEditBackend();
-  const { showUndo } = useUndoDelete();
+  const toast = useUndoDelete();
   const [opening, setOpening] = useState<Opening | null>(null);
   const [failed, setFailed] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   // Read by the callbacks, which outlive a render (a save ends after the page is gone).
-  const latest = useRef({ backend, showUndo, onSaved, opening });
-  latest.current = { backend, showUndo, onSaved, opening };
+  const latest = useRef({ backend, toast, onSaved, opening });
+  latest.current = { backend, toast, onSaved, opening };
 
   useEffect(() => {
     if (!failed) return;
@@ -89,14 +91,16 @@ export function DirectEditScope({
       }
     };
 
-    const show = (undo: UndoPlan, message: string) => {
-      latest.current.showUndo({
-        message,
+    const show = (undo: UndoPlan, message: string, note?: string) => {
+      const { backend, toast } = latest.current;
+      if (backend.ownUndo !== true) {
+        toast.showChange({ message, undo, note });
+        return;
+      }
+      toast.showUndo({
+        message: note === undefined ? message : `${message}. ${note}`,
         actionLabel: t("action.cancel"),
-        onUndo: async () => {
-          await (await latest.current.backend.edits()).undo(undo);
-          latest.current.onSaved?.();
-        },
+        onUndo: async () => (await backend.edits()).undo(undo),
       });
     };
 
@@ -130,7 +134,10 @@ export function DirectEditScope({
         if (!next) return;
         // Return on a phone's keyboard also comes here: the button must not appear for it.
         next.dataset.returned = "";
-        next.addEventListener("blur", () => delete next.dataset.returned, { once: true });
+        const forget = () => {
+          delete next.dataset.returned;
+        };
+        next.addEventListener("blur", forget, { once: true });
         next.focus({ preventScroll: true });
       },
       applyEdit,
@@ -156,7 +163,10 @@ export function DirectEditScope({
     [kind, id, openField, open, shut, save, apply, show],
   );
   const resumed = opening?.resumed;
-  const tools = useMemo<FieldTools>(() => ({ resumed, applyEdit }), [resumed, applyEdit]);
+  const tools = useMemo<FieldTools>(
+    () => ({ resumed, applyEdit, tell: show }),
+    [resumed, applyEdit, show],
+  );
 
   return (
     <HandleContext.Provider value={handle}>

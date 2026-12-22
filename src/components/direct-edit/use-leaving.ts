@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useMemo, useRef, type RefObject } from "react";
+import { useLayoutEffect, useRef, useState, type RefObject } from "react";
 
 import type { LeaveOutcome } from "@/application/direct-edit/text-session";
 import type { FieldRef } from "@/application/direct-edit/types";
@@ -13,10 +13,8 @@ import {
   movedAway,
   type Landing,
 } from "./direct-text-logic";
+import { createLeaving, type LeftBy } from "./leaving";
 import { getOpenField, setOpenField, type OpenField } from "./open-field";
-
-/** `key`: Return, Échap or « OK », so the focus goes back to the field's button. */
-export type LeftBy = "key" | "elsewhere";
 
 const KEEPS_TYPING = "[data-keeps-typing]";
 const inKeepsTyping = (target: EventTarget | null) =>
@@ -47,31 +45,12 @@ export function useLeaving(options: {
   const latest = useRef(options);
   latest.current = options;
 
-  const run = useMemo(() => {
-    let promise: Promise<LeaveOutcome> | null = null;
-    /** Left for good, until it opens again: folding it gives one more `focusout`. */
-    let over = false;
-    return {
-      opened() {
-        if (over) promise = null;
-        over = false;
-      },
-      get over() {
-        return over;
-      },
-      leave(by: LeftBy, landed: Promise<void> | null = null): Promise<LeaveOutcome> {
-        if (promise !== null) return promise;
-        const saved = latest.current.leave();
-        promise = saved;
-        void Promise.all([saved, landed]).then(([outcome]) => {
-          over = outcome.kind !== "kept";
-          if (!over) promise = null;
-          latest.current.onLeft(outcome, by);
-        });
-        return saved;
-      },
-    };
-  }, []);
+  const [run] = useState(() =>
+    createLeaving({
+      save: () => latest.current.leave(),
+      left: (outcome: LeaveOutcome, by: LeftBy) => latest.current.onLeft(outcome, by),
+    }),
+  );
 
   const { active, root } = options;
   const { owner, field } = options.fieldRef;

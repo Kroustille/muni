@@ -13,7 +13,11 @@ import {
   type ReactNode,
 } from "react";
 
-import type { LeaveOutcome, TextSession } from "@/application/direct-edit/text-session";
+import {
+  createTextSession,
+  type LeaveOutcome,
+  type TextSession,
+} from "@/application/direct-edit/text-session";
 import type { TextRules } from "@/application/direct-edit/text-rules";
 import type { FieldEdit } from "@/application/direct-edit/types";
 import { useHideBottomNav } from "@/components/nav-visibility";
@@ -34,7 +38,8 @@ import {
   opensOnClick,
 } from "./direct-text-logic";
 import { FieldButton } from "./field-button";
-import { useLeaving, type LeftBy } from "./use-leaving";
+import type { LeftBy } from "./leaving";
+import { useLeaving } from "./use-leaving";
 
 export type DirectTextProps = {
   field: string;
@@ -77,8 +82,8 @@ export function DirectText({
   readTestId = "edit-read",
   frame = (text) => text,
 }: DirectTextProps): ReactNode {
-  const { owner, openField, open: openThis, shut, show } = useDirectEdit();
-  const { resumed, applyEdit } = useFieldTools();
+  const { owner, openField, open: openThis, shut } = useDirectEdit();
+  const { resumed, applyEdit, tell } = useFieldTools();
   const backend = useDirectEditBackend();
   const open = openField === field;
 
@@ -101,7 +106,7 @@ export function DirectText({
   const typing = useRef<Typing | null>(null);
   if (open && typing.current === null) {
     const stored = value ?? "";
-    const session = backend.createSession({
+    const session = createTextSession({
       ref: { owner, field },
       stored,
       rules,
@@ -131,7 +136,7 @@ export function DirectText({
         : wasEmpty
           ? (messages.added ?? messages.changed)
           : messages.changed;
-    show(outcome.undo, outcome.elsewhere ? `${said}. ${t("edit.elsewhere")}` : said);
+    tell(outcome.undo, said, outcome.elsewhere ? t("edit.elsewhere") : undefined);
   };
 
   const { leave } = useLeaving({

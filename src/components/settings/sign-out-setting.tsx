@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { SignOutOptions } from "@/application/session";
+import { leaveOpenField } from "@/components/direct-edit/open-field";
 import { Button } from "@/components/ui/Button";
 import { buttonClasses } from "@/components/ui/button-styles";
 import { Sheet } from "@/components/ui/Sheet";
@@ -28,6 +29,8 @@ export function SignOutSetting() {
     setFailed(false);
     setBusy(true);
     try {
+      // A text still open is saved first, so it is synced before the device is wiped (028).
+      await leaveOpenField();
       const session = await getSessionUseCases();
       const result = await session.signOut(options);
       if (result.status === "signed-out") {

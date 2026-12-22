@@ -3,21 +3,25 @@
 import { createContext, useContext } from "react";
 
 import type { DirectEdits } from "@/application/direct-edit/direct-edits";
-import type { createTextSession } from "@/application/direct-edit/text-session";
 import type { UnfinishedTexts } from "@/application/direct-edit/unfinished-texts";
+import { getUnfinishedTexts } from "@/composition/client";
 
-/** What the fields save through. The trial page (T2822) gives its own, in memory. */
+/** What the fields save through: the device's store, or a page's own (the trial page, T2822). */
 export type DirectEditBackend = {
   edits(): Promise<Pick<DirectEdits, "apply" | "undo">>;
   unfinished(): UnfinishedTexts;
-  createSession: typeof createTextSession;
+  /** « Annuler » goes through this backend, not through the app's own `undoPlan`. */
+  ownUndo?: boolean;
 };
 
-export const DirectEditBackendContext = createContext<DirectEditBackend | null>(null);
+const deviceBackend: DirectEditBackend = {
+  // To wire once T2811 is on `main`: `edits: getDirectEdits`.
+  edits: () => Promise.reject(new Error("Direct edits have no store yet (T2811)")),
+  unfinished: getUnfinishedTexts,
+};
+
+export const DirectEditBackendContext = createContext<DirectEditBackend>(deviceBackend);
 
 export function useDirectEditBackend(): DirectEditBackend {
-  const backend = useContext(DirectEditBackendContext);
-  // T2811 brings `getDirectEdits` and `getUnfinishedTexts`: they become the default here.
-  if (backend === null) throw new Error("Direct edits have no backend yet (T2811)");
-  return backend;
+  return useContext(DirectEditBackendContext);
 }
