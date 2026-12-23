@@ -18,6 +18,8 @@ import type { ItemUseCases } from "../items";
 import type { AchievementUseCases } from "../memories-growth/achievement-use-cases";
 import type { GoalUseCases } from "../memories-growth/goal-use-cases";
 import type { SouvenirUseCases } from "../memories-growth/souvenir-use-cases";
+import type { DjSetUseCases } from "../music-practice/dj-set";
+import type { LearningPieceUseCases } from "../music-practice/learning-piece";
 import type { MovieQuoteUseCases } from "../movies/movie-quotes";
 import type { NamedEntityUseCases } from "../people-places/people-places-use-cases";
 import { derivedFinishDayPatch } from "../shared/finish-day";
@@ -91,6 +93,11 @@ export type DirectEditsDeps = {
     /** The stored row alone, deleted ones included. */
     getGoal(id: string): Promise<Goal | undefined>;
   };
+  djSets: Pick<DjSetUseCases, "getDjSet" | "editDjSet" | "deleteDjSet" | "restoreDjSet">;
+  learningPieces: Pick<
+    LearningPieceUseCases,
+    "getLearningPiece" | "editPiece" | "deleteLearningPiece" | "restoreLearningPiece"
+  >;
   removeIfUnused(entity: "person" | "place", id: string): Promise<void>;
   /** Runs « Annuler »: it restores, it never celebrates (D8). */
   withoutCelebrations<T>(task: () => Promise<T>): Promise<T>;
@@ -197,6 +204,8 @@ export function createDirectEdits(deps: DirectEditsDeps): DirectEdits {
     places,
     goals,
     achievements,
+    djSets,
+    learningPieces,
   } = deps;
   const owners: Record<OwnerKind, OwnerEdits> = {
     souvenir: {
@@ -292,6 +301,18 @@ export function createDirectEdits(deps: DirectEditsDeps): DirectEdits {
       edit: (id, change) => achievements.editManualAchievement(id, change),
       remove: (id) => achievements.deleteAchievement(id),
       restore: (id) => achievements.restoreAchievement(id),
+    },
+    dj_set: {
+      get: (id) => djSets.getDjSet(id),
+      edit: (id, change) => djSets.editDjSet(id, change),
+      remove: (id) => djSets.deleteDjSet(id),
+      restore: (id) => djSets.restoreDjSet(id),
+    },
+    learning_piece: {
+      get: (id) => learningPieces.getLearningPiece(id),
+      edit: (id, change) => learningPieces.editPiece(id, change),
+      remove: (id) => learningPieces.deleteLearningPiece(id),
+      restore: (id) => learningPieces.restoreLearningPiece(id),
     },
   };
 

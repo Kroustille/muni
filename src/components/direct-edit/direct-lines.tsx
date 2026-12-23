@@ -12,6 +12,7 @@ import { t } from "@/i18n";
 import { useDirectEdit, useFieldTools } from "./direct-edit-scope";
 import { fieldLabel, insertsLineBreak } from "./direct-text-logic";
 import { FieldButton } from "./field-button";
+import { getOpenField } from "./open-field";
 import { offsetAtPoint } from "./read-words";
 import {
   allBlank,
@@ -63,6 +64,19 @@ export type DirectLinesProps<T> = {
   lineName?(at: number): string;
   /** A thin rule between two lines. */
   divided?: boolean;
+  /** Beside a line while it is read: what moves it. */
+  beside?(line: T, at: number): ReactNode;
+  /** Under a line, read or edited: what goes with it, or takes it away. */
+  under?(line: T, at: number, tools: LineTools<T>): ReactNode;
+};
+
+export type LineTools<T> = {
+  open: boolean;
+  /**
+   * Saves what is typed, then runs `task` on the line it makes. Not when the line went, nor when
+   * its words were refused, unless `drop` gives those up.
+   */
+  leaveFirst(task: (line: T) => void, options?: { drop?: boolean }): Promise<void>;
 };
 
 /**
@@ -137,6 +151,8 @@ function DirectLine<T>({
   readPasted,
   lineName,
   divided = true,
+  beside,
+  under,
   addButton,
 }: DirectLinesProps<T> & { at: number; was: T | null; addButton(): HTMLElement | null }) {
   const { open: openThis } = useDirectEdit();
@@ -208,6 +224,15 @@ function DirectLine<T>({
     if (input !== undefined) placeCaret(input, caret);
   };
 
+  const leaveFirst: LineTools<T>["leaveFirst"] = async (task, { drop = false } = {}) => {
+    if (open) {
+      if (drop && (refuse?.(changeOf(typed.text)) ?? null) !== null) typed.revert();
+      const outcome = await getOpenField()?.leave();
+      if (outcome?.kind === "kept") return;
+    }
+    if (opened.current !== null) task(opened.current);
+  };
+
   const goesOn = (column: Column<T>) => column.lines === "one" || column.returns === "next";
   const breaksLine = useRef(false);
   /** Return: this line is saved by the opening of the next one, in the key's own task. */
@@ -253,6 +278,24 @@ function DirectLine<T>({
     typed.type(joinLines([...lines.map(joinParts), ...more]));
     typed.leave("key");
   };
+
+  const read = (
+    <ReadGround onOpen={openWhere} className="items-start! gap-x-3 py-2.5">
+      {columns.map((column, index) => (
+        <span
+          key={column.name}
+          ref={(node) => {
+            reads.current[index] = node;
+          }}
+          className={`whitespace-pre-wrap [overflow-wrap:anywhere] ${
+            column.readClass ?? (columns.length > 1 && index === 0 ? "text-sourdine" : "")
+          }`}
+        >
+          {texts[index]}
+        </span>
+      ))}
+    </ReadGround>
+  );
 
   return (
     <li
@@ -317,21 +360,15 @@ function DirectLine<T>({
           </div>
         ) : (
           <>
-            <ReadGround onOpen={openWhere} className="items-start! gap-x-3 py-2.5">
-              {columns.map((column, index) => (
-                <span
-                  key={column.name}
-                  ref={(node) => {
-                    reads.current[index] = node;
-                  }}
-                  className={`whitespace-pre-wrap [overflow-wrap:anywhere] ${
-                    column.readClass ?? (columns.length > 1 && index === 0 ? "text-sourdine" : "")
-                  }`}
-                >
-                  {texts[index]}
-                </span>
-              ))}
-            </ReadGround>
+            {beside === undefined || was === null ? (
+              read
+            ) : (
+              // They go under the words when large text leaves these no room.
+              <div className="flex flex-wrap justify-end gap-x-2">
+                <div className="min-w-0 flex-[1_1_9rem]">{read}</div>
+                {beside(was, at)}
+              </div>
+            )}
             <FieldButton
               name={lineName?.(at) ?? texts.filter(Boolean).join(" ")}
               onOpen={typed.openHere}
@@ -339,6 +376,15 @@ function DirectLine<T>({
           </>
         )}
         <FieldMessage id={messageId} typed={typed} />
+        {under === undefined || was === null ? null : (
+          // Its buttons are the open line's own: the keyboard stays, and Échap still ends the typing.
+          <div
+            onMouseDown={open ? (event) => event.preventDefault() : undefined}
+            onKeyDown={open ? (event) => typed.onKeyDown(event, "many") : undefined}
+          >
+            {under(was, at, { open, leaveFirst })}
+          </div>
+        )}
       </div>
     </li>
   );

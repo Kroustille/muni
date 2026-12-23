@@ -5,7 +5,7 @@ import type {
 } from "@/application/ports/music-practice-learning-piece-repository";
 import type { RemoteRowStore } from "@/application/ports/remote-row-store";
 import type { MuniDb } from "./db";
-import { resolveRemoteRow } from "./remote-row";
+import { localRowUpdate, resolveRemoteRow } from "./remote-row";
 
 export function createIndexedDbMusicPracticeLearningPieceRepository(
   db: MuniDb,
@@ -34,6 +34,8 @@ export function createIndexedDbMusicPracticeLearningPieceRepository(
       notify();
       return piece;
     },
+
+    update: localRowUpdate<LearningPiece>(db, "musicPracticeLearningPieces", notify),
 
     subscribe(listener: () => void): Unsubscribe {
       listeners.add(listener);

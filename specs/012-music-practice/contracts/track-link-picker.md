@@ -9,6 +9,8 @@
 - Display: track title + artist if available from local item graph.
 - Clear link removes id; free-text setlist line unchanged on DJ rows.
 
+> **Amended by [028](../../028-edition-directe/spec.md), 2026-12-23.** On a set's line and on a learned piece, the picker is in a small sheet, « Piste liée »: a track, or « Retirer le lien », saves and closes. The helper stays; the section title is the sheet's.
+
 ## Copy (French)
 
 - Learning piece section title: « Référence (bibliothèque d’écoute) »

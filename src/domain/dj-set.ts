@@ -11,9 +11,12 @@ const timestamp = z.iso.datetime({ offset: true });
 export const djSetStatusSchema = z.enum(["planned", "performed", "cancelled"]);
 export type DjSetStatus = z.infer<typeof djSetStatusSchema>;
 
+export const DJ_SET_TITLE_MAX = 500;
+export const SETLIST_LINE_MAX = 500;
+
 const setlistLineShape = {
   sortOrder: z.number(),
-  text: z.string().trim().min(1).max(500),
+  text: z.string().trim().min(1).max(SETLIST_LINE_MAX),
   trackId: z.uuid().optional(),
 };
 
@@ -45,7 +48,7 @@ export type DjSet = {
 
 const djSetShape = {
   id: z.uuid(),
-  title: z.string().trim().min(1).max(500),
+  title: z.string().trim().min(1).max(DJ_SET_TITLE_MAX),
   status: djSetStatusSchema,
   performedAt: calendarDate.nullable(),
   venue: z.string().trim().max(300).nullable(),
@@ -154,17 +157,4 @@ export function validateDjSet(djSet: DjSet, today?: string): string | null {
     if (future !== null) return future;
   }
   return null;
-}
-
-/** Transition planned → performed while preserving setlist and metadata (B2). */
-export function mergePlannedToPerformed(
-  planned: DjSet,
-  patch: { performedAt: string; title?: string },
-): DjSet {
-  return djSetSchema.parse({
-    ...planned,
-    status: "performed",
-    performedAt: patch.performedAt,
-    title: patch.title ?? planned.title,
-  }) as DjSet;
 }

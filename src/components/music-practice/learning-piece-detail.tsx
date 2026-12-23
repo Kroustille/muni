@@ -1,100 +1,169 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 
-import {
-  getItemUseCases,
-  getLearningPieceUseCases,
-  getPracticeLogUseCases,
-} from "@/composition/client";
-import type { Item } from "@/domain/item";
-import type { LearningPiece, LearningPieceStatus } from "@/domain/learning-piece";
-import { learningPieceStatusLabel } from "@/components/music-practice/status-labels";
+import { pieceEdit, pieceTrackEdit } from "@/application/direct-edit/set-piece-edits";
+import { TEXT_RULES } from "@/application/direct-edit/text-rules";
 import { DetailBackLink } from "@/components/DetailBackLink";
+import { AddLine } from "@/components/direct-edit/add-line";
+import { DirectEditScope, useDirectEdit } from "@/components/direct-edit/direct-edit-scope";
+import { DirectText } from "@/components/direct-edit/direct-text";
+import { EditHint } from "@/components/direct-edit/edit-hint";
+import { SettingsLine, SettingsSection } from "@/components/direct-edit/settings-section";
+import { UnfinishedOffer } from "@/components/direct-edit/unfinished-offer";
+import { useLastLive } from "@/components/direct-edit/use-last-live";
+import { useSheetFocus } from "@/components/direct-edit/use-sheet-focus";
 import { Button } from "@/components/ui/Button";
 import { Select } from "@/components/ui/Select";
+import { getLearningPieceUseCases, getPracticeLogUseCases } from "@/composition/client";
+import type { Item } from "@/domain/item";
+import type { LearningPiece, LearningPieceStatus } from "@/domain/learning-piece";
 import { t } from "@/i18n";
-import { TrackLinkPicker } from "@/components/music-practice/track-link-picker";
 
+import { GonePage } from "./gone-page";
+import { learningPieceStatusLabel } from "./status-labels";
+import { LinkedTrack, TrackLinkSheet } from "./track-link-picker";
+import { trackMessage } from "./track-message";
+import { useStoredPage } from "./use-stored-page";
+
+const STATUSES: readonly LearningPieceStatus[] = ["learning", "comfortable", "paused", "archived"];
+const back = () => ({
+  href: "/music-practice/apprentissage#repertoire",
+  label: t("musicPractice.apprentissage.repertoire"),
+});
+
+const storedPieces = async () => {
+  const { getLearningPiece, subscribe } = await getLearningPieceUseCases();
+  return { get: getLearningPiece, subscribe };
+};
+
+/** A piece being learned (012 US-C3): edited where it is read (028). */
 export function LearningPieceDetail({ id }: { id: string }) {
-  const [piece, setPiece] = useState<LearningPiece | undefined>();
-  const [tracks, setTracks] = useState<Item[]>([]);
+  const { read, reload } = useStoredPage(storedPieces, id);
+  return (
+    <DirectEditScope key={id} owner={{ kind: "learning_piece", id }} onSaved={reload}>
+      <PiecePage stored={read?.row} tracks={read?.tracks ?? []} />
+    </DirectEditScope>
+  );
+}
 
-  const refresh = useCallback(async () => {
-    const uc = await getLearningPieceUseCases();
-    setPiece(await uc.getLearningPiece(id));
-    const items = await getItemUseCases();
-    setTracks(await items.listItems("music_track"));
-  }, [id]);
+function PiecePage({
+  stored,
+  tracks,
+}: {
+  stored: LearningPiece | null | undefined;
+  tracks: Item[];
+}) {
+  const { owner } = useDirectEdit();
+  const { shown } = useLastLive(stored);
 
-  useEffect(() => {
-    void refresh();
-  }, [refresh]);
+  if (stored === undefined) return <main className="min-h-24" aria-busy="true" />;
+  if (shown !== null) return <LivePiece piece={shown} tracks={tracks} />;
+  return (
+    <GonePage
+      owner={owner}
+      exists={stored !== null}
+      back={back()}
+      message={t("musicPractice.piece.notFound")}
+    />
+  );
+}
 
-  if (piece === undefined) return <p className="text-sm text-sourdine">…</p>;
-
-  const deleted = piece.deletedAt !== null;
+function LivePiece({ piece, tracks }: { piece: LearningPiece; tracks: Item[] }) {
+  const { apply, save, show } = useDirectEdit();
+  const [linking, setLinking] = useState(false);
+  const { id, linkedTrackId } = piece;
+  const focus = useSheetFocus("track", linkedTrackId !== null);
 
   return (
-    <div className="flex flex-col gap-4" data-testid="learning-piece-detail">
-      <div className="flex flex-col gap-1">
-        <DetailBackLink
-          href="/music-practice/apprentissage#repertoire"
-          label={t("musicPractice.apprentissage.repertoire")}
+    <main className="flex flex-col gap-4" data-editing="direct" data-testid="learning-piece-detail">
+      <DetailBackLink {...back()} />
+      <header>
+        <DirectText
+          field="title"
+          name={t("edit.name.title")}
+          as="h1"
+          value={piece.title}
+          rules={TEXT_RULES.learning_piece.title!}
+          className="text-2xl leading-[1.1] tracking-[-0.01em]"
+          edit={(value) => pieceEdit(id, () => ({ title: value ?? "" }))}
+          messages={{ changed: t("edit.saved.title"), tooLong: t("validation.titleTooLong") }}
         />
-        <h1>{piece.title}</h1>
-      </div>
+        <UnfinishedOffer field="title" />
+      </header>
 
-      {deleted && (
-        <Button
-          variant="secondary"
-          className="w-fit"
-          onClick={async () => {
-            const uc = await getLearningPieceUseCases();
-            setPiece(await uc.restoreLearningPiece(id));
+      <EditHint />
+
+      <div data-field="status" data-pattern="choice">
+        <Select
+          label={t("field.status")}
+          value={piece.status}
+          onChange={(event) => {
+            const status = event.target.value as LearningPieceStatus;
+            void save(
+              pieceEdit(id, () => ({ status })),
+              t("edit.saved.status"),
+            );
           }}
-          data-testid="learning-piece-restore"
-        >
-          {t("musicPractice.restore")}
-        </Button>
-      )}
-
-      <Select
-        label={t("field.status")}
-        value={piece.status}
-        disabled={deleted}
-        onChange={async (e) => {
-          const uc = await getLearningPieceUseCases();
-          setPiece(await uc.updatePiece(id, { status: e.target.value as LearningPieceStatus }));
-        }}
-        options={(["learning", "comfortable", "paused", "archived"] as LearningPieceStatus[]).map(
-          (status) => ({ value: status, label: learningPieceStatusLabel(status) }),
-        )}
-        className="w-full"
-        data-testid="learning-piece-status"
-      />
-
-      <TrackLinkPicker
-        value={piece.linkedTrackId}
-        tracks={tracks}
-        onChange={async (trackId) => {
-          const uc = await getLearningPieceUseCases();
-          setPiece(await uc.updatePiece(id, { linkedTrackId: trackId }));
-        }}
-        testId="learning-piece-track-picker"
-      />
+          options={STATUSES.map((value) => ({ value, label: learningPieceStatusLabel(value) }))}
+          className="w-full"
+          data-testid="learning-piece-status"
+        />
+      </div>
 
       <Button
         className="w-fit"
         onClick={async () => {
-          const logUc = await getPracticeLogUseCases();
-          await logUc.markDoneToday({ exerciseIds: [], learningPieceId: id });
-          await refresh();
+          const logs = await getPracticeLogUseCases();
+          await logs.markDoneToday({ exerciseIds: [], learningPieceId: id });
         }}
         data-testid="learning-piece-practice-log"
       >
         {t("musicPractice.markDone")}
       </Button>
-    </div>
+
+      <SettingsSection>
+        <SettingsLine field="track" label={t("musicPractice.track.label")}>
+          {linkedTrackId === null ? null : (
+            <LinkedTrack
+              field="track"
+              name={t("musicPractice.track.name")}
+              trackId={linkedTrackId}
+              tracks={tracks}
+              onChange={() => setLinking(true)}
+            />
+          )}
+        </SettingsLine>
+      </SettingsSection>
+      <AddLine
+        fields={
+          linkedTrackId === null
+            ? [
+                {
+                  field: "track",
+                  label: t("musicPractice.track.label"),
+                  name: t("musicPractice.track.addName"),
+                  onOpen: () => setLinking(true),
+                },
+              ]
+            : []
+        }
+      />
+
+      <TrackLinkSheet
+        open={linking}
+        value={linkedTrackId}
+        tracks={tracks}
+        onPick={async (trackId) => {
+          const undo = await apply(pieceTrackEdit(id, trackId));
+          focus.leaves(trackId !== null);
+          if (undo !== null) show(undo, trackMessage(linkedTrackId, trackId));
+        }}
+        onClose={() => {
+          setLinking(false);
+          focus.closed();
+        }}
+      />
+    </main>
   );
 }

@@ -11,7 +11,7 @@ import {
   validatePracticeLog,
   type PracticeLog,
 } from "@/domain/practice-log";
-import { learningPieceSchema } from "@/domain/learning-piece";
+import { learningPieceSchema, type LearningPiece } from "@/domain/learning-piece";
 import { localCalendarDate, validateDateNotFuture } from "@/domain/music-practice-dates";
 import {
   dayLogId,
@@ -91,18 +91,22 @@ export type PracticeLogUseCases = {
 export function createPracticeLogUseCases(deps: PracticeLogUseCasesDeps): PracticeLogUseCases {
   const hlc = createMusicPracticeHlc(deps.meta, deps.idGenerator, deps.now);
 
+  /** On the piece as it is now: a title saved by the same tap stays (028). */
   async function touchLearningPiece(log: PracticeLog): Promise<void> {
     if (log.learningPieceId === null) return;
+    const practisedSince = ({ deletedAt, lastPracticedAt }: LearningPiece) =>
+      deletedAt !== null || (lastPracticedAt !== null && lastPracticedAt >= log.practicedAt);
     const piece = await deps.learningPieces.get(log.learningPieceId);
-    if (piece === undefined || piece.deletedAt !== null) return;
-    if (piece.lastPracticedAt !== null && piece.lastPracticedAt >= log.practicedAt) return;
+    if (piece === undefined || practisedSince(piece)) return;
     const stamp = await hlc.nextFieldStamp();
-    await deps.learningPieces.upsert(
-      learningPieceSchema.parse({
-        ...piece,
-        lastPracticedAt: log.practicedAt,
-        fieldsUpdatedAt: { ...piece.fieldsUpdatedAt, lastPracticedAt: stamp },
-      }),
+    await deps.learningPieces.update(piece.id, (current) =>
+      practisedSince(current)
+        ? null
+        : (learningPieceSchema.parse({
+            ...current,
+            lastPracticedAt: log.practicedAt,
+            fieldsUpdatedAt: { ...current.fieldsUpdatedAt, lastPracticedAt: stamp },
+          }) as LearningPiece),
     );
   }
 

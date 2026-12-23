@@ -7,7 +7,9 @@ import {
   REMINDER_DAY,
   seedBareArtist,
   seedBareBook,
+  seedBareDjSet,
   seedBareGoal,
+  seedBarePiece,
   seedBareRecipe,
   seedBareSeries,
   seedBareShopping,
@@ -20,7 +22,9 @@ import {
   seedProject,
   seedCookbook,
   seedFullBook,
+  seedFullDjSet,
   seedFullGoal,
+  seedFullPiece,
   seedFullRecipe,
   seedFullSeries,
   seedFullShopping,
@@ -58,7 +62,7 @@ export type Change =
   /** A gesture of its own, on what the opening gave. */
   | { by: (opened: Locator, page: Page) => Promise<void> };
 
-/** `quote:{id}`: a family of fields, one for each citation; the walk takes the first. */
+/** `quote:{id}`, `lineTrack:{id}`: a family of fields; the walk takes the first. */
 export type FieldRow = {
   field: string;
   pattern: FieldPattern;
@@ -118,6 +122,7 @@ export const KNOWN = {
   book: "Vol de nuit",
   project: "Carnet",
   cookbook: "Desserts faciles",
+  track: "Nightcall",
 } as const;
 
 /** A status, a star, « Je ne sais plus » in the sheet of a finish day: one tap by its name. */
@@ -400,6 +405,52 @@ const projectWalk: Walk = {
   always: ["name"],
 };
 
+/** A row of the music practice stores. */
+const practiceWalk = (
+  store: "musicPracticeDjSets" | "musicPracticeLearningPieces",
+  route: string,
+  seeds: { full(page: Page): Promise<{ id: string }>; bare(page: Page): Promise<{ id: string }> },
+  always: readonly string[],
+): Walk => {
+  const at = ({ id }: { id: string }) => ({ path: `${route}/${id}`, id });
+  return {
+    async full(page) {
+      await seedBareTrack(page, KNOWN.track);
+      return at(await seeds.full(page));
+    },
+    bare: async (page) => at(await seeds.bare(page)),
+    ready: "[data-field=title]",
+    async stored(page, id) {
+      const row = await storedRow<{ id: string } & Record<string, unknown>>(page, store, id);
+      const { fieldsUpdatedAt: _stamps, ...values } = row!;
+      return values;
+    },
+    always,
+  };
+};
+
+const djSetWalk = practiceWalk(
+  "musicPracticeDjSets",
+  "/music-practice/dj-sets",
+  { full: async (page) => (await seedFullDjSet(page)).djSet, bare: seedBareDjSet },
+  ["title", "status", "setlist"],
+);
+const pieceWalk = practiceWalk(
+  "musicPracticeLearningPieces",
+  "/music-practice/apprentissage/pieces",
+  { full: async (page) => (await seedFullPiece(page)).piece, bare: seedBarePiece },
+  ["title", "status"],
+);
+
+/** The phone's own list of choices. */
+const select = (value: string): Change => ({
+  by: async (opened) => void (await opened.getByRole("combobox").selectOption(value)),
+});
+
+const anotherTrack: Change = {
+  by: (opened) => opened.getByRole("button", { name: KNOWN.track }).tap(),
+};
+
 const ONE_STAR = t("rating.stars_one").replace("{count}", "1");
 
 export const TABLE: readonly PageRow[] = [
@@ -638,14 +689,28 @@ export const TABLE: readonly PageRow[] = [
   {
     page: "Set DJ",
     stage: 5,
-    fields: [line("title"), choice("status"), date("playedOn"), lines("setlist")],
+    built: true,
+    fields: [
+      line("title", { type: "Anniversaire de Léa et Tom" }),
+      choice("status", select("cancelled")),
+      date("playedOn", { day: "yesterday" }),
+      lines("setlist", { type: "Une longue intro" }),
+      people("lineTrack:{id}", anotherTrack),
+    ],
     adds: [],
+    walk: djSetWalk,
   },
   {
     page: "Morceau en apprentissage",
     stage: 5,
-    fields: [line("title"), choice("status"), people("track")],
+    built: true,
+    fields: [
+      line("title", { type: "Julia" }),
+      choice("status", select("comfortable")),
+      people("track", anotherTrack),
+    ],
     adds: ["track"],
+    walk: pieceWalk,
   },
   {
     page: "Exercice de musique",

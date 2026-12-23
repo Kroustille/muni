@@ -271,6 +271,8 @@ class Device {
       places: unused,
       goals: unused,
       achievements: unused,
+      djSets: unused,
+      learningPieces: unused,
       souvenirs,
       removeIfUnused: async () => undefined,
       withoutCelebrations: (task) => task(),

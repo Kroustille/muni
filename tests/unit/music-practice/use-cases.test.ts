@@ -22,6 +22,7 @@ import type { PracticeExercise } from "@/domain/practice-exercise";
 import type { PracticePlan } from "@/domain/practice-plan";
 import type { PracticeLog } from "@/domain/practice-log";
 import type { LearningPiece } from "@/domain/learning-piece";
+import { updateStoredRow } from "../../helpers/memory-synced-store";
 import { buildPlanAssignment } from "./fixtures";
 
 function memoryRepo<T extends { id: string; deletedAt?: string | null; isActive?: boolean }>() {
@@ -34,6 +35,8 @@ function memoryRepo<T extends { id: string; deletedAt?: string | null; isActive?
       store.set(row.id, row);
       return Promise.resolve(row);
     },
+    update: async (id: string, change: (current: T) => T | null) =>
+      updateStoredRow(store, id, change),
     subscribe: () => () => {},
     outbox: () => Promise.resolve([...store.keys()]),
     clearOutbox: () => Promise.resolve(),

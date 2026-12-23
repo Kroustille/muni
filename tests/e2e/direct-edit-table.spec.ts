@@ -36,7 +36,8 @@ const box = (page: Page, field: string) =>
 /** What the page offers, with the names of the table. */
 async function namesOf(page: Page): ReturnType<typeof fieldNames> {
   const { fields, adds } = await fieldNames(page);
-  return { fields: fields.map((name) => name.replace(/^quote:.+$/u, `quote:${FAMILY}`)), adds };
+  const family = (name: string) => name.replace(/^(quote|lineTrack):.+$/u, `$1:${FAMILY}`);
+  return { fields: fields.map(family), adds };
 }
 
 async function openPage(page: Page, walk: Walk, path: string): Promise<void> {

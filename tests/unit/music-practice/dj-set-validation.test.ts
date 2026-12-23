@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { createDjSetUseCases } from "@/application/music-practice/dj-set";
 import type { DjSet } from "@/domain/dj-set";
 import { validateDjSet } from "@/domain/dj-set";
+import { updateStoredRow } from "../../helpers/memory-synced-store";
 import { buildDjSet } from "./fixtures";
 
 function memoryDjRepo() {
@@ -14,6 +15,8 @@ function memoryDjRepo() {
       store.set(row.id, row);
       return row;
     },
+    update: async (id: string, change: (current: DjSet) => DjSet | null) =>
+      updateStoredRow(store, id, change),
     subscribe: () => () => undefined,
     outbox: () => Promise.resolve([]),
     clearOutbox: () => Promise.resolve(),
@@ -30,7 +33,9 @@ const meta = {
 
 describe("dj set validation", () => {
   it("rejects performed without date", () => {
-    expect(validateDjSet(buildDjSet({ status: "performed", performedAt: null }), "2026-01-01")).toBeTruthy();
+    expect(
+      validateDjSet(buildDjSet({ status: "performed", performedAt: null }), "2026-01-01"),
+    ).toBeTruthy();
   });
 });
 

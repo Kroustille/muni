@@ -8,7 +8,9 @@ import { ideaTitleFromText } from "../../src/domain/ideas/idea-text";
 import type { BookQuote } from "../../src/domain/book-quote";
 import { newCookbook, type Cookbook } from "../../src/domain/cookbook";
 import { periodForPreset, type Goal } from "../../src/domain/goal";
+import type { DjSet } from "../../src/domain/dj-set";
 import type { Item, NewItemInput } from "../../src/domain/item";
+import type { LearningPiece } from "../../src/domain/learning-piece";
 import type { MovieQuote } from "../../src/domain/movie-quote";
 import type { Person } from "../../src/domain/person";
 import type { Place } from "../../src/domain/place";
@@ -16,6 +18,7 @@ import { shoppingQuantityPatch } from "../../src/domain/shopping/item-quantity";
 import type { Souvenir } from "../../src/domain/souvenir";
 import { buildAchievement } from "../unit/memories-growth/fixtures";
 import { codeProgressIdFor, localDay } from "./code-projects-helpers";
+import { buildDjSet, buildLearningPiece } from "../unit/music-practice/fixtures";
 import { buildBookQuote, buildItem, buildSouvenir, parisDateKey, seedLocal } from "./today-helpers";
 
 /**
@@ -728,3 +731,57 @@ export async function seedBareGoal(page: Page, more: Partial<Goal> = {}): Promis
 /** The same with every field of FR-040. */
 export const seedFullGoal = (page: Page, more: Partial<Goal> = {}): Promise<Goal> =>
   seedBareGoal(page, { reflection: "Lire le soir m'aide.\nMoins d'écran, aussi.", ...more });
+
+/** A set with a title, « Prévu », nothing else. Open `/music-practice/dj-sets/{id}`. */
+export async function seedBareDjSet(page: Page, more: Partial<DjSet> = {}): Promise<DjSet> {
+  const djSet = buildDjSet({
+    id: randomUUID(),
+    title: "Set du salon",
+    fieldsUpdatedAt: { title: `${Date.now()}-0-seed` },
+    ...more,
+  });
+  await seedLocal(page, { musicPracticeDjSets: [djSet] });
+  return djSet;
+}
+
+/** A set played two days ago, with what has no screen, and three lines, the second one linked. */
+export async function seedFullDjSet(
+  page: Page,
+  more: Partial<DjSet> = {},
+): Promise<{ djSet: DjSet; track: Item }> {
+  const track = buildItem({ type: "music_track", title: "One More Time", artist: "Daft Punk" });
+  await seedLocal(page, { items: [track] });
+  const djSet = await seedBareDjSet(page, {
+    title: "Anniversaire de Léa",
+    status: "performed",
+    performedAt: parisDateKey(-2),
+    venue: "La Java",
+    bpmRange: "120-126",
+    notes: "Prévoir un câble.",
+    setlist: [
+      { sortOrder: 0, text: "Intro" },
+      { sortOrder: 1, text: "One More Time (edit)", trackId: track.id },
+      { sortOrder: 2, text: "Outro" },
+    ],
+    ...more,
+  });
+  return { djSet, track };
+}
+
+/** A piece being learned, with a title. Open `/music-practice/apprentissage/pieces/{id}`. */
+export async function seedBarePiece(
+  page: Page,
+  more: Partial<LearningPiece> = {},
+): Promise<LearningPiece> {
+  const piece = buildLearningPiece({ id: randomUUID(), title: "Blackbird", ...more });
+  await seedLocal(page, { musicPracticeLearningPieces: [piece] });
+  return piece;
+}
+
+/** The same with its track, and notes, which have no screen. */
+export async function seedFullPiece(page: Page): Promise<{ piece: LearningPiece; track: Item }> {
+  const track = buildItem({ type: "music_track", title: "Blackbird", artist: "The Beatles" });
+  await seedLocal(page, { items: [track] });
+  const piece = await seedBarePiece(page, { linkedTrackId: track.id, notes: "Mesures 12 à 16." });
+  return { piece, track };
+}

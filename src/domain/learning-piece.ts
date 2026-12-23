@@ -24,9 +24,11 @@ export type LearningPiece = {
   fieldsUpdatedAt: Record<string, string>;
 };
 
+export const LEARNING_PIECE_TITLE_MAX = 500;
+
 const pieceShape = {
   id: z.uuid(),
-  title: z.string().trim().min(1).max(500),
+  title: z.string().trim().min(1).max(LEARNING_PIECE_TITLE_MAX),
   instrumentId: z.uuid().nullable(),
   status: learningPieceStatusSchema,
   linkedTrackId: z.uuid().nullable(),

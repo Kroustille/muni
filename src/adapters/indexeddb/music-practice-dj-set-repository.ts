@@ -5,7 +5,7 @@ import type {
 } from "@/application/ports/music-practice-dj-set-repository";
 import type { RemoteRowStore } from "@/application/ports/remote-row-store";
 import type { MuniDb } from "./db";
-import { resolveRemoteRow } from "./remote-row";
+import { localRowUpdate, resolveRemoteRow } from "./remote-row";
 
 export function createIndexedDbMusicPracticeDjSetRepository(
   db: MuniDb,
@@ -31,6 +31,8 @@ export function createIndexedDbMusicPracticeDjSetRepository(
       notify();
       return djSet;
     },
+
+    update: localRowUpdate<DjSet>(db, "musicPracticeDjSets", notify),
 
     subscribe(listener: () => void): Unsubscribe {
       listeners.add(listener);

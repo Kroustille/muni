@@ -9,10 +9,14 @@ import { createItemUseCases } from "@/application/items";
 import { createAchievementUseCases } from "@/application/memories-growth/achievement-use-cases";
 import { createGoalUseCases } from "@/application/memories-growth/goal-use-cases";
 import { createSouvenirUseCases } from "@/application/memories-growth/souvenir-use-cases";
+import { createDjSetUseCases } from "@/application/music-practice/dj-set";
+import { createLearningPieceUseCases } from "@/application/music-practice/learning-piece";
 import { createMovieQuoteUseCases } from "@/application/movies/movie-quotes";
 import { createPeoplePlacesUseCases } from "@/application/people-places/people-places-use-cases";
 import type { Achievement } from "@/domain/achievement";
+import type { DjSet } from "@/domain/dj-set";
 import type { Goal, GoalCheckin } from "@/domain/goal";
+import type { LearningPiece } from "@/domain/learning-piece";
 import type { Person } from "@/domain/person";
 import type { Place } from "@/domain/place";
 import type { Souvenir } from "@/domain/souvenir";
@@ -92,6 +96,15 @@ export function editWorld() {
     idGenerator,
     now,
   });
+  const djSetStore = memorySyncedStore<DjSet>();
+  const djSets = createDjSetUseCases({ djSets: djSetStore, meta, idGenerator, now });
+  const pieceStore = memorySyncedStore<LearningPiece>();
+  const learningPieces = createLearningPieceUseCases({
+    learningPieces: pieceStore,
+    meta,
+    idGenerator,
+    now,
+  });
   /** Whether « without celebrations » is running, seen at each item write. */
   const quiet = { now: false, atItemWrites: [] as boolean[] };
   const edits = createDirectEdits({
@@ -111,6 +124,8 @@ export function editWorld() {
     people,
     places,
     goals: { ...goals, getGoal: (id) => goalStore.get(id) },
+    djSets,
+    learningPieces,
     bookQuotes: { ...bookQuotes, getQuote: (id) => bookQuoteRepository.get(id) },
     movieQuotes: { ...movieQuotes, getQuote: (id) => movieQuoteRepository.get(id) },
     removeIfUnused: createRemoveIfUnused({
@@ -151,6 +166,10 @@ export function editWorld() {
     bookQuoteRepository,
     achievements,
     achievementUseCases,
+    djSets,
+    djSetStore,
+    learningPieces,
+    pieceStore,
     quiet,
   };
 }

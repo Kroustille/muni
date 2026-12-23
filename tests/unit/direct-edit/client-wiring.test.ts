@@ -73,6 +73,33 @@ describe("direct edits in the app", () => {
     expect(await edits.textOf({ owner, field: "text" })).toEqual({ state: "live", text: "Mots" });
   });
 
+  it("save a set's day and a piece's title on the device, queued for the next sync", async () => {
+    const client = await import("@/composition/client");
+    const [edits, sets, pieces] = await Promise.all([
+      client.getDirectEdits(),
+      client.getDjSetUseCases(),
+      client.getLearningPieceUseCases(),
+    ]);
+    const { id } = await sets.createDjSet({ title: "Club", status: "performed" });
+    const told = vi.fn();
+    sets.subscribe(told);
+    const applied = await edits.apply({
+      owner: { kind: "dj_set", id },
+      change: () => ({ performedAt: "2025-12-01" }),
+    });
+    expect((await sets.getDjSet(id))!.performedAt).toBe("2025-12-01");
+    await edits.undo(applied!.undo);
+    expect((await sets.getDjSet(id))!.performedAt).not.toBe("2025-12-01");
+    expect(told).toHaveBeenCalledTimes(2);
+
+    const piece = await pieces.createPiece({ title: "Blackbird" });
+    await edits.apply({
+      owner: { kind: "learning_piece", id: piece.id },
+      change: () => ({ title: "Julia" }),
+    });
+    expect((await pieces.getLearningPiece(piece.id))!.title).toBe("Julia");
+  });
+
   it("end the hint of the first pages, for good", async () => {
     const client = await import("@/composition/client");
     const [edits, items] = await Promise.all([client.getDirectEdits(), client.getItemUseCases()]);

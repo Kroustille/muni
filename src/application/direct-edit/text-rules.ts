@@ -1,6 +1,8 @@
 import { CODE_PROGRESS_NOTE_MAX } from "@/domain/code-progress";
 import { CODE_PROJECT_NAME_MAX } from "@/domain/code-project";
+import { DJ_SET_TITLE_MAX } from "@/domain/dj-set";
 import { ITEM_TEXT_MAX_LENGTH, ITEM_TITLE_MAX_LENGTH } from "@/domain/item-limits";
+import { LEARNING_PIECE_TITLE_MAX } from "@/domain/learning-piece";
 import { NAMED_ENTITY_NOTE_MAX } from "@/domain/named-entity";
 import { PERSON_NAME_MAX } from "@/domain/person";
 import { PLACE_NAME_MAX } from "@/domain/place";
@@ -62,6 +64,12 @@ export const TEXT_RULES: Readonly<Record<OwnerKind, Readonly<Record<string, Text
   achievement: {
     title: { required: true, max: 200, lines: "one" },
     body: { required: false, max: 5_000, lines: "many" },
+  },
+  dj_set: {
+    title: { required: true, max: DJ_SET_TITLE_MAX, lines: "one" },
+  },
+  learning_piece: {
+    title: { required: true, max: LEARNING_PIECE_TITLE_MAX, lines: "one" },
   },
 };
 

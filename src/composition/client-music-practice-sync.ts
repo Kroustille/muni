@@ -92,6 +92,7 @@ const MUTATION_METHODS = [
   "deleteDjSet",
   "createDjSet",
   "updateDjSet",
+  "editDjSet",
   "markPerformed",
   "cancelDjSet",
   "restoreDjSet",
@@ -118,6 +119,7 @@ const MUTATION_METHODS = [
   "deleteLearningPiece",
   "createPiece",
   "updatePiece",
+  "editPiece",
   "restoreLearningPiece",
 ] as const;
 

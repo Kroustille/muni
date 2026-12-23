@@ -15,6 +15,8 @@
 - **Pratiqué** action: opens log form with `learningPieceId` preset (same as logging from today).
 - **P2**: **Référence écoute** — [track-link-picker.md](track-link-picker.md); label clarifies this does **not** mark track as écouté.
 
+> **Amended by [028](../../028-edition-directe/spec.md), 2026-12-23.** The title is touched where it is read (it had no way to be changed); the status is the same list of choices. The track is « Piste liée » in « Rangement »: a link to it, then « Changer », or « + Piste liée » when there is none. Each change is saved at once, with « Annuler ». « Fait » is unchanged. Instrument, start day and notes have no screen yet; nothing here erases them.
+
 ## Orphan 004 link
 
 Display « Piste supprimée » when linked track missing locally; allow clear link.

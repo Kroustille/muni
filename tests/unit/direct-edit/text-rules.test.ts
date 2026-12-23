@@ -24,6 +24,7 @@ import { newMovieQuote } from "@/domain/movie-quote";
 import { InMemoryItemRepository } from "../../helpers/in-memory-item-repository";
 import { memorySyncedStore } from "../../helpers/memory-synced-store";
 import { memoryCodeProjectStores } from "../code-projects/fixtures";
+import { editWorld } from "./fixtures";
 
 const title: TextRules = { required: true, max: 10, lines: "one" };
 const story: TextRules = { required: false, max: 10, lines: "many" };
@@ -147,6 +148,16 @@ describe("the limits of the fields", () => {
       });
       await useCases.createGoal({ title: "Lire", periodKind: "month", targetKind: "done" });
       return (await useCases.editGoal(ID, () => ({ [field]: value }))).after;
+    },
+    async dj_set(field, value) {
+      const { djSets } = editWorld();
+      const { id } = await djSets.createDjSet({ title: "Club" });
+      return (await djSets.editDjSet(id, () => ({ [field]: value }))).after;
+    },
+    async learning_piece(field, value) {
+      const { learningPieces } = editWorld();
+      const { id } = await learningPieces.createPiece({ title: "Blackbird" });
+      return (await learningPieces.editPiece(id, () => ({ [field]: value }))).after;
     },
   };
 

@@ -1,4 +1,5 @@
 import type { DjSet } from "@/domain/dj-set";
+import type { SyncedLocalStore } from "./memories-growth-repositories";
 import type { ServerStamped } from "./music-practice-remote-store";
 import type { PushTransactions } from "./push-transactions";
 
@@ -8,6 +9,8 @@ export interface MusicPracticeDjSetRepository {
   get(id: string): Promise<DjSet | undefined>;
   list(): Promise<DjSet[]>;
   upsert(djSet: DjSet, options?: { enqueue?: boolean }): Promise<DjSet>;
+  /** As `SyncedLocalStore.update`: read and written in one transaction, the outbox included. */
+  update: SyncedLocalStore<DjSet>["update"];
   subscribe(listener: () => void): Unsubscribe;
   outbox(): Promise<string[]>;
   clearOutbox(ids: string[]): Promise<void>;

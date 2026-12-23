@@ -24,6 +24,8 @@ const OWNER_KINDS: Readonly<Record<OwnerKind, true>> = {
   cookbook: true,
   goal: true,
   achievement: true,
+  dj_set: true,
+  learning_piece: true,
 };
 
 /** A stored copy may come from a newer build, which edits more things. */

@@ -6,6 +6,8 @@ import type { LearningPiece } from "@/domain/learning-piece";
 import { newItem, type Item } from "@/domain/item";
 import type { ItemRepository } from "@/application/ports/item-repository";
 
+import { updateStoredRow } from "../../helpers/memory-synced-store";
+
 function memoryItemRepo(initial: Item[] = []): ItemRepository {
   const store = new Map(initial.map((row) => [row.id, row]));
   const listeners = new Set<() => void>();
@@ -44,6 +46,8 @@ function memoryPieceRepo() {
       store.set(row.id, row);
       return row;
     },
+    update: async (id: string, change: (current: LearningPiece) => LearningPiece | null) =>
+      updateStoredRow(store, id, change),
     subscribe: () => () => undefined,
     outbox: () => Promise.resolve([]),
     clearOutbox: () => Promise.resolve(),

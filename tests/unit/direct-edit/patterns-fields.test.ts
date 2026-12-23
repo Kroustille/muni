@@ -475,6 +475,24 @@ describe("DirectLines", () => {
     );
   });
 
+  it("shows what goes with a line under it, and what moves it only while it is read", () => {
+    const own: DirectLinesProps<Line> = {
+      ...LINES,
+      beside: (line, at) => `[beside ${at} ${line.name}]`,
+      under: (line, at, { open }) => `[under ${at} ${line.name} ${open ? "open" : "read"}]`,
+    };
+    const read = render(DirectLines<Line>, own);
+    expect(read).toContain("[beside 0 farine]");
+    expect(read).toContain("[under 1 sel read]");
+    scope.openField = "ingredients:1";
+    const edited = render(DirectLines<Line>, own);
+    expect(edited).toContain("[beside 0 farine]");
+    expect(edited).not.toContain("[beside 1 sel]");
+    expect(edited).toContain("[under 1 sel open]");
+    scope.openField = lineField("ingredients", 2, true);
+    expect(render(DirectLines<Line>, own)).not.toContain("[under 2");
+  });
+
   it("knows its open line from another list's", () => {
     expect(openLine("steps", "steps:3")).toEqual({ at: 3, added: false });
     expect(openLine("steps", "steps:new:4")).toEqual({ at: 4, added: true });

@@ -64,6 +64,8 @@ type LocalStore =
   | "musicPracticeCompositionSessions"
   // 027: what the Fil de vie gathers (fil-de-vie-helpers.ts).
   | "musicPracticeDjSets"
+  // 028: a piece being learned (direct-edit-helpers.ts).
+  | "musicPracticeLearningPieces"
   | "musicPracticeExercises"
   | "musicPracticeLogs"
   | "fitnessWorkoutLogs"

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { mergePlannedToPerformed, validateDjSet } from "@/domain/dj-set";
+import { validateDjSet } from "@/domain/dj-set";
 import {
   sortSessionNotesChronologically,
   validateMusicComposition,
@@ -20,7 +20,9 @@ describe("music composition domain", () => {
       status: "finished",
       finishedAt: "2099-01-01",
     });
-    expect(validateMusicComposition(composition, "2026-01-15")).toBe("date cannot be in the future");
+    expect(validateMusicComposition(composition, "2026-01-15")).toBe(
+      "date cannot be in the future",
+    );
   });
 
   it("sorts session notes by date", () => {
@@ -35,16 +37,8 @@ describe("music composition domain", () => {
 describe("dj set domain", () => {
   it("requires performedAt when status is performed", () => {
     const djSet = buildDjSet({ status: "performed", performedAt: null });
-    expect(validateDjSet(djSet, "2026-01-15")).toBe("performedAt required when status is performed");
-  });
-
-  it("mergePlannedToPerformed preserves setlist", () => {
-    const planned = buildDjSet({
-      setlist: [{ sortOrder: 0, text: "Track A" }],
-    });
-    const performed = mergePlannedToPerformed(planned, { performedAt: "2026-01-10" });
-    expect(performed.status).toBe("performed");
-    expect(performed.setlist).toEqual(planned.setlist);
-    expect(performed.performedAt).toBe("2026-01-10");
+    expect(validateDjSet(djSet, "2026-01-15")).toBe(
+      "performedAt required when status is performed",
+    );
   });
 });

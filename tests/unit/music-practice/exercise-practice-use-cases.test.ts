@@ -10,6 +10,7 @@ import { compareHlc } from "@/domain/clock";
 import type { LearningPiece } from "@/domain/learning-piece";
 import type { PracticeExercise } from "@/domain/practice-exercise";
 import type { PracticeLog } from "@/domain/practice-log";
+import { updateStoredRow } from "../../helpers/memory-synced-store";
 import { buildPracticeExercise } from "./fixtures";
 
 /** Same contract as the IndexedDB repository: `list` returns live rows only. */
@@ -22,6 +23,8 @@ function memoryRepo<T extends { id: string; deletedAt: string | null }>() {
       store.set(row.id, row);
       return Promise.resolve(row);
     },
+    update: async (id: string, change: (current: T) => T | null) =>
+      updateStoredRow(store, id, change),
     subscribe: () => () => {},
     outbox: () => Promise.resolve([...store.keys()]),
     clearOutbox: () => Promise.resolve(),

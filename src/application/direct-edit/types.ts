@@ -3,14 +3,18 @@ import type { ManualAchievementPatch } from "@/application/memories-growth/achie
 import type { CodeProjectPatch } from "@/application/code-projects/project-use-cases";
 import type { GoalPatch } from "@/application/memories-growth/goal-use-cases";
 import type { SouvenirPatch } from "@/application/memories-growth/souvenir-use-cases";
+import type { DjSetPatch } from "@/application/music-practice/dj-set";
+import type { LearningPiecePatch } from "@/application/music-practice/learning-piece";
 import type { MovieQuotePatch } from "@/application/movies/movie-quotes";
 import type { NamedEntityPatch } from "@/application/people-places/people-places-use-cases";
 import type { Achievement } from "@/domain/achievement";
 import type { BookQuote } from "@/domain/book-quote";
 import type { CodeProject } from "@/domain/code-project";
 import type { Cookbook } from "@/domain/cookbook";
+import type { DjSet } from "@/domain/dj-set";
 import type { Goal } from "@/domain/goal";
 import type { Item, ItemPatch } from "@/domain/item";
+import type { LearningPiece } from "@/domain/learning-piece";
 import type { MovieQuote } from "@/domain/movie-quote";
 import type { NamedEntity, NamedEntityKind } from "@/domain/named-entity";
 import type { ProjectDayPatch, ProjectDayRow } from "@/domain/project-day";
@@ -34,7 +38,9 @@ export type OwnerKind =
   | "recipe_source"
   | "cookbook"
   | "goal"
-  | "achievement";
+  | "achievement"
+  | "dj_set"
+  | "learning_piece";
 export type OwnerRef = { kind: OwnerKind; id: string };
 export type FieldRef = { owner: OwnerRef; field: string };
 
@@ -85,6 +91,11 @@ export type FieldEdit =
   | {
       owner: { kind: "achievement"; id: string };
       change: (current: Achievement) => ManualAchievementPatch;
+    }
+  | { owner: { kind: "dj_set"; id: string }; change: (current: DjSet) => DjSetPatch }
+  | {
+      owner: { kind: "learning_piece"; id: string };
+      change: (current: LearningPiece) => LearningPiecePatch;
     };
 
 export type UndoStep =

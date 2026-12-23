@@ -8,8 +8,9 @@ test.describe("music practice dj sets", () => {
     await page.getByTestId("dj-set-quick-add-title").fill("Set salon");
     await page.getByTestId("dj-set-quick-add-submit").click();
     await page.getByRole("link", { name: "Set salon" }).click();
-    await page.getByTestId("dj-set-setlist-line-text").fill("Track 1");
-    await page.getByTestId("dj-set-setlist-add").click();
+    await page.getByTestId("edit-add-row").click();
+    await page.getByTestId("edit-input").fill("Track 1");
+    await page.keyboard.press("Escape");
     await expect(page.getByTestId("dj-set-setlist")).toContainText("Track 1");
     await page.getByTestId("dj-set-transition-performed").click();
     await expect(page.getByTestId("dj-set-status")).toHaveValue("performed");
