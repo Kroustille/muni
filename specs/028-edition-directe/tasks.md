@@ -278,7 +278,7 @@ _Refined 2026-12-23._ `src/components/items/direct-page.tsx` is the one mounting
 
 ## Phase 7: Stage 4 — Objectif, réalisation, personne, lieu (coarse)
 
-_Refine when the stage starts._ Design: [plan § Stage 4 — Objectif, réalisation, personne, lieu](plan.md#stage-4--objectif-réalisation-personne-lieu).
+_Refined 2026-12-23._ As in stage 3, **each page agent swaps its own page** on its branch, with its owner kind, its older specs, its table rows, its words and accessibility cases: **goal-page** (T2881, `goal`), **achievement-page** (T2882, `achievement`), **entity-page** (T2883, `person` and `place`); each does its part of T2879 and T2880. All three go in **one** `integrate-branch.sh` call (T2884). Design: [plan § Stage 4 — Objectif, réalisation, personne, lieu](plan.md#stage-4--objectif-réalisation-personne-lieu).
 
 - [ ] T2879 [S4] Write the missing e2e of editing a goal and a réalisation on today's pages, and count the taps « before » for a goal's title and a person's name.
 - [ ] T2880 [S4] Add the `goal`, `achievement`, `person` and `place` owner kinds, each with a safe write through `update`.
