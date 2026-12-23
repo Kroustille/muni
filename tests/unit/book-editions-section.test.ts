@@ -7,7 +7,7 @@ import {
   type BookEditionsSectionProps,
 } from "@/components/books/book-editions-section";
 
-import { buildItem } from "../e2e/today-helpers";
+import { makeBookLibraryItem } from "../helpers/item-fixtures";
 
 vi.mock("@/composition/client", () => ({
   getDirectEdits: async () => ({}),
@@ -21,7 +21,7 @@ vi.mock("@/components/direct-edit/direct-edit-scope", () => ({
 
 /** 028 T2854: the editions, in the form as before, and on a page edited in place. */
 
-const item = buildItem({ type: "book", title: "Dune" }) as BookEditionsSectionProps["item"];
+const item = makeBookLibraryItem({ title: "Dune" }) as BookEditionsSectionProps["item"];
 const html = (props: Partial<BookEditionsSectionProps>) =>
   renderToStaticMarkup(createElement(BookEditionsSection, { item, ...props }));
 
