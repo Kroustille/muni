@@ -83,7 +83,7 @@ At home on the couch, the owner cleans up. They delete a test séance from **Tes
 
 **Why this priority**: This was asked first (« pouvoir supprimer une séance »). Without it, every mistake stays forever, and that is a large part of « ne fonctionne pas du tout ».
 
-**Independent Test**: Offline, create a séance, start and finish it twice, plan it tomorrow. Delete the planned séance, one logged workout and then the template. Undo each delete once and check it comes back. Delete again. After reconnecting, a second device shows the same state.
+**Independent Test**: Offline, create a séance, start and finish it twice, plan it tomorrow. Delete the planned séance, one logged workout and then the template. Undo each delete once and check it comes back. Delete again. After reconnecting, a second device shows the same state. (Until 2026-12-23, « Créer » and « Commencer » offline ended on the browser's error page, because the new page had never been opened on the device: fixed by 023 FR-007.)
 
 **Acceptance Scenarios**:
 

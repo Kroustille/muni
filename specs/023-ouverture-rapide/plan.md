@@ -170,6 +170,24 @@ Deviations from the steps above:
 - **Old builds are never stored.** A page or payload is stored only when its `x-muni-build` header is the worker's own build (and it is a 200 without redirect). During a deploy, the old worker can't store the new server's pages under its own build's name.
 - Serwist's `defaultCache` rules for `pages`, `pages-rsc` and `pages-rsc-prefetch` are dropped: they cached pages of any build under shared names. The cleanup deletes those caches too.
 
+### Page shells (2026-12-23)
+
+**The defect.** Offline, a detail page this device had never opened ended on the browser's own error page: « Commencer » (a brand-new `/fitness/workout/{id}`), a plant opened from its list. Its data was in IndexedDB; only its document was missing.
+
+**The fact it rests on.** The 16 routes of `(app)` with a dynamic segment are client pages that read their id with `useParams()`. The server's documents for two ids are the same, byte for byte, but for the id (3 places: the inlined RSC payload).
+
+- **The build** lists these routes next to the static ones (`listDynamicAppRoutes`) and adds one shell each to the precache: the page of `SHELL_ID`, a constant UUID (`src/composition/page-shells.ts`). A route with a catch-all, or with two dynamic segments, fails the build.
+- **Opening one** (`shellFirst`): the worker reads the shell of the address's route, replaces `SHELL_ID` with the id, and answers at once. The worker knows its shells from its own precache manifest: one source.
+- **The query** plays no part in choosing the shell: these pages read it in the browser (`useSearchParams`, `location`), as the static pages do. Next takes the address from `location` when it hydrates. A static page beside the route is never taken for an id (`/progression/objectifs/nouveau?x=1`).
+- **A tap in the app** asks the network for the RSC payload for at most D2, then fails; the router then opens the page in full, from the shell. Offline it fails at once. The payload itself isn't answered from the device: it depends on the router's state, which the worker would have to imitate.
+- **Security.** The id goes into scripts, so only `[A-Za-z0-9][A-Za-z0-9_-]{0,63}` (as written in the address, never decoded) uses a shell. Anything else is left to the server, which escapes it. The CSP has neither nonce nor hash; the shell keeps the server's headers.
+- **One build.** A shell is stored only as a 200 of this very build, never a redirect (`shellsOfBuild`); otherwise the install fails and the browser tries again later. While a newer worker waits, the network goes first, then the shell, as for static pages.
+- **Always a way to the network.** No shell, one without its id, Cache Storage failing: the rule of before (network for D2, then the copy of an earlier visit).
+- **Cost.** 16 requests more at install, 234 KB (55 KB gzipped), beside 220 files and 4.5 MB (1.7 MB gzipped). Launch and tabs unchanged (`launch-perf` 90–95 ms, `pages-perf` launch 114–120 ms, tabs 60–78 ms).
+- **Tests.** `page-shells.test.ts`, `sw-runtime-caching.test.ts`, `static-app-routes.test.ts` (each dynamic page draws in the browser and takes nothing else of the request). `offline-details.spec.ts` walks the routes listed from the file system, by address and by tap, « Commencer » to « Terminer » offline, and compares each shell with the server's page. `app-update.spec.ts` covers a newer build that waits.
+- **Undone with it**: « Créer » a project offline opens its page (020 US1-1); it stayed on the list because of this defect.
+- **Limits.** A tap offline is a full page load, so a message shown right after it (« Séance supprimée · Annuler ») goes with the old page, as already for static pages. Not run on iOS Safari: WebKit doesn't launch on the build machine; the worker uses only `Response`, `Headers` and Cache Storage, which it used before.
+
 ### One build at a time (FR-008)
 
 - **On activate**, the new worker deletes every cache named `pages-*` or `pages-rsc-*` whose suffix isn't its own `BUILD_ID`. Serwist's precache already removes the old build's precached entries.
@@ -211,7 +229,7 @@ Deviations from the steps above:
 
 | Risk | Mitigation |
 |---|---|
-| A page that reads the session on the server is added later and precached | Only routes without dynamic segments under `(app)` are listed. Add a unit test that fails when a listed page file uses `cookies()` or `headers()` |
+| A page that reads the session on the server is added later and precached | Only pages under `(app)` are listed. A unit test fails when a listed page or a layout above it uses `cookies()`, `headers()`…; since 2026-12-23 also when a page with a dynamic segment isn't a client page |
 | Parallel engines race on a shared record | The T2316 audit, with a unit test for each shared key found |
 | E2E specs relied on the blank screen or on seeing « Synchronisation… » | Fix them to wait for their real signal (FR-014). Don't add delays |
 | Old-build pages served with new code | Per-build cache names, cleanup on activate, and the SC-005 e2e |

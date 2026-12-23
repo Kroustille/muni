@@ -160,11 +160,7 @@ export function ProjectList() {
       <ProjectSheet
         open={creating}
         onClose={() => setCreating(false)}
-        onSaved={(project) => {
-          // A page never opened is not in the service worker's cache: offline, the new project
-          // shows at the top of the list instead of an unreachable page.
-          if (navigator.onLine) router.push(projectHref(project.id));
-        }}
+        onSaved={(project) => router.push(projectHref(project.id))}
       />
       <ProjectActionsSheet
         project={actionsFor?.project ?? null}

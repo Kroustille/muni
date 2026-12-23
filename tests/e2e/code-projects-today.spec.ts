@@ -27,6 +27,8 @@ test.describe("Projets de code: « Avancé aujourd'hui » (020 US1)", () => {
   }) => {
     const thirdParty = watchThirdPartyRequests(page, new URL(baseURL!).origin);
     await signInReady(page);
+    // Offline, a new project's page opens from the worker.
+    await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
     await page.goto("/projects");
     await expect(page.getByTestId("projects-empty")).toContainText(t("codeProjects.list.empty"));
     await expect(page.getByTestId("projects-count")).toHaveText("0 projet");
@@ -41,7 +43,9 @@ test.describe("Projets de code: « Avancé aujourd'hui » (020 US1)", () => {
     );
     await projectSheet(page).getByTestId("project-name").fill(CARNET);
     await projectSheet(page).getByTestId("project-submit").click();
-    await expect(projectSheet(page)).toHaveCount(0);
+    // It opens (020 US1-1), though offline and never opened before.
+    await expect(page.getByRole("heading", { level: 1, name: CARNET })).toBeVisible();
+    await page.goto("/projects");
     await expect(projectRow(page, CARNET)).toContainText(
       t("codeProjects.row.added").replace("{when}", "aujourd'hui"),
     );
@@ -58,7 +62,8 @@ test.describe("Projets de code: « Avancé aujourd'hui » (020 US1)", () => {
     await expect(projectSheet(page).getByTestId("project-name")).toHaveValue("outil-de-budget");
     await projectSheet(page).getByTestId("project-name").fill("Outil de budget");
     await projectSheet(page).getByTestId("project-submit").click();
-    await expect(projectSheet(page)).toHaveCount(0);
+    await expect(page.getByRole("heading", { level: 1, name: "Outil de budget" })).toBeVisible();
+    await page.goto("/projects");
     await expect(projectRows(page)).toHaveCount(2);
     await expect(page.getByTestId("projects-count")).toHaveText("2 projets");
 

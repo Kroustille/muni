@@ -381,7 +381,7 @@ The view is shared by the page and the split panel. « Modifier » in the panel 
 
 Offline, the worker looks a document up without `edit` (`storedPageUrl`, plus a `cacheKeyWillBeUsed` plugin on the pages cache). Both kinds of page read the parameter in the browser, so the stored HTML is the same.
 
-**Limit, as today**: a fiche never opened on this device as a full page isn't stored, with or without the parameter.
+**Limit, as today**: a fiche never opened on this device as a full page isn't stored, with or without the parameter. (Lifted on 2026-12-23 by 023's page shells: every detail page opens offline, whatever its query.)
 
 ## Rollout, page by page
 

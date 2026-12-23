@@ -117,9 +117,10 @@ Opening the app and moving between Aujourd'hui, Bibliothèque, Souvenirs and Pra
 **Acceptance scenarios**:
 
 1. **Given** the current version was installed online once, **When** the app opens with page requests held for 5 s, **Then** the page shows from the device within 1 s of the tap.
-2. **Given** a page the device has never stored, such as a composition's page opened for the first time, **When** the network is slow, **Then** the app waits at most D2 for the network before using any stored copy. Without one, it keeps waiting for the network as today.
+2. **Given** a page the device has never stored, such as a stored page with an unknown query (until 2026-12-23, also a composition's page opened for the first time), **When** the network is slow, **Then** the app waits at most D2 for the network before using any stored copy. Without one, it keeps waiting for the network as today.
 3. **Given** a new version is deployed, **When** the owner opens the app, **Then** the current version opens from the device and the « Recharger » offer works as today. After the reload, every page is the new version's, and no page from the old version is served with the new code.
 4. **Given** the device is offline, **When** the app opens on any page it stored, **Then** it behaves as today: the page opens and its data comes from IndexedDB.
+5. **Given** a phone without signal that never opened that page (2026-12-23), **When** the owner opens a detail page, or taps « Commencer » on a séance, **Then** the page opens on its content, the workout is logged and finished, and all of it syncs once back online. Something that isn't on the device shows Muni's own « not found ».
 
 ### Edge cases
 
@@ -146,6 +147,7 @@ Opening the app and moving between Aujourd'hui, Bibliothèque, Souvenirs and Pra
 
 - **FR-006**: The prerendered pages of the current build MUST be stored on the device when the service worker installs, and opened from there without waiting for the network (D4).
 - **FR-007**: A page the device does not hold MUST wait for the network at most D2 (2 s) before a stored copy is used. Without a stored copy, it waits for the network as today.
+  - **Amended 2026-12-23 (the owner)**: every page with a dynamic segment (a book, a person, a séance, a workout…) MUST open from the device without waiting for the network, **even one never opened there**, offline too, by its address or by a tap in the app. The worker MUST store one shell per such route on install, from its own build only (FR-008), and put the id of the address in it. An id that isn't plainly one of Muni's (letters, digits, `-`, `_`) MUST NOT go in a shell. Whenever the shell can't be used, the rule above applies. The shell holds nothing of an account. A new route of this kind is covered by itself, or fails the build ([plan § Page shells](plan.md#page-shells-2026-12-23)).
 - **FR-008**: A page stored for one build MUST NOT be served with another build's code. A new service worker MUST replace the stored pages of the previous build when it activates.
 
 **Sync (US2)**

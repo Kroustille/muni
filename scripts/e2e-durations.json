@@ -140,6 +140,7 @@
   "tests/e2e/music-practice-track-link.spec.ts": 3,
   "tests/e2e/navigation.spec.ts": 48,
   "tests/e2e/pages-perf.spec.ts": 0,
+  "tests/e2e/offline-details.spec.ts": 14,
   "tests/e2e/people-migration.spec.ts": 6,
   "tests/e2e/people-places-a11y.spec.ts": 11,
   "tests/e2e/people-places-privacy.spec.ts": 15,
