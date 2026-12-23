@@ -9,6 +9,7 @@ const DIRECT_ITEM_TYPES: ReadonlySet<ItemType> = new Set([
   "movie",
   "music_artist",
   "music_track",
+  "shopping",
 ]);
 
 export function isDirectItemType(type: ItemType): boolean {

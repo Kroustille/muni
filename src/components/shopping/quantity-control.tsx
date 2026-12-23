@@ -155,7 +155,11 @@ export function QuantityControlView({
         </label>
       ) : null}
       {/* Wraps under large system text (200 %) rather than pushing « + » off screen. */}
-      <div className="flex flex-wrap items-center gap-2" data-testid={`${testId}-steps`}>
+      <div
+        className="flex flex-wrap items-center gap-2"
+        data-testid={`${testId}-steps`}
+        {...(numberField ? { "data-field": "quantity", "data-pattern": "number" } : {})}
+      >
         <IconButton
           label={stepLabelFr(value, -1, lot)}
           icon={<Minus className="size-5" strokeWidth={2} />}
@@ -218,6 +222,7 @@ export function QuantityControlView({
         aria-label={t("shopping.unit.label")}
         className="flex flex-wrap gap-2"
         data-testid={`${testId}-units`}
+        {...(numberField ? { "data-field": "unit", "data-pattern": "choice" } : {})}
       >
         {chips.map((unit) => (
           <ChoiceChip

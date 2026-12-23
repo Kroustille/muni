@@ -102,9 +102,9 @@ import {
 } from "../application/memories-growth/highlights";
 import type { SouvenirLink } from "../domain/souvenir";
 import {
-  createShoppingQuantityEdits,
-  type ShoppingQuantityEdits,
-} from "../application/shopping/shopping-quantity-edits";
+  createShoppingUnitChoices,
+  type ShoppingUnitChoices,
+} from "../application/shopping/shopping-unit-choices";
 import { createQuickAdd, type QuickAddUseCases } from "../application/quick-add/quick-add";
 import { createIdeaUseCases, type IdeaUseCases } from "../application/ideas/idea-use-cases";
 import {
@@ -179,7 +179,7 @@ export type ClientContext = {
   /** 025: quick add's « Ajouter aux courses » — reading, merge, revive and undo. */
   shoppingAdd: ShoppingAddUseCases;
   /** 025 US4: the fiche's quantity edits. */
-  shoppingQuantityEdits: ShoppingQuantityEdits;
+  shoppingUnitChoices: ShoppingUnitChoices;
   /** Idées (021): capture, text, state and resurfacing writes, through the UI item use cases. */
   ideaUseCases: IdeaUseCases;
   /** Idées de projet (024): a code project's ordered ideas, their realization and their days. */
@@ -715,8 +715,7 @@ function buildClientContext(): Promise<ClientContext> {
       subscribe: (listener) => itemUseCases.subscribe(listener),
     });
     // 025 US4: the fiche's unit memory reads deleted shopping items too, as quick add's does.
-    const shoppingQuantityEdits = createShoppingQuantityEdits({
-      items: itemUseCases,
+    const shoppingUnitChoices = createShoppingUnitChoices({
       listShopping: () => repository.query({ type: "shopping", includeDeleted: true }),
     });
 
@@ -788,7 +787,7 @@ function buildClientContext(): Promise<ClientContext> {
       }),
       quickAddUseCases,
       shoppingAdd,
-      shoppingQuantityEdits,
+      shoppingUnitChoices,
       ideaUseCases,
       projectIdeaUseCases,
       authGateway,
@@ -1069,9 +1068,9 @@ export function getProjectIdeaUseCases(): Promise<ProjectIdeaUseCases> {
   return getClientContext().then((ctx) => ctx.projectIdeaUseCases);
 }
 
-/** 025 US4: the fiche's quantity edits. */
-export function getShoppingQuantityEdits(): Promise<ShoppingQuantityEdits> {
-  return getClientContext().then((ctx) => ctx.shoppingQuantityEdits);
+/** 025 US4: the unit chips of a line's page. */
+export function getShoppingUnitChoices(): Promise<ShoppingUnitChoices> {
+  return getClientContext().then((ctx) => ctx.shoppingUnitChoices);
 }
 
 export { getCelebrationQueue } from "./client-celebrations";

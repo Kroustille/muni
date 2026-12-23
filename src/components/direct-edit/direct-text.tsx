@@ -146,7 +146,10 @@ export function DirectText({
     root: rootRef,
     leave: () => typing.current?.session.leave() ?? Promise.resolve({ kind: "unchanged" }),
     checkpoint: () => typing.current?.session.checkpoint() ?? Promise.resolve(),
-    stuck: () => (typing.current?.session.text.trim().length ?? 0) > rules.max,
+    // Untouched, a text from before the limit may be left as it is.
+    stuck: () =>
+      typing.current?.session.touched === true &&
+      typing.current.session.text.trim().length > rules.max,
     ifGone: () => {
       const { session } = typing.current ?? {};
       const undo = session?.undoIfGone() ?? null;

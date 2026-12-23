@@ -1,9 +1,15 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { getShoppingQuantityEdits } from "@/composition/client";
+
+import {
+  quantityNumberEdit,
+  quantityStepEdit,
+  quantityUnitEdit,
+} from "@/application/direct-edit/shopping-edits";
+import { useDirectEdit } from "@/components/direct-edit/direct-edit-scope";
 import { QuantityControl } from "@/components/shopping/quantity-control";
-import { TextField } from "@/components/ui/TextField";
+import { getShoppingUnitChoices } from "@/composition/client";
 import type { Item } from "@/domain/item";
 import { shoppingQuantityOf } from "@/domain/shopping/item-quantity";
 import { findProduct, unitChoice } from "@/domain/shopping/product-lookup";
@@ -24,12 +30,14 @@ function numberUnchanged(q: ShoppingQuantity, text: string): boolean {
 }
 
 /**
- * « Quantité » and « Précision » in a shopping item's read view (025 US4, FR-025–FR-027): − , the
- * number field, + and the unit chips, each change saved at once (offline, one group write); the
- * lots under a lot product's count; the précision saved on blur or Return. An invalid number or
- * a précision over 80 characters shows a calm message and keeps what is stored.
+ * « Quantité » of a shopping line (025 US4, FR-025 to FR-027): − , the number field, + and the
+ * unit chips, each change saved at once, offline too; the lots under a lot product's count. No
+ * toast: the same buttons undo it (028 FR-022). An invalid number shows a calm message and keeps
+ * what is stored.
  */
 export function ShoppingQuantityFiche({ item }: { item: Item }) {
+  const { save } = useDirectEdit();
+  const { id } = item;
   const value = shoppingQuantityOf(item);
   const product = useMemo(() => findProduct(item.title), [item.title]);
   const lot = product?.lot ?? null;
@@ -47,8 +55,8 @@ export function ShoppingQuantityFiche({ item }: { item: Item }) {
   // stay where they are while the owner changes this line's unit.
   useEffect(() => {
     let cancelled = false;
-    void getShoppingQuantityEdits()
-      .then((edits) => edits.unitChoiceFor(latest.current))
+    void getShoppingUnitChoices()
+      .then((choices) => choices.unitChoiceFor(latest.current))
       .then((choice) => {
         if (!cancelled) setUnits(choice);
       });
@@ -60,93 +68,36 @@ export function ShoppingQuantityFiche({ item }: { item: Item }) {
   const lots = lotsToBuy(value, lot);
 
   return (
-    <div className="flex flex-col gap-4" data-testid="detail-shopping-quantity">
-      <div className="flex flex-col gap-1.5">
-        <QuantityControl
-          value={value}
-          units={units}
-          lot={lot}
-          testId="detail-quantity"
-          onChange={(next) => {
-            setNumberError(undefined);
-            void getShoppingQuantityEdits().then((edits) => {
-              if (next.unit !== value.unit) return edits.setShoppingUnit(item.id, next.unit);
-              if (next.hundredths === value.hundredths) return undefined;
-              // A step: taken on the line as it is now, so quick taps all count.
-              return edits.stepShoppingQuantity(
-                item.id,
-                next.hundredths > value.hundredths ? 1 : -1,
-              );
-            });
-          }}
-          numberField={{
-            error: numberError,
-            onCommit: (text) => {
-              if (numberUnchanged(value, text)) {
-                setNumberError(undefined);
-                return;
-              }
-              void getShoppingQuantityEdits()
-                .then((edits) => edits.setShoppingNumber(item.id, text))
-                .then((result) =>
-                  setNumberError(result.ok ? undefined : t("shopping.quantity.invalid")),
-                );
-            },
-          }}
-        />
-        {lots !== null ? (
-          <p
-            className="text-[0.8125rem] font-medium text-sourdine"
-            data-testid="detail-quantity-lots"
-          >
-            {formatRowQuantityFr(value, lot)}
-          </p>
-        ) : null}
-      </div>
-      <PrecisionField item={item} stored={value.note} />
+    <div className="flex flex-col gap-1.5" data-testid="detail-shopping-quantity">
+      <QuantityControl
+        value={value}
+        units={units}
+        lot={lot}
+        testId="detail-quantity"
+        onChange={(next) => {
+          setNumberError(undefined);
+          if (next.unit !== value.unit) void save(quantityUnitEdit(id, next.unit), null);
+          // A step: taken on the line as it is now, so quick taps all count.
+          else if (next.hundredths !== value.hundredths)
+            void save(quantityStepEdit(id, next.hundredths > value.hundredths ? 1 : -1), null);
+        }}
+        numberField={{
+          error: numberError,
+          onCommit: (text) => {
+            const edit = quantityNumberEdit(id, text);
+            setNumberError("error" in edit ? t("shopping.quantity.invalid") : undefined);
+            if (!("error" in edit) && !numberUnchanged(value, text)) void save(edit, null);
+          },
+        }}
+      />
+      {lots !== null ? (
+        <p
+          className="text-[0.8125rem] font-medium text-sourdine"
+          data-testid="detail-quantity-lots"
+        >
+          {formatRowQuantityFr(value, lot)}
+        </p>
+      ) : null}
     </div>
-  );
-}
-
-function PrecisionField({ item, stored }: { item: Item; stored: string | null }) {
-  const [draft, setDraft] = useState(stored ?? "");
-  const [error, setError] = useState<string | undefined>();
-  // Text typed but not committed yet: a quantity change landing meanwhile must not replace it.
-  const typing = useRef(false);
-
-  useEffect(() => {
-    if (!typing.current) setDraft(stored ?? "");
-  }, [stored]);
-
-  const commit = () => {
-    typing.current = false;
-    void getShoppingQuantityEdits()
-      .then((edits) => edits.setShoppingPrecision(item.id, draft))
-      .then((result) => {
-        setError(result.ok ? undefined : t("shopping.precision.tooLong"));
-        if (result.ok) setDraft(shoppingQuantityOf(result.item).note ?? "");
-      });
-  };
-
-  return (
-    <TextField
-      label={t("shopping.precision.label")}
-      placeholder={t("shopping.precision.placeholder")}
-      value={draft}
-      error={error}
-      autoComplete="off"
-      enterKeyHint="done"
-      data-testid="detail-precision"
-      onChange={(event) => {
-        typing.current = true;
-        setDraft(event.target.value);
-      }}
-      onBlur={commit}
-      onKeyDown={(event) => {
-        if (event.key !== "Enter") return;
-        event.preventDefault();
-        commit();
-      }}
-    />
   );
 }

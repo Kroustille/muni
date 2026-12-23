@@ -1,6 +1,7 @@
 import type { UnfinishedText } from "@/application/ports/unfinished-text-store";
 
 import type { DirectEdits } from "./direct-edits";
+import { rowAsRead } from "./row-as-read";
 import { readTyped, sameText, storedText, textFingerprint, textRulesOf } from "./text-rules";
 import type { AppliedEdit, FieldEdit, FieldRef, UndoPlan } from "./types";
 import type { UnfinishedTexts } from "./unfinished-texts";
@@ -10,7 +11,8 @@ export type RecoveredText = { ref: FieldRef; undo: UndoPlan };
 /** Writes `value`, unless the field moved since the typing started. */
 function editFrom(copy: UnfinishedText, value: string | null): FieldEdit {
   const change = (current: object): Record<string, unknown> => {
-    const stored = storedText((current as Record<string, unknown>)[copy.field]);
+    const shown = rowAsRead(copy.owner.kind, current) as Record<string, unknown>;
+    const stored = storedText(shown[copy.field]);
     return textFingerprint(stored) === copy.from ? { [copy.field]: value } : {};
   };
   return { owner: copy.owner, change } as FieldEdit;

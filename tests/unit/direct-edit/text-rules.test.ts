@@ -84,7 +84,9 @@ describe("the limits of the fields", () => {
     Object.entries(TEXT_RULES[kind]).map(([field, rules]) => ({ kind, field, rules })),
   );
 
-  it.each(fields)("$kind.$field is the limit of its use case", async ({ kind, field, rules }) => {
+  // The précision has a limit of its own, for what is typed (025 D10): older ones are longer.
+  const ofUseCases = fields.filter(({ field }) => field !== "quantityNote");
+  it.each(ofUseCases)("$kind.$field is the limit of its use case", async ({ kind, field, rules }) => {
     const longest = "a".repeat(rules.max);
     await expect(saves[kind](field, longest)).resolves.toMatchObject({ [field]: longest });
     await expect(saves[kind](field, `${longest}a`)).rejects.toThrow();

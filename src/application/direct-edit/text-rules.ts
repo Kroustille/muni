@@ -1,4 +1,5 @@
 import { ITEM_TEXT_MAX_LENGTH, ITEM_TITLE_MAX_LENGTH } from "@/domain/item-limits";
+import { PRECISION_MAX_LENGTH } from "@/domain/shopping/quantity";
 
 import type { OwnerKind } from "./types";
 
@@ -19,6 +20,8 @@ export const TEXT_RULES: Readonly<Record<OwnerKind, Readonly<Record<string, Text
     artist: { required: true, max: ITEM_TEXT_MAX_LENGTH, lines: "one" },
     album: { required: false, max: ITEM_TEXT_MAX_LENGTH, lines: "one" },
     notes: { required: false, max: ITEM_TEXT_MAX_LENGTH, lines: "many" },
+    // Typed: 80 at most. A longer one from before 025 stays as it is until it is changed.
+    quantityNote: { required: false, max: PRECISION_MAX_LENGTH, lines: "one" },
   },
   book_quote: {
     text: { required: true, max: 4_000, lines: "many" },

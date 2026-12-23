@@ -2,6 +2,7 @@ import type { BookQuote } from "@/domain/book-quote";
 import type { CodeProject } from "@/domain/code-project";
 import type { Item } from "@/domain/item";
 import type { MovieQuote } from "@/domain/movie-quote";
+import { numberWithUnit } from "@/domain/shopping/item-quantity";
 
 import type { BookQuoteUseCases } from "../books/book-quotes";
 import type { CodeProjectUseCases } from "../code-projects/project-use-cases";
@@ -9,6 +10,7 @@ import type { ItemUseCases } from "../items";
 import type { SouvenirUseCases } from "../memories-growth/souvenir-use-cases";
 import type { MovieQuoteUseCases } from "../movies/movie-quotes";
 import { derivedFinishDayPatch } from "../shared/finish-day";
+import { rowAsRead } from "./row-as-read";
 import { storedText } from "./text-rules";
 import {
   EditTargetGoneError,
@@ -175,10 +177,16 @@ export function createDirectEdits(deps: DirectEditsDeps): DirectEdits {
       // The union pairs each kind of owner with its own `change`; the use case checks the patch.
       const { before, after } = await write(owner, change as (current: Row) => Values, false);
       if (after === before) return null;
-      const values = replacedValues(before, after);
+      const shown = rowAsRead(owner.kind, before);
+      const values = replacedValues(shown, rowAsRead(owner.kind, after));
       if (Object.keys(values).length === 0) return null;
       const derived =
-        owner.kind === "item" ? derivedFinishDayPatch(before as Item, (after as Item).status) : {};
+        owner.kind === "item"
+          ? {
+              ...derivedFinishDayPatch(before as Item, (after as Item).status),
+              ...numberWithUnit(shown as Item, values),
+            }
+          : {};
       return {
         before: values,
         undo: [{ kind: "fields", owner, values: { ...values, ...derived } }],
@@ -201,7 +209,7 @@ export function createDirectEdits(deps: DirectEditsDeps): DirectEdits {
       if (row === undefined) return null;
       return {
         state: row.deletedAt === null ? "live" : "deleted",
-        text: storedText((row as Values)[field]),
+        text: storedText((rowAsRead(owner.kind, row) as Values)[field]),
       };
     },
   };

@@ -30,7 +30,6 @@ import {
 } from "./item-hero";
 import {
   GotItButton,
-  InCartButton,
   ItemQuickActions,
   PagesStepper,
   ReadTodayAction,
@@ -38,7 +37,6 @@ import {
 } from "./item-quick-actions";
 import { ItemQuotes } from "./item-quotes";
 import { Impressions, Informations, Synopsis, TitledCard } from "./item-sections";
-import { ShoppingQuantityFiche } from "./shopping-quantity-fiche";
 import {
   creatorLine,
   heroRecommenderLine,
@@ -117,9 +115,7 @@ export function ItemReadView({
       {item.type === "movie" && item.mediaKind === "series" ? (
         <ItemEpisodes item={item} onSave={onSave} />
       ) : null}
-      {item.type !== "shopping" ? (
-        <LinkedSection target={{ kind: "item", id: item.id }} itemType={item.type} />
-      ) : null}
+      <LinkedSection target={{ kind: "item", id: item.id }} itemType={item.type} />
       {item.synopsis ? <Synopsis text={item.synopsis} /> : null}
       <Informations
         rows={informationRows(shown, ctx, { cookbookTitle })}
@@ -191,8 +187,7 @@ function QuickActions({
   const gotIt = useGotIt(item, onSave);
   const options = quickStatusOptions(item);
   const series = item.type === "movie" && item.mediaKind === "series";
-  const hasContent =
-    options.length > 0 || item.type === "shopping" || item.type === "recipe" || series;
+  const hasContent = options.length > 0 || item.type === "recipe" || series;
   if (!hasContent) return null;
 
   return (
@@ -228,13 +223,6 @@ function QuickActions({
       ) : null}
       {item.type === "book" ? <ReadTodayAction book={item} today={readingDays.today} /> : null}
       {series ? <NextEpisodeAction item={item} onSave={onSave} /> : null}
-      {item.type === "shopping" ? <ShoppingQuantityFiche item={item} /> : null}
-      {item.type === "shopping" ? (
-        <InCartButton
-          checked={item.checked}
-          onToggle={() => void onSave({ checked: !item.checked })}
-        />
-      ) : null}
       {item.type === "recipe" ? (
         <RecipeCookedActions itemId={item.id} onRecorded={onReload} />
       ) : null}

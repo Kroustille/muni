@@ -54,6 +54,23 @@ export function shoppingQuantityOf(item: Item): ShoppingQuantity {
   return { hundredths, unit, note };
 }
 
+/** A shopping line with its four quantity fields as D5 reads them; any other item as it is. */
+export function withQuantityAsRead(item: Item): Item {
+  return item.type === "shopping"
+    ? { ...item, ...shoppingQuantityPatch(shoppingQuantityOf(item)) }
+    : item;
+}
+
+/**
+ * The number and the unit of `line`, both, when `changed` names one of them: written alone over a
+ * line that is back to the default, one would lack the other.
+ */
+export function numberWithUnit(line: Item, changed: object): Partial<Item> {
+  if (line.type !== "shopping") return {};
+  if (!("quantityHundredths" in changed) && !("quantityUnit" in changed)) return {};
+  return { quantityHundredths: line.quantityHundredths, quantityUnit: line.quantityUnit };
+}
+
 /** The stamp of the side `shoppingQuantityOf` read (plan D7: the remembered unit's order). */
 export function shoppingQuantityStamp(item: Item): string | undefined {
   return readsStructured(item)
