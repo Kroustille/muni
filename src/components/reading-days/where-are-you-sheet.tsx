@@ -51,7 +51,9 @@ function WhereAreYouForm({
   const id = useId();
   const formId = `${id}-form`;
   const fieldRef = useRef<HTMLInputElement>(null);
-  const [text, setText] = useState(page === null ? "" : String(page));
+  // Until something is typed, it follows the page: one just typed in the fiche is still being saved.
+  const [typed, setTyped] = useState<string | null>(null);
+  const text = typed ?? (page === null ? "" : String(page));
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -99,7 +101,7 @@ function WhereAreYouForm({
           id={`${id}-page`}
           value={text}
           onChange={(value) => {
-            setText(value);
+            setTyped(value);
             setError(null);
           }}
           pageCount={pageCount}
