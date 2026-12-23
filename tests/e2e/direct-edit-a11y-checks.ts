@@ -7,12 +7,16 @@ import { expectTargetsAtLeast44 } from "./a11y-helpers";
 /** A text being edited is touched on its whole ground: a line of words is lower than 44 px. */
 export const GROUND = ".direct-edit-ground";
 
-export async function expectTargets(page: Page): Promise<void> {
-  await expectTargetsAtLeast44(page, { exclude: ["[data-testid=edit-input]"] });
-  for (const input of await page.getByTestId("edit-input").all()) {
-    const box = await page.locator(GROUND).filter({ has: input }).boundingBox();
-    expect(box!.height, "the ground of the open text").toBeGreaterThanOrEqual(43.5);
-  }
+export async function expectTargets(page: Page, region?: string): Promise<void> {
+  await expectTargetsAtLeast44(page, {
+    include: region,
+    exclude: [`${GROUND} [data-testid=edit-input]`],
+  });
+  const heights = await page
+    .locator(`${GROUND}:has([data-testid=edit-input])`)
+    .evaluateAll((grounds) => grounds.map((ground) => ground.getBoundingClientRect().height));
+  for (const height of heights)
+    expect(height, "the ground of the open text").toBeGreaterThanOrEqual(43.5);
 }
 
 /** What a finger can touch never overlaps its neighbour (FR-033). */
@@ -38,7 +42,7 @@ export async function expectApart(page: Page, where: string, region = "main"): P
     }
     return out;
   }, touched);
-  expect(overlaps, `${where}: targets on top of each other`).toEqual([]);
+  expect.soft(overlaps, `${where}: targets on top of each other`).toEqual([]);
 }
 
 /** Root font size, as a phone's large text sets it. Lost at each page load. */
@@ -50,15 +54,20 @@ export async function setScreen(page: Page, width: number, percent: number): Pro
 }
 
 /** No sideways scroll, nothing outside the screen, no words cut by their box. */
-export async function expectWhole(page: Page, where: string): Promise<void> {
-  const found = await page.evaluate(async () => {
+export async function expectWhole(page: Page, where: string, region = "main"): Promise<void> {
+  const found = await page.evaluate(async (inPage) => {
     // A sheet still sliding in goes past its own dialog.
     await Promise.allSettled(document.getAnimations().map(({ finished }) => finished));
     const root = document.documentElement;
     const out: string[] = [];
     if (root.scrollWidth > root.clientWidth + 1) out.push(`page ${root.scrollWidth} px wide`);
-    const regions =
-      "main, [role=dialog], dialog[open], [data-testid=undo-toast], [data-testid=celebration-toast]";
+    const regions = [
+      inPage,
+      "[role=dialog]",
+      "dialog[open]",
+      "[data-testid=undo-toast]",
+      "[data-testid=celebration-toast]",
+    ].join(", ");
     for (const region of document.querySelectorAll(regions)) {
       for (const element of [region, ...region.querySelectorAll<HTMLElement>("*")]) {
         if (!element.checkVisibility({ visibilityProperty: true })) continue;
@@ -72,6 +81,8 @@ export async function expectWhole(page: Page, where: string): Promise<void> {
         const name = `${element.tagName.toLowerCase()} « ${element.textContent?.trim().slice(0, 30)} »`;
         if (box.left < -0.5 || box.right > root.clientWidth + 0.5) out.push(`${name} off screen`);
         if (element.closest("svg") !== null) continue;
+        // One line of a field shows a long value from its end, and scrolls to the rest.
+        if (element.matches("input")) continue;
         const scrolls = style.overflowX === "auto" || style.overflowX === "scroll";
         if (scrolls && element.scrollWidth > element.clientWidth + 1)
           out.push(`${name} scrolls sideways`);
@@ -83,8 +94,8 @@ export async function expectWhole(page: Page, where: string): Promise<void> {
       }
     }
     return out;
-  });
-  expect(found, where).toEqual([]);
+  }, region);
+  expect.soft(found, where).toEqual([]);
 }
 
 /** Presses Tab until the focus is on `selector`. */

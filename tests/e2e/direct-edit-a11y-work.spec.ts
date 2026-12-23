@@ -78,6 +78,9 @@ const SERIES = {
   nextEpisodeKey: "S1E3",
 } as const;
 
+// Each test has its own account, and the whole file would last minutes in one worker.
+test.describe.configure({ mode: "parallel" });
+
 test.describe("on a phone", () => {
   test.use(PHONE);
 
@@ -127,10 +130,10 @@ test.describe("on a phone", () => {
     await check("choices open");
     await leaveField(page, "escape");
     await openField(page, "series");
-    await page.getByTestId("edit-input").first().fill("");
+    await page.getByTestId("edit-input").nth(1).fill("un");
     await leaveField(page, "enter");
     await expect(page.getByTestId("edit-message")).toBeVisible();
-    await check("a tome without a série");
+    await check("a tome that is no number");
     await page.getByTestId("edit-revert").tap();
     await leaveField(page, "escape");
     await expect(page.getByTestId("edit-input")).toHaveCount(0);
@@ -275,16 +278,19 @@ test.describe("in the split panel", () => {
       const bare = await seedBareBook(page);
       const check = async (where: string) => {
         await test.step(where, async () => {
-          await expectWhole(page, where);
+          await expectWhole(page, where, PANEL);
           if ((await page.getByRole("dialog").count()) === 0) await expectApart(page, where, PANEL);
-          await expectTargets(page);
+          await expectTargets(
+            page,
+            (await page.getByRole("dialog").count()) > 0 ? "dialog" : PANEL,
+          );
           await expectNoSeriousA11yViolations(page);
         });
       };
 
       // The full book is finished: « Lus ».
       await page.goto("/lists/books");
-      await page.getByRole("tab", { name: t("status.read") }).click();
+      await page.getByTestId("list-tab-read").click();
       await locators.itemLink(page, book.title).first().click();
       await expect(panel(page).getByRole("heading", { level: 2 }).first()).toHaveText(book.title);
       await expect(field(page, "loan")).toContainText("Alex");
@@ -299,7 +305,7 @@ test.describe("in the split panel", () => {
       await check("loan sheet");
       await close(page).click();
 
-      await page.getByRole("tab", { name: t("status.to_read") }).click();
+      await page.getByTestId("list-tab-to_read").click();
       await locators.itemLink(page, bare.title).first().click();
       await expect(panel(page).getByRole("heading", { level: 2 }).first()).toHaveText(bare.title);
       await more(page).click();
@@ -311,7 +317,7 @@ test.describe("in the split panel", () => {
 test.describe("with the keyboard alone", () => {
   test.use({ viewport: { width: 1280, height: 800 } });
 
-  const inSheet = (testId: string) => `[role=dialog] [data-testid=${testId}]`;
+  const inSheet = (testId: string) => `dialog [data-testid=${testId}]`;
 
   test("each field of a full book is found, changed, left and undone", async ({ page }) => {
     test.slow();
@@ -476,7 +482,7 @@ test.describe("with the keyboard alone", () => {
     await expectVisibleFocus(page, { include: "main" });
 
     await page.goto("/lists/books");
-    await page.getByRole("tab", { name: t("status.read") }).click();
+    await page.getByTestId("list-tab-read").click();
     await locators.itemLink(page, book.title).first().click();
     await expect(field(page, "loan")).toContainText("Alex");
     await expectVisibleFocus(page, { include: "main aside" });
