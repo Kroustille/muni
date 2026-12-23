@@ -36,7 +36,7 @@ export function DirectLinkedSection({
   pickerTestId?: string;
   itemType?: ItemType;
 }) {
-  const { groups, projectActions = null, peopleActions = null } = useLinked(target);
+  const { groups, projectActions = null } = useLinked(target);
   const { apply, show, save } = useDirectEdit();
   const [picking, setPicking] = useState(false);
   const { kind, id } = target;
@@ -80,7 +80,6 @@ export function DirectLinkedSection({
   const projectSide = projectActions !== null ? projectSideOf(target) : null;
   // 017: an item (never shopping nor ideas) links people and places, stored on the item.
   const linksPeople =
-    peopleActions !== null &&
     kind === "item" &&
     itemType !== undefined &&
     isLinkableItemType(itemType);

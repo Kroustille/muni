@@ -32,7 +32,6 @@ import {
   entitySummary,
   itemEdgeSource,
 } from "../application/people-places/item-edges";
-import type { PeopleLinkActions } from "../application/people-places/link-actions";
 import { mergedResolution } from "../application/people-places/resolve-merged";
 
 export type ClientLinksBundle = {
@@ -42,8 +41,6 @@ export type ClientLinksBundle = {
   souvenirLinkActions: SouvenirLinkActions | null;
   /** Writes of the links a project owns (020); null without code projects. */
   projectLinkActions: ProjectLinkActions | null;
-  /** People and places links written on their owner (017); null without people. */
-  peopleLinkActions: PeopleLinkActions | null;
 };
 
 /** Liés (016 US6): read side over the 015 souvenir store, the item store, plants and workouts. */
@@ -59,7 +56,6 @@ export function wireClientLinks(deps: {
   peoplePlaces?: {
     stores: PeoplePlacesLocalStores;
     achievements: AchievementStore;
-    linkActions: PeopleLinkActions;
   };
 }): ClientLinksBundle {
   const code = deps.codeProjects;
@@ -195,6 +191,5 @@ export function wireClientLinks(deps: {
     projectLinkActions: code
       ? createProjectLinkActions({ projects: code.projects, items: deps.items })
       : null,
-    peopleLinkActions: people?.linkActions ?? null,
   };
 }

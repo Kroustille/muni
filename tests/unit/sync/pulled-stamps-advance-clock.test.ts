@@ -190,8 +190,6 @@ const GROUPS: Group[] = [
       const { peoplePlacesEngine, peoplePlacesUseCases, peoplePlacesStores } =
         wireClientPeoplePlaces({
           ...deps,
-          itemUseCases: never,
-          souvenirLinks: never,
           reconcileItems: () => ({}) as never,
           souvenirs: {} as never,
           achievements: {} as never,

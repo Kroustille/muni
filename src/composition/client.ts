@@ -30,7 +30,6 @@ import { wireClientReadingDays } from "./client-reading-days";
 import type { ReadingDayUseCases } from "../application/reading-days/reading-day-use-cases";
 import type { ReadingDaysQuery } from "../application/reading-days/reading-days-query";
 import type { PeoplePlacesUseCases } from "../application/people-places/people-places-use-cases";
-import type { PeopleLinkActions } from "../application/people-places/link-actions";
 import type { CodeProjectUseCases } from "../application/code-projects/project-use-cases";
 import type { CodeProgressUseCases } from "../application/code-projects/progress-use-cases";
 import { wireClientMemoriesResurfacing } from "./client-memories-resurfacing";
@@ -197,8 +196,6 @@ export type ClientContext = {
   readingInsightDays: () => Promise<Set<string>>;
   /** Personnes & lieux (017): writes sync in the background. */
   peoplePlacesUseCases: PeoplePlacesUseCases;
-  /** 017: links written on their owner (items, souvenirs) from either side of the picker. */
-  peopleLinkActions: PeopleLinkActions;
   /** 017: « Fusionner » people or places. */
   peopleMergeActions: ClientPeoplePlacesBundle["peopleMergeActions"];
   /** 028: every change made in a page, with what « Annuler » puts back. */
@@ -469,9 +466,6 @@ function buildClientContext(): Promise<ClientContext> {
       onLocalWrite: notifyLocalWrite,
       idGenerator,
       now: nowMs,
-      // Picker writes go through the composed item use cases (wired below).
-      itemUseCases: () => itemUseCases,
-      souvenirLinks: () => souvenirLinkActionsFrom(memoriesGrowthSync.souvenirUseCases),
       // The reconcile's own writes: raw, so they never celebrate (FR-018).
       reconcileItems: () => ({
         list: () => repository.query(),
@@ -638,7 +632,6 @@ function buildClientContext(): Promise<ClientContext> {
       peoplePlaces: {
         stores: peoplePlaces.peoplePlacesStores,
         achievements: memoriesGrowthSync.memoriesGrowthStores.achievements,
-        linkActions: peoplePlaces.peopleLinkActions,
       },
     });
 
@@ -798,7 +791,6 @@ function buildClientContext(): Promise<ClientContext> {
       readingDaysQuery: readingDays.readingDaysQuery,
       readingInsightDays: () => readingDays.insightDays(),
       peoplePlacesUseCases: peoplePlaces.peoplePlacesUseCases,
-      peopleLinkActions: peoplePlaces.peopleLinkActions,
       peopleMergeActions: peoplePlaces.peopleMergeActions,
       directEdits: wireClientDirectEdits({
         db,
@@ -1030,10 +1022,6 @@ export function getReadingInsightDays(): Promise<Set<string>> {
 /** Personnes & lieux (017): create, find by name, rename, note, delete with undo. */
 export function getPeoplePlacesUseCases(): Promise<PeoplePlacesUseCases> {
   return getClientContext().then((ctx) => ctx.peoplePlacesUseCases);
-}
-
-export function getPeopleLinkActions(): Promise<PeopleLinkActions> {
-  return getClientContext().then((ctx) => ctx.peopleLinkActions);
 }
 
 export function getPeopleMergeActions(): Promise<ClientContext["peopleMergeActions"]> {

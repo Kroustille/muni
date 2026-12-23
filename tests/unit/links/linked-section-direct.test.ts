@@ -29,7 +29,6 @@ vi.mock("@/components/links/use-linked", () => ({
     groups: page.groups,
     actions: {},
     projectActions: { setProjectItems() {} },
-    peopleActions: {},
   }),
 }));
 vi.mock("@/components/links/link-picker", () => ({

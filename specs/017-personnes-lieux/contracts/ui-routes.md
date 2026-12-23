@@ -36,6 +36,8 @@ Add all four to `ROUTE_ENTRY_POINTS` (016 route-map test) and their roots to `SO
 
 `data-testid`: `person-page`, `person-linked-{souvenir|recommended_by|loaned_to|linked|achievement}`, `person-link-picker`, `person-menu`.
 
+> **Amended by [028](../../028-edition-directe/spec.md), 2026-12-23**, for a person and a place. The name and « un mot » are touched where they are read (`data-field` `name`, `note`), and « Ajouter un mot » is the « + Un mot » button. « Modifier » leaves « ⋯ », which keeps « Fusionner avec… » and « Supprimer »; the sheet is left to creation. In « Relier à… », each pick is saved at once, without « Terminé », and one toast with « Annuler » undoes the whole sheet. The page of someone merged leads to the other one, unless words typed there are still waiting: it then says with whom, with « Restaurer » and « Ouvrir la fiche ».
+
 ## Place page (`/places/[id]`)
 
 Same layout with a `MapPin` tile; groups « Souvenirs ici », « Liés », « Réalisations »; empty state « Relie ce lieu à un souvenir pour le retrouver ici. ». `data-testid`: `place-page`, `place-linked-*`.

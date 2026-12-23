@@ -114,6 +114,8 @@ The user renames a person or adds a short note in their own words (« Ma sœur �
 4. **Given** a person linked from items and souvenirs, **When** the user deletes them, **Then** an undo toast appears; after it expires, items and souvenirs stay, and their links show « Camille · supprimé » with a remove action.
 5. **Given** a link to a person never synced to this device, **When** displayed, **Then** it shows « Élément supprimé » (015 wording) with a remove action.
 
+*Amended by [028](../028-edition-directe/spec.md), 2026-12-23: a person or a place deleted or merged on another device while words are being typed on its page keeps them: « Restaurer » brings it back by itself, with those words. Links already moved by the merge stay on the other one.*
+
 ---
 
 ### User Story 5 - Find people and places (Priority: P2)
@@ -177,6 +179,7 @@ Global search finds people and places by name; Souvenirs lists **Personnes** and
 **Tidy up**
 
 - **FR-014**: Users MUST be able to rename and edit the note of a person or place.
+  *Amended by [028](../028-edition-directe/spec.md), 2026-12-23: both are changed on the page itself, by touching them (« + Un mot » when there is none), with « Annuler ». An emptied name comes back. A name someone else already has is saved: FR-016 then flags both.*
 - **FR-015**: Users MUST be able to merge a person into another (and a place into another) after a confirmation stating how many links move; all references are rewritten to the target, the source is soft-deleted with a pointer to the target, and references to the source arriving later resolve to the target. Merge has no undo (explicit confirmation instead).
 - **FR-016**: Lists MUST flag people (or places) whose names are equal ignoring case, accents and spaces as « Doublon possible » with a « Fusionner » shortcut.
 - **FR-017**: Deleting a person or place MUST be a soft delete with undo; it MUST NOT delete any item or souvenir; existing links MUST display the name followed by « supprimé » (or « Élément supprimé » when the target is unknown) and be removable.

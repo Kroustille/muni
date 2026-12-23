@@ -10,10 +10,6 @@ import {
 } from "../application/memories-growth/souvenir-use-cases";
 import { createMergeActions, type MergeActions } from "../application/people-places/merge";
 import {
-  createPeopleLinkActions,
-  type PeopleLinkActions,
-} from "../application/people-places/link-actions";
-import {
   createPeoplePlacesUseCases,
   type NamedEntityUseCases,
   type PeoplePlacesUseCases,
@@ -39,7 +35,6 @@ export type ClientPeoplePlacesBundle = {
   peoplePlacesStores: PeoplePlacesLocalStores;
   /** Every write schedules a background sync (`onLocalWrite`). */
   peoplePlacesUseCases: PeoplePlacesUseCases;
-  peopleLinkActions: PeopleLinkActions;
   /** « Fusionner » (FR-015): writes locally, then schedules a sync. */
   peopleMergeActions: Pick<MergeActions, "merge">;
   /**
@@ -72,10 +67,6 @@ export function wireClientPeoplePlaces(deps: {
   onLocalWrite: () => void;
   idGenerator: IdGenerator;
   now: () => number;
-  /** Item writes for the picker (the composition's local-write-wrapped item use cases). */
-  itemUseCases: () => Pick<ItemUseCases, "getItem" | "updateItem">;
-  /** Souvenir link writes (015 use cases). */
-  souvenirLinks: () => SouvenirLinkActions;
   /** The reconcile's raw item writes: never celebrated, never counted as the user's own. */
   reconcileItems: () => ReconcileDeps["items"];
   souvenirs: SouvenirStore;
@@ -107,18 +98,6 @@ export function wireClientPeoplePlaces(deps: {
     people: wrapUseCasesAfterLocalWrite(raw.people, ENTITY_WRITES, deps.onLocalWrite),
     places: wrapUseCasesAfterLocalWrite(raw.places, ENTITY_WRITES, deps.onLocalWrite),
   };
-  const peopleLinkActions = createPeopleLinkActions({
-    items: {
-      getItem: (id) => deps.itemUseCases().getItem(id),
-      updateItem: (id, patch) => deps.itemUseCases().updateItem(id, patch),
-    },
-    souvenirs: {
-      linkSouvenir: (id, link) => deps.souvenirLinks().linkSouvenir(id, link),
-      unlinkSouvenir: (id, link) => deps.souvenirLinks().unlinkSouvenir(id, link),
-    },
-    today: () => souvenirCalendarDay(deps.now()),
-  });
-
   // Raw souvenir writes for the reconcile (no celebration, no goal evaluation).
   const reconcileSouvenirs = createSouvenirUseCases({
     souvenirs: deps.souvenirs,
@@ -193,7 +172,6 @@ export function wireClientPeoplePlaces(deps: {
     peoplePlacesEngine,
     peoplePlacesStores: stores,
     peoplePlacesUseCases,
-    peopleLinkActions,
     peopleMergeActions: {
       async merge(kind, sourceId, targetId) {
         const target = await mergeActions.merge(kind, sourceId, targetId);

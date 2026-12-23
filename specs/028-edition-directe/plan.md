@@ -238,7 +238,7 @@ The use cases gain one method each. The existing ones don't change:
 |---|---|---|
 | Quantity | `STAMPED_TOGETHER` in `items.ts`; its edits in `direct-edit/shopping-edits.ts` (stage 3) | unchanged; the précision's « Annuler » leaves a number changed since |
 | Idea text and title | `updateIdeaText` in `idea-use-cases.ts` | an `idea` owner kind that calls it (stage 3) |
-| Loan | `loanReturnPatch`, `validateLoanPair` in `book-pause-lending.ts`; « lent today » in `link-actions.ts` | `loanPatch(current, personId, today)` moves next to them |
+| Loan | `loanReturnPatch`, `validateLoanPair` in `book-pause-lending.ts`; « lent today » in `link-actions.ts` (gone since stage 4) | `loanPatch(current, personId, today)` moves next to them |
 | Status, page, finish day | `statusChangePatch` in `list-view.ts`, and a second one in `item-read-model.ts` | the one of `list-view.ts`; the other goes in stage 3 |
 | Série and tome, saga and ordre | only in the form (`item-detail-shared.ts`) | `seriesPatch`, `sagaPatch`: no number without a name |
 | Citation and page | the two quote use cases | one `editQuote` |
@@ -501,7 +501,7 @@ To be refined when each stage starts.
 
 - **Files**: `src/components/progression/goal-detail.tsx`, `goal-form.tsx`, `goal-sheets.tsx`, `achievement-detail.tsx`, `achievement-sheet.tsx`, `src/components/people-places/entity-page.tsx`, `entity-sheet.tsx`.
 - Two sheets of their own, « Période » and « Comment suivre »: both validate as a group in `goal-use-cases.ts`. An incomplete follow-up stays in the sheet, which says the old one still applies.
-- Goals and réalisations use the same store code as souvenirs, so `update` gives them the same safe write. People and places have their own adapter (`people-places-repositories.ts`) behind the same port: it needs `update` too.
+- Goals and réalisations use the same store code as souvenirs, so `update` gives them the same safe write. People and places have their own adapter (`people-places-repositories.ts`) behind the same port, whose `update` came with the souvenirs'; their use cases now write through it (`edit`).
 - `goal-edit` has no e2e today: write one before changing it.
 
 ### Stage 5 — Projet, composition, set DJ, morceau en apprentissage, exercice

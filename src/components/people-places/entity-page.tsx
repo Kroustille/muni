@@ -333,20 +333,22 @@ function LiveEntity({
             frame={(words) => <div data-testid={`${config.testId}-note-text`}>{words}</div>}
           />
           <UnfinishedOffer field="note" />
-          <AddLine
-            fields={
-              note === null
-                ? [
-                    {
-                      field: "note",
-                      label: t("people.field.note"),
-                      name: t("edit.addName.note"),
-                      onOpen: () => open("note"),
-                    },
-                  ]
-                : []
-            }
-          />
+          <div className="pt-2 empty:hidden">
+            <AddLine
+              fields={
+                note === null
+                  ? [
+                      {
+                        field: "note",
+                        label: t("people.field.note"),
+                        name: t("edit.addName.note"),
+                        onOpen: () => open("note"),
+                      },
+                    ]
+                  : []
+              }
+            />
+          </div>
         </div>
       </header>
 
