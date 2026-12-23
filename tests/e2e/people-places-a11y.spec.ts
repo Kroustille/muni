@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { recommendedByLabel } from "../../src/components/fields/labels";
 import { expectNoSeriousA11yViolations } from "./a11y-helpers";
-import { openField } from "./direct-edit-helpers";
+import { leaveField, openField, typeInField } from "./direct-edit-helpers";
 import { addItem, expectItemFields, openItem, openList, signIn, t } from "./list-helpers";
 import { addSouvenirPerson, addSouvenirPlace } from "./people-places-helpers";
 
@@ -77,9 +77,8 @@ test("people and places screens pass axe; the person sheet and merge work by key
   // A person's page with a note, then a place's page.
   await page.goto("/people");
   await page.getByRole("link", { name: "Camille", exact: true }).click();
-  await page.getByTestId("person-add-note").click();
-  await page.getByTestId("person-note").fill("Ma cousine, toujours partante.");
-  await page.getByTestId("person-submit").click();
+  await typeInField(page, "note", "Ma cousine, toujours partante.");
+  await leaveField(page, "ok");
   await expect(page.getByTestId("person-linked-recommended_by")).toBeVisible();
   await expectNoSeriousA11yViolations(page);
   await page.goto("/places");

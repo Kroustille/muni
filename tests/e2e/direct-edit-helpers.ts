@@ -283,15 +283,23 @@ const named = (name: string): Person & Place => ({
 });
 
 /** Someone the owner already knows. */
-export async function seedPerson(page: Page, name: string): Promise<Person> {
-  const person = named(name);
+export async function seedPerson(
+  page: Page,
+  name: string,
+  more: Partial<Person> = {},
+): Promise<Person> {
+  const person = { ...named(name), ...more };
   await seedLocal(page, { persons: [person] });
   return person;
 }
 
 /** Somewhere the owner already knows. */
-export async function seedPlace(page: Page, name: string): Promise<Place> {
-  const place = named(name);
+export async function seedPlace(
+  page: Page,
+  name: string,
+  more: Partial<Place> = {},
+): Promise<Place> {
+  const place = { ...named(name), ...more };
   await seedLocal(page, { places: [place] });
   return place;
 }

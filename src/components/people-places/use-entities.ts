@@ -69,7 +69,7 @@ export type EntityState =
   | { state: "loading" }
   | { state: "missing" }
   /** Merged away: the page moves to the survivor (FR-015). */
-  | { state: "merged"; survivorId: string }
+  | { state: "merged"; survivor: NamedEntity }
   | { state: "found"; entity: NamedEntity };
 
 /** One person or place, tombstone included (undo window), re-read on every change. */
@@ -92,7 +92,7 @@ export function useEntity(config: EntityConfig, id: string): EntityState {
           next =
             survivor === undefined || survivor.id === id
               ? { state: "found", entity }
-              : { state: "merged", survivorId: survivor.id };
+              : { state: "merged", survivor };
         } else next = { state: "found", entity };
         if (!cancelled) setState(next);
       };

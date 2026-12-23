@@ -132,7 +132,8 @@ const neverDeleted = () => Promise.reject(new Error("a cookbook is never deleted
 
 /** One door for every change made in a page (028): it returns what « Annuler » puts back. */
 export function createDirectEdits(deps: DirectEditsDeps): DirectEdits {
-  const { items, ideas, souvenirs, bookQuotes, movieQuotes, projects, cookbooks, people, places } = deps;
+  const { items, ideas, souvenirs, bookQuotes, movieQuotes, projects, cookbooks, people, places } =
+    deps;
   const owners: Record<OwnerKind, OwnerEdits> = {
     souvenir: {
       get: (id) => souvenirs.getSouvenir(id, { includeDeleted: true }),

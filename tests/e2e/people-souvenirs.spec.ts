@@ -131,8 +131,7 @@ test.describe("Personnes in souvenirs and items (017 US1)", () => {
       .getByTestId("link-picker-result")
       .filter({ hasText: "Anniversaire de Léa" })
       .click();
-    await picker(page).getByTestId("link-picker-done").click();
-    await expect(picker(page)).toHaveCount(0);
+    await closePicker(page);
     await expect(page.getByTestId("person-linked-souvenir").getByTestId("linked-row")).toHaveCount(
       2,
     );

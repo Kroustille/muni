@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import type { Item } from "../../src/domain/item";
+import type { Person } from "../../src/domain/person";
 import type { Souvenir } from "../../src/domain/souvenir";
 import { PHONE, signInReady, t } from "./code-projects-helpers";
 import {
@@ -17,7 +18,7 @@ import { parisDateKey } from "./today-helpers";
 /**
  * 028 SC-001 (T2801): how many taps one change takes, keyboard excluded, on a phone. `today` is
  * what the page took before, `direct` what it takes now that the page is edited in place: the
- * souvenir's since T2833, the book's since T2862.
+ * souvenir's since T2833, the book's since T2862, the person's since T2883.
  */
 const TAPS = {
   souvenirTitle: { today: 2, direct: 1 },
@@ -29,6 +30,8 @@ const TAPS = {
   bookAmbiance: { today: 4, direct: 3 },
   bookLoan: { today: 4, direct: 2 },
   bookImpressions: { today: 3, direct: 1 },
+  /** `today`: « ⋯ », « Modifier », « Enregistrer ». */
+  personName: { today: 3, direct: 1 },
 } as const;
 
 test.use(PHONE);
@@ -128,6 +131,25 @@ test.describe("a souvenir", () => {
     expect((await storedSouvenir(page, souvenir.id))?.occurredOn).toBe(parisDateKey(-1));
     expect(hand.taps).toBe(TAPS.souvenirYesterday.direct);
   });
+});
+
+test("a person's name", async ({ page }) => {
+  await signInReady(page);
+  const person = await seedPerson(page, "Cam");
+  await page.goto(`/people/${person.id}`);
+  await expect(page.getByTestId("person-name-title")).toHaveText("Cam");
+
+  const hand = finger();
+  await hand.tap(read(page, "name"));
+  await expect(page.getByTestId("edit-input")).toBeFocused();
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.type("Camille");
+  await page.keyboard.press("Enter");
+
+  await expect(page.getByTestId("undo-toast")).toContainText(t("edit.saved.name"));
+  expect((await storedRow<Person>(page, "persons", person.id))?.name).toBe("Camille");
+  expect(hand.taps).toBe(TAPS.personName.direct);
+  expect(hand.taps).toBeLessThan(TAPS.personName.today);
 });
 
 test.describe("a book", () => {

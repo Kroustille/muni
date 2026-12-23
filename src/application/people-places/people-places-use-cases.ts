@@ -121,7 +121,10 @@ function createEntityUseCases<T extends NamedEntity>(
    * when nothing changes, then the store's transaction applies `fieldsOf` again to the row as it is
    * then, so what a sync or another tab wrote meanwhile stays.
    */
-  const write = (id: string, fieldsOf: (current: T) => EntityFields): Promise<NamedEntityWrite<T>> =>
+  const write = (
+    id: string,
+    fieldsOf: (current: T) => EntityFields,
+  ): Promise<NamedEntityWrite<T>> =>
     serialized(async () => {
       const seen = await store.get(id);
       if (seen === undefined) throw new PeoplePlacesError("not_found");

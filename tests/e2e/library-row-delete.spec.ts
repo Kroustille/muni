@@ -8,9 +8,9 @@ test("deletes a recipe row with undo", async ({ page }) => {
   await addItem(page, "recipe", title);
   await openList(page, "recipes");
   // No per-row « Supprimer » button any more: the row « Actions » sheet (or a swipe left).
-  await expect(
-    page.getByRole("button", { name: selectors.actionDelete, exact: true }),
-  ).toHaveCount(0);
+  await expect(page.getByRole("button", { name: selectors.actionDelete, exact: true })).toHaveCount(
+    0,
+  );
   await deleteRow(page, title);
   await expect(page.getByText(selectors.itemDeleted)).toBeVisible();
   await expect(locators.itemLink(page, title)).toHaveCount(0);

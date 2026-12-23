@@ -3,6 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { ideaTitleFromText } from "../../src/domain/ideas/idea-text";
 import { itemToWire, type Item } from "../../src/domain/item";
 import { ITEM_TEXT_MAX_LENGTH } from "../../src/domain/item-limits";
+import { personToWire, type Person } from "../../src/domain/person";
 import { souvenirToWire, type Souvenir } from "../../src/domain/souvenir";
 import { PHONE, signInReady, t } from "./code-projects-helpers";
 import {
@@ -34,12 +35,13 @@ const COPY_PREFIX = "muni.unfinished:";
 const WORDS = `${" Et puis on a marché jusqu'au phare, sans se presser.".repeat(6).slice(0, 299)}!`;
 const OTHER = "Écrit sur l'ordinateur pendant ce temps.";
 
-/** The long text of the page: a souvenir's story, a book's impressions, an idea. */
+/** The long text of the page: a souvenir's story, a book's impressions, an idea, a person's word. */
 const words = (page: Page) =>
-  page.locator("[data-field=body], [data-field=notes], [data-field=text]");
+  page.locator("[data-field=body], [data-field=notes], [data-field=text], [data-field=note]");
 const title = (page: Page) => page.locator("[data-field=title]");
-/** The page has read the device: an idea has no title of its own. */
-const shown = (page: Page) => page.locator("[data-field=title], [data-field=text]");
+/** The page has read the device: an idea has no title of its own, a person has a name. */
+const shown = (page: Page) =>
+  page.locator("[data-field=title], [data-field=text], [data-field=name]");
 const input = (page: Page) => words(page).getByTestId("edit-input");
 const toast = (page: Page) => page.getByTestId("undo-toast");
 const undo = (page: Page) => page.getByTestId("undo-toast-action").click();
@@ -203,20 +205,59 @@ const IDEA: Kept = {
   },
 };
 
+const PERSON: Kept = {
+  name: "a person",
+  list: "/people",
+  async start(page, text = "Ma cousine, toujours partante pour un pique-nique au bord de l'eau.") {
+    await signInReady(page);
+    const person = await seedPerson(page, "Léa", { note: text });
+    return {
+      id: person.id,
+      path: `/people/${person.id}`,
+      before: text,
+      // Linked to nothing: the way back.
+      person: { path: "/people", name: t("people.title") },
+      writeElsewhere: (change) =>
+        push(
+          page,
+          "/api/sync/people-places/push",
+          (fields_updated_at) => ({
+            persons: [
+              {
+                ...personToWire({
+                  ...person,
+                  ...("text" in change ? { note: change.text } : change),
+                }),
+                fields_updated_at,
+              },
+            ],
+            places: [],
+          }),
+          "note",
+          change,
+        ),
+    };
+  },
+};
+
 // Seeded on this device only: the server refuses a recipe whose ouvrage it doesn't know.
 const RECIPE = keptItem("a recipe", "/lists/recipes", async (page, more) => {
   const alone = { cookbookId: null, sourcePage: null } as const;
   return (await seedFullRecipe(page, { ...alone, ...more })).recipe;
 });
 
-const KEPT = [SOUVENIR, BOOK, RECIPE, TRACK, IDEA];
+const KEPT = [SOUVENIR, BOOK, RECIPE, TRACK, IDEA, PERSON];
 
-const row = async (page: Page, id: string): Promise<Souvenir | Item | undefined> =>
-  (await storedRow<Souvenir>(page, "souvenirs", id)) ?? (await storedRow<Item>(page, "items", id));
+const row = async (page: Page, id: string): Promise<Souvenir | Item | Person | undefined> =>
+  (await storedRow<Souvenir>(page, "souvenirs", id)) ??
+  (await storedRow<Item>(page, "items", id)) ??
+  (await storedRow<Person>(page, "persons", id));
 
 const stored = async (page: Page, id: string): Promise<string | null | undefined> => {
   const found = await row(page, id);
-  return found !== undefined && "body" in found ? found.body : found?.notes;
+  if (found === undefined) return undefined;
+  if ("body" in found) return found.body;
+  return "note" in found ? found.note : found.notes;
 };
 const isDeleted = async (page: Page, id: string) => (await row(page, id))?.deletedAt !== null;
 

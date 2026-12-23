@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
 
 import { souvenirToWire } from "../../src/domain/souvenir";
+import { leaveField, typeInField } from "./direct-edit-helpers";
 import { signIn, t } from "./list-helpers";
 import { addSouvenirPerson } from "./people-places-helpers";
 
@@ -60,14 +61,11 @@ test("rename, note, merge, duplicates and delete keep every link readable", asyn
 
   // A note in her own words, and a new name: both show everywhere (AS1).
   await openPerson(page, "Camille");
-  await page.getByTestId("person-add-note").click();
-  await page.getByTestId("person-note").fill("Ma sœur");
-  await page.getByTestId("person-submit").click();
+  await typeInField(page, "note", "Ma sœur");
+  await leaveField(page, "ok");
   await expect(page.getByTestId("person-note-text")).toHaveText("Ma sœur");
-  await page.getByTestId("person-menu").click();
-  await page.getByTestId("person-menu-edit").click();
-  await page.getByTestId("person-name").fill("Camille Durand");
-  await page.getByTestId("person-submit").click();
+  await typeInField(page, "name", "Camille Durand");
+  await leaveField(page, "enter");
   await expect(page.getByTestId("person-name-title")).toHaveText("Camille Durand");
   await openSouvenir(page, "Pique-nique");
   await expect(withRow(page).getByTestId("souvenir-entity-chip")).toHaveText([

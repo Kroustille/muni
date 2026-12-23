@@ -11,8 +11,7 @@ export const searchLocators = {
   navLink: (page: Page) => page.locator('a[href="/search"]:visible').first(),
   input: (page: Page) => page.getByPlaceholder(searchSelectors.placeholder),
   emptyState: (page: Page) => page.getByText(searchSelectors.empty),
-  resultRow: (page: Page, title: string) =>
-    page.getByRole("listitem").filter({ hasText: title }),
+  resultRow: (page: Page, title: string) => page.getByRole("listitem").filter({ hasText: title }),
   resultLink: (page: Page, title: string) => page.getByRole("link", { name: title }),
 };
 

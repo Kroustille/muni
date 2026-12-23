@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { leaveField, typeInField } from "./direct-edit-helpers";
 import {
   closeQuickAdd,
   openItem,
@@ -112,9 +113,23 @@ test("people and places stay on the app's origin, out of catalogs and covers", a
   await page.goto("/people");
   await page.getByRole("link", { name: PERSON, exact: true }).click();
   await expect(page.getByTestId("person-linked-recommended_by")).toBeVisible();
-  await page.getByTestId("person-add-note").click();
-  await page.getByTestId("person-note").fill("Rencontrée à Colmar");
-  await page.getByTestId("person-submit").click();
+  await typeInField(page, "note", "Rencontrée à Colmar");
+  await leaveField(page, "ok");
+  await expect(page.getByTestId("undo-toast")).toContainText(t("edit.added.note"));
+  await typeInField(page, "name", `${PERSON} Colmar`);
+  await leaveField(page, "enter");
+  await expect(page.getByTestId("undo-toast")).toContainText(t("edit.saved.name"));
+  // What another device receives: the new name goes to the app's own server only.
+  await expect
+    .poll(() =>
+      seen.some(
+        ({ url, body }) =>
+          /people-places\/push/u.test(url) && plain(body).includes("privee colmar"),
+      ),
+    )
+    .toBe(true);
+  await page.getByTestId("undo-toast-action").click();
+  await expect(page.getByTestId("person-name-title")).toHaveText(PERSON);
   await page.goto("/places");
   await page.getByRole("link", { name: PLACE, exact: true }).click();
   await expect(page.getByTestId("place-linked-souvenir")).toBeVisible();
@@ -128,6 +143,11 @@ test("people and places stay on the app's origin, out of catalogs and covers", a
   await openList(page, "books");
   await openItem(page, "Le Petit Prince");
   await expect(page.getByTestId("detail-recommended-by")).toBeVisible();
+
+  // Nor in the address of a page, which a log or a history keeps.
+  expect(seen.filter(({ url }) => MARKERS.some((marker) => plain(url).includes(marker)))).toEqual(
+    [],
+  );
 
   const thirdParty = seen.filter((request) => new URL(request.url).origin !== origin);
   expect(thirdParty.map((request) => request.url)).toEqual([]);

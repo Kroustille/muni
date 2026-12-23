@@ -230,7 +230,9 @@ describe("what a pick writes from a person's or a place's page (017)", () => {
 
     // Someone who has a role there already isn't linked twice.
     expect(
-      await edits.apply(linkEdit({ kind: "person", id: lea.id }, { kind: "item", id: lent.id }, true)),
+      await edits.apply(
+        linkEdit({ kind: "person", id: lea.id }, { kind: "item", id: lent.id }, true),
+      ),
     ).toBeNull();
 
     await picks.pick([candidate("item", lent.id), candidate("souvenir", dinner.id)], null);

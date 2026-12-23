@@ -87,6 +87,8 @@ export type PageRow = {
   /** The « + » line, in order; `|` marks where « Autres… » starts. */
   adds: readonly string[];
   walk?: Walk;
+  /** Built before the rest of its stage. */
+  built?: true;
   other?: OtherState;
 };
 
@@ -311,6 +313,26 @@ const anotherCookbook: Change = {
   },
 };
 
+/** A person's page or a place's, « Un mot » included or not. */
+const entityWalk = (
+  seed: typeof seedPerson | typeof seedPlace,
+  store: "persons" | "places",
+  route: string,
+): Walk => {
+  const page = ({ id }: { id: string }) => ({ path: `${route}/${id}`, id });
+  return {
+    full: async (on) => page(await seed(on, "Chez Léa", { note: "Au bord de l'eau." })),
+    bare: async (on) => page(await seed(on, "Chez Tom")),
+    ready: "[data-field=name]",
+    async stored(on, id) {
+      const row = await storedRow<{ id: string } & Record<string, unknown>>(on, store, id);
+      const { fieldsUpdatedAt: _stamps, ...values } = row!;
+      return values;
+    },
+    always: ["name"],
+  };
+};
+
 const ONE_STAR = t("rating.stars_one").replace("{count}", "1");
 
 export const TABLE: readonly PageRow[] = [
@@ -478,10 +500,26 @@ export const TABLE: readonly PageRow[] = [
     adds: ["body"],
   },
   {
-    page: "Personne, lieu",
+    page: "Personne",
     stage: 4,
-    fields: [line("name"), line("note")],
+    built: true,
+    fields: [
+      line("name", { type: "Léa Martin" }),
+      text("note", { type: "Ma cousine.\n\nToujours partante." }),
+    ],
     adds: ["note"],
+    walk: entityWalk(seedPerson, "persons", "/people"),
+  },
+  {
+    page: "Lieu",
+    stage: 4,
+    built: true,
+    fields: [
+      line("name", { type: "Annecy-le-Vieux" }),
+      text("note", { type: "Le bistrot du coin.\n\nFermé le lundi." }),
+    ],
+    adds: ["note"],
+    walk: entityWalk(seedPlace, "places", "/places"),
   },
   {
     page: "Projet de code",
@@ -554,6 +592,7 @@ export const TABLE: readonly PageRow[] = [
   { page: "Objectif de lecture", stage: 6, fields: [number("target")], adds: [] },
 ];
 
-export const isBuilt = ({ stage }: PageRow): boolean => stage <= STAGE_BUILT;
+export const isBuilt = ({ stage, built }: PageRow): boolean =>
+  stage <= STAGE_BUILT || built === true;
 
 export const builtPages = TABLE.filter(isBuilt);
