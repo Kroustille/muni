@@ -194,16 +194,16 @@ Agent **e2e-helpers**:
 
 Agent **work-rules**:
 
-- [ ] T2844 [P] [S2] Write the tests (failing first) in `tests/unit/direct-edit/work-edits.test.ts`, `tests/unit/items/finish-date-choice-logic.test.ts` and `tests/unit/sw-runtime-caching.test.ts`:
+- [x] T2844 [P] [S2] Write the tests (failing first) in `tests/unit/direct-edit/work-edits.test.ts`, `tests/unit/items/finish-date-choice-logic.test.ts` and `tests/unit/sw-runtime-caching.test.ts`:
   - status: « Lu » from « En cours » p. 212 then undo gives the same status, page and finish day, no reading day added; the same for films; a stored row equal to the one the form wrote (SC-010);
   - loan: from today, date changed, returned; the legacy text cleared; no date without a person;
   - série and tome, saga and ordre: no number without a name; an empty name clears both;
   - editions: linking and unlinking undone on every book they wrote;
   - « Terminé quand ? »: with `saveOn="leave"`, only leaving saves;
   - the worker: `/items/x?edit=1` is looked up and stored as `/items/x`; any other query still goes to the network.
-- [ ] T2845 [S2] Implement `src/application/direct-edit/work-edits.ts` (`statusEdit`, `loanEdit`, `loanReturnEdit`, `seriesEdit`, `sagaEdit`, `recommenderEdit`, `linkEditions`, `unlinkEdition`) over the existing rules. Depends on T2844.
-- [ ] T2846 [S2] Add `saveOn` to `src/components/items/finish-date-choice.tsx`; quick add keeps the default. Depends on T2844.
-- [ ] T2847 [S2] [US6] Drop `edit` from the stored address in `src/app/sw-runtime-caching.ts` ([plan § The edit parameter and quick add](plan.md#the-edit-parameter-and-quick-add)). Run `launch-pages-from-device` and `app-update`. Depends on T2844.
+- [x] T2845 [S2] Implement `src/application/direct-edit/work-edits.ts` (`statusEdit`, `loanEdit`, `loanReturnEdit`, `seriesEdit`, `sagaEdit`, `recommenderEdit`, `linkEditions`, `unlinkEdition`) over the existing rules. Depends on T2844.
+- [x] T2846 [S2] Add `saveOn` to `src/components/items/finish-date-choice.tsx`; quick add keeps the default. Depends on T2844.
+- [x] T2847 [S2] [US6] Drop `edit` from the stored address in `src/app/sw-runtime-caching.ts` ([plan § The edit parameter and quick add](plan.md#the-edit-parameter-and-quick-add)). Run `launch-pages-from-device` and `app-update`. Depends on T2844.
 
 Agent **item-sections**:
 
@@ -220,9 +220,9 @@ Agent **work-page**:
 Agent **work-lists**:
 
 - [ ] T2852 [P] [S2] [US3] Implement `src/components/items/recommender-sheet.tsx` and `src/components/items/loan-sheet.tsx` over `PersonSheet`, tests first in `tests/unit/items/work-sheets.test.ts`: two taps for someone known, the sheet staying on « Depuis le », « Marquer comme rendu », one undo for the sheet. Depends on T2845.
-- [ ] T2853 [P] [S2] [US6] Edit citations in place: `src/components/items/item-quotes.tsx` gains `direct` (words and page as one pair, « Supprimer » under the open one, undo), tests first in `tests/unit/items/item-quotes.test.ts`. « Ajouter une citation » keeps its sheet.
+- [x] T2853 [P] [S2] [US6] Edit citations in place: `src/components/items/item-quotes.tsx` gains `direct` (words and page as one pair, « Supprimer » under the open one, undo), tests first in `tests/unit/items/item-quotes.test.ts`. « Ajouter une citation » keeps its sheet.
 - [ ] T2854 [P] [S2] Implement `src/components/movies/release-reminder-sheet.tsx`, with a hook that schedules the reminder while the page is open, and adapt `src/components/books/book-editions-section.tsx` (its picker openable from « + Autre édition », undo through `linkEditions`). Depends on T2845.
-- [ ] T2855 [P] [S2] [US3] Add `direct` to `src/components/links/linked-section.tsx`: live picker, no roles, only `links` written, role holders out of the picker, no « × » on a role's row. Tests first in `tests/unit/links/linked-section-direct.test.ts`. Without `direct`, nothing changes for workouts, plants, projects and the items of stage 3.
+- [x] T2855 [P] [S2] [US3] Add `direct` to `src/components/links/linked-section.tsx`: live picker, no roles, only `links` written, role holders out of the picker, no « × » on a role's row. Tests first in `tests/unit/links/linked-section-direct.test.ts`. Without `direct`, nothing changes for workouts, plants, projects and the items of stage 3.
 
 ### Wave 7: the swap (two agents, one push)
 
