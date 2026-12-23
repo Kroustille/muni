@@ -293,12 +293,12 @@ _Refined 2026-12-23._ As in stage 3, **each page agent swaps its own page** on i
 
 _Refined 2026-12-23._ As in stages 3 and 4, **each agent swaps its own page** on its branch, with its owner kinds and the `update` of its own stores, its older specs, its table rows, its words and accessibility cases: **project-page** (T2887), **composition-page** (T2888 without the sessions, first half of T2885), **session-sheet** (T2888, the sessions), **set-piece** (T2889, second half of T2885), **exercise-page** (T2890); each does its part of T2886. All go in **one** `integrate-branch.sh` call (T2891). Design: [plan § Stage 5 — Projet, composition, set DJ, morceau en apprentissage, exercice](plan.md#stage-5--projet-composition-set-dj-morceau-en-apprentissage-exercice).
 
-- [ ] T2885 [S5] Write the failing tests of the stage's defects: a composition's field stamped when unchanged; a DJ set's date typed after « Joué » never saved.
-- [ ] T2886 [S5] Add the owner kinds of projects, project days, compositions, sessions, DJ sets, pieces and exercises. An undo never adds activity nor celebrates.
-- [ ] T2887 [P] [S5] Project page: name, link, a day's note where it is.
-- [ ] T2888 [P] [S5] Composition page: title, prochaine séance, style, tempo, humeur, notes, lien; « Date de sortie » and « Date de fin »; the session sheet saving each field.
-- [ ] T2889 [P] [S5] DJ set and learning piece: title, statut, setlist lines, date, piste liée.
-- [ ] T2890 [P] [S5] Music exercise: title, instrument, notes.
+- [x] T2885 [S5] Write the failing tests of the stage's defects: a composition's field stamped when unchanged; a DJ set's date typed after « Joué » never saved.
+- [x] T2886 [S5] Add the owner kinds of projects, project days, compositions, sessions, DJ sets, pieces and exercises. An undo never adds activity nor celebrates.
+- [x] T2887 [P] [S5] Project page: name, link, a day's note where it is.
+- [x] T2888 [P] [S5] Composition page: title, prochaine séance, style, tempo, humeur, notes, lien; « Date de sortie » and « Date de fin »; the session sheet saving each field.
+- [x] T2889 [P] [S5] DJ set and learning piece: title, statut, setlist lines, date, piste liée.
+- [x] T2890 [P] [S5] Music exercise: title, instrument, notes.
 - [ ] T2891 [S5] Swaps, table rows, amendments (020, 022), screenshots, rollout check with its owner half.
 
 ---
