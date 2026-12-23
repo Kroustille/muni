@@ -1,5 +1,7 @@
 # Contract: Book library UI (Phase B)
 
+> **Amended by [028](../../028-edition-directe/spec.md), 2026-12-23.** The book's edit form is gone: everything below is set on the book's page, saved at once with « Annuler ». Tags, série and tome (together) are lines of « Rangement », or « + » buttons when empty. A citation is touched to be edited where it is, with « Supprimer » under it while it is open; adding keeps its sheet. « + Autre édition » opens the picker.
+
 ## Book detail — organization
 
 - **Tags**: chip input; autocomplete from existing tags in library; filter list from tag chip on books list.
@@ -18,11 +20,15 @@
 - Moving back to **En cours**, **À lire** or **En pause** clears the day.
 - A book read on another day, or on an unknown day, stays in **Lus** and its counts but never celebrates and never counts in « Ta semaine », the récap or goals of the current period (data-model Phase E). No list has a bulk status action, so none offers the choice.
 
+> **Amended 2026-12-23 (028).** « edit form » no longer counts among the places a book becomes **Lu**; « Terminé quand ? » keeps its three choices on the page.
+
 ## Lending
 
 - Section **Prêt** : field **Prêté à** (text) + optional date **Depuis le**.
 - Action **Marquer comme rendu** clears `loanedTo` and `loanedAt`.
 - No history list in v1.
+
+> **Amended 2026-12-23 (028).** No « Prêt » section with fields: « + Prêté à » opens a small sheet (a person, saved from today at once, then « Depuis le » and « Marquer comme rendu »).
 
 ## Notes & quotes
 

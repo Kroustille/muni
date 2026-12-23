@@ -218,6 +218,8 @@ All hand-built with Tailwind in `src/components/ui/` (constitution: no component
 | Detail | Read view; « Modifier » → edit mode with a sticky save bar, bottom bar hidden | Read view in the split panel |
 | Sheets | Bottom sheets | Centred dialogs |
 
+*Amended by [028](../specs/028-edition-directe/spec.md), 2026-12-23: the « Detail » row. Souvenirs, books, films and series have one mode: the page is edited where it is read, with no « Modifier » and no save bar; the split panel behaves as the page, with « Ouvrir la fiche » to the full one. The other pages keep this row until their stage.*
+
 Rule: **no page without an entry point**; every top-level destination is within 2 taps on mobile, and every page lights up exactly one slot (`/settings` lights up Aujourd'hui, where its gear lives) ([016 ui-routes](../specs/016-refonte-aube/contracts/ui-routes.md)).
 
 Pratiques rows say what happened last, read from the device so they work offline: « Dernière séance hier », « Séance en cours · Reprendre », « Pratiqué il y a 3 jours », « Dernier arrosage aujourd'hui », « Dernière avancée : hier ». Facts, never reproaches: no streak, no « en retard », no count of missed days; with nothing to tell, the row keeps its plain hint.

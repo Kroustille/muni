@@ -36,6 +36,8 @@ Only for books; other types are unchanged.
 
 ## Book edit form (`?edit=1`)
 
+> **Amended by [028](../../028-edition-directe/spec.md), 2026-12-23.** This form is gone. Title and author are touched on the page; « Conseillé par » is the line under the author, or « + Conseillé par », and opens the person sheet; « Pas encore chez moi » is « + Pas encore chez moi » behind « Autres… », cleared by « Je l'ai », with « Annuler » both ways. No switch, no « Enregistrer ».
+
 « L'essentiel »: Titre · Auteur · **Conseillé par** (`RecommenderField`, moved from « Rangement ») · **Pas encore chez moi** (`role="switch"`, `aria-checked`, `data-testid="edit-not-owned"`, hint « Il apparaît dans « Pas chez moi » et sur ton lien de partage. »). « Rangement » no longer holds the recommender field. Saved with « Enregistrer » like the other fields.
 
 ## « Conseillé par » on every type

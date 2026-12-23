@@ -66,6 +66,8 @@ At a friend's place, Camille tells the owner about « Veiller sur elle ». The o
 5. **Given** the edit form of a book, **When** it opens, **Then** « Conseillé par » sits in « L'essentiel » (after the author) and the « Pas encore chez moi » switch sits right after it.
 6. **Given** no network, **When** the owner marks a book « Pas encore chez moi », **Then** it is saved locally at once and reaches the server at the next sync; an older app version still open elsewhere never clears the mention by editing another field.
 
+*Amended by [028](../028-edition-directe/spec.md), 2026-12-23: in scenarios 3 and 5, the edit form and its switch are gone. On the book's page, « + Pas encore chez moi » (behind « Autres… ») sets the mention and « Je l'ai » clears it; « Conseillé par » is the line under the author, or « + Conseillé par ».*
+
 ---
 
 ### User Story 2 - My « Pas chez moi » books, and « Je l'ai » in one gesture (Priority: P1)
@@ -146,15 +148,18 @@ Before Christmas, the owner opens the « Pas chez moi » tab and taps **Partager
 
 - **FR-001**: Books MUST carry an optional ownership mention « Pas encore chez moi », independent of the reading status (allowed with every status). Absent means « chez moi », which is the value of every existing book and of every row from older clients. Adding a book never sets it unless the owner asks.
 - **FR-002**: The owner MUST be able to set the mention in one tap under a book just added in quick add (catalog hit, ISBN scan, title-only add), in the edit form, and from the row action sheet; offline included.
+  *Amended by [028](../028-edition-directe/spec.md), 2026-12-23: « in the edit form » is now « on the book's page »: « + Pas encore chez moi », behind « Autres… ».*
 - **FR-003**: « Je l'ai » MUST clear the mention in one gesture from the « Pas chez moi » tab (swipe right and row action), from the book's read view, and from quick add when a searched or scanned book already carries it; each with an « Annuler » toast restoring the mention.
 - **FR-004**: Setting or clearing the mention MUST change no other field (status, finish date, loan, recommender).
 - **FR-005**: The mention MUST be shown on the read-view hero (chip), in quick-add rows of existing books (meta « Pas encore chez moi »), as a switch in the edit form, and in the row action sheet.
+  *Amended by [028](../028-edition-directe/spec.md), 2026-12-23: no switch in an edit form any more: on the page, the chip says it and « Je l'ai » clears it.*
 - **FR-006**: Livres MUST offer a **Pas chez moi** tab listing every non-deleted book carrying the mention, any status, sorted by date added (newest first, the list's sort choices apply), with a calm empty state and the **Partager la liste** entry.
 - **FR-007**: The mention MUST sync with per-field LWW like every item field, be optional on the wire, and never be part of a cross-field rule that a merge of independent fields could break.
 
 **« Conseillé par »**
 
 - **FR-008**: Books MUST show « Conseillé par » (the existing `recommendedBy` free text, ≤ 50 000 characters as today) as: a field in « L'essentiel » of the edit form; an optional field under a book just added in quick add (« Conseillé par… »); a line « Conseillé par {nom} » under the author line of the read-view hero. Suggestions come from names already used (existing `recommenders()`).
+  *Amended by [028](../028-edition-directe/spec.md), 2026-12-23: the field in « L'essentiel » is gone. On the page, the line « Conseillé par {nom} » is touched to change it (« + Conseillé par » when empty), in the small person sheet of 017. Films and series show the same line.*
 - **FR-009**: Rows of the « Pas chez moi » tab MUST show the recommender in their meta line (« Delphine de Vigan · Conseillé par Camille »).
 - **FR-010**: Every place that labels or displays the recommender, on every item type, MUST go through one recommender field component (`RecommenderField`) and one display helper (`recommenderLabel()`, with the field label helper beside it), so that 017 swaps them for its person field and person link without changing 018's screens; 018 adds no recommender storage. E2E specs read the wording through the same helpers, never a literal.
 - **FR-039**: The recommender MUST read **« Conseillé par »** on every type that has it — books, films/séries, artistes and morceaux: the field label (`field.recommendedBy` « Conseillé par »), the list meta line (`list.meta.recommendedBy` « Conseillé par {name} ») and the read view's « Informations » row. No user-visible string keeps « Recommandé par » (owner answer 8).

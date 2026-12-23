@@ -1,5 +1,7 @@
 # Contract: Movie / TV library UI (Phase B)
 
+> **Amended by [028](../../028-edition-directe/spec.md), 2026-12-23.** The edit form of films and series is gone: everything below is set on their page, saved at once with « Annuler ». Tags, saga and order (together) and the series reminder (its own sheet) are lines of « Rangement », or « + » buttons when empty. « Vu quand ? » keeps its three choices on the page. Episodes are ticked as before, without a toast. A citation is touched to be edited where it is, with « Supprimer » under it while it is open; adding keeps its sheet.
+
 ## Film vs série
 
 - **Films**: status **À voir**, **Vu**, **En pause** only — never **En cours**.

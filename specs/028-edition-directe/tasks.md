@@ -369,14 +369,17 @@ Each agent owns the files listed, and touches no other file except the shared on
 ```ts
 // ---- setup → everyone -----------------------------------------------------------------------
 // src/application/direct-edit/types.ts
-export type OwnerKind = "souvenir" | "item" | "book_quote" | "movie_quote";   // later stages add theirs
+export type OwnerKind = "souvenir" | "item" | "book_quote" | "movie_quote" | "code_project";   // later stages add theirs
 export type OwnerRef = { kind: OwnerKind; id: string };
 export type FieldRef = { owner: OwnerRef; field: string };
 export type FieldEdit =
   | { owner: { kind: "souvenir"; id: string }; change: (current: Souvenir) => SouvenirPatch }
   | { owner: { kind: "item"; id: string }; change: (current: Item) => ItemPatch }
   | { owner: { kind: "book_quote"; id: string }; change: (current: BookQuote) => BookQuotePatch }
-  | { owner: { kind: "movie_quote"; id: string }; change: (current: MovieQuote) => MovieQuotePatch };
+  | { owner: { kind: "movie_quote"; id: string }; change: (current: MovieQuote) => MovieQuotePatch }
+  // 2026-12-23: a project's links only (« Relier à… » on an item), until stage 5.
+  | { owner: { kind: "code_project"; id: string };
+      change: (current: CodeProject) => { links: readonly CodeProjectLink[] } };
 export type UndoStep =
   | { kind: "fields"; owner: OwnerRef; values: Readonly<Record<string, unknown>> }
   | { kind: "restore"; owner: OwnerRef }
@@ -518,10 +521,18 @@ export function DirectNumber(props: { field: string; name: string; value: number
   read(value: number): string; parse(text: string): number | null | { error: string };
   onCommit(value: number | null): Promise<void>;
   step?: { less: number | null; more: number | null; lessLabel: string; moreLabel: string } }): ReactNode;
-export type PairPart = { value: string; name: string; inputMode?: "text" | "numeric"; suggestions?: readonly string[] };
+export type PairPart = { value: string; name: string; inputMode?: "text" | "numeric"; suggestions?: readonly string[];
+  /** On the first part, a long text (its classes), edited where it is read; the second goes under it. */
+  words?: string };
+export type SavedMessages = { changed: string; added?: string; removed?: string;
+  gone?: string };                                      // deleted elsewhere, when it isn't the whole page
 export function DirectPair(props: { field: string; name: string; first: PairPart; second: PairPart;
-  children: ReactNode; edit(first: string, second: string): FieldEdit | { error: string };
-  messages: { changed: string; added?: string; removed?: string } }): ReactNode;
+  children: ReactNode | ((second: string) => ReactNode);
+  /** `giveBack`: close on the stored values (a required text, emptied). */
+  edit(first: string, second: string): FieldEdit | { error: string; giveBack?: true };
+  messages: SavedMessages;
+  frame?(parts: ReactNode): ReactNode;                 // around the `words` parts: a left rule
+  onRemove?(byKey: boolean): Promise<void> }): ReactNode;   // « Supprimer » under the open pair
 export function DirectTags(props: { field: string; name: string; tags: readonly string[];
   suggestions: readonly string[]; edit(change: (current: readonly string[]) => string[]): FieldEdit;
   messages: { changed: string } }): ReactNode;
@@ -542,6 +553,7 @@ export function statusEdit(id: string, status: ItemStatus, today: string): Field
 export function loanEdit(id: string, personId: string, since: string): FieldEdit;
 export function loanReturnEdit(id: string): FieldEdit;
 export function recommenderEdit(id: string, personId: string | null): FieldEdit;
+export function finishDateEdit(id: string, choice: FinishDateChoice, today: string): FieldEdit;
 export function seriesEdit(id: string, name: string, position: string): FieldEdit | { error: "number" };
 export function sagaEdit(id: string, name: string, order: string): FieldEdit | { error: "number" };
 export function linkEditions(edits: DirectEdits, books: readonly Item[], id: string, targetId: string,
@@ -562,6 +574,8 @@ export function RecommenderSheet(props: { item: Item; open: boolean; onClose(): 
 export function LoanSheet(props: { item: Item; today: string; open: boolean; onClose(): void }): ReactNode;
 export function ReleaseReminderSheet(props: { item: Item; open: boolean; onClose(): void }): ReactNode;
 export function useReleaseReminder(item: Item): { enabled: boolean; airDate: string | null };
+export const isReminderSet: (prefs: { enabled: boolean; airDate: string | null }) => boolean;  // a switch and a day
+export function useHasEditions(item: Item): boolean | null;   // null: not a book, or not read yet
 // ItemQuotes gains: direct?: boolean
 // BookEditionsSection gains: direct?: boolean; pickerOpen?: boolean; onPickerClose?(): void
 // LinkedSection gains: direct?: boolean
@@ -601,6 +615,7 @@ export function expectItemFields(page: Page, values: ItemFieldValues): Promise<v
 | Its read text, its input, its button | `edit-read`, `edit-input`, `edit-open` | — |
 | « OK », « Rétablir », its message | `edit-ok`, `edit-revert`, `edit-message` | — |
 | « Changer » | `edit-change` | — |
+| « Supprimer » under an open pair (a citation) | `edit-remove` | — |
 | « + » line, one button, « Autres… » | `edit-add-line`, `edit-add`, `edit-add-more` | `data-add` on the button |
 | « Rangement », one line | `edit-settings`, `edit-setting` | `data-field` on the line |
 | Hint, « Compris » | `edit-hint`, `edit-hint-ok` | — |

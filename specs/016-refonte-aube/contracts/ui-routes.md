@@ -152,6 +152,10 @@ Top: **Ajouter** button (primary, `data-testid="sidebar-quick-add"`). Then the b
 
 **Edit mode** (`?edit=1`): the full field set (current `ItemDetailForm` fields, grouped under section labels), sticky bar « Annuler » (secondary) / « Enregistrer » (primary); bottom bar hidden; save keeps « Modifications enregistrées » (`role="status"`); dirty + back/Annuler → Sheet « Abandonner les modifications ? » (« Abandonner » / « Continuer à modifier »).
 
+> **Amended by [028](../../028-edition-directe/spec.md), 2026-12-23.** Books, films and series first.
+> **Read mode** is their only mode, top to bottom: « ← {Livres|Films et séries} », without « Modifier »; cover, title, author · year, « Conseillé par », chips, stars; once, on the first pages, « Touche un texte pour le modifier. »; the quick actions (status, « Terminé quand ? » / « Vu quand ? », « Je l'ai », page, « J'ai lu aujourd'hui », next episode); « Tes impressions »; **« Rangement »**, one line for each filled setting (tags, série or saga, ambiance, rythme, prêté à, rappel); the **« + » line** of the empty fields, four then « Autres… » (028 FR-040); citations; jours de lecture, épisodes, éditions; « Liés »; « Résumé »; « Informations », catalog facts only, nothing to touch; « Supprimer ». « Ajouter tes impressions » is « + Impressions » there, and tags, série and saga leave « Informations ».
+> **Edit mode** is gone for them: `?edit=1` opens the page and leaves the address, offline too. In the split panel, « Ouvrir la fiche » (`detail-open-page`) replaces « Modifier ». The other types keep both modes until stage 3.
+
 ## LinkPicker (« Relier à… ») — shared with 015 and 017
 
 Sheet with a search field « Chercher dans tout Muni » and kind chips (Tout · Livres · Films · Musique · Recettes · Souvenirs · Séances · Plantes; 017 adds Personnes · Lieux). Results grouped by kind; selected targets show as removable Chips at the top; « Terminé » applies. Which side stores the link is defined by 015 (souvenir side) and 017 (canonical owner table). On an item before 017, only souvenirs (and « Créer un souvenir ») are offered. Dangling targets render « Élément supprimé » (015 edge case).

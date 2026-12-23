@@ -55,6 +55,8 @@ If the change needs a schema migration, it takes the **next free migration numbe
 - **The page of a day** is the last page known on that day. It is a memory (« mercredi 16 décembre · p. 212 »), not a measure.
 - **Any page change counts**, up or down, from the fiche's − / + or number field and from the edit form. Clearing the page because the status changed does not.
 
+*Amended by [028](../028-edition-directe/spec.md), 2026-12-23: a book has no edit form: the page read is changed on its fiche only (− / + or the number). FR-003 and FR-007 stay as they are; the same holds for US1 scenario 4.*
+
 ## User Scenarios & Testing
 
 ### User Story 1 — « J'ai lu aujourd'hui », in one tap (Priority: P1)
@@ -73,6 +75,8 @@ In the evening, the owner opens Aujourd'hui. Under « En cours », the « Le Nom
 4. **Given** the fiche of a book « En cours », **When** the owner changes the page (− / +, typing, or the edit form), **Then** today is recorded with that page, with no extra tap or toast, and the button reads « ✓ Lu aujourd'hui ». Ten taps on + make one day.
 5. **Given** the fiche of a book « À lire » or « En pause », **When** the owner taps « J'ai lu aujourd'hui », **Then** the book also moves to « En cours », the toast says « Lecture notée. « Dune » est en cours. », and « Annuler » restores both.
 6. **Given** the day changes while the app is open, **When** the date rolls over, **Then** the buttons are ready for the new day.
+
+*Amended by [028](../028-edition-directe/spec.md), 2026-12-23: in scenario 4, « or the edit form » goes.*
 
 ---
 

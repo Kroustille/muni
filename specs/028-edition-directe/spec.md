@@ -6,7 +6,7 @@
 
 **Created**: 2026-12-22
 
-**Status**: Stage 1 (souvenirs) live since 2026-12-23; stage 2 (books, films, series, citations) being built. The owner locked seven product decisions on **2026-12-22** ([Clarifications](#clarifications)). The owner accepted the ten proposals of the former open points the same day ([Accepted proposals](#accepted-proposals)): they are locked too. The [plan](plan.md) and the [tasks](tasks.md) exist (**2026-12-22**). Nothing is built.
+**Status**: Stage 1 (souvenirs) live since 2026-12-23; stage 2 (books, films, series, citations) being built. The owner locked seven product decisions on **2026-12-22** ([Clarifications](#clarifications)). The owner accepted the ten proposals of the former open points the same day ([Accepted proposals](#accepted-proposals)): they are locked too. The [plan](plan.md) and the [tasks](tasks.md) exist (**2026-12-22**).
 
 No schema migration and no new synced data are expected. Unfinished texts are kept on the device only (FR-024); if they need an IndexedDB store, it takes the next version at merge time (**15** today; the code is at 14).
 
@@ -297,7 +297,7 @@ The owner is writing an evening's story on the iPhone. A call comes, iOS closes 
 | Page | Touched directly | Small sheet | « + » line | Read-only | Goes |
 |---|---|---|---|---|---|
 | **Souvenir** | titre, récit, humeur, favori (heart, top right) | date · Avec · Où (« Changer ») | Quelques mots · Humeur · Avec · Lieu | an older free-text place, until it is converted | « Modifier », its sheet |
-| **Livre** | titre, auteur, statut, étoiles, page, « Terminé quand ? », impressions, tags, série + tome, ambiance, rythme, citations | Conseillé par · Prêté à · édition | Impressions · Conseillé par · Tag · Prêté à \| Ambiance · Rythme · Série · Pas encore chez moi · Autre édition | année, éditeur, pages, ISBN, genres, résumé | « Modifier », the form |
+| **Livre** | titre, auteur, statut, étoiles, page, « Terminé quand ? », impressions, tags, série + tome, ambiance, rythme, citations | Conseillé par · Prêté à · édition | Impressions · Conseillé par · Tag · Prêté à \| Auteur · Ambiance · Rythme · Série · Pas encore chez moi · Autre édition | année, éditeur, pages, ISBN, genres, résumé | « Modifier », the form |
 | **Film, série** | titre, statut, étoiles, « Vu quand ? », épisodes, impressions, tags, saga + ordre, ambiance, rythme, citations | Conseillé par · rappel (séries) | Impressions · Conseillé par · Tag · Saga \| Ambiance · Rythme · Rappel (séries) | année, réalisateur, distribution, note du catalogue, IMDb, résumé, plateformes | same |
 | **Recette** | titre, ingrédients, étapes, notes de cuisine | Ouvrage source | Ingrédients · Étapes · Notes de cuisine · Ouvrage | none | same |
 | **Courses** | nom, quantité, unité, précision, « Dans le panier » | none | Précision | none | same, and the always-open précision field |
@@ -319,6 +319,8 @@ The owner is writing an evening's story on the iPhone. A call comes, iOS closes 
 | **Entraînement en cours** | titre, and all of 019 | as today | none | none | « Renommer » |
 | **Objectif de lecture** (`/books/insights`) | the year's number | none | none | statistics | « Enregistrer » |
 | **Progression d'un exercice de sport** | none | none | none | everything | nothing |
+
+*2026-12-23, as built (stage 2):* « + Auteur » shows only on a book without an author (one added by hand), first behind « Autres… ». « Terminé quand ? » and « Vu quand ? » are not a « Date » sheet: they keep their three chips on the page, and a typed date is saved when its field is left.
 
 - **FR-041**: Pages MUST follow one order: header (title, author or date, « Conseillé par », chips, stars); quick actions of today; the owner's long texts and lines; « **Rangement** »; the « + » line; lists (citations, jours de lecture, épisodes, éditions, check-ins); « Liés »; « Résumé »; « **Informations** »; « Supprimer ». « Rangement » shows only filled settings, one line each, label then value: tags, série or saga, ambiance, rythme, prêt, ouvrage, rappel, liens. « Informations » holds catalog facts, and nothing in it reacts.
 - **FR-042**: Entries inside a page (citation, project day, setlist line) MUST be edited where they are, by touching them; « Supprimer » or « Retirer ce jour » shows under the entry while it is open. A **session** of a composition has too many fields for that: it keeps its sheet, where each field is saved when changed, as an exercise's target already is (019). « Début » and « Durée » are one group.

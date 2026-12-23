@@ -150,6 +150,8 @@ Opening a book shows a reading view: large cover, title, author and year, status
 5. **Given** a souvenir linking this book (015), **When** the detail opens, **Then** Liés lists it with its date and first words in italic; **Relier à…** opens the shared picker; **Créer un souvenir** opens a souvenir prefilled with this link.
 6. **Given** read mode, **When** the user taps **Supprimer** at the bottom, **Then** the item is soft-deleted with undo, and the control is not red.
 
+*Amended by [028](../028-edition-directe/spec.md), 2026-12-23: books and films first. In scenarios 3 and 4, a book's, a film's or a series' page has no « Modifier », no `?edit=1` form, no Annuler / Enregistrer bar and no « Abandonner les modifications ? »: each thing is changed where it is read and saved at once, with « Annuler », and `?edit=1` opens the page and leaves the address. The same goes for the « Unsaved edit » edge case. Recipes, courses, music and ideas keep « Modifier » until stage 3.*
+
 ---
 
 ### User Story 7 - Aujourd'hui: a home that keeps me company (Priority: P2)
@@ -258,8 +260,11 @@ When the user marks a book as read, a film as watched, finishes a series or reac
 **Detail page**
 
 - **FR-032**: Item detail MUST open in read mode showing cover, title, creator and year, status, stars, impressions (Newsreader italic), quotes, synopsis, **Liés** and Informations.
+  *Amended by [028](../028-edition-directe/spec.md), 2026-12-23: books and films first: the page still opens for reading, and it is now their only mode. « Rangement » (the filled settings) and one line of « + » buttons (the empty fields) are added; « Informations » keeps the catalog facts (028 FR-011, FR-041).*
 - **FR-033**: Read mode MUST allow single-field writes without edit mode: status, rating, pages read, next episode, shopping check. *Amended 2026-12-18 by 025 (FR-025): the shopping quantity (« Quantité »: − / number / +, unit chips, précision) is a single-field write in read mode too; the number, unit and précision are one write.*
+  *Amended by [028](../028-edition-directe/spec.md), 2026-12-23: on a book's, a film's or a series' page, **every** field the owner can change is written where it is read; the table of 028 FR-040 replaces this list there.*
 - **FR-034**: **Modifier** MUST switch to an edit mode on the same route (`?edit=1`) with the full field set, a sticky **Annuler / Enregistrer** bar and the existing save status; leaving with unsaved changes MUST ask for confirmation.
+  *Amended by [028](../028-edition-directe/spec.md), 2026-12-23: books, films and series first: no « Modifier », no edit mode. Their page is edited where it is read, in the desktop split panel too, where « Ouvrir la fiche » replaces « Modifier ». The other types keep this requirement until stage 3.*
 - **FR-035**: **Liés** MUST list linked entities in both directions (015 souvenirs now; 017 people and places), each opening its detail; **Relier à…** MUST open the shared LinkPicker; **Créer un souvenir** MUST prefill the link. Liés is hidden when empty except for its actions.
 - **FR-036**: Delete MUST be available at the bottom of read mode, with undo, in quiet styling.
 

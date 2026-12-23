@@ -65,6 +65,8 @@ Format: **Decision** / **Rationale** / **Alternatives rejected**. Decisions shar
 
 **Rationale**: Keeps links typed (the owner asked for typed links) without a second screen; the default needs no extra tap. A modal over a sheet over a page is heavy; the visible chip move is as explicit and is undone the same way.
 
+*Amended by [028](../028-edition-directe/spec.md), 2026-12-23: books, films and series first: their picker has no role chips and no « Terminé ». Each role has its own line and sheet, so a role no longer moves from one person to another inside the picker.*
+
 ---
 
 ## R7 — Migration of legacy text: client-side deterministic reconcile
