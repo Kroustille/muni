@@ -42,8 +42,11 @@ export type AchievementTimers = {
 };
 
 export type AchievementTriggersDeps = {
-  /** Inserts newly earned réalisations and returns them (`evaluateAchievements`). */
-  evaluate: () => Promise<Achievement[]>;
+  /**
+   * Inserts newly earned réalisations and returns them (`evaluateAchievements`). It stops once
+   * `superseded`: a local write came meanwhile, whose own evaluation is due.
+   */
+  evaluate: (superseded: () => boolean) => Promise<Achievement[]>;
   queue: Pick<CelebrationQueue, "push">;
   /** Today's calendar day, for the 7-day celebration window. */
   today: () => string;
@@ -78,7 +81,7 @@ export function createAchievementTriggers(deps: AchievementTriggersDeps): Achiev
   let chain: Promise<void> = Promise.resolve();
   let timer: unknown = null;
   let holds = 0;
-  /** Counts the local writes: a silent evaluation that read one must celebrate it. */
+  /** Counts the local writes: an evaluation that one overtakes stops, and celebrates what it read. */
   let localWrites = 0;
   /** What waits for the last release, and whether what it earns celebrates. */
   let due: { celebrate: boolean } | null = null;
@@ -97,7 +100,7 @@ export function createAchievementTriggers(deps: AchievementTriggersDeps): Achiev
       // The local evaluation about to run covers the pulled rows too, and must still celebrate.
       if (!celebrate && timer !== null) return;
       const before = localWrites;
-      const created = await deps.evaluate();
+      const created = await deps.evaluate(() => localWrites !== before);
       if (!celebrate && localWrites === before) return;
       for (const achievement of achievementsToCelebrate(created, deps.today())) {
         deps.queue.push(achievementCelebration(achievement));

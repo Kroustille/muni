@@ -49,6 +49,12 @@ export type EvaluateAchievementsDeps = {
   /** Renders a rule's title for one threshold: « Premier livre lu », « 10 livres lus ». */
   formatTitle: (rule: AchievementRule, threshold: number) => string;
   now: () => number;
+  /**
+   * Something changed since the inputs were read, and another evaluation will come: nothing more is
+   * inserted. An earned réalisation is never taken away, so one read off a « Lu » about to be
+   * undone must not be written (028 FR-018).
+   */
+  superseded?: () => boolean;
   /** Calendar days follow récap (011): Europe/Paris unless told otherwise. */
   timeZone?: string;
   rules?: readonly AchievementRule[];
@@ -119,6 +125,7 @@ export async function evaluateAchievements(deps: EvaluateAchievementsDeps): Prom
       if (known.has(id)) continue;
       // Another tab or a sync pull may have written it meanwhile: never overwrite a row.
       if ((await deps.achievements.get(id)) !== undefined) continue;
+      if (deps.superseded?.() === true) return created;
       const row = achievementSchema.parse({
         id,
         origin: "auto",

@@ -327,6 +327,13 @@ describe("evaluateAchievements", () => {
     expect(achievements.writes).toBe(writes);
   });
 
+  it("writes nothing once a change overtook it", async () => {
+    const { deps, achievements } = setup({ events: dailyEvents("book", 1) });
+    expect(await evaluateAchievements({ ...deps, superseded: () => true })).toEqual([]);
+    expect(achievements.writes).toBe(0);
+    expect(await evaluateAchievements({ ...deps, superseded: () => false })).toHaveLength(1);
+  });
+
   it("never recreates an auto row the user deleted (the tombstone keeps its id)", async () => {
     const id = await achievementId("books_read", 1);
     const tombstone = buildAchievement({

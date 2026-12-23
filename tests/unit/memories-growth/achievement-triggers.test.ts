@@ -36,7 +36,7 @@ function setup(results: Achievement[][] = []) {
     pushed.push(celebration.title);
     return push(celebration);
   };
-  const evaluate = vi.fn(async () => results.shift() ?? []);
+  const evaluate = vi.fn(async (_superseded: () => boolean) => results.shift() ?? []);
   const triggers = createAchievementTriggers({
     evaluate,
     queue,
@@ -180,6 +180,25 @@ describe("réalisations wait while « Annuler » is offered (028 FR-018)", () =>
     advance(60_000);
     await triggers.settled();
     expect(evaluate).toHaveBeenCalledTimes(1);
+  });
+
+  it("tells a running evaluation that a local write overtook it, then evaluates once released", async () => {
+    const { triggers, evaluate } = setup();
+    let release = () => {};
+    const seen: boolean[] = [];
+    evaluate.mockImplementationOnce(async (superseded: () => boolean) => {
+      seen.push(superseded());
+      triggers.localWrite();
+      release = triggers.hold();
+      seen.push(superseded());
+      return [];
+    });
+    await triggers.appStarted();
+    expect(seen).toEqual([false, true]);
+    expect(evaluate).toHaveBeenCalledTimes(1);
+    release();
+    await triggers.settled();
+    expect(evaluate).toHaveBeenCalledTimes(2);
   });
 
   it("holds a sync pull, which stays silent on release", async () => {

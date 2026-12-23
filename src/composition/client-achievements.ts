@@ -72,7 +72,7 @@ export function wireClientAchievements(deps: {
 
   const queue = getCelebrationQueue();
   const triggers = createAchievementTriggers({
-    evaluate: async () => {
+    evaluate: async (superseded) => {
       const created = await evaluateAchievements({
         achievements: deps.stores.achievements,
         domainEvents: deps.domainEvents,
@@ -83,6 +83,7 @@ export function wireClientAchievements(deps: {
         compositions: deps.compositions,
         formatTitle: achievementTitle,
         now: deps.now,
+        superseded,
       });
       if (created.length > 0) deps.scheduleSync();
       return created;
