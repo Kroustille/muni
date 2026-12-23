@@ -151,6 +151,7 @@ Changes to shared code:
 - `src/application/links/link-view.ts`: `LinkedKind` and `LINKED_KINDS` gain `"code_project"` after `"plant"`. New `codeProjectLinkEdges(projects)` edge source (from `code_project.links`), `codeProjectSummary` resolver (title: the name; date: the last progress day; excerpt: null; itemType: null).
 - `src/application/links/link-search.ts`: projects are indexed by name.
 - New `src/application/code-projects/project-link-actions.ts` writes `code_project.links`. The existing `souvenir-link-actions.ts` handles souvenir-owned links.
+  *Amended by [028](../028-edition-directe/spec.md), 2026-12-23: that file is gone. Both pages write these links one by one through the direct edits (`components/links/direct-links.ts`).*
 
 When 017 lands, its `EntityLink` type and `STORED_LINK_KINDS` are reused for `code_project.links` (allowed kinds `item | person | place`). Its LinkIndex (or 016's link view, whichever is on `main`) takes the project edge source like any other. People and places never store outgoing links, as in 017.
 

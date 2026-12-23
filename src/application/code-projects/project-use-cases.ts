@@ -54,8 +54,6 @@ export type CodeProjectUseCases = {
     change: (current: CodeProject) => CodeProjectPatch,
   ): Promise<{ before: CodeProject; after: CodeProject }>;
   updateProject(id: string, patch: CodeProjectPatch): Promise<CodeProject>;
-  /** Replaces the project's own links (items; people and places with 017), deduplicated. */
-  setProjectLinks(id: string, links: readonly CodeProjectLink[]): Promise<CodeProject>;
   archiveProject(id: string): Promise<CodeProject>;
   unarchiveProject(id: string): Promise<CodeProject>;
   /** Soft delete; its progress stays stored but hidden until `restoreProject` (FR-017). */
@@ -175,8 +173,6 @@ export function createCodeProjectUseCases(deps: CodeProjectsUseCaseDeps): CodePr
     editProject,
 
     updateProject: async (id, patch) => (await editProject(id, () => patch)).after,
-
-    setProjectLinks: async (id, links) => (await editProject(id, () => ({ links }))).after,
 
     async archiveProject(id) {
       const archivedAt = nowIso();

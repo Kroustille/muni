@@ -28,7 +28,6 @@ const PROJECT_WRITES = [
   "createProject",
   "editProject",
   "updateProject",
-  "setProjectLinks",
   "archiveProject",
   "unarchiveProject",
   "deleteProject",
