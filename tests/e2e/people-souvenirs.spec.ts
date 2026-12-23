@@ -11,6 +11,9 @@ import {
   setItemFields,
 } from "./list-helpers";
 import { closePicker } from "./people-places-helpers";
+import { recommenderLabel } from "../../src/components/fields/labels";
+import { fieldBox, openField, seedFullBook } from "./direct-edit-helpers";
+import { seedLocal } from "./today-helpers";
 
 /**
  * 017 US1 (T1720, T1748): people in souvenirs and items. A person is created from the picker in
@@ -98,17 +101,14 @@ test.describe("Personnes in souvenirs and items (017 US1)", () => {
       /Pique-nique à Gerland/,
     ]);
 
-    // A book Camille recommended: said on its own line, read in « Liés » (028 FR-019).
+    // A book Camille recommended: said on its own line, not again in « Liés » (028 FR-019).
     await openList(page, "books");
     await addItem(page, "book", "Les Furtifs");
     await openItem(page, "Les Furtifs");
     await setItemFields(page, { recommendedBy: { search: "cam", pick: "Camille" } });
-    const bookRow = page
-      .getByTestId("detail-linked")
-      .getByTestId("linked-row")
-      .filter({ hasText: "Camille" });
-    await expect(bookRow).toContainText(t("links.role.recommended_by"));
-    await expect(bookRow).toHaveAttribute("href", camilleUrl);
+    await expect(page.getByTestId("detail-recommended-by")).toHaveText(recommenderLabel("Camille"));
+    await expect(page.getByTestId("detail-link-picker")).toBeVisible();
+    await expect(page.getByTestId("detail-linked").getByTestId("linked-row")).toHaveCount(0);
     // « Relier à… » links simply: no role to choose there, and Camille has hers already.
     await page.getByTestId("detail-linked").getByTestId("detail-link-picker").click();
     await picker(page).getByTestId("link-picker-kind-person").click();
@@ -160,6 +160,29 @@ test.describe("Personnes in souvenirs and items (017 US1)", () => {
       ).toHaveCount(1, { timeout: 1_000 });
     }).toPass({ timeout: SYNC_WITHIN_MS });
     await other.context().close();
+  });
+
+  test("who recommended or borrowed a book, once deleted: still named, still taken away", async ({
+    page,
+  }) => {
+    await signInReady(page);
+    const { book, recommender, borrower } = await seedFullBook(page);
+    const deletedAt = new Date().toISOString();
+    await seedLocal(page, {
+      persons: [recommender, borrower].map((person) => ({ ...person, deletedAt })),
+    });
+    await page.goto(`/items/${book.id}`);
+    await expect(page.getByTestId("detail-recommended-by")).toHaveText(recommenderLabel("Camille"));
+    await expect(fieldBox(page, "loan")).toContainText("Alex");
+    await expect(page.getByTestId("detail-link-picker")).toBeVisible();
+    await expect(page.locator("[data-testid^=linked-row]")).toHaveCount(0);
+
+    await openField(page, "recommendedBy");
+    await page.getByTestId("person-sheet-remove").tap();
+    await expect(page.getByTestId("detail-recommended-by")).toHaveCount(0);
+    await openField(page, "loan");
+    await page.getByTestId("loan-sheet-return").tap();
+    await expect(fieldBox(page, "loan")).toHaveCount(0);
   });
 
   test("quick add « Avec qui ? » links people to the souvenir just added", async ({ page }) => {

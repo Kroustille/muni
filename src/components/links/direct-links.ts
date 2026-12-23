@@ -28,6 +28,18 @@ const isNamed = (ref: EntityRef): ref is { kind: "person" | "place"; id: string 
 export const isPlainLink = (entry: LinkedEntry): boolean =>
   entry.direction === "outgoing" && isNamed(entry.ref) && (entry.role ?? "linked") === "linked";
 
+/**
+ * « Liés » without who recommended the item or borrowed it: the header and « Rangement » name them,
+ * a deleted one included. Only someone this device doesn't know stays, since those lines are blank.
+ */
+export function withoutRoles(groups: readonly LinkedGroup[]): LinkedGroup[] {
+  const hasOwnLine = ({ direction, role, summary }: LinkedEntry) =>
+    direction === "outgoing" && (role ?? "linked") !== "linked" && summary !== null;
+  return groups
+    .map((group) => ({ ...group, entries: group.entries.filter((entry) => !hasOwnLine(entry)) }))
+    .filter(({ entries }) => entries.length > 0);
+}
+
 /** What the picker starts with, and who it never offers: those a role already names. */
 export function pickable(
   target: EntityRef,

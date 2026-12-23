@@ -258,6 +258,7 @@ The owner is writing an evening's story on the iPhone. A call comes, iOS closes 
 - **FR-017**: A direct edit MUST have the same consequences as today's: a new page records a reading day (026 FR-003), « Lu » is dated today and celebrates, goals are counted again.
 - **FR-018**: « Annuler » MUST restore, never act: it records no reading day, celebrates nothing, creates nobody. It MUST remove a reading day or a person that the undone change created, unless something else holds it. A réalisation MUST wait until « Annuler » is gone before it is created: a deleted one never comes back (015 FR-021), so an undone change must never have earned it.
 - **FR-019**: « Conseillé par » and « Prêté à » MUST be set on their own line only. « Relier à… » on an item no longer offers roles; « Liés » still names them (« Camille · T'a conseillé »).
+  *Amended 2026-12-23: on a page edited in place, « Liés » no longer names them. The header and « Rangement » already do, a deleted person included. A plain link to the same person keeps its row, and the person's page still lists the item.*
 - **FR-020**: In the sheet « Ouvrage source », the author and ISBN of the ouvrage MUST sit apart, under « Vaut pour toutes les recettes de cet ouvrage. ». They MUST be written only when the owner changed them.
 
 **« Annuler »**
@@ -329,6 +330,7 @@ The owner is writing an evening's story on the iPhone. A call comes, iOS closes 
 
   *Amended 2026-12-23:* « J'ai lu aujourd'hui » is among the quick actions of a book until it is « Lu ». « Jours de lecture » stays on every book.
 
+  *Amended 2026-12-23: « Liés » leaves out who recommended or borrowed the item (FR-019); « Lier à une édition… » is a quiet button, like « Relier à… »; an open citation of a book shows « p. » before its page number.*
 - **FR-042**: Entries inside a page (citation, project day, setlist line) MUST be edited where they are, by touching them; « Supprimer » or « Retirer ce jour » shows under the entry while it is open. A **session** of a composition has too many fields for that: it keeps its sheet, where each field is saved when changed, as an exercise's target already is (019). « Début » and « Durée » are one group.
 
 **Rollout**

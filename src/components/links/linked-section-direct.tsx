@@ -9,7 +9,13 @@ import { isLinkableItemType } from "@/domain/entity-link";
 import type { ItemType } from "@/domain/item";
 import { t } from "@/i18n";
 
-import { createDirectLinkPicks, isPlainLink, linkEdit, pickable } from "./direct-links";
+import {
+  createDirectLinkPicks,
+  isPlainLink,
+  linkEdit,
+  pickable,
+  withoutRoles,
+} from "./direct-links";
 import { LinkPicker } from "./link-picker";
 import { LinkedCard } from "./linked-card";
 import { projectSideOf } from "./linked-candidates";
@@ -17,7 +23,7 @@ import { useLinked } from "./use-linked";
 
 /**
  * « Liés » inside a page's `DirectEditScope` (028 FR-019): « Relier à… » saves each pick at once.
- * « T'a conseillé » and « Prêté à » are read here, and set on their own line only.
+ * « Conseillé par » and « Prêté à » are read and set on their own line only.
  */
 export function DirectLinkedSection({
   target,
@@ -67,7 +73,8 @@ export function DirectLinkedSection({
   }, [groups, pickerTestId]);
 
   if (groups === null) return null;
-  if (groups.length === 0 && toSouvenirLink(target) === null) return null;
+  const shown = withoutRoles(groups);
+  if (shown.length === 0 && toSouvenirLink(target) === null) return null;
 
   const { selection, named } = pickable(target, groups);
   const projectSide = projectActions !== null ? projectSideOf(target) : null;
@@ -99,7 +106,7 @@ export function DirectLinkedSection({
   return (
     <LinkedCard
       target={target}
-      groups={groups}
+      groups={shown}
       testId={testId}
       pickerTestId={pickerTestId}
       sectionRef={sectionRef}

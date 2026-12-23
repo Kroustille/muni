@@ -76,9 +76,9 @@ test("legacy recommenders and borrowers become people once, then the field propo
   // The book lent to Léa keeps its day; the text is gone from the device.
   await openList(page, "books");
   await openItem(page, "Dune");
-  await expect(
-    page.getByTestId("detail-linked").getByTestId("linked-row").filter({ hasText: "Léa" }),
-  ).toContainText(t("links.role.loanedSince").replace("{date}", "8 nov."));
+  await expect(page.locator('[data-field="loan"][data-pattern]')).toContainText(
+    t("detail.loan").replace("{name}", "Léa").replace("{date}", "8 nov."),
+  );
   expect(await readLocalItem(page, "Dune")).toMatchObject({
     loanedTo: null,
     loanedToPersonId: expect.any(String),

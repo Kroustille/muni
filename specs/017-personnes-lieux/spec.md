@@ -161,9 +161,10 @@ Global search finds people and places by name; Souvenirs lists **Personnes** and
 - **FR-005**: Items of every type except shopping and ideas (021 FR-064) MUST be able to link people and places through « Relier à… », max **20** links per item.
 - **FR-006**: « Conseillé par » (books, films/séries, artistes, morceaux) and « Prêté à » (books, with the existing loan date) MUST reference a Personne.
 - **FR-007**: Picking a person from an item page MUST offer a role: « Lien simple » (default; no label is shown for it afterwards), « T'a conseillé », « Prêté à » (books only, loan date today).
-  *Amended by [028](../028-edition-directe/spec.md), 2026-12-23: on a book's, a film's or a series' page, « Relier à… » makes simple links only, without role chips. « T'a conseillé » and « Prêté à » are set on their own line only (028 FR-019); « Liés » still names them. Artists and tracks keep the role chips until stage 3.*
+  *Amended by [028](../028-edition-directe/spec.md), 2026-12-23: on a book's, a film's or a series' page, « Relier à… » makes simple links only, without role chips. « T'a conseillé » and « Prêté à » are set on their own line only (028 FR-019). Artists and tracks keep the role chips until stage 3.*
 - **FR-008**: Each link MUST be stored once, on its canonical owner (data-model § Canonical owner), whichever page it was created from.
 - **FR-009**: Backlinks MUST be computed locally from stored links (never stored twice) and shown in the « Liés » section of every item, souvenir, person and place detail, grouped and labelled by role.
+  *Amended by [028](../028-edition-directe/spec.md), 2026-12-23: on a book's, a film's or a series' page, « Liés » leaves out « T'a conseillé » and « Prêté à », which the header and « Rangement » already show (028 FR-019). The person's page still groups by role.*
 - **FR-010**: There MUST be no free-text link syntax and no graph view.
 
 **Pages and lists**

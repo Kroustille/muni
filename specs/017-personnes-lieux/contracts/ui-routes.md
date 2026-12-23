@@ -62,6 +62,7 @@ Same layout with a `MapPin` tile; groups « Souvenirs ici », « Liés », « R�
 ## Item read view (016) additions
 
 - Liés rows: « Camille · T'a conseillé », « Léa · Prêté depuis le 8 nov. », « Strasbourg » (simple links carry no label).
+  *Amended by [028](../../028-edition-directe/spec.md), 2026-12-23: not on a book's, a film's or a series' page, whose « Liés » leaves out the two roles.*
 - Livres list indicator « Prêté » becomes meta « Prêté à Léa ».
 - Filtres sheet: « Conseillé par » person chips (people who recommended at least one item of this type).
 - The hero line « Conseillé par Camille » (018) and row meta use the person's name through `recommenderLabel()`.
