@@ -269,6 +269,7 @@ class Device {
       people: unused,
       places: unused,
       goals: unused,
+      achievements: unused,
       souvenirs,
       removeIfUnused: async () => undefined,
       withoutCelebrations: (task) => task(),

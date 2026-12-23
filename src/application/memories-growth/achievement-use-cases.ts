@@ -47,7 +47,7 @@ export type CreateManualAchievementInput = {
   /** `YYYY-MM-DD`, defaults to today; never after today. */
   earnedOn?: string;
   body?: string | null;
-  /** Deduplicated; at most 10; never a shopping item. */
+  /** Deduplicated; at most 20; never a shopping item. */
   links?: SouvenirLink[];
 };
 
@@ -78,6 +78,15 @@ export type AchievementUseCases = {
   createManualAchievement(input: CreateManualAchievementInput): Promise<Achievement>;
   /** Manual réalisations only; an auto one is read-only (`read_only`). */
   updateManualAchievement(id: string, patch: ManualAchievementPatch): Promise<Achievement>;
+  /**
+   * 028: edits from what the réalisation holds at the write, and returns the row it replaced
+   * (« Annuler » puts it back). `change` may run twice and must not await: keep it a pure function.
+   * When nothing changed, nothing is written and `after` is `before`.
+   */
+  editManualAchievement(
+    id: string,
+    change: (current: Achievement) => ManualAchievementPatch,
+  ): Promise<{ before: Achievement; after: Achievement }>;
   /** Soft delete, any origin; an auto réalisation deleted is never earned again. */
   deleteAchievement(id: string): Promise<Achievement>;
   restoreAchievement(id: string): Promise<Achievement>;
@@ -141,7 +150,38 @@ const sameLinks = (a: readonly SouvenirLink[], b: readonly SouvenirLink[]): bool
   a.length === b.length && a.every((link, index) => sameSouvenirLink(link, b[index]!));
 
 type EditableField = "title" | "earnedOn" | "body" | "links";
-type ChangeableField = EditableField | "deletedAt" | "celebratedAt";
+type AchievementFields = Partial<Pick<Achievement, EditableField | "deletedAt" | "celebratedAt">>;
+type AchievementWrite = { before: Achievement; after: Achievement };
+
+/** The fields of `changes` whose value differs from what `current` holds. */
+function changedFields(
+  current: Achievement,
+  changes: AchievementFields,
+): (keyof AchievementFields)[] {
+  return (Object.keys(changes) as (keyof AchievementFields)[]).filter((field) =>
+    field === "links"
+      ? !sameLinks(current.links, changes.links!)
+      : changes[field] !== current[field],
+  );
+}
+
+/** `current` with `changes`, stamping only what changed; null when nothing did. */
+function withChanges(
+  current: Achievement,
+  changes: AchievementFields,
+  stamp: string,
+): Achievement | null {
+  const changed = changedFields(current, changes);
+  if (changed.length === 0) return null;
+  return achievementSchema.parse({
+    ...current,
+    ...Object.fromEntries(changed.map((field) => [field, changes[field]])),
+    fieldsUpdatedAt: {
+      ...current.fieldsUpdatedAt,
+      ...Object.fromEntries(changed.map((field) => [field, stamp])),
+    },
+  });
+}
 
 export function createAchievementUseCases(deps: AchievementUseCasesDeps): AchievementUseCases {
   const hlc = createFitnessHlc(deps.meta, deps.idGenerator, deps.now);
@@ -149,55 +189,67 @@ export function createAchievementUseCases(deps: AchievementUseCasesDeps): Achiev
   const today = (): string => souvenirCalendarDay(deps.now(), timeZone);
   const nowIso = (): string => new Date(deps.now()).toISOString();
 
-  async function cleanLinks(links: readonly SouvenirLink[]): Promise<SouvenirLink[]> {
-    const deduped = dedupeLinks(links);
+  async function checkLinkTargets(links: readonly SouvenirLink[]): Promise<void> {
     const lookup = deps.linkTargets;
-    if (lookup !== undefined) {
-      for (const link of deduped) {
-        if (!(await isLinkableTarget(link, lookup))) throw new AchievementError("invalid_link");
-      }
+    if (lookup === undefined) return;
+    for (const link of links) {
+      if (!(await isLinkableTarget(link, lookup))) throw new AchievementError("invalid_link");
     }
-    return deduped;
   }
 
-  async function cleanPatch(
-    patch: ManualAchievementPatch,
-  ): Promise<Partial<Pick<Achievement, EditableField>>> {
+  function cleanPatch(patch: ManualAchievementPatch): Partial<Pick<Achievement, EditableField>> {
     const changes: Partial<Pick<Achievement, EditableField>> = {};
     if (patch.title !== undefined) changes.title = cleanTitle(patch.title);
     if (patch.earnedOn !== undefined) changes.earnedOn = cleanDate(patch.earnedOn, today());
     if (patch.body !== undefined) changes.body = cleanBody(patch.body);
-    if (patch.links !== undefined) changes.links = await cleanLinks(patch.links);
+    if (patch.links !== undefined) changes.links = dedupeLinks(patch.links);
     return changes;
   }
 
-  async function requireRow(id: string): Promise<Achievement> {
-    const current = await deps.achievements.get(id);
-    if (current === undefined) throw new AchievementError("not_found");
-    return current;
-  }
+  let queue: Promise<unknown> = Promise.resolve();
+  const serialized = <T>(task: () => Promise<T>): Promise<T> => {
+    const run = queue.then(task, task);
+    queue = run.catch(() => undefined);
+    return run;
+  };
 
-  /** Writes only the fields whose value changed, each with a fresh HLC stamp. */
-  async function applyChanges(
-    current: Achievement,
-    changes: Partial<Pick<Achievement, ChangeableField>>,
-  ): Promise<Achievement> {
-    const changed = (Object.keys(changes) as (keyof typeof changes)[]).filter((field) => {
-      if (field === "links") return !sameLinks(current.links, changes.links!);
-      return changes[field] !== current[field];
+  /**
+   * Every write to an existing réalisation, as safe as a souvenir's (`souvenir-use-cases.ts`): one
+   * at a time on this page, and `fieldsOf` applied again, in the store's transaction, to the row as
+   * it is then. The first read draws no stamp when nothing changes, and checks what a transaction
+   * can't wait for.
+   */
+  const write = (
+    id: string,
+    fieldsOf: (current: Achievement) => AchievementFields,
+  ): Promise<AchievementWrite> =>
+    serialized(async () => {
+      const seen = await deps.achievements.get(id);
+      if (seen === undefined) throw new AchievementError("not_found");
+      const planned = fieldsOf(seen);
+      if (changedFields(seen, planned).length === 0) return { before: seen, after: seen };
+      await checkLinkTargets(
+        (planned.links ?? []).filter(
+          (link) => !seen.links.some((held) => sameSouvenirLink(held, link)),
+        ),
+      );
+      const stamp = await hlc.nextFieldStamp();
+      const written = await deps.achievements.update(id, (current) =>
+        withChanges(current, fieldsOf(current), stamp),
+      );
+      if (written === undefined) throw new AchievementError("not_found");
+      return written;
     });
-    if (changed.length === 0) return current;
-    const stamp = await hlc.nextFieldStamp();
-    const next: Achievement = {
-      ...current,
-      ...Object.fromEntries(changed.map((field) => [field, changes[field]])),
-      fieldsUpdatedAt: {
-        ...current.fieldsUpdatedAt,
-        ...Object.fromEntries(changed.map((field) => [field, stamp])),
-      },
-    };
-    return deps.achievements.upsert(achievementSchema.parse(next));
-  }
+
+  const editManual = (
+    id: string,
+    change: (current: Achievement) => ManualAchievementPatch,
+  ): Promise<AchievementWrite> =>
+    write(id, (current) => {
+      if (current.deletedAt !== null) throw new AchievementError("not_found");
+      if (current.origin !== "manual") throw new AchievementError("read_only");
+      return cleanPatch(change(current));
+    });
 
   return {
     today,
@@ -214,7 +266,8 @@ export function createAchievementUseCases(deps: AchievementUseCasesDeps): Achiev
     },
 
     async createManualAchievement(input) {
-      const fields = await cleanPatch({ ...input, earnedOn: input.earnedOn ?? today() });
+      const fields = cleanPatch({ ...input, earnedOn: input.earnedOn ?? today() });
+      await checkLinkTargets(fields.links ?? []);
       const stamp = await hlc.nextFieldStamp();
       const row = achievementSchema.parse({
         id: deps.idGenerator.newId(),
@@ -234,29 +287,27 @@ export function createAchievementUseCases(deps: AchievementUseCasesDeps): Achiev
       return deps.achievements.upsert(row);
     },
 
-    async updateManualAchievement(id, patch) {
-      const current = await requireRow(id);
-      if (current.deletedAt !== null) throw new AchievementError("not_found");
-      if (current.origin !== "manual") throw new AchievementError("read_only");
-      return applyChanges(current, await cleanPatch(patch));
-    },
+    editManualAchievement: editManual,
+
+    updateManualAchievement: async (id, patch) => (await editManual(id, () => patch)).after,
 
     async deleteAchievement(id) {
-      const current = await requireRow(id);
-      if (current.deletedAt !== null) return current;
-      return applyChanges(current, { deletedAt: nowIso() });
+      const deletedAt = nowIso();
+      const { after } = await write(id, (current) =>
+        current.deletedAt === null ? { deletedAt } : {},
+      );
+      return after;
     },
 
-    async restoreAchievement(id) {
-      const current = await requireRow(id);
-      if (current.deletedAt === null) return current;
-      return applyChanges(current, { deletedAt: null });
-    },
+    restoreAchievement: async (id) => (await write(id, () => ({ deletedAt: null }))).after,
 
     async markCelebrated(id) {
-      const current = await deps.achievements.get(id);
-      if (current === undefined || current.celebratedAt !== null) return current;
-      return applyChanges(current, { celebratedAt: nowIso() });
+      if ((await deps.achievements.get(id)) === undefined) return undefined;
+      const celebratedAt = nowIso();
+      const { after } = await write(id, (current) =>
+        current.celebratedAt === null ? { celebratedAt } : {},
+      );
+      return after;
     },
 
     subscribe: (listener) => deps.achievements.subscribe(listener),

@@ -1,5 +1,6 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
 
+import { leaveField, typeInField } from "./direct-edit-helpers";
 import {
   addItem,
   locators,
@@ -121,7 +122,7 @@ test("first book read: « Premier livre lu » earned once, celebrated once, kept
   );
   await expect(page.getByTestId("achievement-linked-row")).toContainText(book);
   // Auto réalisations are read-only, except for deletion.
-  await expect(page.getByTestId("achievement-edit")).toHaveCount(0);
+  await expect(page.locator("[data-field], [data-add]")).toHaveCount(0);
   await expect(page.getByTestId("achievement-delete")).toBeVisible();
 
   // Exactly one row, dated today, remembered as celebrated (so no device replays it).
@@ -189,7 +190,7 @@ test("history older than a week is earned silently, and a deleted réalisation i
   await expect(page.getByTestId("achievement-gone")).toHaveText(
     t("progression.achievement.detail.deleted"),
   );
-  await page.getByTestId("achievement-undo").click();
+  await page.getByTestId("undo-toast-action").click();
   await expect(page.getByTestId("achievement-title")).toHaveText(FIRST_BOOK);
   await page.getByTestId("achievement-delete").click();
   await expect(page.getByTestId("achievement-gone")).toBeVisible();
@@ -228,16 +229,13 @@ test("a manual réalisation is editable and shows in Fil de vie under « Réalis
     t("progression.achievement.origin.manual"),
   );
 
-  // Manual réalisations can be edited.
+  // Manual réalisations are edited where they are read (028).
   await card(page, title).click();
   await expect(page.getByTestId("achievement-body")).toContainText("21 km sous la pluie");
-  await page.getByTestId("achievement-edit").click();
   const renamed = "Premier semi-marathon de Paris";
-  await sheet(page).getByLabel(t("field.title"), { exact: true }).fill(renamed);
-  await sheet(page).getByTestId("achievement-submit").click();
-  await expect(sheet(page)).toHaveCount(0);
-  await expect(page.getByTestId("achievement-title")).toHaveText(renamed);
-  await expect(page.getByTestId("achievement-save-status")).toHaveText(t("memories.saved"));
+  await typeInField(page, "title", renamed);
+  await leaveField(page, "enter");
+  await expect(page.getByTestId("undo-toast")).toContainText(t("edit.saved.title"));
 
   // Fil de vie: the « Réalisations » chip, then its month; the entry opens the detail.
   await page.goto("/souvenirs");
@@ -260,7 +258,7 @@ test("a manual réalisation is editable and shows in Fil de vie under « Réalis
   await expect(page.locator(`[data-testid=timeline-day][data-date="${earnedOn}"]`)).toBeVisible();
   await entry.getByTestId("timeline-entry-link").click();
   await expect(page).toHaveURL(/\/progression\/realisations\/[^/]+$/);
-  await expect(page.getByTestId("achievement-title")).toHaveText(renamed);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(renamed);
 });
 
 async function openSecondDevice(browser: Browser, signedIn: Page): Promise<Page> {

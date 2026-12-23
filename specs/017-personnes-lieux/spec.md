@@ -144,7 +144,7 @@ Global search finds people and places by name; Souvenirs lists **Personnes** and
 - **Merge chains** (A into B, later B into C): references resolve through up to 5 hops and are rewritten to the survivor.
 - **Linked item or souvenir deleted**: its backlink disappears from the person/place page; restoring it brings the backlink back.
 - **Shopping items**: cannot be linked to people or places.
-- **Auto réalisations** (015): links unchanged; manual réalisations may link people and places.
+- **Auto réalisations** (015): links unchanged; manual réalisations may link people and places. *Amended by [028](../028-edition-directe/spec.md), 2026-12-23: on its page, such a link is a row of « Liés » with a cross.*
 - **Older app versions** still open in a tab: they may fail to read items or souvenirs carrying new fields or link kinds until the page reloads (the service worker updates on next load, as for previous schema additions — 020 `code_project`, 021 idea fields). They never lose data: a row they cannot parse is never written back, and their older stamps lose every merge. To narrow the window, the server leaves the three new item keys out of a row while they are null, so an older tab keeps syncing items that carry no person (research R11).
 - **Person deleted while another device, offline, links it**: after sync the new link shows « Camille · supprimé ».
 

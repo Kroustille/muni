@@ -87,7 +87,7 @@ export function SouvenirEntityRow({
 
   const [picks] = useState(() =>
     createLinkPicks({
-      souvenirId: id,
+      edit: (change) => souvenirEdit(id, (current) => ({ links: change(current.links) })),
       apply,
       show,
       say: (before, after) => entityMessage(field, before, after),

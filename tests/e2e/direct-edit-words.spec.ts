@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { achievementToWire, type Achievement } from "../../src/domain/achievement";
 import { goalToWire, type Goal } from "../../src/domain/goal";
 import { ideaTitleFromText } from "../../src/domain/ideas/idea-text";
 import { itemToWire, type Item } from "../../src/domain/item";
@@ -12,6 +13,7 @@ import {
   killAndReopen,
   leaveField,
   openField,
+  seedFullAchievement,
   seedFullBook,
   seedFullGoal,
   seedFullRecipe,
@@ -26,7 +28,7 @@ import { buildItem, seedLocal } from "./today-helpers";
 
 /**
  * 028 US4 (T2834, T2863), SC-004: no way out of a text being typed loses a word. Each test types
- * 300 characters after a souvenir's story, a book's impressions, a recipe's notes or an idea, key by key,
+ * 300 characters after a souvenir's story, a book's impressions, a recipe's notes, a réalisation or an idea, key by key,
  * then leaves in one way. What the owner reads on the page and what the device stores are both checked, and « Annuler »
  * gives the exact text back.
  */
@@ -104,6 +106,43 @@ const SOUVENIR: Kept = {
               {
                 ...souvenirToWire({
                   ...souvenir,
+                  ...("text" in change ? { body: change.text } : change),
+                }),
+                fields_updated_at,
+              },
+            ],
+          }),
+          "body",
+          change,
+        ),
+    };
+  },
+};
+
+const ACHIEVEMENT: Kept = {
+  name: "a réalisation",
+  list: "/progression/realisations",
+  async start(page, text) {
+    await signInReady(page);
+    const person = await seedPerson(page, "Noé");
+    const { achievement } = await seedFullAchievement(page, {
+      links: [{ kind: "person", id: person.id }],
+      ...(text ? { body: text } : {}),
+    });
+    return {
+      id: achievement.id,
+      path: `/progression/realisations/${achievement.id}`,
+      before: achievement.body ?? "",
+      person: { path: `/people/${person.id}`, name: person.name },
+      writeElsewhere: (change) =>
+        push(
+          page,
+          "/api/sync/memories-growth/push",
+          (fields_updated_at) => ({
+            achievements: [
+              {
+                ...achievementToWire({
+                  ...achievement,
                   ...("text" in change ? { body: change.text } : change),
                 }),
                 fields_updated_at,
@@ -283,7 +322,7 @@ const GOAL: Kept = {
   },
 };
 
-const KEPT = [SOUVENIR, BOOK, RECIPE, TRACK, IDEA, PERSON, GOAL];
+const KEPT = [SOUVENIR, BOOK, RECIPE, TRACK, IDEA, PERSON, GOAL, ACHIEVEMENT];
 
 /** Where each page's text is: the store, then the field. */
 const TEXTS = [
@@ -291,6 +330,7 @@ const TEXTS = [
   ["items", "notes"],
   ["persons", "note"],
   ["goals", "reflection"],
+  ["achievements", "body"],
 ] as const;
 
 type StoredText = { id: string; deletedAt: string | null } & Record<string, unknown>;

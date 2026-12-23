@@ -125,6 +125,8 @@ Muni recognizes meaningful milestones from the user's own data — first/10th/50
 2. **Given** an earned réalisation, **When** the user views **Réalisations**, **Then** it shows title, date earned, and the item(s) that triggered it.
 3. **Given** the user un-marks the triggering item, **When** recomputed, **Then** the réalisation remains (achievements are never taken away) unless the user deletes it.
 4. **Given** a manual réalisation, **When** saved, **Then** it behaves like an auto one (timeline, look-back).
+
+   *Amended by [028](../028-edition-directe/spec.md), 2026-12-23: afterwards, its title, date, words and links are changed on its own page, where they are read; there is no edit form. An auto one stays read-only.*
 5. **Given** no achievements yet, **When** the view opens, **Then** the empty state is encouraging, with no counters of "locked" badges.
 
 ---
@@ -196,7 +198,7 @@ The monthly and yearly **Récap** (011) gain a **Moments forts** section: souven
 - **FR-019**: The system MUST evaluate a fixed, versioned set of local achievement rules over domain data and create réalisations when thresholds are crossed.
 - **FR-020**: Auto réalisations MUST have deterministic identities so the same achievement is never duplicated across devices.
 - **FR-021**: Earned réalisations MUST NOT be revoked automatically.
-- **FR-022**: Users MUST be able to add manual réalisations (title, date, optional text and links) and delete any réalisation.
+- **FR-022**: Users MUST be able to add manual réalisations (title, date, optional text and links) and delete any réalisation. *Amended by [028](../028-edition-directe/spec.md), 2026-12-23: 20 links at most, as a souvenir, on the page as in the store and on the server.*
 - **FR-023**: A newly earned réalisation MUST show a short, dismissible celebration; no locked-badge grids, points, or levels.
 
 **Récap integration**

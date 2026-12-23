@@ -12,6 +12,7 @@ import {
 import type { OwnerKind } from "@/application/direct-edit/types";
 import { createIdeaUseCases } from "@/application/ideas/idea-use-cases";
 import { createItemUseCases } from "@/application/items";
+import { createAchievementUseCases } from "@/application/memories-growth/achievement-use-cases";
 import { createGoalUseCases } from "@/application/memories-growth/goal-use-cases";
 import { createSouvenirUseCases } from "@/application/memories-growth/souvenir-use-cases";
 import { createPeoplePlacesUseCases } from "@/application/people-places/people-places-use-cases";
@@ -70,6 +71,16 @@ describe("the limits of the fields", () => {
         now,
       });
       return useCases.createSouvenir({ title: "Dîner", [field]: value });
+    },
+    async achievement(field, value) {
+      const useCases = createAchievementUseCases({
+        achievements: memorySyncedStore(),
+        meta: new InMemoryItemRepository().meta,
+        idGenerator: { newId: () => ID },
+        now,
+      });
+      const { id } = await useCases.createManualAchievement({ title: "Permis" });
+      return useCases.updateManualAchievement(id, { [field]: value });
     },
     async item(field, value) {
       const useCases = createItemUseCases({

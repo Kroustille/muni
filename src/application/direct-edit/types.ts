@@ -1,8 +1,10 @@
 import type { BookQuotePatch } from "@/application/books/book-quotes";
+import type { ManualAchievementPatch } from "@/application/memories-growth/achievement-use-cases";
 import type { GoalPatch } from "@/application/memories-growth/goal-use-cases";
 import type { SouvenirPatch } from "@/application/memories-growth/souvenir-use-cases";
 import type { MovieQuotePatch } from "@/application/movies/movie-quotes";
 import type { NamedEntityPatch } from "@/application/people-places/people-places-use-cases";
+import type { Achievement } from "@/domain/achievement";
 import type { BookQuote } from "@/domain/book-quote";
 import type { CodeProject, CodeProjectLink } from "@/domain/code-project";
 import type { Cookbook } from "@/domain/cookbook";
@@ -27,7 +29,8 @@ export type OwnerKind =
   | "code_project"
   | "recipe_source"
   | "cookbook"
-  | "goal";
+  | "goal"
+  | "achievement";
 export type OwnerRef = { kind: OwnerKind; id: string };
 export type FieldRef = { owner: OwnerRef; field: string };
 
@@ -70,7 +73,12 @@ export type FieldEdit =
       change: (current: Item) => RecipeSourceChange;
     }
   | { owner: { kind: "cookbook"; id: string }; change: (current: Cookbook) => CookbookChange }
-  | { owner: { kind: "goal"; id: string }; change: (current: Goal) => GoalPatch };
+  | { owner: { kind: "goal"; id: string }; change: (current: Goal) => GoalPatch }
+  /** One the owner wrote: Muni's own stay as they are. */
+  | {
+      owner: { kind: "achievement"; id: string };
+      change: (current: Achievement) => ManualAchievementPatch;
+    };
 
 export type UndoStep =
   | { kind: "fields"; owner: OwnerRef; values: Readonly<Record<string, unknown>> }

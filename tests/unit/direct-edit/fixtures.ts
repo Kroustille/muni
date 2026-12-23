@@ -5,6 +5,7 @@ import { createRemoveIfUnused } from "@/application/direct-edit/remove-if-unused
 import { createCodeProjectUseCases } from "@/application/code-projects/project-use-cases";
 import { createIdeaUseCases } from "@/application/ideas/idea-use-cases";
 import { createItemUseCases } from "@/application/items";
+import { createAchievementUseCases } from "@/application/memories-growth/achievement-use-cases";
 import { createGoalUseCases } from "@/application/memories-growth/goal-use-cases";
 import { createSouvenirUseCases } from "@/application/memories-growth/souvenir-use-cases";
 import { createMovieQuoteUseCases } from "@/application/movies/movie-quotes";
@@ -58,6 +59,12 @@ export function editWorld() {
   });
   const ideas = createIdeaUseCases({ items });
   const souvenirs = createSouvenirUseCases({ souvenirs: souvenirStore, meta, idGenerator, now });
+  const achievementUseCases = createAchievementUseCases({
+    achievements,
+    meta,
+    idGenerator,
+    now,
+  });
   const quoteDeps = { items: repository, idGenerator, now };
   const bookQuotes = createBookQuoteUseCases({ ...quoteDeps, quotes: bookQuoteRepository });
   const movieQuotes = createMovieQuoteUseCases({ ...quoteDeps, quotes: movieQuoteRepository });
@@ -95,6 +102,7 @@ export function editWorld() {
     },
     ideas,
     souvenirs,
+    achievements: achievementUseCases,
     projects,
     cookbooks,
     people,
@@ -137,6 +145,7 @@ export function editWorld() {
     goalStore,
     bookQuoteRepository,
     achievements,
+    achievementUseCases,
     quiet,
   };
 }

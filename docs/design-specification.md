@@ -222,6 +222,8 @@ All hand-built with Tailwind in `src/components/ui/` (constitution: no component
 
 *Amended by [028](../specs/028-edition-directe/spec.md), 2026-12-23: stage 3. Recipes, shopping lines, artists, tracks and ideas follow: every item page has the one mode, and the item form is gone.*
 
+*Amended by [028](../specs/028-edition-directe/spec.md), 2026-12-23: stage 4, réalisations. One the owner wrote has the one mode; one Muni earned stays read-only, with no field and no hint.*
+
 Rule: **no page without an entry point**; every top-level destination is within 2 taps on mobile, and every page lights up exactly one slot (`/settings` lights up Aujourd'hui, where its gear lives) ([016 ui-routes](../specs/016-refonte-aube/contracts/ui-routes.md)).
 
 Pratiques rows say what happened last, read from the device so they work offline: « Dernière séance hier », « Séance en cours · Reprendre », « Pratiqué il y a 3 jours », « Dernier arrosage aujourd'hui », « Dernière avancée : hier ». Facts, never reproaches: no streak, no « en retard », no count of missed days; with nothing to tell, the row keeps its plain hint.

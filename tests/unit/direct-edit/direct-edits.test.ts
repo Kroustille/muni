@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { mergeUndo } from "@/application/direct-edit/direct-edits";
 import { EditTargetGoneError, type OwnerRef } from "@/application/direct-edit/types";
 import { statusChangePatch } from "@/application/lists/list-view";
+import { AchievementError } from "@/application/memories-growth/achievement-use-cases";
 import { SouvenirError } from "@/application/memories-growth/souvenir-use-cases";
 import type { Item } from "@/domain/item";
 import type { Souvenir } from "@/domain/souvenir";
@@ -165,6 +166,54 @@ describe("applying an edit", () => {
       expect(refused).toMatchObject({ reason: expect.any(EditTargetGoneError) });
     }
     expect(await repository.outbox()).toEqual([]);
+  });
+});
+
+describe("a réalisation", () => {
+  const achievement = (id: string) => ({ kind: "achievement" as const, id });
+
+  it("written by the owner: returns what it replaced, and undoes it", async () => {
+    const { edits, achievementUseCases } = world;
+    const { id } = await achievementUseCases.createManualAchievement({
+      title: "Semi-marathon",
+      earnedOn: "2026-10-12",
+    });
+    const before = await achievementUseCases.getAchievement(id);
+    const change = () => ({ title: "Semi de Paris", earnedOn: "2026-10-11", body: "Il pleuvait" });
+    const applied = await edits.apply({ owner: achievement(id), change });
+    const values = { title: "Semi-marathon", earnedOn: "2026-10-12", body: null };
+    expect(applied).toEqual({
+      before: values,
+      undo: [{ kind: "fields", owner: achievement(id), values }],
+    });
+    expect(await achievementUseCases.getAchievement(id)).toMatchObject(change());
+    await edits.undo(applied!.undo);
+    expect(await achievementUseCases.getAchievement(id)).toMatchObject({
+      ...before,
+      fieldsUpdatedAt: expect.any(Object),
+    });
+    expect(
+      await edits.apply({ owner: achievement(id), change: () => ({ body: "  " }) }),
+    ).toBeNull();
+  });
+
+  it("written by Muni: never changed, still removed and brought back", async () => {
+    const { edits, achievements } = world;
+    const { id, title } = await achievements.upsert(achievementWith({ origin: "auto" }));
+    const change = () => ({ title: "Autre" });
+    await expect(edits.apply({ owner: achievement(id), change })).rejects.toEqual(
+      new AchievementError("read_only"),
+    );
+    const plan = await edits.remove(achievement(id));
+    expect((await achievements.get(id))!.deletedAt).not.toBeNull();
+    await expect(edits.apply({ owner: achievement(id), change })).rejects.toThrow(
+      EditTargetGoneError,
+    );
+    await edits.undo(plan);
+    expect(await edits.textOf({ owner: achievement(id), field: "title" })).toEqual({
+      state: "live",
+      text: title,
+    });
   });
 });
 

@@ -48,7 +48,7 @@ export type CreateSouvenirInput = {
   mood?: BookMood | null;
   place?: string | null;
   favourite?: boolean;
-  /** Deduplicated; at most 10; never a shopping item. */
+  /** Deduplicated; at most 20; never a shopping item. */
   links?: SouvenirLink[];
 };
 
@@ -87,7 +87,7 @@ export type SouvenirUseCases = {
   /** Soft delete; pair with `restoreSouvenir` for the undo toast. */
   deleteSouvenir(id: string): Promise<Souvenir>;
   restoreSouvenir(id: string): Promise<Souvenir>;
-  /** Adds `link` unless already there (no-op); refuses an 11th link or a shopping item. */
+  /** Adds `link` unless already there (no-op); refuses a 21st link or a shopping item. */
   addSouvenirLink(id: string, link: SouvenirLink): Promise<Souvenir>;
   /** Removes `link` if present (no-op otherwise). */
   removeSouvenirLink(id: string, link: SouvenirLink): Promise<Souvenir>;

@@ -56,6 +56,10 @@ Fields: **Titre** (required), **Date** (default today, max today). Submit **Ajou
 - After `endDate`: dismissible prompt « Un mot sur cette période ? » → reflection textarea (FR-016). Result line copy examples: « 12 sur 12 — objectif atteint », « 8 sur 12 — belle année de lecture ». **Forbidden**: « échec », « raté », « en retard ».
 - Actions: Archiver / Réactiver, Supprimer (undo).
 
+## Réalisation detail
+
+> **Amended by [028](../../028-edition-directe/spec.md), 2026-12-23.** `/progression/realisations/[id]` is read and edited in the same place. **One the owner wrote**: a tap on the title or the text opens it, the date opens a small sheet (today at the latest), « + Relier à… » saves each pick with one toast per opening, and « + Quelques mots » shows while there is no text. No « Modifier », no edit sheet, no « Modifications enregistrées » status (`achievement-save-status` is gone); each change shows a toast with « Annuler ». The sheet stays for « Nouvelle réalisation ». **One Muni earned** has no field and no hint: only « Supprimer », whose tombstone keeps it from being earned again. A réalisation deleted elsewhere offers « Restaurer ». Both pages title their links « Liés ».
+
 ## Réalisation celebration (FR-023)
 
 - Small toast/banner « Nouvelle réalisation : 10 livres lus » with link; dismiss sets `celebratedAt`. Max one at a time; queued if several; none for backfilled rows older than 7 days (research R7).

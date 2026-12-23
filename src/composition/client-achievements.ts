@@ -32,6 +32,7 @@ export type ClientAchievementsBundle = {
 const ACHIEVEMENT_WRITES = [
   "createManualAchievement",
   "updateManualAchievement",
+  "editManualAchievement",
   "deleteAchievement",
   "restoreAchievement",
   "markCelebrated",

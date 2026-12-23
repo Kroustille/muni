@@ -1,12 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { Heart, X } from "lucide-react";
-import { useRef, useState } from "react";
+import { Heart } from "lucide-react";
+import { useState } from "react";
 
 import { TEXT_RULES } from "@/application/direct-edit/text-rules";
 import { EditTargetGoneError } from "@/application/direct-edit/types";
-import type { ResolvedSouvenirLink } from "@/application/memories-growth/souvenir-links";
 import { souvenirCalendarDay } from "@/application/memories-growth/souvenir-use-cases";
 import { AddLine, type AddField } from "@/components/direct-edit/add-line";
 import { DateSheet } from "@/components/direct-edit/date-sheet";
@@ -16,10 +15,9 @@ import { EditHint } from "@/components/direct-edit/edit-hint";
 import { FieldRead } from "@/components/direct-edit/field-read";
 import { GoneRestore, useWordsLeft } from "@/components/direct-edit/gone-restore";
 import { UnfinishedOffer } from "@/components/direct-edit/unfinished-offer";
+import { useLastLive } from "@/components/direct-edit/use-last-live";
 import { DetailBackLink } from "@/components/DetailBackLink";
-import { domainTint } from "@/components/list-type-visual";
 import { buttonClasses } from "@/components/ui/button-styles";
-import { Card } from "@/components/ui/Card";
 import { IconButton } from "@/components/ui/IconButton";
 import { useUndoDelete } from "@/components/UndoToast";
 import { getDirectEdits } from "@/composition/client";
@@ -27,10 +25,10 @@ import type { Souvenir } from "@/domain/souvenir";
 import { t } from "@/i18n";
 
 import { PlaceChip } from "./souvenir-chips";
-import { createLinkPicks, souvenirEdit } from "./souvenir-edits";
+import { souvenirEdit } from "./souvenir-edits";
 import { SouvenirEntityRow, type EntityField } from "./souvenir-entity-row";
-import { linkHref, linkKey, linkTitle, linkVisual, souvenirDetailDate } from "./souvenir-format";
-import { SOUVENIR_LINK_PICKER } from "./souvenir-link-picker-slot";
+import { souvenirDetailDate } from "./souvenir-format";
+import { SouvenirLinkedCard } from "./souvenir-linked-card";
 import { SouvenirMoodField } from "./souvenir-mood-field";
 import { isEntityLink } from "./souvenir-sheet";
 import { useLiveSouvenirs, useResolvedLinks } from "./use-souvenirs";
@@ -48,27 +46,20 @@ export function SouvenirDetail({ id }: { id: string }) {
 }
 
 function SouvenirPage({ id }: { id: string }) {
-  const { openField } = useDirectEdit();
   const stored = useLiveSouvenirs(
     async (useCases) => (await useCases.getSouvenir(id, { includeDeleted: true })) ?? null,
     [id],
   );
-  const [removedHere, setRemovedHere] = useState(false);
-  const lastLive = useRef<Souvenir | null>(null);
-  if (stored && stored.deletedAt === null) lastLive.current = stored;
+  const { shown, removedHere, removedElsewhere, setRemovedHere } = useLastLive(stored);
 
   if (stored === undefined) return <main className="p-4" aria-busy="true" />;
-
-  const live = stored !== null && stored.deletedAt === null ? stored : null;
-  // Deleted elsewhere while a text is open: the typing goes on, and leaving it says so.
-  const shown = live ?? (openField !== null && !removedHere ? lastLive.current : null);
   if (shown !== null) return <LiveSouvenir souvenir={shown} onRemoved={setRemovedHere} />;
   return (
     <GoneSouvenir
       id={id}
       exists={stored !== null}
       removedHere={removedHere}
-      removedElsewhere={!removedHere && lastLive.current !== null}
+      removedElsewhere={removedElsewhere}
     />
   );
 }
@@ -231,7 +222,14 @@ function LiveSouvenir({
       {moodBelow ? moodField : null}
       <AddLine fields={empty} />
 
-      <LinkedCard souvenir={souvenir} resolved={resolved} />
+      <SouvenirLinkedCard
+        owner="souvenir"
+        links={links}
+        // People and places have their own rows.
+        shown={links.filter((link) => !isEntityLink(link))}
+        resolved={resolved}
+        edit={(change) => souvenirEdit(id, (current) => ({ links: change(current.links) }))}
+      />
 
       <div className="flex flex-wrap items-center gap-x-2">
         <button
@@ -273,97 +271,6 @@ const addField = (field: "body" | "mood" | EntityField, onOpen: () => void): Add
   name: t(`edit.addName.${field}`),
   onOpen,
 });
-
-/** « Liés »: items, workouts, plants and projects; people and places have their own rows. */
-function LinkedCard({
-  souvenir,
-  resolved,
-}: {
-  souvenir: Souvenir;
-  resolved: ReadonlyMap<string, ResolvedSouvenirLink>;
-}) {
-  const { apply, show, save } = useDirectEdit();
-  const { id, links } = souvenir;
-  const [picks] = useState(() =>
-    createLinkPicks({ souvenirId: id, apply, show, say: () => t("edit.saved.links") }),
-  );
-  const rows = links
-    .filter((link) => !isEntityLink(link))
-    .flatMap((link) => resolved.get(linkKey(link)) ?? []);
-
-  return (
-    <Card as="section" aria-labelledby="souvenir-linked" data-testid="souvenir-linked">
-      <h2 id="souvenir-linked" className="mb-1 text-base">
-        {t("memories.field.links")}
-      </h2>
-      <ul className="flex flex-col">
-        {rows.map((row) => (
-          <LinkedRow
-            key={linkKey(row.link)}
-            resolved={row}
-            onRemove={() =>
-              void save(
-                souvenirEdit(id, (current) => ({
-                  links: current.links.filter((link) => linkKey(link) !== linkKey(row.link)),
-                })),
-                t("edit.removed.link"),
-              )
-            }
-          />
-        ))}
-      </ul>
-      {SOUVENIR_LINK_PICKER?.({
-        links,
-        live: { onPick: (change) => picks.pick(change), onClosed: picks.closed },
-      })}
-    </Card>
-  );
-}
-
-function LinkedRow({
-  resolved,
-  onRemove,
-}: {
-  resolved: ResolvedSouvenirLink;
-  onRemove: () => void;
-}) {
-  const title = linkTitle(resolved);
-  if (resolved.state === "missing") {
-    return (
-      <li className="flex min-h-14 items-center gap-3" data-testid="souvenir-linked-row">
-        <span aria-hidden className="size-9 shrink-0 rounded-[10px] bg-brume" />
-        <span className="min-w-0 flex-1 text-sourdine">{title}</span>
-        <IconButton
-          label={t("memories.links.remove", { title })}
-          icon={<X className="size-5" strokeWidth={2} />}
-          onClick={onRemove}
-        />
-      </li>
-    );
-  }
-  const visual = linkVisual(resolved.targetType);
-  const Icon = visual.icon;
-  return (
-    <li data-testid="souvenir-linked-row">
-      <Link
-        href={linkHref(resolved.link)}
-        className="-mx-2 flex min-h-14 items-center gap-3 rounded-control px-2 hover:bg-brume"
-      >
-        <span
-          aria-hidden
-          className="flex size-9 shrink-0 items-center justify-center rounded-[10px] text-encre"
-          style={{ backgroundColor: domainTint(visual.domain, 18) }}
-        >
-          <Icon className="size-5" strokeWidth={1.75} />
-        </span>
-        <span className="flex min-w-0 flex-col">
-          <span className="truncate font-semibold">{title}</span>
-          <span className="text-[13px] font-medium text-sourdine">{visual.kindLabel}</span>
-        </span>
-      </Link>
-    </li>
-  );
-}
 
 /**
  * Deleted, or never there. « Restaurer » shows when it was deleted from somewhere else, or when

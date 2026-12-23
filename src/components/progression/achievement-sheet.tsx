@@ -17,7 +17,6 @@ import {
 import { useResolvedLinks } from "@/components/memories/use-souvenirs";
 import { Button } from "@/components/ui/Button";
 import { Sheet } from "@/components/ui/Sheet";
-import type { Achievement } from "@/domain/achievement";
 import type { SouvenirLink } from "@/domain/souvenir";
 import { t } from "@/i18n";
 import { achievementErrorMessage } from "./achievement-format";
@@ -25,22 +24,18 @@ import { achievementErrorMessage } from "./achievement-format";
 export type AchievementSheetProps = {
   open: boolean;
   onClose: () => void;
-  /** Manual réalisation to edit; omit to add a new one. */
-  achievement?: Achievement;
-  /** Called with the saved réalisation, right before the sheet closes. */
-  onSaved?: (achievement: Achievement) => void;
   /** « Relier à… » picker; defaults to the shared 016 picker used by souvenirs. */
   linkPicker?: SouvenirLinkPicker;
 };
 
 /**
- * Add / edit a manual réalisation (015 FR-022): title, date (today by default, never later),
+ * « Nouvelle réalisation » (015 FR-022): title, date (today by default, never later),
  * the user's words and links. Saves to IndexedDB and closes after the local write, offline
  * included; sync follows in the background.
  */
 export function AchievementSheet(props: AchievementSheetProps) {
   if (!props.open) return null;
-  return <AchievementSheetForm key={props.achievement?.id ?? "new"} {...props} />;
+  return <AchievementSheetForm {...props} />;
 }
 
 const FIELD_LABEL = "text-[13px] font-semibold text-encre";
@@ -79,22 +74,19 @@ function Field({
 
 function AchievementSheetForm({
   onClose,
-  achievement,
-  onSaved,
   linkPicker = SOUVENIR_LINK_PICKER,
 }: AchievementSheetProps) {
   const id = useId();
   const formId = `${id}-form`;
   const [today] = useState(() => souvenirCalendarDay());
-  const [title, setTitle] = useState(achievement?.title ?? "");
-  const [earnedOn, setEarnedOn] = useState(achievement?.earnedOn ?? today);
-  const [body, setBody] = useState(achievement?.body ?? "");
-  const [links, setLinks] = useState<SouvenirLink[]>(achievement?.links ?? []);
+  const [title, setTitle] = useState("");
+  const [earnedOn, setEarnedOn] = useState(today);
+  const [body, setBody] = useState("");
+  const [links, setLinks] = useState<SouvenirLink[]>([]);
   const [error, setError] = useState<AchievementErrorCode | "save_failed" | null>(null);
   const [saving, setSaving] = useState(false);
   const resolved = useResolvedLinks(links);
 
-  const editing = achievement !== undefined;
   const titleError = error === "title_required" || error === "title_too_long";
   const dateError = error === "future_date" || error === "invalid_date";
 
@@ -103,13 +95,9 @@ function AchievementSheetForm({
     if (saving) return;
     setSaving(true);
     setError(null);
-    const fields = { title, earnedOn, body, links };
     try {
       const useCases = await getAchievementUseCases();
-      const saved = editing
-        ? await useCases.updateManualAchievement(achievement.id, fields)
-        : await useCases.createManualAchievement(fields);
-      onSaved?.(saved);
+      await useCases.createManualAchievement({ title, earnedOn, body, links });
       onClose();
     } catch (caught) {
       setError(caught instanceof AchievementError ? caught.code : "save_failed");
@@ -128,9 +116,7 @@ function AchievementSheetForm({
     <Sheet
       open
       onClose={onClose}
-      title={
-        editing ? t("progression.achievement.sheet.edit") : t("progression.achievement.sheet.new")
-      }
+      title={t("progression.achievement.sheet.new")}
       testId="achievement-sheet"
       footer={
         <div className="flex flex-col gap-2">
@@ -146,7 +132,7 @@ function AchievementSheetForm({
             disabled={saving}
             data-testid="achievement-submit"
           >
-            {editing ? t("action.save") : t("action.add")}
+            {t("action.add")}
           </Button>
         </div>
       }

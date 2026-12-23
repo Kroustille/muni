@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { expect, type Locator, type Page } from "@playwright/test";
 
+import type { Achievement } from "../../src/domain/achievement";
 import type { CodeProject } from "../../src/domain/code-project";
 import { ideaTitleFromText } from "../../src/domain/ideas/idea-text";
 import type { BookQuote } from "../../src/domain/book-quote";
@@ -12,6 +13,7 @@ import type { Person } from "../../src/domain/person";
 import type { Place } from "../../src/domain/place";
 import { shoppingQuantityPatch } from "../../src/domain/shopping/item-quantity";
 import type { Souvenir } from "../../src/domain/souvenir";
+import { buildAchievement } from "../unit/memories-growth/fixtures";
 import { buildBookQuote, buildItem, buildSouvenir, parisDateKey, seedLocal } from "./today-helpers";
 
 /**
@@ -40,8 +42,9 @@ export type FieldPattern =
 const TYPED = new Set(["line", "text", "number", "link", "lines", "tags", "pair"]);
 /** Patterns whose choice is made in a small sheet. */
 const IN_A_SHEET = new Set(["date", "people", "person"]);
-/** Patterns whose value is itself a link: « Changer » edits it. */
+/** Patterns whose value is itself a link: « Changer » edits it, « + Relier » a list of « Liés ». */
 const BEHIND_CHANGE = new Set(["people", "link"]);
+const CHANGES = "[data-testid=edit-change], [data-testid=souvenir-link-picker]";
 /** Yes / no fields: a tap changes them, so there is nothing to open. */
 const TOGGLES = new Set(["favourite", "notOwned"]);
 
@@ -111,7 +114,7 @@ export async function openField(page: Page, field: string): Promise<Locator> {
   const pattern = (await box.first().getAttribute("data-pattern")) ?? "";
   if (pattern === "toggle") return box.first();
   if ((await box.and(page.locator("[data-open]")).count()) > 0) return opened(page, box);
-  const target = box.getByTestId(BEHIND_CHANGE.has(pattern) ? "edit-change" : "edit-read");
+  const target = BEHIND_CHANGE.has(pattern) ? box.locator(CHANGES) : box.getByTestId("edit-read");
   if (pattern === "choice" && (await target.count()) === 0) return box.first();
   // « Quantité » of a shopping line is always a field between − and + (025).
   if (pattern === "number" && (await target.count()) === 0) return box.locator("input");
@@ -335,6 +338,43 @@ export async function seedBareSouvenir(page: Page, title = "Balade au lac"): Pro
   const souvenir = buildSouvenir(title, parisDateKey());
   await seedLocal(page, { souvenirs: [souvenir] });
   return souvenir;
+}
+
+/** A réalisation the owner wrote, with a title and today's date, nothing else. */
+export async function seedBareAchievement(
+  page: Page,
+  more: Partial<Achievement> = {},
+): Promise<Achievement> {
+  const achievement = buildAchievement({
+    id: randomUUID(),
+    origin: "manual",
+    ruleId: null,
+    ruleVersion: null,
+    threshold: null,
+    title: "Premier semi-marathon",
+    earnedOn: parisDateKey(),
+    links: [],
+    createdAt: new Date().toISOString(),
+    fieldsUpdatedAt: {},
+    ...more,
+  });
+  await seedLocal(page, { achievements: [achievement] });
+  return achievement;
+}
+
+/** A réalisation the owner wrote, with every field of FR-040, linked to a book. */
+export async function seedFullAchievement(
+  page: Page,
+  more: Partial<Achievement> = {},
+): Promise<{ achievement: Achievement; book: Item }> {
+  const book = buildItem({ type: "book", title: "Courir de plaisir" });
+  await seedLocal(page, { items: [book] });
+  const achievement = await seedBareAchievement(page, {
+    body: "21 km sous la pluie.\nEt le sourire à l'arrivée.",
+    links: [{ kind: "item", id: book.id }],
+    ...more,
+  });
+  return { achievement, book };
 }
 
 type WorkFields = Partial<Omit<NewItemInput, "id" | "type">>;

@@ -636,6 +636,33 @@ export type DirectPageProps = { item: Item; headingLevel: 1 | 2; onReload(): Pro
 export function DirectPage(props: DirectPageProps): ReactNode;
 ```
 
+### Stage 4, réalisation, as built (2026-12-23)
+
+```ts
+// src/application/direct-edit/types.ts
+export type OwnerKind = … | "achievement";
+// FieldEdit gains: achievement (current: Achievement) => ManualAchievementPatch   the owner's own;
+//   one Muni earned refuses it (`read_only`), and is still removed and restored.
+// DirectEditsDeps gains `achievements` (getAchievement, editManualAchievement, delete, restore).
+
+// src/application/memories-growth/achievement-use-cases.ts
+editManualAchievement(id: string, change: (current: Achievement) => ManualAchievementPatch):
+  Promise<{ before: Achievement; after: Achievement }>;
+
+// src/components/direct-edit/use-last-live.ts: what a page shows of a thing that may be deleted
+export function useLastLive<T extends { deletedAt: string | null }>(stored: T | null | undefined): {
+  shown: T | null; removedHere: boolean; removedElsewhere: boolean;
+  setRemovedHere(removed: boolean): void };
+
+// src/components/memories/souvenir-linked-card.tsx: « Liés » of a souvenir or a réalisation
+export function SouvenirLinkedCard(props: { owner: "souvenir" | "achievement";
+  links: readonly SouvenirLink[]; shown?: readonly SouvenirLink[];
+  resolved: ReadonlyMap<string, ResolvedSouvenirLink>;
+  edit?(change: LinkChange): FieldEdit }): ReactNode;    // read only without `edit`
+
+// src/components/memories/souvenir-edits.ts: createLinkPicks takes `edit(change)`, not `souvenirId`
+```
+
 ### E2E helpers
 
 ```ts

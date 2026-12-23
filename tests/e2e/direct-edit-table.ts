@@ -2,6 +2,8 @@ import { expect, type Locator, type Page } from "@playwright/test";
 
 import {
   readStore,
+  seedBareAchievement,
+  seedFullAchievement,
   REMINDER_DAY,
   seedBareArtist,
   seedBareBook,
@@ -37,7 +39,7 @@ import { t } from "./list-helpers";
  * When a stage builds its pages: raise `STAGE_BUILT`, give each its `walk`, and a `change` to each of
  * its fields. Names of the pages not built yet are the likely ones: the stage sets them.
  */
-export const STAGE_BUILT: number = 3;
+export const STAGE_BUILT: number = 4;
 export const LAST_STAGE = 6;
 
 /** How the walk changes a field once it is open. */
@@ -85,8 +87,6 @@ export type OtherState = {
 export type PageRow = {
   page: string;
   stage: 1 | 2 | 3 | 4 | 5 | 6;
-  /** Built before the rest of its stage. */
-  built?: true;
   fields: readonly FieldRow[];
   /** The « + » line, in order; `|` marks where « Autres… » starts. */
   adds: readonly string[];
@@ -171,6 +171,26 @@ const souvenirWalk: Walk = {
     return values;
   },
   always: ["favourite", "date", "title"],
+};
+
+const achievementWalk: Walk = {
+  async full(page) {
+    await seedBareBook(page, KNOWN.book);
+    const { id } = (await seedFullAchievement(page)).achievement;
+    return { path: `/progression/realisations/${id}`, id };
+  },
+  async bare(page) {
+    const { id } = await seedBareAchievement(page);
+    return { path: `/progression/realisations/${id}`, id };
+  },
+  ready: "[data-field=title]",
+  async stored(page, id) {
+    const { fieldsUpdatedAt: _stamps, ...values } = (await storedRow<
+      { id: string } & Record<string, unknown>
+    >(page, "achievements", id))!;
+    return values;
+  },
+  always: ["date", "title", "links"],
 };
 
 /** Every book, film and citation of the device, and its reminders: an edition writes two books. */
@@ -511,7 +531,6 @@ export const TABLE: readonly PageRow[] = [
   {
     page: "Objectif",
     stage: 4,
-    built: true,
     fields: [
       line("title", { type: "Lire 3 romans" }),
       text("reflection", { type: "Le matin, dans le train." }),
@@ -529,13 +548,18 @@ export const TABLE: readonly PageRow[] = [
   {
     page: "Réalisation",
     stage: 4,
-    fields: [line("title"), date("date"), text("body"), people("links")],
+    fields: [
+      date("date", { day: "yesterday" }),
+      line("title", { type: "Semi-marathon de Paris" }),
+      text("body", { type: "21 km, enfin.\n\nEt un autre." }),
+      people("links", { pick: KNOWN.book }),
+    ],
     adds: ["body"],
+    walk: achievementWalk,
   },
   {
     page: "Personne",
     stage: 4,
-    built: true,
     fields: [
       line("name", { type: "Léa Martin" }),
       text("note", { type: "Ma cousine.\n\nToujours partante." }),
@@ -546,7 +570,6 @@ export const TABLE: readonly PageRow[] = [
   {
     page: "Lieu",
     stage: 4,
-    built: true,
     fields: [
       line("name", { type: "Annecy-le-Vieux" }),
       text("note", { type: "Le bistrot du coin.\n\nFermé le lundi." }),
@@ -625,7 +648,6 @@ export const TABLE: readonly PageRow[] = [
   { page: "Objectif de lecture", stage: 6, fields: [number("target")], adds: [] },
 ];
 
-export const isBuilt = ({ stage, built }: PageRow): boolean =>
-  stage <= STAGE_BUILT || built === true;
+export const isBuilt = ({ stage }: PageRow): boolean => stage <= STAGE_BUILT;
 
 export const builtPages = TABLE.filter(isBuilt);

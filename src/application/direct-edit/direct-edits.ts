@@ -14,6 +14,7 @@ import type { CodeProjectUseCases } from "../code-projects/project-use-cases";
 import type { CookbookUseCases } from "../cookbooks/cookbook-use-cases";
 import type { IdeaUseCases } from "../ideas/idea-use-cases";
 import type { ItemUseCases } from "../items";
+import type { AchievementUseCases } from "../memories-growth/achievement-use-cases";
 import type { GoalUseCases } from "../memories-growth/goal-use-cases";
 import type { SouvenirUseCases } from "../memories-growth/souvenir-use-cases";
 import type { MovieQuoteUseCases } from "../movies/movie-quotes";
@@ -66,6 +67,10 @@ export type DirectEditsDeps = {
   souvenirs: Pick<
     SouvenirUseCases,
     "getSouvenir" | "editSouvenir" | "deleteSouvenir" | "restoreSouvenir"
+  >;
+  achievements: Pick<
+    AchievementUseCases,
+    "getAchievement" | "editManualAchievement" | "deleteAchievement" | "restoreAchievement"
   >;
   bookQuotes: QuoteEdits<BookQuote, BookQuoteUseCases>;
   movieQuotes: QuoteEdits<MovieQuote, MovieQuoteUseCases>;
@@ -150,6 +155,7 @@ export function createDirectEdits(deps: DirectEditsDeps): DirectEdits {
     people,
     places,
     goals,
+    achievements,
   } = deps;
   const owners: Record<OwnerKind, OwnerEdits> = {
     souvenir: {
@@ -243,6 +249,12 @@ export function createDirectEdits(deps: DirectEditsDeps): DirectEdits {
       edit: (id, change, undoing) => goals.editGoal(id, change, { restoring: undoing }),
       remove: (id) => goals.deleteGoal(id),
       restore: (id) => goals.restoreGoal(id),
+    },
+    achievement: {
+      get: (id) => achievements.getAchievement(id, { includeDeleted: true }),
+      edit: (id, change) => achievements.editManualAchievement(id, change),
+      remove: (id) => achievements.deleteAchievement(id),
+      restore: (id) => achievements.restoreAchievement(id),
     },
   };
 

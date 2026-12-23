@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { FieldEdit, UndoPlan } from "@/application/direct-edit/types";
 import type { LinkCandidate } from "@/application/links/link-search";
 import { changeSouvenirLinks } from "@/application/links/souvenir-link-actions";
-import { createLinkPicks } from "@/components/memories/souvenir-edits";
+import { createLinkPicks, souvenirEdit } from "@/components/memories/souvenir-edits";
 import { entityMessage } from "@/components/memories/souvenir-entity-row";
 import { MAX_LINKS, type SouvenirLink } from "@/domain/memories-growth-shared";
 import type { Souvenir } from "@/domain/souvenir";
@@ -31,7 +31,12 @@ function setup(links: SouvenirLink[]) {
   });
   const say = (before: readonly SouvenirLink[], after: readonly SouvenirLink[]) =>
     entityMessage("with", before, after);
-  const picks = createLinkPicks({ souvenirId: "s1", apply, show, say });
+  const picks = createLinkPicks({
+    edit: (change) => souvenirEdit("s1", (current) => ({ links: change(current.links) })),
+    apply,
+    show,
+    say,
+  });
   return { picks, show, links: () => current };
 }
 

@@ -52,6 +52,10 @@ export const TEXT_RULES: Readonly<Record<OwnerKind, Readonly<Record<string, Text
     title: { required: true, max: 200, lines: "one" },
     reflection: { required: false, max: 5_000, lines: "many" },
   },
+  achievement: {
+    title: { required: true, max: 200, lines: "one" },
+    body: { required: false, max: 5_000, lines: "many" },
+  },
 };
 
 export function textRulesOf(kind: OwnerKind, field: string): TextRules | undefined {

@@ -22,6 +22,7 @@ const OWNER_KINDS: Readonly<Record<OwnerKind, true>> = {
   recipe_source: true,
   cookbook: true,
   goal: true,
+  achievement: true,
 };
 
 /** A stored copy may come from a newer build, which edits more things. */

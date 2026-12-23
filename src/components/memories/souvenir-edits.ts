@@ -28,11 +28,11 @@ const sameLinks = (a: readonly SouvenirLink[], b: readonly SouvenirLink[]): bool
   a.map(linkKey).join() === b.map(linkKey).join();
 
 /**
- * What one opening of a picker changes on a souvenir (028 FR-015): each pick is saved at once, and
+ * What one opening of a picker changes on a souvenir or a réalisation (028 FR-015): each pick is saved at once, and
  * undone with the others. Kept out of React: the sheet closes before it renders again.
  */
 export function createLinkPicks(deps: {
-  souvenirId: string;
+  edit(change: LinkChange): FieldEdit;
   apply(edit: FieldEdit): Promise<UndoPlan | null>;
   show(undo: UndoPlan, message: string): void;
   say(before: readonly SouvenirLink[], after: readonly SouvenirLink[]): string;
@@ -43,11 +43,11 @@ export function createLinkPicks(deps: {
       let before: readonly SouvenirLink[] = [];
       let after: readonly SouvenirLink[] = [];
       const undo = await deps.apply(
-        souvenirEdit(deps.souvenirId, (current) => {
-          before = current.links;
-          const links = change(current.links);
+        deps.edit((current) => {
+          before = current;
+          const links = change(current);
           after = links;
-          return { links };
+          return links;
         }),
       );
       // « Annuler » takes away who this sheet created, unless something else holds them.
