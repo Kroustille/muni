@@ -110,20 +110,25 @@ export function HeroChips({
   domain,
   status,
   notOwned,
+  touched = (chip) => chip,
 }: {
   domain: DomainId;
   /** `statusChipLabel(item, ctx)`. */
   status: string | null;
   notOwned: boolean;
+  /** Puts the status chip in the field it opens, when it can be touched. */
+  touched?: (chip: ReactNode) => ReactNode;
 }) {
   if (!status && !notOwned) return null;
   return (
     <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-      {status ? (
-        <span data-testid="detail-status-chip">
-          <Chip domain={domain}>{status}</Chip>
-        </span>
-      ) : null}
+      {status
+        ? touched(
+            <span data-testid="detail-status-chip">
+              <Chip domain={domain}>{status}</Chip>
+            </span>,
+          )
+        : null}
       {notOwned ? (
         <span
           data-testid="detail-not-owned"

@@ -8,6 +8,7 @@ import { FieldRead } from "@/components/direct-edit/field-read";
 import { UnfinishedOffer } from "@/components/direct-edit/unfinished-offer";
 import { recommenderLabel } from "@/components/fields/labels";
 import type { Item } from "@/domain/item";
+import { isFinished } from "@/domain/item-finish";
 import { t } from "@/i18n";
 
 import {
@@ -41,6 +42,7 @@ export function WorkHeader({
   ctx,
   headingLevel,
   onRecommender,
+  onFinishDay,
 }: {
   /** With the current names of its people (`withPersonNames`). */
   item: Item;
@@ -48,10 +50,13 @@ export function WorkHeader({
   headingLevel: 1 | 2;
   /** Opens the sheet « Conseillé par ». */
   onRecommender(): void;
+  /** Opens the sheet of the day it was finished. */
+  onFinishDay(): void;
 }) {
   const { save } = useDirectEdit();
   const { id, title, rating } = item;
   const recommender = item.recommendedBy?.trim() ?? "";
+  const status = statusChipLabel(item, ctx);
 
   return (
     <ItemHero
@@ -105,8 +110,23 @@ export function WorkHeader({
       </div>
       <HeroChips
         domain={itemDomain(item)}
-        status={statusChipLabel(item, ctx)}
+        status={status}
         notOwned={showsNotOwnedChip(item)}
+        touched={
+          isFinished(item)
+            ? (chip) => (
+                <FieldRead
+                  field="finishedOn"
+                  pattern="date"
+                  name={t(item.type === "book" ? "edit.name.readOn" : "edit.name.watchedOn")}
+                  value={status ?? undefined}
+                  onOpen={onFinishDay}
+                >
+                  {chip}
+                </FieldRead>
+              )
+            : undefined
+        }
       />
     </ItemHero>
   );

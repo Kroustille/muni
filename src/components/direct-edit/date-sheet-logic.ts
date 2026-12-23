@@ -60,6 +60,10 @@ export function createDayPick(deps: {
     choose(day: string): void {
       if (!over) give(day);
     },
+    /** An answer without a day was chosen: the typed one goes. */
+    drop(): void {
+      over = true;
+    },
     /** Gives the typed day, once. False when there is none to give: the sheet may stay open. */
     finish(): boolean {
       if (over || typed === null) return false;

@@ -2050,6 +2050,8 @@
   "edit.person.nobody": "Personne pour l'instant. Écris un nom pour l'ajouter.",
   "edit.name.loanedAt": "la date du prêt",
   "edit.name.airDate": "la date de diffusion",
+  "edit.name.readOn": "la date de fin de lecture",
+  "edit.name.watchedOn": "la date de visionnage",
   "edit.reminder.on": "Me prévenir ce jour-là",
   "edit.reminder.hint": "À 9 h, si cette page est ouverte sur cet appareil.",
   "edit.reminder.refused": "Les notifications ne sont pas autorisées ici. Tu peux les autoriser dans les réglages de ton appareil.",

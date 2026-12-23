@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useReducer, useRef, useState } from "react";
 
 import { TEXT_RULES } from "@/application/direct-edit/text-rules";
 import { finishDateEdit, itemEdit, statusEdit } from "@/application/direct-edit/work-edits";
@@ -10,6 +10,7 @@ import { AddLine, type AddField } from "@/components/direct-edit/add-line";
 import { DirectEditScope, useDirectEdit } from "@/components/direct-edit/direct-edit-scope";
 import { DirectText } from "@/components/direct-edit/direct-text";
 import { EditHint } from "@/components/direct-edit/edit-hint";
+import { useAnyFieldOpen } from "@/components/direct-edit/open-field";
 import { UnfinishedOffer } from "@/components/direct-edit/unfinished-offer";
 import { useSheetFocus } from "@/components/direct-edit/use-sheet-focus";
 import { recommendedByLabel } from "@/components/fields/labels";
@@ -27,11 +28,13 @@ import {
   type BookReadingDays,
 } from "@/components/reading-days/use-book-reading-days";
 import type { Item, ItemPatch, ItemType } from "@/domain/item";
-import { finishDateChoiceOf, finishedStatusFor } from "@/domain/item-finish";
+import { finishDateChoiceOf, finishedStatusFor, isFinished } from "@/domain/item-finish";
 import { localCalendarDate } from "@/domain/music-practice-dates";
 import { t } from "@/i18n";
 
 import { FinishDateChoice } from "./finish-date-choice";
+import { FinishDaySheet } from "./finish-day-sheet";
+import { finishQuestion } from "./finish-question";
 import { ItemEpisodes, NextEpisodeAction } from "./item-episodes";
 import { isLent, isRecommended } from "./item-picks";
 import { ItemPagesField } from "./item-pages-field";
@@ -64,7 +67,7 @@ export type WorkReadViewProps = {
 };
 
 /** The fields with a small sheet of their own. */
-type SheetField = "recommendedBy" | "loan" | "reminder" | "edition";
+type SheetField = "recommendedBy" | "finishedOn" | "loan" | "reminder" | "edition";
 
 /** A book's, a film's or a series' page: read, and edited where it is read (028 stage 2). */
 export function WorkReadView(props: WorkReadViewProps) {
@@ -97,11 +100,16 @@ function WorkPage({
   const reminder = useReleaseReminder(item);
   const hasEditions = useHasEditions(item);
   const [sheet, setSheet] = useState<SheetField | null>(null);
+  const [question, onQuestion] = useFinishQuestion(item);
   // « Je l'ai » and « + Pas encore chez moi » replace each other under the finger.
   const ownedFocus = useSheetFocus("notOwned", showsNotOwnedChip(item));
 
   const { id, title, type } = item;
   const series = type === "movie" && item.mediaKind === "series";
+  const openSheet = (field: SheetField) => {
+    onQuestion("sheet_opened");
+    setSheet(field);
+  };
   const closeSheet = () => setSheet(null);
   const setNotOwned = (notOwned: boolean) => {
     void save(
@@ -125,7 +133,7 @@ function WorkPage({
     { reminder: isReminderSet(reminder), hasEditions, ctx },
     {
       open,
-      openSheet: setSheet,
+      openSheet,
       notOwned: () => setNotOwned(true),
     },
   );
@@ -137,7 +145,8 @@ function WorkPage({
           item={shown}
           ctx={ctx}
           headingLevel={headingLevel}
-          onRecommender={() => setSheet("recommendedBy")}
+          onRecommender={() => openSheet("recommendedBy")}
+          onFinishDay={() => openSheet("finishedOn")}
         />
         <EditHint />
       </div>
@@ -146,6 +155,8 @@ function WorkPage({
         item={item}
         today={ctx.todayKey}
         readingDays={readingDays}
+        finishAsked={question !== "folded"}
+        onStatus={(finished) => onQuestion(finished ? "finished_here" : "unfinished")}
         onGotIt={() => setNotOwned(false)}
         onEpisode={saveEpisode}
       />
@@ -157,8 +168,8 @@ function WorkPage({
         ctx={ctx}
         tagSuggestions={tagSuggestions}
         reminderDay={isReminderSet(reminder) ? reminder.airDate : null}
-        onLoan={() => setSheet("loan")}
-        onReminder={() => setSheet("reminder")}
+        onLoan={() => openSheet("loan")}
+        onReminder={() => openSheet("reminder")}
       />
       <AddLine fields={adds} />
 
@@ -189,6 +200,12 @@ function WorkPage({
       </div>
 
       <RecommenderSheet item={item} open={sheet === "recommendedBy"} onClose={closeSheet} />
+      <FinishDaySheet
+        item={item}
+        today={ctx.todayKey}
+        open={sheet === "finishedOn"}
+        onClose={closeSheet}
+      />
       {type === "book" ? (
         <LoanSheet item={item} today={ctx.todayKey} open={sheet === "loan"} onClose={closeSheet} />
       ) : null}
@@ -199,17 +216,38 @@ function WorkPage({
   );
 }
 
-/** Status, « Terminé quand ? », « Je l'ai », the page, « J'ai lu aujourd'hui », the next episode. */
+/** « Terminé quand ? »: when it shows and when it folds, with what the page tells it. */
+function useFinishQuestion(item: Item) {
+  const [state, dispatch] = useReducer(finishQuestion, "folded");
+  const fieldOpen = useAnyFieldOpen();
+  const finished = isFinished(item);
+  const was = useRef({ fieldOpen, finished });
+  useEffect(() => {
+    const before = was.current;
+    was.current = { fieldOpen, finished };
+    if (before.finished && !finished) dispatch("unfinished");
+    if (before.fieldOpen !== fieldOpen) dispatch(fieldOpen ? "field_opened" : "field_closed");
+  }, [fieldOpen, finished]);
+  return [state, dispatch] as const;
+}
+
+/** Status, « Terminé quand ? » just after « Lu », « Je l'ai », the page, « J'ai lu aujourd'hui », the next episode. */
 function WorkQuickActions({
   item,
   today,
   readingDays,
+  finishAsked,
+  onStatus,
   onGotIt,
   onEpisode,
 }: {
   item: Item;
   today: string;
   readingDays: BookReadingDays;
+  /** « Terminé quand ? » is on the page. */
+  finishAsked: boolean;
+  /** A status was touched: `finished` for « Lu » or « Vu ». False again when it wasn't saved. */
+  onStatus(finished: boolean): void;
   onGotIt(): void;
   onEpisode(patch: ItemPatch): Promise<unknown>;
 }) {
@@ -222,22 +260,24 @@ function WorkQuickActions({
           <StatusTabs
             options={quickStatusOptions(item)}
             value={status}
-            onChange={(next) => void save(statusEdit(id, next, today), t("edit.saved.status"))}
+            onChange={(next) => {
+              const finishes = next === finishedStatusFor(type);
+              if (finishes) onStatus(true);
+              void save(statusEdit(id, next, today), t("edit.saved.status")).then((saved) => {
+                if (finishes && !saved) onStatus(false);
+              });
+            }}
           />
         </div>
       )}
-      {(type === "book" || type === "movie") && status === finishedStatusFor(type) ? (
-        <div data-field="finishedOn" data-pattern="choice">
-          <FinishDateChoice
-            type={type}
-            value={finishDateChoiceOf(item, today)}
-            todayKey={today}
-            onChange={(choice) =>
-              void save(finishDateEdit(id, choice, today), t("edit.saved.date"))
-            }
-            saveOn="leave"
-          />
-        </div>
+      {finishAsked && isFinished(item) && (type === "book" || type === "movie") ? (
+        <FinishDateChoice
+          type={type}
+          value={finishDateChoiceOf(item, today)}
+          todayKey={today}
+          onChange={(choice) => void save(finishDateEdit(id, choice, today), t("edit.saved.date"))}
+          saveOn="leave"
+        />
       ) : null}
       {showsNotOwnedChip(item) ? (
         <div className="flex w-fit" data-field="notOwned" data-pattern="toggle">

@@ -159,6 +159,27 @@ describe("DateSheet", () => {
     expect(html).not.toContain("date-sheet-input");
   });
 
+  it("offers « Je ne sais plus » only to a field that takes it, pressed when it is the answer", () => {
+    const sheet = (unknown?: { selected: boolean; onPick(): void }) =>
+      render(
+        createElement(DateSheet, {
+          open: true,
+          onClose() {},
+          title: "Terminé quand ?",
+          value: null,
+          today: TODAY,
+          chips: ["today", "yesterday"],
+          onPick() {},
+          unknown,
+        }),
+      );
+    expect(sheet()).not.toContain("date-sheet-unknown");
+    expect(sheet({ selected: true, onPick() {} })).toMatch(
+      /aria-pressed="true"[^>]*data-testid="date-sheet-unknown"[^>]*>Je ne sais plus</u,
+    );
+    expect(sheet({ selected: false, onPick() {} })).not.toContain('aria-pressed="true"');
+  });
+
   it("refuses a day out of the field's range, with a message", () => {
     expect(readDay("2026-12-20", RANGE)).toEqual({ kind: "ok", day: "2026-12-20" });
     expect(readDay("2026-12-23", RANGE)).toEqual({
@@ -215,6 +236,14 @@ describe("DateSheet", () => {
       back.pick.type(TODAY);
       back.pick.finish();
       expect([...picked, ...same.picked, ...back.picked]).toEqual([]);
+    });
+
+    it("saves no day once « Je ne sais plus » was chosen", () => {
+      const { pick, picked } = opened();
+      pick.type("2026-11-14");
+      pick.drop();
+      expect(pick.finish()).toBe(false);
+      expect(picked).toEqual([]);
     });
 
     it("never saves a refused day", () => {

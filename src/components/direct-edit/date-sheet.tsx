@@ -24,6 +24,8 @@ export type DateSheetProps = {
   chips: readonly DayChip[];
   /** Called once at most for one opening, before `onClose`. */
   onPick(day: string): void;
+  /** « Je ne sais plus », last, for a field that takes no day as an answer. */
+  unknown?: { selected: boolean; onPick(): void };
   testId?: string;
 };
 
@@ -49,6 +51,7 @@ function OpenDateSheet({
   max = today,
   chips,
   onPick,
+  unknown,
   testId = "date-sheet",
 }: DateSheetProps) {
   const range = { today, min, max };
@@ -76,6 +79,11 @@ function OpenDateSheet({
   };
   const choose = (day: string) => {
     pick.choose(day);
+    onClose();
+  };
+  const chooseUnknown = () => {
+    pick.drop();
+    if (unknown?.selected === false) unknown.onPick();
     onClose();
   };
   const leaveInput = () => {
@@ -159,6 +167,16 @@ function OpenDateSheet({
           >
             {t("edit.date.other")}
           </FilterChip>
+          {unknown === undefined ? null : (
+            <FilterChip
+              selected={unknown.selected && !typing}
+              onClick={chooseUnknown}
+              data-day-chip=""
+              data-testid={`${testId}-unknown`}
+            >
+              {t("finishDate.unknown")}
+            </FilterChip>
+          )}
         </div>
         {typing ? (
           <div ref={inputRef}>

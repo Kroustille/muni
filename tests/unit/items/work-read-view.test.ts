@@ -164,11 +164,11 @@ describe("the order of the page (FR-041)", () => {
       'data-field="author"',
       "· 2020",
       "Conseillé par Camille",
+      'data-field="finishedOn"',
       'data-testid="detail-status-chip"',
       'data-testid="detail-not-owned"',
       'data-field="stars"',
       'data-field="status"',
-      "Terminé quand",
       'data-field="notOwned"',
       'data-testid="read-today"',
       "Tes impressions",
@@ -240,6 +240,42 @@ describe("the header", () => {
   it("says who recommended a film too, under its title", () => {
     const film = work({ type: "movie", mediaKind: "film", recommendedBy: "Tom" });
     expect(render(film)).toMatch(/data-field="recommendedBy" data-pattern="person".*Tom/u);
+  });
+});
+
+describe("the finish day, in the header", () => {
+  const chip = /data-field="finishedOn" data-pattern="date".*?data-testid="detail-status-chip"/u;
+  const film = work({ type: "movie", mediaKind: "film", status: "watched" });
+
+  it("is touched on its chip once finished, whatever is known of the day", () => {
+    for (const finish of [
+      { finishedOn: "2026-12-20" },
+      { finishedOn: null, finishDateUnknown: true },
+      { finishedOn: null },
+    ])
+      expect(render({ ...FULL_BOOK, ...finish })).toMatch(chip);
+    expect(render(film)).toMatch(chip);
+  });
+
+  it("says what the chip says on its button", () => {
+    expect(render({ ...FULL_BOOK, finishedOn: "2019-03-12" })).toContain(
+      'aria-label="Modifier la date de fin de lecture : Lu le 12 mars 2019"',
+    );
+    expect(render({ ...film, finishDateUnknown: true })).toContain(
+      'aria-label="Modifier la date de visionnage : Vu, date inconnue"',
+    );
+  });
+
+  it("is a plain chip before that", () => {
+    const reading: Item = { ...FULL_BOOK, status: "reading", finishedOn: null, pagesRead: 212 };
+    expect(render(reading)).toContain("En cours · p. 212");
+    expect(render(reading)).not.toContain('data-field="finishedOn"');
+    expect(render(FULL_SERIES)).not.toContain('data-field="finishedOn"');
+  });
+
+  it("isn't asked again on a work opened finished", () => {
+    for (const item of [FULL_BOOK, film])
+      expect(render(item)).not.toContain('data-testid="finish-date"');
   });
 });
 
