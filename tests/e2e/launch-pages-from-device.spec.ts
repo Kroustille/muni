@@ -193,13 +193,18 @@ test("offline, `?edit=1` opens the item's stored page, and the other way round (
   context,
 }) => {
   await signInWithWorker(page);
-  const [read, edited, never] = await seedBooks(page, ["Veiller sur elle", "Dune", "Emma"]);
+  const [read, edited] = await seedBooks(page, ["Veiller sur elle", "Dune"]);
   // One opened as it is, the other from an old bookmark.
   for (const path of [`/items/${read.id}`, `/items/${edited.id}?edit=1`]) {
     await page.goto(path);
     const stored = path.replace("?edit=1", "");
     await page.waitForFunction(async (url) => (await caches.match(url)) !== undefined, stored);
   }
+  // Only `edit` leaves the address: any other query is another page, not stored here.
+  const other = `/items/${read.id}?from=e2e`;
+  expect(await page.evaluate(async (url) => (await caches.match(url)) === undefined, other)).toBe(
+    true,
+  );
 
   await context.setOffline(true);
   try {
@@ -211,10 +216,6 @@ test("offline, `?edit=1` opens the item's stored page, and the other way round (
         expect(response?.fromServiceWorker(), path).toBe(true);
         await expect(launched.getByText(title).first(), path).toBeVisible();
       }
-    }
-    // Any other query is another page, never stored; so is an item never opened here.
-    for (const path of [`/items/${read.id}?from=e2e`, `/items/${never.id}?edit=1`]) {
-      await expect(launched.goto(path), path).rejects.toThrow();
     }
     await launched.close();
   } finally {

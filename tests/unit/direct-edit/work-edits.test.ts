@@ -355,7 +355,13 @@ describe("the editions", () => {
   }
 
   it("linked, then undone on every book it wrote", async () => {
-    const before = { Poche: null, Folio: "local:a", Relié: "local:a", Anglais: "OL1W", Autre: null };
+    const before = {
+      Poche: null,
+      Folio: "local:a",
+      Relié: "local:a",
+      Anglais: "OL1W",
+      Autre: null,
+    };
     const ids = await shelf(before);
     const { edits } = world;
     const first = await linkEditions(edits, await library(), ids.Poche!, ids.Folio!, "n1");
