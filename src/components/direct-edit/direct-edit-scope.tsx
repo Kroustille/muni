@@ -132,7 +132,8 @@ export function DirectEditScope({
     const applyEdit = async (edit: FieldEdit): Promise<AppliedEdit | null> => {
       const applied = await (await latest.current.backend.edits()).apply(edit);
       // Written: a page that can't be read back doesn't make it fail.
-      if (applied !== null) await Promise.resolve(latest.current.onSaved?.()).catch(() => undefined);
+      if (applied !== null)
+        await Promise.resolve(latest.current.onSaved?.()).catch(() => undefined);
       return applied;
     };
     const apply = async (edit: FieldEdit) => (await applyEdit(edit))?.undo ?? null;

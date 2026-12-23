@@ -1,21 +1,22 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 
-import { workSiblings } from "@/application/books/work-grouping";
 import { TEXT_RULES } from "@/application/direct-edit/text-rules";
 import { finishDateEdit, itemEdit, statusEdit } from "@/application/direct-edit/work-edits";
 import { withPersonNames } from "@/application/people-places/item-person-names";
-import { BookEditionsSection } from "@/components/books/book-editions-section";
+import { BookEditionsSection, useHasEditions } from "@/components/books/book-editions-section";
 import { AddLine, type AddField } from "@/components/direct-edit/add-line";
 import { DirectEditScope, useDirectEdit } from "@/components/direct-edit/direct-edit-scope";
 import { DirectText } from "@/components/direct-edit/direct-text";
 import { EditHint } from "@/components/direct-edit/edit-hint";
 import { UnfinishedOffer } from "@/components/direct-edit/unfinished-offer";
+import { useSheetFocus } from "@/components/direct-edit/use-sheet-focus";
 import { recommendedByLabel } from "@/components/fields/labels";
 import { LinkedSection } from "@/components/links/linked-section";
 import { domainColor } from "@/components/list-type-visual";
 import {
+  isReminderSet,
   ReleaseReminderSheet,
   useReleaseReminder,
 } from "@/components/movies/release-reminder-sheet";
@@ -25,7 +26,6 @@ import {
   useBookReadingDays,
   type BookReadingDays,
 } from "@/components/reading-days/use-book-reading-days";
-import { getItemUseCases } from "@/composition/client";
 import type { Item, ItemPatch, ItemType } from "@/domain/item";
 import { finishDateChoiceOf, finishedStatusFor } from "@/domain/item-finish";
 import { localCalendarDate } from "@/domain/music-practice-dates";
@@ -33,6 +33,7 @@ import { t } from "@/i18n";
 
 import { FinishDateChoice } from "./finish-date-choice";
 import { ItemEpisodes, NextEpisodeAction } from "./item-episodes";
+import { isLent, isRecommended } from "./item-picks";
 import { ItemPagesField } from "./item-pages-field";
 import { GotItButton, ItemQuickActions, ReadTodayAction, StatusTabs } from "./item-quick-actions";
 import { ItemQuotes } from "./item-quotes";
@@ -48,7 +49,6 @@ import {
 import { ImpressionsSection, Informations, Synopsis } from "./item-sections";
 import { LoanSheet } from "./loan-sheet";
 import { RecommenderSheet } from "./recommender-sheet";
-import { useFocusHandOver } from "./use-focus-hand-over";
 import { WorkHeader } from "./work-header";
 import { WorkSettings } from "./work-settings";
 
@@ -79,7 +79,13 @@ export function WorkReadView(props: WorkReadViewProps) {
   );
 }
 
-function WorkPage({ item, tagSuggestions, headingLevel = 1, onReload, onDelete }: WorkReadViewProps) {
+function WorkPage({
+  item,
+  tagSuggestions,
+  headingLevel = 1,
+  onReload,
+  onDelete,
+}: WorkReadViewProps) {
   const { open, save } = useDirectEdit();
   const ctx: ReadContext = {
     todayKey: localCalendarDate(),
@@ -91,21 +97,21 @@ function WorkPage({ item, tagSuggestions, headingLevel = 1, onReload, onDelete }
   const reminder = useReleaseReminder(item);
   const hasEditions = useHasEditions(item);
   const [sheet, setSheet] = useState<SheetField | null>(null);
-  const rootRef = useRef<HTMLDivElement>(null);
-  const handOver = useFocusHandOver(rootRef);
+  // « Je l'ai » and « + Pas encore chez moi » replace each other under the finger.
+  const ownedFocus = useSheetFocus("notOwned", showsNotOwnedChip(item));
 
   const { id, title, type } = item;
   const series = type === "movie" && item.mediaKind === "series";
-  const closeSheet = (field: SheetField) => () => {
-    setSheet(null);
-    handOver(field);
-  };
+  const closeSheet = () => setSheet(null);
   const setNotOwned = (notOwned: boolean) => {
-    handOver("notOwned");
     void save(
       itemEdit(id, () => ({ notOwned })),
       t(notOwned ? "books.wishlist.notOwnedToast" : "books.wishlist.gotItToast", { title }),
-    );
+    ).then((saved) => {
+      if (!saved) return;
+      ownedFocus.leaves(notOwned);
+      ownedFocus.closed();
+    });
   };
   /** An episode: the same chip undoes it, so no toast (FR-022). */
   const saveEpisode = (patch: ItemPatch) =>
@@ -116,7 +122,7 @@ function WorkPage({ item, tagSuggestions, headingLevel = 1, onReload, onDelete }
 
   const adds = emptyFields(
     shown,
-    { reminder: reminder.enabled, hasEditions, ctx },
+    { reminder: isReminderSet(reminder), hasEditions, ctx },
     {
       open,
       openSheet: setSheet,
@@ -125,7 +131,7 @@ function WorkPage({ item, tagSuggestions, headingLevel = 1, onReload, onDelete }
   );
 
   return (
-    <div ref={rootRef} className="flex flex-col gap-6">
+    <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-4">
         <WorkHeader
           item={shown}
@@ -150,7 +156,7 @@ function WorkPage({ item, tagSuggestions, headingLevel = 1, onReload, onDelete }
         item={shown}
         ctx={ctx}
         tagSuggestions={tagSuggestions}
-        reminder={reminder}
+        reminderDay={isReminderSet(reminder) ? reminder.airDate : null}
         onLoan={() => setSheet("loan")}
         onReminder={() => setSheet("reminder")}
       />
@@ -164,7 +170,7 @@ function WorkPage({ item, tagSuggestions, headingLevel = 1, onReload, onDelete }
           item={{ ...item, type }}
           direct
           pickerOpen={sheet === "edition"}
-          onPickerClose={closeSheet("edition")}
+          onPickerClose={closeSheet}
           onChanged={() => void onReload()}
         />
       ) : null}
@@ -183,25 +189,12 @@ function WorkPage({ item, tagSuggestions, headingLevel = 1, onReload, onDelete }
         </button>
       </div>
 
-      <RecommenderSheet
-        item={item}
-        open={sheet === "recommendedBy"}
-        onClose={closeSheet("recommendedBy")}
-      />
+      <RecommenderSheet item={item} open={sheet === "recommendedBy"} onClose={closeSheet} />
       {type === "book" ? (
-        <LoanSheet
-          item={item}
-          today={ctx.todayKey}
-          open={sheet === "loan"}
-          onClose={closeSheet("loan")}
-        />
+        <LoanSheet item={item} today={ctx.todayKey} open={sheet === "loan"} onClose={closeSheet} />
       ) : null}
       {series ? (
-        <ReleaseReminderSheet
-          item={item}
-          open={sheet === "reminder"}
-          onClose={closeSheet("reminder")}
-        />
+        <ReleaseReminderSheet item={item} open={sheet === "reminder"} onClose={closeSheet} />
       ) : null}
     </div>
   );
@@ -240,7 +233,9 @@ function WorkQuickActions({
             type={type}
             value={finishDateChoiceOf(item, today)}
             todayKey={today}
-            onChange={(choice) => void save(finishDateEdit(id, choice, today), t("edit.saved.date"))}
+            onChange={(choice) =>
+              void save(finishDateEdit(id, choice, today), t("edit.saved.date"))
+            }
             saveOn="leave"
           />
         </div>
@@ -355,10 +350,9 @@ function emptyFields(
   const settings = new Set(settingRows(item, known.ctx).map(({ key }) => key));
   const isEmpty: Record<AddKey, () => boolean> = {
     notes: () => blank(item.notes),
-    // Someone whose name isn't read yet is someone.
-    recommendedBy: () => blank(item.recommendedBy) && item.recommendedByPersonId === null,
+    recommendedBy: () => !isRecommended(item),
     tags: () => !settings.has("tags"),
-    loan: () => !settings.has("loan") && item.loanedToPersonId === null,
+    loan: () => !isLent(item),
     saga: () => !settings.has("saga"),
     author: () => blank(item.author),
     mood: () => !settings.has("mood"),
@@ -387,34 +381,4 @@ function emptyFields(
       const label = ADD_LABEL[field]();
       return { field, label, name: label.toLocaleLowerCase("fr"), onOpen: press(field) };
     });
-}
-
-/** Whether the library holds another edition of this book; null until it is read. */
-function useHasEditions(item: Item): boolean | null {
-  const [found, setFound] = useState<boolean | null>(null);
-  const { id, type, workId } = item;
-  useEffect(() => {
-    if (type !== "book" || workId === null) {
-      setFound(false);
-      return;
-    }
-    let gone = false;
-    let unsubscribe: (() => void) | undefined;
-    void getItemUseCases().then((useCases) => {
-      if (gone) return;
-      const refresh = () =>
-        void useCases.listItems("book").then((books) => {
-          const book = books.find((entry) => entry.id === id);
-          if (gone || book?.type !== "book") return;
-          setFound(workSiblings(books, { ...book, type: "book" }).length > 0);
-        });
-      refresh();
-      unsubscribe = useCases.subscribe(refresh);
-    });
-    return () => {
-      gone = true;
-      unsubscribe?.();
-    };
-  }, [id, type, workId]);
-  return found;
 }

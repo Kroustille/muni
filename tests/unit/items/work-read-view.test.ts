@@ -8,9 +8,13 @@ import { newItem, type Item, type NewItemInput } from "@/domain/item";
 const page = vi.hoisted(() => ({
   openField: null as string | null,
   reminder: { enabled: false, airDate: null as string | null },
+  hasEditions: null as boolean | null,
 }));
 
-const NAMES: Record<string, string> = { "p-camille": "Camille", "p-lea": "Léa" };
+const person = (n: number) => `00000000-0000-4000-8000-00000000010${n}`;
+const CAMILLE = person(1);
+const LEA = person(2);
+const NAMES: Record<string, string> = { [CAMILLE]: "Camille", [LEA]: "Léa" };
 
 vi.mock("@/composition/client", () => ({
   getDirectEdits: async () => ({}),
@@ -20,7 +24,6 @@ vi.mock("@/composition/client", () => ({
 }));
 vi.mock("@/components/direct-edit/direct-edit-scope", () => ({
   DirectEditScope: ({ children }: { children: ReactNode }) => children,
-  giveFocusBack() {},
   useDirectEdit: () => ({
     owner: { kind: "item", id: "00000000-0000-4000-8000-000000000001" },
     openField: page.openField,
@@ -54,6 +57,7 @@ vi.mock("@/components/items/item-quotes", () => ({ ItemQuotes: part("quotes") })
 vi.mock("@/components/links/linked-section", () => ({ LinkedSection: part("linked") }));
 vi.mock("@/components/books/book-editions-section", () => ({
   BookEditionsSection: part("editions"),
+  useHasEditions: () => page.hasEditions,
 }));
 vi.mock("@/components/movies/movie-streaming-section", () => ({
   MovieStreamingSection: part("streaming"),
@@ -63,12 +67,19 @@ vi.mock("@/components/items/loan-sheet", () => ({ LoanSheet: () => null }));
 vi.mock("@/components/movies/release-reminder-sheet", () => ({
   ReleaseReminderSheet: () => null,
   useReleaseReminder: () => page.reminder,
+  isReminderSet: ({ enabled, airDate }: { enabled: boolean; airDate: string | null }) =>
+    enabled && airDate !== null,
 }));
 
 /** 028 T2849: a book's, a film's and a series' page, in the order of FR-041. */
 
 const work = (input: Partial<NewItemInput> & Pick<NewItemInput, "type">): Item =>
-  newItem({ id: "00000000-0000-4000-8000-000000000001", title: "L'Anomalie", createdAt: "2026-01-01T00:00:00.000Z", ...input });
+  newItem({
+    id: "00000000-0000-4000-8000-000000000001",
+    title: "L'Anomalie",
+    createdAt: "2026-01-01T00:00:00.000Z",
+    ...input,
+  });
 
 const FULL_BOOK = work({
   type: "book",
@@ -82,8 +93,8 @@ const FULL_BOOK = work({
   seriesPosition: 1,
   mood: "intense",
   pace: "rapide",
-  recommendedByPersonId: "p-camille",
-  loanedToPersonId: "p-lea",
+  recommendedByPersonId: CAMILLE,
+  loanedToPersonId: LEA,
   loanedAt: "2025-11-08",
   notOwned: true,
   publicationYear: 2020,
@@ -104,7 +115,7 @@ const FULL_SERIES = work({
   franchiseOrder: 2,
   mood: "sombre",
   pace: "lent",
-  recommendedByPersonId: "p-camille",
+  recommendedByPersonId: CAMILLE,
   director: "Baran bo Odar",
   releaseYear: 2017,
   cast: ["Louis Hofmann"],
@@ -143,6 +154,7 @@ function expectInOrder(html: string, marks: readonly string[]): void {
 beforeEach(() => {
   page.openField = null;
   page.reminder = { enabled: false, airDate: null };
+  page.hasEditions = null;
 });
 
 describe("the order of the page (FR-041)", () => {
@@ -242,11 +254,11 @@ describe("« Rangement »", () => {
   });
 
   it("has a saga and a reminder on a series", () => {
-    page.reminder = { enabled: true, airDate: null };
+    page.reminder = { enabled: true, airDate: "2025-12-30" };
     const html = render(FULL_SERIES);
     expect(lines(html)).toEqual(["tags", "saga", "mood", "pace", "reminder"]);
     expect(html).toContain("Winden · n° 2");
-    expect(html).toContain("Sans date");
+    expect(html).toContain("30 déc. 2025");
   });
 
   it("has the one line that is filled", () => {
@@ -335,13 +347,25 @@ describe("the « + » line (FR-040)", () => {
     expect(unfolded(work({ type: "movie", mediaKind: "series" })).at(-1)).toBe("reminder");
   });
 
+  it("offers another edition only when the library has none", () => {
+    const book: Item = { ...FULL_BOOK, pace: null };
+    page.hasEditions = false;
+    expect(adds(render(book))).toEqual(["pace", "edition"]);
+    page.hasEditions = true;
+    expect(adds(render(book))).toEqual(["pace"]);
+  });
+
   it("is gone when nothing is missing", () => {
-    page.reminder = { enabled: true, airDate: null };
+    page.reminder = { enabled: true, airDate: "2025-12-30" };
     expect(render(FULL_SERIES)).not.toContain("edit-add-line");
   });
 
   it("doesn't offer who isn't read from the device yet", () => {
-    const book = work({ type: "book", recommendedByPersonId: "p-x", loanedToPersonId: "p-y" });
+    const book = work({
+      type: "book",
+      recommendedByPersonId: person(8),
+      loanedToPersonId: person(9),
+    });
     expect(adds(render(book))).not.toContain("recommendedBy");
     expect(adds(render(book))).not.toContain("loan");
   });

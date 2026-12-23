@@ -17,8 +17,6 @@ import { t, type MessageKey } from "@/i18n";
 
 import { settingRows, type ReadContext } from "./item-read-model";
 
-export type ReleaseReminder = { enabled: boolean; airDate: string | null };
-
 /** The settings whose words are typed: a crash can leave some of them. */
 const TYPED = ["tags", "series", "saga"] as const;
 
@@ -27,7 +25,7 @@ export function WorkSettings({
   item,
   ctx,
   tagSuggestions,
-  reminder,
+  reminderDay,
   onLoan,
   onReminder,
 }: {
@@ -35,8 +33,8 @@ export function WorkSettings({
   item: Item;
   ctx: ReadContext;
   tagSuggestions: readonly string[];
-  /** Of a series. */
-  reminder: ReleaseReminder;
+  /** The day of a series' reminder; null without one. */
+  reminderDay: string | null;
   onLoan(): void;
   onReminder(): void;
 }) {
@@ -68,7 +66,11 @@ export function WorkSettings({
             )
           : null}
         {shows("series")
-          ? line("series", t("books.series.name"), <Series item={item} read={values.get("series")} />)
+          ? line(
+              "series",
+              t("books.series.name"),
+              <Series item={item} read={values.get("series")} />,
+            )
           : null}
         {shows("saga")
           ? line("saga", t("movies.franchise.name"), <Saga item={item} read={values.get("saga")} />)
@@ -134,11 +136,11 @@ export function WorkSettings({
               </FieldRead>,
             )
           : null}
-        {reminder.enabled
+        {reminderDay !== null
           ? line(
               "reminder",
               t("edit.label.reminder"),
-              <Reminder airDate={reminder.airDate} today={ctx.todayKey} onOpen={onReminder} />,
+              <Reminder day={reminderDay} today={ctx.todayKey} onOpen={onReminder} />,
             )
           : null}
       </SettingsSection>
@@ -149,17 +151,8 @@ export function WorkSettings({
   );
 }
 
-function Reminder({
-  airDate,
-  today,
-  onOpen,
-}: {
-  airDate: string | null;
-  today: string;
-  onOpen(): void;
-}) {
-  const said =
-    airDate === null ? t("edit.reminder.noDate") : formatCalendarDateFr(airDate, today);
+function Reminder({ day, today, onOpen }: { day: string; today: string; onOpen(): void }) {
+  const said = formatCalendarDateFr(day, today);
   return (
     <FieldRead
       field="reminder"

@@ -10,7 +10,7 @@ const shown = (selector: string): HTMLElement | null =>
   ) ?? null;
 
 /**
- * The focus after a sheet that filled or emptied its field (028 FR-031): the « + » or the line
+ * The focus after a sheet, or a yes / no, that filled or emptied its field (028 FR-031): the « + » or the line
  * that opened it may be gone, and the other one takes it. `filled`: the page shows a value.
  */
 export function useSheetFocus(
@@ -36,7 +36,9 @@ export function useSheetFocus(
     }
     const own = `[data-field="${CSS.escape(field)}"]`;
     const next =
-      shown(`${own} [data-testid="edit-open"], ${own} [data-testid="edit-change"]`) ??
+      shown(
+        `${own} [data-testid="edit-open"], ${own} [data-testid="edit-change"], ${own}[data-pattern="toggle"] button`,
+      ) ??
       shown(`[data-add="${CSS.escape(field)}"]`) ??
       shown(`[data-add], [data-testid="edit-add-more"]`);
     if (next === null) return;

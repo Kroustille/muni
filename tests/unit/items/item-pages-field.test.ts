@@ -32,7 +32,12 @@ vi.mock("@/components/direct-edit/direct-edit-scope", () => ({
 /** 028 T2851: the page reached, typed in place. */
 
 const book = (more: Partial<Item> = {}): Item => ({
-  ...newItem({ id: "00000000-0000-4000-8000-000000000001", type: "book", title: "Dune", createdAt: "2026-01-01T00:00:00.000Z" }),
+  ...newItem({
+    id: "00000000-0000-4000-8000-000000000001",
+    type: "book",
+    title: "Dune",
+    createdAt: "2026-01-01T00:00:00.000Z",
+  }),
   status: "reading",
   pagesRead: 212,
   pageCount: 336,
