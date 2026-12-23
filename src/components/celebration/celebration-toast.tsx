@@ -74,7 +74,7 @@ export function CelebrationToast() {
   const line = shown === null ? null : celebrationLine(shown.line);
 
   return (
-    <div className="pointer-events-none fixed inset-x-4 bottom-[calc(5rem+var(--nav-status)+env(safe-area-inset-bottom))] z-50 mx-auto flex max-w-md justify-center md:inset-x-auto md:right-6 md:bottom-[calc(1.5rem+var(--action-bar))] md:w-[24rem] md:max-w-none">
+    <div className="@container pointer-events-none fixed inset-x-4 bottom-[calc(5rem+var(--nav-status)+env(safe-area-inset-bottom))] z-50 mx-auto flex max-w-md justify-center md:inset-x-auto md:right-6 md:bottom-[calc(1.5rem+var(--action-bar))] md:w-[24rem] md:max-w-none">
       <div
         data-testid={shown === null ? undefined : "celebration-toast"}
         data-state={shown === null ? undefined : leaving ? "leaving" : "shown"}
@@ -98,11 +98,12 @@ export function CelebrationToast() {
             >
               <span
                 aria-hidden
-                className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-carte text-aube-texte"
+                // Large text on a phone: its room goes to the words.
+                className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-carte text-aube-texte @max-[14rem]:hidden"
               >
                 <Feather className="size-5" strokeWidth={2} />
               </span>
-              <span className="flex min-w-0 flex-col">
+              <span className="flex min-w-0 flex-col [overflow-wrap:anywhere] hyphens-auto">
                 <span className="font-display leading-snug font-bold">
                   {celebrationTitle(shown)}
                 </span>
