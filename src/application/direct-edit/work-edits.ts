@@ -16,7 +16,7 @@ import { mergeUndo } from "./undo-plan";
 export type ItemFieldEdit = Extract<FieldEdit, { owner: { kind: "item" } }>;
 
 /** `change` may run twice: a pure function. */
-const itemEdit = (id: string, change: (current: Item) => ItemPatch): ItemFieldEdit => ({
+export const itemEdit = (id: string, change: (current: Item) => ItemPatch): ItemFieldEdit => ({
   owner: { kind: "item", id },
   change,
 });

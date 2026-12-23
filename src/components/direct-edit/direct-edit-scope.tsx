@@ -25,8 +25,11 @@ export type DirectEditHandle = {
   /** Call it inside the gesture: it renders the field and gives it the focus before returning. */
   open(field: string, options?: { caret?: number; resumed?: string }): void;
   shut(field: string, options?: { focus?: boolean }): void;
-  /** Applies, then shows the toast. False when it failed (an alert was shown). */
-  save(edit: FieldEdit, message: string): Promise<boolean>;
+  /**
+   * Applies, then shows the toast. False when it failed (an alert was shown). A null message shows
+   * no toast: the same button undoes it (FR-022).
+   */
+  save(edit: FieldEdit, message: string | null): Promise<boolean>;
   /** Applies without a toast: a sheet shows one when it closes, a page number none. */
   apply(edit: FieldEdit): Promise<UndoPlan | null>;
   show(undo: UndoPlan, message: string): void;
@@ -86,7 +89,8 @@ export function DirectEditScope({
   children,
 }: {
   owner: OwnerRef;
-  onSaved?(): void;
+  /** Reads the page back. Awaited, so that a field closes on its new value. */
+  onSaved?(): void | Promise<void>;
   children: ReactNode;
 }): ReactNode {
   const backend = useDirectEditBackend();
@@ -127,7 +131,8 @@ export function DirectEditScope({
 
     const applyEdit = async (edit: FieldEdit): Promise<AppliedEdit | null> => {
       const applied = await (await latest.current.backend.edits()).apply(edit);
-      if (applied !== null) latest.current.onSaved?.();
+      // Written: a page that can't be read back doesn't make it fail.
+      if (applied !== null) await Promise.resolve(latest.current.onSaved?.()).catch(() => undefined);
       return applied;
     };
     const apply = async (edit: FieldEdit) => (await applyEdit(edit))?.undo ?? null;
@@ -165,10 +170,10 @@ export function DirectEditScope({
       applyEdit,
       apply,
       show,
-      async save(edit: FieldEdit, message: string) {
+      async save(edit: FieldEdit, message: string | null) {
         try {
           const undo = await apply(edit);
-          if (undo !== null) show(undo, message);
+          if (undo !== null && message !== null) show(undo, message);
           setFailed(false);
           return true;
         } catch {

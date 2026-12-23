@@ -14,7 +14,7 @@ import { t } from "@/i18n";
 
 export type EpisodesProps = {
   item: Item;
-  onSave: (patch: ItemPatch) => Promise<Item>;
+  onSave: (patch: ItemPatch) => Promise<unknown>;
 };
 
 function episodePatch(item: Item, key: string): ItemPatch {
