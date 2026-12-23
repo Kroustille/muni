@@ -368,7 +368,7 @@ Notes:
 | Citations | `DirectText` for the words and an input for the page or context, as one pair. « Supprimer » shows under the open citation, with « Annuler ». The guillemets are drawn around the words, so the first line may wrap differently while it is edited. |
 | Éditions | « + Autre édition » when there is none, else the existing section, moved to the lists. Its undo covers every book it wrote. |
 | Reminder | a sheet. The timer runs while the page is open; today it only runs while the **form** is open. |
-| « Relier à… » | `LinkedSection` gains `direct`: `live`, no roles, and it writes `links` only. Role holders aren't in the picker, or it would be a second place to edit them (SC-003). « Liés » still names them. |
+| « Relier à… » | `LinkedSection` gains `direct`: `live`, no roles, and it writes `links` only. Role holders aren't in the picker, or it would be a second place to edit them (SC-003). « Liés » leaves them out since 2026-12-23: the header and « Rangement » name them. |
 
 The view is shared by the page and the split panel. « Modifier » in the panel becomes « Ouvrir la fiche ». Items of the other types keep today's panel until stage 3.
 

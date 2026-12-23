@@ -415,7 +415,7 @@ The former open points. The owner accepted them all on **2026-12-22** (« OK pou
 | P4 | **A person, a linked thing or a web link already opens on a tap.** How to change it? | It keeps opening. A quiet « Changer » at the end of its row edits it. |
 | P5 | **How to tell the owner the first time** | One line, « Touche un texte pour le modifier. », that goes after the first edit, « Compris » or three pages. |
 | P6 | **Words found after a crash** | Saved in their field if it did not change; otherwise the page offers « Reprendre » or « Oublier ». |
-| P7 | **Roles in « Relier à… »** (found in the code: « T'a conseillé » and « Prêté à » are also set there, by 017) | Remove them from the picker, so each has one place. « Liés » still shows them. |
+| P7 | **Roles in « Relier à… »** (found in the code: « T'a conseillé » and « Prêté à » are also set there, by 017) | Remove them from the picker, so each has one place. « Liés » showed them until 2026-12-23, when the owner chose to name each once. |
 | P8 | **Book and film settings** | « Rangement »: filled settings only, one line each. « Informations »: the catalog, never editable. « Conseillé par » under the title on every type. |
 | P9 | **A track's album and year** (editable today, while « année » is to stay read-only) | Keep them editable: they are often typed by hand, and the owner asked that they can be cleared. |
 | P10 | **The note of a finished workout** (it has none of its own) | The « Note du jour » of each exercise becomes directly editable. The recovery note stays at the end of the workout only. |

@@ -221,7 +221,7 @@ export function EditionsCard({
           {t("books.editions.link")}
         </Button>
         {showUnlink ? (
-          <Button type="button" variant="secondary" onClick={onUnlink}>
+          <Button variant="quiet" size="sm" onClick={onUnlink}>
             {t("books.editions.unlink")}
           </Button>
         ) : null}
