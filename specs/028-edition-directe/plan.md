@@ -236,7 +236,7 @@ The use cases gain one method each. The existing ones don't change:
 
 | Group | Where the rule lives today | In a direct edit |
 |---|---|---|
-| Quantity | `STAMPED_TOGETHER` in `items.ts`, `shopping-quantity-edits.ts` | unchanged |
+| Quantity | `STAMPED_TOGETHER` in `items.ts`; its edits in `direct-edit/shopping-edits.ts` (stage 3) | unchanged; the précision's « Annuler » leaves a number changed since |
 | Idea text and title | `updateIdeaText` in `idea-use-cases.ts` | an `idea` owner kind that calls it (stage 3) |
 | Loan | `loanReturnPatch`, `validateLoanPair` in `book-pause-lending.ts`; « lent today » in `link-actions.ts` | `loanPatch(current, personId, today)` moves next to them |
 | Status, page, finish day | `statusChangePatch` in `list-view.ts`, and a second one in `item-read-model.ts` | the one of `list-view.ts`; the other goes in stage 3 |

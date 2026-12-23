@@ -219,6 +219,7 @@ The owner's list holds lines from before 025: « 2 », « 1kg », « 75cl », «
 **The fiche**
 
 - **FR-025**: The read view and the edit form MUST show « Quantité »: − , the number field, +, then the unit chips (put-forward first, then « Autre unité »), then « Précision ». In the read view, each change saves at once.
+  *Amended 2026-12-23 by [028](../028-edition-directe/spec.md) (FR-040): the edit form goes. « Quantité » and the unit chips stay as they are, without a toast. A précision is a text touched where it is read, saved on leaving with « Annuler » in a toast; an empty one is « + Précision ». The name is touched the same way, and a quantity typed in it stays in the name, as in the form. The « Annuler » of a précision puts back that précision only, with one stamp for the group (FR-030): a number or a unit changed since stays.*
 - **FR-026**: − / + and each chip MUST be at least 44 × 44 px, labelled (« Retirer 0,5 L », « Ajouter 0,5 L »), and the new value announced.
 - **FR-027**: The fiche MUST show the exact count of a lot product (« 7 »), with the lots under it (« 2 boîtes de 6 »).
 

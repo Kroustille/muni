@@ -77,8 +77,6 @@ export type OtherState = {
 export type PageRow = {
   page: string;
   stage: 1 | 2 | 3 | 4 | 5 | 6;
-  /** Built before the other pages of its stage. */
-  built?: true;
   fields: readonly FieldRow[];
   /** The « + » line, in order; `|` marks where « Autres… » starts. */
   adds: readonly string[];

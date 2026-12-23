@@ -220,7 +220,7 @@ export function InCartButton({ checked, onToggle }: { checked: boolean; onToggle
     >
       <span
         aria-hidden
-        className={`flex size-5 items-center justify-center rounded-[6px] border ${
+        className={`flex size-5 shrink-0 items-center justify-center rounded-[6px] border ${
           checked ? "border-plume bg-plume text-carte" : "border-controle"
         }`}
       >

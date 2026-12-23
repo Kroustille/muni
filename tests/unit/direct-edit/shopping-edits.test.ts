@@ -13,10 +13,7 @@ import type { FieldEdit } from "@/application/direct-edit/types";
 import type { UnfinishedTexts } from "@/application/direct-edit/unfinished-texts";
 import { itemEdit } from "@/application/direct-edit/work-edits";
 import type { UnfinishedText } from "@/application/ports/unfinished-text-store";
-import {
-  itemToShoppingValues,
-  shoppingValuesToPatch,
-} from "@/components/items/item-detail-shared";
+import { itemToShoppingValues, shoppingValuesToPatch } from "@/components/items/item-detail-shared";
 import type { ShoppingFieldValues } from "@/components/fields/shopping-fields";
 import { SHOPPING_QUANTITY_FIELDS, type Item } from "@/domain/item";
 import { shoppingQuantityOf, shoppingQuantityPatch } from "@/domain/shopping/item-quantity";
@@ -259,7 +256,9 @@ describe("the précision of an older line", () => {
   });
 
   it("may be longer than 80 characters, until it is changed (025 D10)", async () => {
-    const long = "à prendre chez le primeur du marché couvert, pas au supermarché, ".repeat(2).trim();
+    const long = "à prendre chez le primeur du marché couvert, pas au supermarché, "
+      .repeat(2)
+      .trim();
     const tomates = await legacyLine("Tomates", long);
     expect(await quantityOf(tomates.id)).toEqual(q(100, "piece", long));
     const session = createTextSession({

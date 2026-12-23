@@ -126,7 +126,7 @@ function Precision({ id, note, label }: { id: string; note: string | null; label
   return (
     <>
       {/* Always mounted: typed words stay on screen until they are read back. */}
-      <div className="flex flex-col not-has-[[data-field]]:hidden">
+      <div className="flex flex-col gap-2 not-has-[[data-field]]:hidden">
         <p className={fieldLabelClasses()}>{label}</p>
         <DirectText
           field="quantityNote"

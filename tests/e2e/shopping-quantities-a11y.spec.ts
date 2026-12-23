@@ -7,14 +7,7 @@ import {
   expectTargetsAtLeast44,
   expectVisibleFocus,
 } from "./a11y-helpers";
-import {
-  closeQuickAdd,
-  openItem,
-  openQuickAddType,
-  quickAdd,
-  signIn,
-  t,
-} from "./list-helpers";
+import { closeQuickAdd, openItem, openQuickAddType, quickAdd, signIn, t } from "./list-helpers";
 import { row, rows, seedItems, startListSelection } from "./list-row-helpers";
 
 /**
@@ -224,6 +217,8 @@ test("the fiche: axe; the control's names, announcement and error; 320 px at 200
   await expect(error).toHaveCount(0);
 
   // 320 px at 200 %: − , the number and + stay on screen, the chips wrap.
+  await page.reload();
+  await expect(control).toBeVisible();
   await largeTextAt320(page);
   await expectNoHorizontalScroll(page);
   for (const part of ["less", "number", "more", "unit-l", "other"]) {

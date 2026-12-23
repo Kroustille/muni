@@ -353,6 +353,8 @@ type QuantityControlProps = {
 
 ### Fiche (US4; FR-025–FR-027)
 
+*Amended 2026-12-23 by 028 (T2873): the page is `shopping-read-view.tsx`, with no edit form. `shopping-quantity-edits.ts` is now `application/direct-edit/shopping-edits.ts` (the edits) and `application/shopping/shopping-unit-choices.ts` (`unitChoiceFor`). The précision is a `DirectText`.*
+
 - **Read view** (`item-read-view.tsx` `QuickActions`, shopping):
   - « Quantité »: the `QuantityControl` with the number field. Each change saves at once through `shopping-quantity-edits`;
   - for a lot product, the exact count with « 2 boîtes de 6 » under it;
