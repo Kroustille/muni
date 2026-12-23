@@ -63,8 +63,8 @@ export type LinkPickerProps = {
   initialSelection: readonly LinkCandidate[];
   /** « Terminé »: receives the whole new selection. Unused when `live`. */
   onDone?: (selection: LinkCandidate[], roles: LinkPickerRoles) => Promise<void> | void;
-  /** Never offered (the entity itself). */
-  exclude?: EntityRef;
+  /** Never offered (the entity itself, who holds a role on it). */
+  exclude?: EntityRef | readonly EntityRef[];
   /** Most targets the selection may hold (a souvenir stores at most 20 links). */
   maxSelected?: number;
   /**
@@ -159,10 +159,9 @@ function LinkPickerSheet({
 
   const selectedKeys = new Set(selection.map((candidate) => keyOf(candidate.ref)));
   const full = maxSelected !== undefined && selection.length >= maxSelected;
+  const excluded = new Set([exclude ?? []].flat().map(keyOf));
   const visible = results.filter(
-    (candidate) =>
-      matchesFilter(candidate, filter) &&
-      (exclude === undefined || keyOf(candidate.ref) !== keyOf(exclude)),
+    (candidate) => matchesFilter(candidate, filter) && !excluded.has(keyOf(candidate.ref)),
   );
   const groups = LINKED_KINDS.map((kind) => ({
     kind,

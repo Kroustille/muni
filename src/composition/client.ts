@@ -806,6 +806,7 @@ function buildClientContext(): Promise<ClientContext> {
         repository,
         items: itemUseCases,
         souvenirs: memoriesGrowthSync.souvenirUseCases,
+        projects: codeProjects.codeProjectUseCases,
         bookQuotes: bookQuoteUseCases,
         movieQuotes: movieQuoteUseCases,
         peoplePlaces: peoplePlaces.peoplePlacesUseCases,

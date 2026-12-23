@@ -25,6 +25,7 @@ export const TEXT_RULES: Readonly<Record<OwnerKind, Readonly<Record<string, Text
     text: { required: true, max: 4_000, lines: "many" },
     context: { required: false, max: 500, lines: "one" },
   },
+  code_project: {},
 };
 
 export function textRulesOf(kind: OwnerKind, field: string): TextRules | undefined {

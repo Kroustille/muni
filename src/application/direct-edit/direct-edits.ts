@@ -1,8 +1,10 @@
 import type { BookQuote } from "@/domain/book-quote";
+import type { CodeProject } from "@/domain/code-project";
 import type { Item } from "@/domain/item";
 import type { MovieQuote } from "@/domain/movie-quote";
 
 import type { BookQuoteUseCases } from "../books/book-quotes";
+import type { CodeProjectUseCases } from "../code-projects/project-use-cases";
 import type { ItemUseCases } from "../items";
 import type { SouvenirUseCases } from "../memories-growth/souvenir-use-cases";
 import type { MovieQuoteUseCases } from "../movies/movie-quotes";
@@ -46,6 +48,10 @@ export type DirectEditsDeps = {
   >;
   bookQuotes: QuoteEdits<BookQuote, BookQuoteUseCases>;
   movieQuotes: QuoteEdits<MovieQuote, MovieQuoteUseCases>;
+  projects: Pick<
+    CodeProjectUseCases,
+    "getProject" | "setProjectLinks" | "deleteProject" | "restoreProject"
+  >;
   removeIfUnused(entity: "person" | "place", id: string): Promise<void>;
   /** Runs « Annuler »: it restores, it never celebrates (D8). */
   withoutCelebrations<T>(task: () => Promise<T>): Promise<T>;
@@ -84,7 +90,7 @@ function replacedValues(before: Row, after: Row): Values {
 
 /** One door for every change made in a page (028): it returns what « Annuler » puts back. */
 export function createDirectEdits(deps: DirectEditsDeps): DirectEdits {
-  const { items, souvenirs, bookQuotes, movieQuotes } = deps;
+  const { items, souvenirs, bookQuotes, movieQuotes, projects } = deps;
   const owners: Record<OwnerKind, OwnerEdits> = {
     souvenir: {
       get: (id) => souvenirs.getSouvenir(id, { includeDeleted: true }),
@@ -113,6 +119,17 @@ export function createDirectEdits(deps: DirectEditsDeps): DirectEdits {
       edit: (id, change) => movieQuotes.editQuote(id, change),
       remove: (id) => movieQuotes.deleteQuote(id),
       restore: (id) => movieQuotes.restoreQuote(id),
+    },
+    code_project: {
+      get: (id) => projects.getProject(id, { includeDeleted: true }),
+      async edit(id, change) {
+        const before = await projects.getProject(id, { includeDeleted: true });
+        if (before === undefined) throw new EditTargetGoneError();
+        const { links } = change(before) as Pick<CodeProject, "links">;
+        return { before, after: await projects.setProjectLinks(id, links) };
+      },
+      remove: (id) => projects.deleteProject(id),
+      restore: (id) => projects.restoreProject(id),
     },
   };
 

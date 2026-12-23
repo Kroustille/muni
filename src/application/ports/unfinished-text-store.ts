@@ -15,6 +15,7 @@ const OWNER_KINDS: Readonly<Record<OwnerKind, true>> = {
   item: true,
   book_quote: true,
   movie_quote: true,
+  code_project: true,
 };
 
 /** A stored copy may come from a newer build, which edits more things. */

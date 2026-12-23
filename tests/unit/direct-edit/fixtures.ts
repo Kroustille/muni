@@ -1,6 +1,7 @@
 import { createBookQuoteUseCases } from "@/application/books/book-quotes";
 import { createDirectEdits } from "@/application/direct-edit/direct-edits";
 import { createRemoveIfUnused } from "@/application/direct-edit/remove-if-unused";
+import { createCodeProjectUseCases } from "@/application/code-projects/project-use-cases";
 import { createItemUseCases } from "@/application/items";
 import { createSouvenirUseCases } from "@/application/memories-growth/souvenir-use-cases";
 import { createMovieQuoteUseCases } from "@/application/movies/movie-quotes";
@@ -14,6 +15,7 @@ import { InMemoryBookQuoteRepository } from "../../helpers/in-memory-book-quote-
 import { InMemoryItemRepository } from "../../helpers/in-memory-item-repository";
 import { InMemoryMovieQuoteRepository } from "../../helpers/in-memory-movie-quote-repository";
 import { memorySyncedStore } from "../../helpers/memory-synced-store";
+import { memoryCodeProjectStores } from "../code-projects/fixtures";
 import { memoryReadingDayStore } from "../reading-days/fixtures";
 
 export const NOW = Date.parse("2026-12-22T10:00:00.000Z");
@@ -46,6 +48,12 @@ export function editWorld() {
     idGenerator,
     now,
   });
+  const projects = createCodeProjectUseCases({
+    stores: memoryCodeProjectStores(),
+    meta,
+    idGenerator,
+    now,
+  });
   /** Whether « without celebrations » is running, seen at each item write. */
   const quiet = { now: false, atItemWrites: [] as boolean[] };
   const edits = createDirectEdits({
@@ -57,6 +65,7 @@ export function editWorld() {
       },
     },
     souvenirs,
+    projects,
     bookQuotes: { ...bookQuotes, getQuote: (id) => bookQuoteRepository.get(id) },
     movieQuotes: { ...movieQuotes, getQuote: (id) => movieQuoteRepository.get(id) },
     removeIfUnused: createRemoveIfUnused({
@@ -81,6 +90,7 @@ export function editWorld() {
     souvenirs,
     bookQuotes,
     movieQuotes,
+    projects,
     people,
     places,
     readingDays,

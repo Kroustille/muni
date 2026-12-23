@@ -22,6 +22,7 @@ export function wireClientDirectEdits(deps: {
   repository: ItemRepository;
   items: DirectEditsDeps["items"];
   souvenirs: DirectEditsDeps["souvenirs"];
+  projects: DirectEditsDeps["projects"];
   bookQuotes: BookQuoteUseCases;
   movieQuotes: MovieQuoteUseCases;
   peoplePlaces: PeoplePlacesUseCases;
@@ -37,6 +38,7 @@ export function wireClientDirectEdits(deps: {
   const edits = createDirectEdits({
     items: deps.items,
     souvenirs: deps.souvenirs,
+    projects: deps.projects,
     bookQuotes: { ...deps.bookQuotes, getQuote: (id) => bookQuotes.get(id) },
     movieQuotes: { ...deps.movieQuotes, getQuote: (id) => movieQuotes.get(id) },
     removeIfUnused: createRemoveIfUnused({

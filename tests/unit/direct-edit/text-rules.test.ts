@@ -75,6 +75,7 @@ describe("the limits of the fields", () => {
     async movie_quote(field, value) {
       return newMovieQuote({ id: ID, movieItemId: OWNER, text: "Mots", createdAt, [field]: value });
     },
+    code_project: () => Promise.reject(new Error("no text yet")),
   };
 
   const fields = (Object.keys(TEXT_RULES) as OwnerKind[]).flatMap((kind) =>
