@@ -402,6 +402,22 @@ body {
   visibility: hidden;
 }
 
+/* A citation: its guillemets are drawn around the words, read or typed, in the same place. */
+.direct-edit-quoted {
+  position: relative;
+  text-indent: 0.72em;
+}
+
+.direct-edit-quoted > [data-around] {
+  visibility: visible;
+}
+
+.direct-edit-quoted > [data-around]:first-child {
+  position: absolute;
+  inset: 0 auto auto 0;
+  text-indent: 0;
+}
+
 textarea.direct-edit-text {
   display: block;
   width: 100%;

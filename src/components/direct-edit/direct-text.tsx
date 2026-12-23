@@ -27,7 +27,6 @@ import { t } from "@/i18n";
 import { useDirectEditBackend } from "./direct-edit-backend";
 import { useDirectEdit, useFieldTools } from "./direct-edit-scope";
 import {
-  caretOffset,
   coveredBy,
   endsTyping,
   fieldLabel,
@@ -39,6 +38,7 @@ import {
 } from "./direct-text-logic";
 import { FieldButton } from "./field-button";
 import type { LeftBy } from "./leaving";
+import { lineAt, offsetAtPoint, wordsSelected } from "./read-words";
 import { useLeaving } from "./use-leaving";
 
 export type DirectTextProps = {
@@ -392,51 +392,4 @@ function noticeText(notice: Notice, messages: DirectTextProps["messages"]): stri
   if (notice === "too_long") return messages.tooLong;
   if (notice === "restored") return messages.blank ?? t("edit.titleBack");
   return t(notice === "gone" ? "edit.gone" : "edit.failed");
-}
-
-function wordsSelected(): boolean {
-  const selection = window.getSelection();
-  return selection !== null && !selection.isCollapsed;
-}
-
-/** The place in the words of the point touched; their end when the browser can't tell. */
-function offsetAtPoint(read: HTMLElement, { x, y }: { x: number; y: number }): number {
-  const nodes = textNodes(read);
-  const pieces = nodes.map((node) => ({ length: node.length, words: true }));
-  const hit = pointedAt(x, y);
-  const piece = hit === null ? -1 : nodes.findIndex((node) => node === hit.node);
-  if (hit === null || piece !== -1)
-    return caretOffset(pieces, hit === null ? null : { piece, offset: hit.offset });
-  const before =
-    (read.compareDocumentPosition(hit.node) & Node.DOCUMENT_POSITION_PRECEDING) !== 0 ||
-    (hit.node === read && hit.offset === 0);
-  return before ? 0 : caretOffset(pieces, null);
-}
-
-function pointedAt(x: number, y: number): { node: Node; offset: number } | null {
-  if ("caretPositionFromPoint" in document) {
-    const position = document.caretPositionFromPoint(x, y);
-    if (position !== null) return { node: position.offsetNode, offset: position.offset };
-  }
-  // Older Safari.
-  const range = (document as Document).caretRangeFromPoint?.(x, y);
-  return range ? { node: range.startContainer, offset: range.startOffset } : null;
-}
-
-function textNodes(read: HTMLElement): Text[] {
-  const walker = document.createTreeWalker(read, NodeFilter.SHOW_TEXT);
-  const nodes: Text[] = [];
-  while (walker.nextNode() !== null) nodes.push(walker.currentNode as Text);
-  return nodes;
-}
-
-/** Where the cursor's line is on the screen, read on the hidden text. */
-function lineAt(read: HTMLElement, offset: number): DOMRect | null {
-  const node = textNodes(read)[0];
-  if (node === undefined || node.length === 0) return null;
-  const start = Math.min(offset, node.length - 1);
-  const range = document.createRange();
-  range.setStart(node, start);
-  range.setEnd(node, start + 1);
-  return range.getBoundingClientRect();
 }

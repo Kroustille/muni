@@ -1,14 +1,51 @@
 "use client";
 
-import { useRef, useState, type FocusEvent, type MouseEvent, type ReactNode } from "react";
+import {
+  useRef,
+  useState,
+  type FocusEvent,
+  type MouseEvent,
+  type PointerEvent,
+  type ReactNode,
+} from "react";
 
 import { Button } from "@/components/ui/Button";
 import { t } from "@/i18n";
 
 import { movedAway, opensOnClick } from "./direct-text-logic";
+import { wordsSelected } from "./read-words";
 import type { TypedField } from "./use-typed-field";
 
-const wordsSelected = (): boolean => window.getSelection()?.isCollapsed === false;
+type Point = { x: number; y: number };
+
+/** Opens on a tap, where it fell; scrolling, selecting and links stay as they are. */
+export function useGround(onOpen: (at: Point) => void) {
+  const [pressed, setPressed] = useState(false);
+  const press = useRef<(Point & { selected: boolean }) | null>(null);
+  const release = () => setPressed(false);
+  return {
+    "data-pressed": pressed ? "" : undefined,
+    onPointerDown(event: PointerEvent) {
+      press.current = { x: event.clientX, y: event.clientY, selected: wordsSelected() };
+      setPressed(true);
+    },
+    onPointerUp: release,
+    onPointerCancel: release,
+    onPointerLeave: release,
+    onClick(event: MouseEvent) {
+      const start = press.current;
+      press.current = null;
+      const at = { x: event.clientX, y: event.clientY };
+      const opens = opensOnClick({
+        selected: wordsSelected(),
+        selectedAtStart: start?.selected ?? false,
+        moved: start !== null && movedAway(start, at),
+        onLink: event.target instanceof Element && event.target.closest("a") !== null,
+      });
+      if (opens) onOpen(at);
+    },
+  };
+}
 
 /** What is read, and opens its field when touched; scrolling, selecting and links stay as they are. */
 export function ReadGround({
@@ -20,35 +57,12 @@ export function ReadGround({
   className?: string;
   children: ReactNode;
 }) {
-  const [pressed, setPressed] = useState(false);
-  const press = useRef<{ x: number; y: number; selected: boolean } | null>(null);
-  const release = () => setPressed(false);
-
-  const onClick = (event: MouseEvent) => {
-    const start = press.current;
-    press.current = null;
-    const opens = opensOnClick({
-      selected: wordsSelected(),
-      selectedAtStart: start?.selected ?? false,
-      moved: start !== null && movedAway(start, { x: event.clientX, y: event.clientY }),
-      onLink: event.target instanceof Element && event.target.closest("a") !== null,
-    });
-    if (opens) onOpen();
-  };
-
+  const ground = useGround(() => onOpen());
   return (
     <div
       className={`direct-edit-ground flex min-h-11 flex-wrap items-center ${className}`}
       data-testid="edit-read"
-      data-pressed={pressed ? "" : undefined}
-      onPointerDown={(event) => {
-        press.current = { x: event.clientX, y: event.clientY, selected: wordsSelected() };
-        setPressed(true);
-      }}
-      onPointerUp={release}
-      onPointerCancel={release}
-      onPointerLeave={release}
-      onClick={onClick}
+      {...ground}
     >
       {children}
     </div>

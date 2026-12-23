@@ -253,6 +253,13 @@ describe("the words left behind", () => {
     expect(await asked).toEqual([]);
   });
 
+  it("keep a field of a list apart from the others: « quote:{id} »", () => {
+    const { tab, words } = browser();
+    const quote: FieldRef = { owner: { kind: "book_quote", id: "q1" }, field: "quote:q1" };
+    tab("a").keep(quote, "Mots", "f");
+    expect(words()).toMatchObject([quote]);
+  });
+
   it("ignore what can't be read", async () => {
     const { storage, tab, words } = browser();
     const good = { text: "D", from: "f", at: 0, refused: false };

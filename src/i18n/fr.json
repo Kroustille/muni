@@ -2098,5 +2098,15 @@
   "edit.removed.with_one": "Personne retirée",
   "edit.removed.with_other": "Personnes retirées",
   "edit.removed.where_one": "Lieu retiré",
-  "edit.removed.where_other": "Lieux retirés"
+  "edit.removed.where_other": "Lieux retirés",
+  "edit.name.quote": "la citation",
+  "edit.name.quoteNamed": "la citation « {words} »",
+  "edit.name.quotePage": "la page",
+  "edit.name.quoteContext": "le contexte",
+  "edit.saved.quote": "Citation modifiée",
+  "edit.removed.quote": "Citation supprimée",
+  "edit.quote.blank": "Il faut quelques mots : les anciens sont revenus.",
+  "edit.quote.tooLong": "Une citation peut compter 4 000 caractères au plus.",
+  "edit.quote.contextTooLong": "Le contexte peut compter 500 caractères au plus.",
+  "edit.quote.page": "La page est un nombre, à partir de 1."
 }

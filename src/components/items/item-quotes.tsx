@@ -1,9 +1,10 @@
 "use client";
 
 import { Pencil, Plus } from "lucide-react";
-import { useCallback, useEffect, useId, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { getBookQuoteUseCases, getMovieQuoteUseCases } from "@/composition/client";
 import type { Item } from "@/domain/item";
+import { getOpenField, useAnyFieldOpen } from "@/components/direct-edit/open-field";
 import { MultilineField } from "@/components/fields";
 import { domainColor } from "@/components/list-type-visual";
 import { Button } from "@/components/ui/Button";
@@ -12,8 +13,8 @@ import { Sheet } from "@/components/ui/Sheet";
 import { TextField } from "@/components/ui/TextField";
 import { t } from "@/i18n";
 import { itemDomain } from "./item-read-model";
-
-type QuoteRow = { id: string; text: string; secondary: string };
+import { QuoteDirect, useQuotesWithWordsLeft, type QuoteRow } from "./quote-direct";
+import { shownQuotes } from "./quote-edits";
 
 type QuotesAdapter = {
   list(): Promise<QuoteRow[]>;
@@ -70,8 +71,11 @@ export function quoted(text: string): string {
   return `« ${text.trim()} »`;
 }
 
-/** Read-mode quotes (books, films): Newsreader blocks, added and edited in a sheet. */
-export function ItemQuotes({ item }: { item: Item }) {
+/**
+ * Read-mode quotes (books, films): Newsreader blocks, added and edited in a sheet. With `direct`
+ * (028), each is edited where it is read, inside the page's `DirectEditScope`; adding keeps its sheet.
+ */
+export function ItemQuotes({ item, direct = false }: { item: Item; direct?: boolean }) {
   const isBook = item.type === "book";
   const [adapter, setAdapter] = useState<QuotesAdapter | null>(null);
   const [quotes, setQuotes] = useState<QuoteRow[]>([]);
@@ -92,14 +96,39 @@ export function ItemQuotes({ item }: { item: Item }) {
   }, [isBook, item.id]);
 
   const refresh = useCallback(async () => {
-    if (adapter) setQuotes(await adapter.list());
-  }, [adapter]);
+    if (!adapter) return;
+    const stored = await adapter.list();
+    setQuotes((before) =>
+      direct ? shownQuotes(stored, before, getOpenField()?.ref.owner.id ?? null) : stored,
+    );
+  }, [adapter, direct]);
 
   useEffect(() => {
     if (!adapter) return;
     void refresh();
     return adapter.subscribe(() => void refresh());
   }, [adapter, refresh]);
+
+  // A citation deleted elsewhere stays while it is being edited; it goes once it is left.
+  const anyFieldOpen = useAnyFieldOpen();
+  const wasOpen = useRef(false);
+  useEffect(() => {
+    if (direct && wasOpen.current && !anyFieldOpen) void refresh();
+    wasOpen.current = anyFieldOpen;
+  }, [direct, anyFieldOpen, refresh]);
+
+  const withWordsLeft = useQuotesWithWordsLeft(direct);
+  const sectionRef = useRef<HTMLElement>(null);
+  /** The citation just deleted here: the focus it had goes to « Ajouter une citation ». */
+  const removed = useRef<string | null>(null);
+  useEffect(() => {
+    if (removed.current === null || quotes.some(({ id }) => id === removed.current)) return;
+    removed.current = null;
+    if (document.activeElement === document.body)
+      sectionRef.current
+        ?.querySelector<HTMLElement>("[data-testid=detail-add-quote]")
+        ?.focus({ preventScroll: true });
+  }, [quotes]);
 
   const open = (row: QuoteRow | "new") => {
     setEditing(row);
@@ -146,6 +175,7 @@ export function ItemQuotes({ item }: { item: Item }) {
 
   return (
     <section
+      ref={sectionRef}
       aria-labelledby={quotes.length > 0 ? titleId : undefined}
       className="flex flex-col gap-3"
       data-testid="detail-quotes"
@@ -156,28 +186,43 @@ export function ItemQuotes({ item }: { item: Item }) {
             {t("books.quotes.title")}
           </h2>
           <ul className="flex flex-col gap-3">
-            {quotes.map((quote) => (
-              <li key={quote.id} className="flex items-start gap-2">
-                <figure
-                  className="min-w-0 flex-1 border-l-3 py-0.5 pl-3"
-                  style={{ borderColor: color }}
-                >
-                  <blockquote className="font-voice text-[1.0625rem] leading-[1.45] whitespace-pre-wrap">
-                    {quoted(quote.text)}
-                  </blockquote>
-                  {meta(quote) ? (
-                    <figcaption className="mt-1 text-[0.8125rem] font-medium text-sourdine">
-                      {meta(quote)}
-                    </figcaption>
-                  ) : null}
-                </figure>
-                <IconButton
-                  label={t("detail.quotes.edit")}
-                  icon={<Pencil className="size-4" strokeWidth={1.75} />}
-                  onClick={() => open(quote)}
+            {quotes.map((quote) =>
+              direct ? (
+                <QuoteDirect
+                  key={quote.id}
+                  kind={isBook ? "book_quote" : "movie_quote"}
+                  quote={quote}
+                  meta={(secondary) => meta({ ...quote, secondary })}
+                  color={color}
+                  wordsLeft={withWordsLeft.has(quote.id)}
+                  onRemoved={() => {
+                    removed.current = quote.id;
+                    void refresh();
+                  }}
                 />
-              </li>
-            ))}
+              ) : (
+                <li key={quote.id} className="flex items-start gap-2">
+                  <figure
+                    className="min-w-0 flex-1 border-l-3 py-0.5 pl-3"
+                    style={{ borderColor: color }}
+                  >
+                    <blockquote className="font-voice text-[1.0625rem] leading-[1.45] whitespace-pre-wrap">
+                      {quoted(quote.text)}
+                    </blockquote>
+                    {meta(quote) ? (
+                      <figcaption className="mt-1 text-[0.8125rem] font-medium text-sourdine">
+                        {meta(quote)}
+                      </figcaption>
+                    ) : null}
+                  </figure>
+                  <IconButton
+                    label={t("detail.quotes.edit")}
+                    icon={<Pencil className="size-4" strokeWidth={1.75} />}
+                    onClick={() => open(quote)}
+                  />
+                </li>
+              ),
+            )}
           </ul>
         </>
       ) : null}

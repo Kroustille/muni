@@ -12,8 +12,10 @@ const keyOf = ({ owner, field }: Pick<UnfinishedText, "owner" | "field">, tab: s
   `${UNFINISHED_TEXT_PREFIX}${tab}:${owner.kind}:${owner.id}:${field}`;
 
 function readCopy(key: string, value: string | null): UnfinishedText | null {
-  const [tab, kind, id, field, ...rest] = key.slice(UNFINISHED_TEXT_PREFIX.length).split(":");
-  if (!tab || !kind || !id || !field || rest.length > 0 || !isOwnerKind(kind)) return null;
+  const [tab, kind, id, ...names] = key.slice(UNFINISHED_TEXT_PREFIX.length).split(":");
+  // A field of a list has its own « : » (« quote:{id} »).
+  const field = names.join(":");
+  if (!tab || !kind || !id || !field || !isOwnerKind(kind)) return null;
   try {
     const { text, from, at, refused } = JSON.parse(value ?? "null") as Record<string, unknown>;
     if (typeof text !== "string" || typeof from !== "string" || typeof at !== "number") return null;

@@ -39,6 +39,8 @@ const NO_COPIES: UnfinishedTexts = {
 
 const KEYBOARD_MARGIN_PX = 24;
 
+type Refused = "keep" | "give_back";
+
 export type TypedFieldOptions = {
   field: string;
   /** The stored value, as the field shows it. */
@@ -48,11 +50,13 @@ export type TypedFieldOptions = {
   /** Why these words can't be saved, or null. */
   refuse(text: string): string | null;
   /** Refused words: `keep` leaves the field open, `give_back` closes it on the stored value. */
-  refused: "keep" | "give_back";
+  refused: Refused | ((text: string) => Refused);
   save(text: string): Promise<AppliedEdit | null>;
   onSaved?(saved: { was: string; is: string; undo: UndoPlan; note: string | undefined }): void;
   /** Where the focus goes after a key ended the typing; the field's own button without it. */
   returnFocus?(): HTMLElement | null;
+  /** Where the cursor's line is, in a text taller than the screen; the whole input without it. */
+  caretLine?(input: Element): DOMRect | null;
 };
 
 export type TypedField = {
@@ -64,6 +68,8 @@ export type TypedField = {
   /** Set it on what can be touched without leaving the field. */
   root: React.RefObject<HTMLDivElement | null>;
   openHere(): void;
+  /** With the cursor there, in the words. */
+  openAt(caret: number): void;
   type(next: string): void;
   leave(by: LeftBy): void;
   revert(): void;
@@ -111,12 +117,23 @@ export function useTypedField(options: TypedFieldOptions): TypedField {
     };
   }
 
+  const givesBack = (text: string): boolean => {
+    const { refused } = latest.current;
+    return (typeof refused === "function" ? refused(text) : refused) === "give_back";
+  };
+
   const refusal = useRef("");
   const leaveSession = async (): Promise<LeaveOutcome> => {
-    const outcome = (await typing.current?.session.leave()) ?? { kind: "unchanged" };
+    const session = typing.current?.session;
+    if (session === undefined) return { kind: "unchanged" };
+    const outcome = await session.leave();
     if (outcome.kind !== "kept" || !(outcome.error instanceof RefusedError)) return outcome;
     refusal.current = outcome.error.message;
-    return latest.current.refused === "give_back" ? { kind: "restored" } : outcome;
+    if (!givesBack(session.text)) return outcome;
+    // The words from before the typing, even when some were saved in the background meanwhile.
+    session.revert();
+    const back = await session.leave();
+    return back.kind === "kept" ? back : { kind: "restored" };
   };
 
   const onLeft = (outcome: LeaveOutcome, by: LeftBy) => {
@@ -147,8 +164,8 @@ export function useTypedField(options: TypedFieldOptions): TypedField {
     checkpoint: () => typing.current?.session.checkpoint() ?? Promise.resolve(),
     stuck: () => {
       const session = typing.current?.session;
-      const { refused, refuse } = latest.current;
-      return refused === "keep" && session?.touched === true && refuse(session.text) !== null;
+      if (session?.touched !== true || givesBack(session.text)) return false;
+      return latest.current.refuse(session.text) !== null;
     },
     onLeft,
   });
@@ -170,7 +187,8 @@ export function useTypedField(options: TypedFieldOptions): TypedField {
       const input = document.activeElement;
       if (input === null || root.current?.contains(input) !== true) return;
       const band = { top: viewport.offsetTop, height: viewport.height };
-      const by = coveredBy(input.getBoundingClientRect(), band, KEYBOARD_MARGIN_PX);
+      const line = latest.current.caretLine?.(input) ?? input.getBoundingClientRect();
+      const by = coveredBy(line, band, KEYBOARD_MARGIN_PX);
       if (by === 0) return;
       viewport.removeEventListener("resize", onResize);
       window.scrollBy({ top: by });
@@ -183,6 +201,10 @@ export function useTypedField(options: TypedFieldOptions): TypedField {
     setNotice(null);
     openThis(field);
   };
+  const openAt = (caret: number) => {
+    setNotice(null);
+    openThis(field, { caret });
+  };
 
   return {
     open,
@@ -191,6 +213,7 @@ export function useTypedField(options: TypedFieldOptions): TypedField {
     notice,
     root,
     openHere,
+    openAt,
     type(next) {
       typing.current?.session.type(next);
       setDraft(next);
