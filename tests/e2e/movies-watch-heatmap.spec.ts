@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { addItem, openItem, openList, saveItem, signIn, t } from "./list-helpers";
+import { addItem, openItem, openList, setItemFields, signIn, t } from "./list-helpers";
 
 test.describe("movie watch heatmap", () => {
   test("lights activity after marking a film as watched", async ({ page }) => {
@@ -8,10 +8,9 @@ test.describe("movie watch heatmap", () => {
     const title = `Heatmap Film ${Date.now()}`;
     await addItem(page, "movie", title);
     await openList(page, "movies");
-    await openItem(page, title, { edit: true });
+    await openItem(page, title);
 
-    await page.getByLabel(t("field.status")).selectOption({ label: t("status.watched") });
-    await saveItem(page);
+    await setItemFields(page, { status: "watched" });
 
     await page.goto("/movies/insights");
     const heatmap = page.getByTestId("watch-heatmap");

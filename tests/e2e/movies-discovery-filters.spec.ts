@@ -1,8 +1,15 @@
 import { expect, test } from "@playwright/test";
 import fr from "../../src/i18n/fr.json";
-import { addItem, addItemAndComplete, listPath, locators, saveItem, signIn } from "./list-helpers";
+import {
+  addItem,
+  addItemAndComplete,
+  expectItemFields,
+  listPath,
+  locators,
+  setItemFields,
+  signIn,
+} from "./list-helpers";
 import { openFilters } from "./list-row-helpers";
-import { recommendedByLabel } from "../../src/components/fields/labels";
 
 const t = (key: keyof typeof fr): string => fr[key];
 
@@ -16,12 +23,9 @@ test.describe("movies discovery filters", () => {
 
     // Quick-add takes the title; tag and mood are filled in through « Compléter ».
     await addItemAndComplete(page, "movie", tagged);
-    // The recommender label on films too (018), read through the shared helper.
-    await expect(page.getByLabel(recommendedByLabel(), { exact: true })).toBeVisible();
-    await page.getByLabel(t("books.tags.add")).fill("movie-disc-tag");
-    await page.getByRole("button", { name: t("books.tags.add") }).click();
-    await page.getByLabel(t("movies.discovery.mood")).selectOption(t("books.mood.joyeux"));
-    await saveItem(page);
+    // The recommender on films too (018), under the shared label.
+    await expectItemFields(page, { recommendedBy: "" });
+    await setItemFields(page, { tags: ["movie-disc-tag"], mood: "joyeux" });
 
     await page.goto(listPath("movies"));
     await addItem(page, "movie", other);
