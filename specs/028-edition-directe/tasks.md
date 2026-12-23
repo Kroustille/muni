@@ -263,14 +263,14 @@ Agent **work-e2e** (rebases on `work-swap` once T2857 is committed):
 
 _Refined 2026-12-23._ `src/components/items/direct-page.tsx` is the one mounting point: a type moves by adding its case there and its entry in `direct-types.ts`. So **each page agent swaps its own type** on its branch, with its older specs, its table rows, its words and accessibility cases, and T2869 needs no push of its own. Agents: **recipe-page** (T2872, `recipe_source` of T2871), **shopping-page** (T2873), **music-page** (T2870, T2874), **idea-page** (T2875, `idea` of T2871); each does its part of T2869. All four go in **one** `integrate-branch.sh` call (T2876), then T2877 and T2878. Design: [plan § Stage 3 — Recette, courses, artiste, morceau, idée](plan.md#stage-3--recette-courses-artiste-morceau-idée).
 
-- [ ] T2869 [S3] Teach `setItemFields()` the fields of recipes, courses, music and ideas on today's form, and move `lists`, `recipe-source`, `recipe-source-sync`, `quick-add-nested-forms`, `shopping-quantity-fiche`, `shopping-quantities-a11y`, `ideas-list`, `ideas-a11y`. Alone on `main`, green.
-- [ ] T2870 [S3] Write the failing tests of the stage's defects: artist and track, clearing impressions, links, album, year or stars does nothing; an invalid link fails in silence. The recipe's shared ouvrage is already fixed (4909760): keep its test.
-- [ ] T2871 [S3] Add the `idea` and `recipe_source` owner kinds to direct edits, over `updateIdeaText` and `updateRecipe`, with their undo.
-- [ ] T2872 [P] [S3] Recipe page: ingredients and steps with `DirectLines`, notes, the sheet « Ouvrage source » with its shared part apart (FR-020).
-- [ ] T2873 [P] [S3] Courses page: the name, « + Précision », the existing quantity control.
-- [ ] T2874 [P] [S3] Artist and track pages: their fields, links with `DirectLink`, « Conseillé par ».
-- [ ] T2875 [P] [S3] Idea page: one text and its title together, never empty; project and realised day as today.
-- [ ] T2876 [S3] Swap the five types in one push, with their table rows, words and accessibility tests.
+- [x] T2869 [S3] Teach `setItemFields()` the fields of recipes, courses, music and ideas on today's form, and move `lists`, `recipe-source`, `recipe-source-sync`, `quick-add-nested-forms`, `shopping-quantity-fiche`, `shopping-quantities-a11y`, `ideas-list`, `ideas-a11y`. Alone on `main`, green.
+- [x] T2870 [S3] Write the failing tests of the stage's defects: artist and track, clearing impressions, links, album, year or stars does nothing; an invalid link fails in silence. The recipe's shared ouvrage is already fixed (4909760): keep its test.
+- [x] T2871 [S3] Add the `idea` and `recipe_source` owner kinds to direct edits, over `updateIdeaText` and `updateRecipe`, with their undo.
+- [x] T2872 [P] [S3] Recipe page: ingredients and steps with `DirectLines`, notes, the sheet « Ouvrage source » with its shared part apart (FR-020).
+- [x] T2873 [P] [S3] Courses page: the name, « + Précision », the existing quantity control.
+- [x] T2874 [P] [S3] Artist and track pages: their fields, links with `DirectLink`, « Conseillé par ».
+- [x] T2875 [P] [S3] Idea page: one text and its title together, never empty; project and realised day as today.
+- [x] T2876 [S3] Swap the five types in one push, with their table rows, words and accessibility tests.
 - [ ] T2877 [S3] Delete `ItemDetailForm`, `item-detail-shared`, `item-read-view`, `DiscardSheet`, `IdeaEditMode`, the sticky bar, `beforeunload`, the roles of `LinkPicker`, `editItem` and `saveItem`.
 - [ ] T2878 [S3] Amendments (016 FR-032 to FR-034 completed, 017 roles on music, 021, 025 FR-025, and the contracts of 004 and 010), screenshots, rollout check with its owner half.
 
