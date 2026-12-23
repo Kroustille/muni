@@ -110,6 +110,8 @@ test.describe("on a phone", () => {
     const seance = await seedFullSession(page);
     const { id, templateExercises } = seance;
     await openPage(page, seance);
+    // « Commencer », at the end, opens a page from the worker.
+    await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
     await page.context().setOffline(true);
 
     await typeInField(page, "title", "  Dos et bras ");
@@ -155,13 +157,13 @@ test.describe("on a phone", () => {
     expect((await stored(page, id)).templateExercises).toHaveLength(3);
     expect(await outboxIds(page, "fitnessSessionTemplateOutbox")).toEqual([id]);
 
-    // Started right after the typing: the workout has the new title. Online: a page never opened
-    // before isn't on the device.
-    await page.context().setOffline(false);
+    // Started right after the typing, still offline: the workout has the new title.
     await typeInField(page, "title", "Dos et bras");
     await page.getByTestId("fitness-session-start").tap();
     await expect(page).toHaveURL(/\/fitness\/workout\//u);
+    await expect(heading(page)).toHaveText("Dos et bras");
     expect((await readLocalWorkouts(page)).map((row) => row.title)).toEqual(["Dos et bras"]);
+    await page.context().setOffline(false);
   });
 
   test("killed while the title is typed: it is there at the next opening", async ({ page }) => {

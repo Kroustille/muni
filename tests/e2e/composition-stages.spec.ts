@@ -44,20 +44,11 @@ test("stages, checklist, own item and release offline; a second device after syn
     await context.setOffline(false);
   }
 
-  // A page never opened is fetched once online (dynamic routes are not precached), then the
-  // whole story runs offline on it.
+  // The whole story runs offline, from the page's first opening.
   await quickAddComposition(page, "Nuit claire");
-  await openComposition(page, "Nuit claire");
-  // The offline reload below needs this page in the service worker's cache: wait until the
-  // worker controls the page, reload through it, then until the page is stored (a busy CI
-  // runner could go offline before either, and the reload failed with net::ERR_FAILED).
-  await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
-  await page.reload();
-  await expect(page.getByTestId("composition-title")).toHaveText("Nuit claire");
-  await page.waitForFunction(async () => (await caches.match(location.href)) !== undefined);
-
   await context.setOffline(true);
   try {
+    await openComposition(page, "Nuit claire");
     await expect(stageButton(page, "idea")).toHaveAttribute("aria-current", "step");
     await expect(stageButton(page, "sound_design")).toHaveAccessibleName(
       fill("musicPractice.stage.optional", { stage: t("musicPractice.stage.sound_design") }),

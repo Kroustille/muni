@@ -74,12 +74,19 @@
         "src/app/sw*.ts",
         "next.config.ts",
         "src/composition/build-id.ts",
+        "src/composition/page-shells.ts",
         "src/composition/service-worker-options.ts",
         "src/composition/static-app-routes.ts",
         "src/**/app-updates/**",
         "src/components/AppUpdateBanner.tsx"
       ],
-      "specs": ["app-update", "launch-pages-from-device", "pages-perf", "navigation"]
+      "specs": [
+        "app-update",
+        "launch-pages-from-device",
+        "offline-details",
+        "pages-perf",
+        "navigation"
+      ]
     },
     {
       "why": "sync engine",

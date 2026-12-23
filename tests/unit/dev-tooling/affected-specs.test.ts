@@ -251,6 +251,7 @@ describe("the repository's affected-map.json", () => {
         expect.arrayContaining([
           "app-update",
           "launch-pages-from-device",
+          "offline-details",
           "pages-perf",
           "navigation",
         ]),

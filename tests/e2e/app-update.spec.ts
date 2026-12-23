@@ -1,5 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
-import { signIn, t } from "./list-helpers";
+import { shellUrl } from "../../src/composition/page-shells";
+import { seedBareBook } from "./direct-edit-helpers";
+import { itemTitle, signIn, t } from "./list-helpers";
 import { pageTraffic, seenBy, TABS } from "./pages-from-device-helpers";
 import { holdRequests, pathStartsWith } from "./slow-network-helpers";
 
@@ -263,7 +265,7 @@ const OLD_CACHES = [
 
 async function leaveOlderBuildBehind(page: Page): Promise<void> {
   await page.evaluate(
-    async ({ old, html, names }) => {
+    async ({ old, html, names, shell }) => {
       const oldPage = () =>
         new Response(html, { headers: { "content-type": "text/html", "x-muni-build": old } });
       for (const name of names) {
@@ -274,11 +276,13 @@ async function leaveOlderBuildBehind(page: Page): Promise<void> {
       }
       const precache = (await caches.keys()).find((name) => name.includes("-precache-"));
       if (precache === undefined) throw new Error("no precache");
-      await (await caches.open(precache)).put(`/library?__WB_REVISION__=${old}`, oldPage());
+      for (const path of ["/library", shell]) {
+        await (await caches.open(precache)).put(`${path}?__WB_REVISION__=${old}`, oldPage());
+      }
       const registration = await navigator.serviceWorker.ready;
       await registration.navigationPreload.enable();
     },
-    { old: OLD_BUILD, html: OLD_PAGE, names: OLD_CACHES },
+    { old: OLD_BUILD, html: OLD_PAGE, names: OLD_CACHES, shell: shellUrl("/items/[id]") },
   );
 }
 
@@ -360,6 +364,13 @@ test("after « Recharger », every tab runs the new build and the old build's pa
     expect(scripts, tab.path).toBeGreaterThan(0);
     expect(foreign, tab.path).toEqual([]);
   }
+  // A detail page's shell too (2026-12-23).
+  const book = await seedBareBook(page, "Jacaranda");
+  await page.goto(`/items/${book.id}`);
+  await expect(itemTitle(page)).toHaveText("Jacaranda");
+  const { scripts, foreign } = await scriptsOfActiveWorkerBuild(page);
+  expect(scripts).toBeGreaterThan(0);
+  expect(foreign).toEqual([]);
 });
 
 /**
@@ -421,8 +432,20 @@ test("while a newer build waits, a page opens it from the network, or from the d
     ]);
     expect(await waitingWorker()).toMatch(/deploy=next$/);
 
-    // Offline: the stored page, without and with a period.
+    // A book's page (2026-12-23): this build stored its route's shell, the newer one goes first.
+    const book = await seedBareBook(other, "Jacaranda");
+    network.seen.length = 0;
+    await other.goto(`/items/${book.id}`);
+    await expect(itemTitle(other)).toHaveText("Jacaranda");
+    expect(network.seen.filter((r) => r.document).map((r) => r.path)).toEqual([
+      `/items/${book.id}`,
+    ]);
+    expect(await waitingWorker()).toMatch(/deploy=next$/);
+
+    // Offline: the stored page, without and with a period, and the book's shell.
     await context.setOffline(true);
+    await other.goto(`/items/${book.id}`);
+    await expect(itemTitle(other)).toHaveText("Jacaranda");
     for (const path of ["/souvenirs", "/souvenirs?month=2026-02"]) {
       await other.goto(path);
       await expect(TABS[2].shown(other)).toBeVisible();

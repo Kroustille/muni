@@ -335,7 +335,8 @@ test.describe("on a phone", () => {
     };
     await page.goto(`${path}?edit=1`);
     await opensClean();
-    await page.waitForFunction(async (url) => (await caches.match(url)) !== undefined, path);
+    // The worker opens the page offline, from its route's shell.
+    await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
     await page.context().setOffline(true);
     await page.goto(`${path}?edit=1`);
     await opensClean();
