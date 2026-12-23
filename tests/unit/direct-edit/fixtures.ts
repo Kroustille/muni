@@ -11,12 +11,14 @@ import { createGoalUseCases } from "@/application/memories-growth/goal-use-cases
 import { createSouvenirUseCases } from "@/application/memories-growth/souvenir-use-cases";
 import { createDjSetUseCases } from "@/application/music-practice/dj-set";
 import { createLearningPieceUseCases } from "@/application/music-practice/learning-piece";
+import { createMusicCompositionUseCases } from "@/application/music-practice/composition";
 import { createMovieQuoteUseCases } from "@/application/movies/movie-quotes";
 import { createPeoplePlacesUseCases } from "@/application/people-places/people-places-use-cases";
 import type { Achievement } from "@/domain/achievement";
 import type { DjSet } from "@/domain/dj-set";
 import type { Goal, GoalCheckin } from "@/domain/goal";
 import type { LearningPiece } from "@/domain/learning-piece";
+import type { MusicComposition } from "@/domain/music-composition";
 import type { Person } from "@/domain/person";
 import type { Place } from "@/domain/place";
 import type { Souvenir } from "@/domain/souvenir";
@@ -105,6 +107,13 @@ export function editWorld() {
     idGenerator,
     now,
   });
+  const compositionStore = memorySyncedStore<MusicComposition>();
+  const compositions = createMusicCompositionUseCases({
+    compositions: compositionStore,
+    meta,
+    idGenerator,
+    now,
+  });
   /** Whether « without celebrations » is running, seen at each item write. */
   const quiet = { now: false, atItemWrites: [] as boolean[] };
   const edits = createDirectEdits({
@@ -120,6 +129,7 @@ export function editWorld() {
     achievements: achievementUseCases,
     projects,
     projectDays,
+    compositions,
     cookbooks,
     people,
     places,
@@ -154,6 +164,8 @@ export function editWorld() {
     projects,
     projectDays,
     projectStores,
+    compositions,
+    compositionStore,
     cookbooks,
     cookbookRepository,
     people,

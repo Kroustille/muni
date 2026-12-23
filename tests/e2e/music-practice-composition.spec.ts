@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 
+import { leaveField, typeInField } from "./direct-edit-helpers";
 import {
   COMPOSITIONS,
   fill,
@@ -28,9 +29,8 @@ test.describe("music practice compositions", () => {
 
     await context.setOffline(true);
     try {
-      await menuAction(page, "rename");
-      await page.getByTestId("composition-rename-sheet-input").fill("Pad dub avril");
-      await page.getByTestId("composition-rename-sheet-submit").click();
+      await typeInField(page, "title", "Pad dub avril");
+      await leaveField(page, "enter");
       await expect(page.getByTestId("composition-title")).toHaveText("Pad dub avril");
       await menuAction(page, "archive");
       await expect(page.getByTestId("composition-status")).toHaveText(

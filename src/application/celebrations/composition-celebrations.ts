@@ -84,12 +84,22 @@ export function createCompositionCelebrations(
   return {
     wrap(compositions) {
       type Celebrates = "finished" | "released" | null;
-      const tracked = <T>(id: string, celebrates: Celebrates, run: () => Promise<T>) =>
+      const tracked = <T>(
+        id: string,
+        action: Celebrates | ((before: MusicComposition, after: MusicComposition) => Celebrates),
+        run: () => Promise<T>,
+      ) =>
         oneAtATime(async () => {
           const day = today();
           const before = await compositions.getComposition(id);
           const result = await run();
           const after = await compositions.getComposition(id);
+          const celebrates =
+            typeof action !== "function"
+              ? action
+              : before === undefined || after === undefined
+                ? null
+                : action(before, after);
           if (isFinished(before) && !isFinished(after)) deps.queue.retract(finishedKey(id));
           if (isReleased(before, day) && !isReleased(after, day)) {
             deps.queue.retract(releasedKey(id));
@@ -115,6 +125,18 @@ export function createCompositionCelebrations(
         updateComposition: (id, patch) =>
           tracked(id, patch.status === "finished" ? "finished" : null, () =>
             compositions.updateComposition(id, patch),
+          ),
+        // « Sorti » finishes the piece too: one gesture, one celebration.
+        editComposition: (id, change, options) =>
+          tracked(
+            id,
+            options?.restoring === true
+              ? null
+              : (before, after) =>
+                  before.stage !== after.stage || before.releasedOn !== after.releasedOn
+                    ? "released"
+                    : "finished",
+            () => compositions.editComposition(id, change, options),
           ),
         release: (id, input) => tracked(id, "released", () => compositions.release(id, input)),
         setStage: (id, stage) => tracked(id, null, () => compositions.setStage(id, stage)),

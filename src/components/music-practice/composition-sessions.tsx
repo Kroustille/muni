@@ -1,11 +1,10 @@
 "use client";
 
-import { Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
 
 import type { SessionPatch } from "@/application/music-practice/composition-session";
-import { getCompositionSessionUseCases, getMusicCompositionUseCases } from "@/composition/client";
+import { getCompositionSessionUseCases } from "@/composition/client";
 import { useUndoDelete } from "@/components/UndoToast";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -13,7 +12,6 @@ import { Toast } from "@/components/ui/Toast";
 import type { MusicComposition } from "@/domain/music-composition";
 import type { CompositionApproach } from "@/domain/music-practice/composition-approaches";
 import {
-  SESSION_OBJECTIVE_MAX,
   SESSION_TARGET_MINUTES,
   elapsedMinutes,
   isLeftRunning,
@@ -28,7 +26,6 @@ import { t, tPlural } from "@/i18n";
 import { formatCalendarDateFr, formatDurationFr } from "@/i18n/format";
 import { approachName, approachObjective, compositionHref, stageLabel } from "./composition-format";
 import { runningHeading, useElapsedNow } from "./composition-running";
-import { TextSheet } from "./composition-page-sheets";
 import { StuckSheet } from "./stuck-sheet";
 import {
   BusySheet,
@@ -101,38 +98,6 @@ function RunningCard({
         {extra}
       </div>
     </Card>
-  );
-}
-
-function NextObjectiveBlock({ value, onEdit }: { value: string | null; onEdit: () => void }) {
-  if (value === null) {
-    return (
-      <button
-        type="button"
-        onClick={onEdit}
-        className="-ml-1 inline-flex min-h-11 w-fit items-center gap-1.5 rounded-control px-2 text-left font-semibold text-plume transition-colors duration-150 hover:bg-plume-pale"
-        data-testid="composition-next-objective-set"
-      >
-        <Plus className="size-4 shrink-0" strokeWidth={2} aria-hidden />
-        {t("musicPractice.nextObjective.set")}
-      </button>
-    );
-  }
-  return (
-    <section className="flex flex-col gap-1" data-testid="composition-next-objective">
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="surtitre">{t("musicPractice.nextObjective.title")}</h2>
-        <Button
-          variant="quiet"
-          size="sm"
-          onClick={onEdit}
-          data-testid="composition-next-objective-edit"
-        >
-          {t("musicPractice.nextObjective.edit")}
-        </Button>
-      </div>
-      <p className="font-voice text-[17px] italic leading-[1.45]">{`« ${value} »`}</p>
-    </section>
   );
 }
 
@@ -245,7 +210,6 @@ type SessionSheet =
   | { kind: "log" }
   | { kind: "edit"; sessionId: string }
   | { kind: "busy"; runningId: string }
-  | { kind: "nextObjective" }
   | { kind: "stuck" }
   | null;
 
@@ -263,8 +227,9 @@ export type CompositionSessionsInput = {
 export type CompositionSessionsUi = {
   /** The running card, above the stepper; null when no session runs here. */
   running: ReactNode;
-  /** « Prochaine séance », the start row and the history. */
-  area: ReactNode;
+  /** The start row; null while a session runs here. */
+  start: ReactNode;
+  history: ReactNode;
   sheets: ReactNode;
   /** Opens the start sheet (or the busy sheet), prefilled (« J'essaie », US4). */
   requestStart: (prefill?: { objective?: string; approach?: CompositionApproach | null }) => void;
@@ -280,7 +245,7 @@ function changedText(value: string, before: string | null): string | null | unde
 
 /**
  * Sessions on a composition page (022 US2, ui-routes § Composition page): the running card, the
- * start row, « Prochaine séance », the history and their sheets, with `?session=start|end`.
+ * start row, the history and their sheets, with `?session=start|end`.
  */
 export function useCompositionSessions(input: CompositionSessionsInput): CompositionSessionsUi {
   const { composition, sessions, storedSessions, compositions, today, stage } = input;
@@ -510,37 +475,31 @@ export function useCompositionSessions(input: CompositionSessionsInput): Composi
       />
     );
 
-  const area = (
-    <div className="flex flex-col gap-5">
-      {runningHere === null || composition.nextObjective !== null ? (
-        <NextObjectiveBlock
-          value={composition.nextObjective}
-          onEdit={() => setSheet({ kind: "nextObjective" })}
-        />
-      ) : null}
-      {runningHere === null ? (
-        <div className="flex flex-col gap-1">
-          <Button fullWidth onClick={() => requestStart()} data-testid="composition-session-start">
-            {t("musicPractice.session.start")}
+  const startRow =
+    runningHere === null ? (
+      <div className="flex flex-col gap-1">
+        <Button fullWidth onClick={() => requestStart()} data-testid="composition-session-start">
+          {t("musicPractice.session.start")}
+        </Button>
+        <div className="flex flex-wrap items-center justify-center gap-2">
+          <Button
+            variant="quiet"
+            onClick={() => setSheet({ kind: "log" })}
+            data-testid="composition-session-log"
+          >
+            {t("musicPractice.session.log")}
           </Button>
-          <div className="flex flex-wrap items-center justify-center gap-2">
-            <Button
-              variant="quiet"
-              onClick={() => setSheet({ kind: "log" })}
-              data-testid="composition-session-log"
-            >
-              {t("musicPractice.session.log")}
-            </Button>
-            {stuckButton}
-          </div>
+          {stuckButton}
         </div>
-      ) : null}
-      <SessionHistory
-        sessions={sessions}
-        today={today}
-        onOpen={(session) => setSheet({ kind: "edit", sessionId: session.id })}
-      />
-    </div>
+      </div>
+    ) : null;
+
+  const history = (
+    <SessionHistory
+      sessions={sessions}
+      today={today}
+      onOpen={(session) => setSheet({ kind: "edit", sessionId: session.id })}
+    />
   );
 
   const sheets = (
@@ -605,23 +564,6 @@ export function useCompositionSessions(input: CompositionSessionsInput): Composi
         }}
         onClose={() => setSheet(null)}
       />
-      {sheet?.kind === "nextObjective" ? (
-        <TextSheet
-          open
-          title={t("musicPractice.nextObjective.title")}
-          label={t("musicPractice.session.objective")}
-          initial={composition.nextObjective ?? ""}
-          maxLength={SESSION_OBJECTIVE_MAX}
-          testId="composition-next-objective-sheet"
-          onClose={() => setSheet(null)}
-          onSave={(value) => {
-            setSheet(null);
-            void getMusicCompositionUseCases().then((uc) =>
-              uc.setNextObjective(id, value.trim() === "" ? null : value.trim()),
-            );
-          }}
-        />
-      ) : null}
       <StuckSheet
         open={sheet?.kind === "stuck"}
         sessions={sessions}
@@ -633,5 +575,5 @@ export function useCompositionSessions(input: CompositionSessionsInput): Composi
     </>
   );
 
-  return { running, area, sheets, requestStart, runningSession: runningHere };
+  return { running, start: startRow, history, sheets, requestStart, runningSession: runningHere };
 }

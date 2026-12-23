@@ -273,6 +273,7 @@ class Device {
       achievements: unused,
       djSets: unused,
       learningPieces: unused,
+      compositions: unused,
       souvenirs,
       removeIfUnused: async () => undefined,
       withoutCelebrations: (task) => task(),

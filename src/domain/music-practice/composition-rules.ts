@@ -1,5 +1,5 @@
-import { parseHlc } from "@/domain/clock";
 import type { MusicComposition } from "@/domain/music-composition";
+import { changedAtMs } from "./change-stamp";
 import { compositionDayKey, daysBetween } from "./composition-day";
 import type { CompositionSessionView } from "./composition-session";
 import { compositionState, stageRank } from "./composition-stage";
@@ -22,12 +22,8 @@ export const STALL_SNOOZE_DAYS = 30;
 const ACTIVITY_STAMPS = ["title", "status", "stage", "checklist", "nextObjective"] as const;
 
 function stampDay(stamp: string | undefined): string | null {
-  if (stamp === undefined) return null;
-  try {
-    return compositionDayKey(parseHlc(stamp).wallMs);
-  } catch {
-    return null;
-  }
+  const ms = stamp === undefined ? null : changedAtMs(stamp);
+  return ms === null ? null : compositionDayKey(ms);
 }
 
 function latest(days: readonly (string | null)[]): string | null {

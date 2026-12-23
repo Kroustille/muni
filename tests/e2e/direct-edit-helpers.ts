@@ -12,6 +12,10 @@ import type { DjSet } from "../../src/domain/dj-set";
 import type { Item, NewItemInput } from "../../src/domain/item";
 import type { LearningPiece } from "../../src/domain/learning-piece";
 import type { MovieQuote } from "../../src/domain/movie-quote";
+import {
+  compositionTrackingDefaults,
+  type MusicComposition,
+} from "../../src/domain/music-composition";
 import type { Person } from "../../src/domain/person";
 import type { Place } from "../../src/domain/place";
 import { shoppingQuantityPatch } from "../../src/domain/shopping/item-quantity";
@@ -784,4 +788,57 @@ export async function seedFullPiece(page: Page): Promise<{ piece: LearningPiece;
   await seedLocal(page, { items: [track] });
   const piece = await seedBarePiece(page, { linkedTrackId: track.id, notes: "Mesures 12 à 16." });
   return { piece, track };
+}
+
+/** A composition « En cours », at « Idée », with a title, nothing else. */
+export async function seedBareComposition(
+  page: Page,
+  more: Partial<MusicComposition> = {},
+): Promise<MusicComposition> {
+  const composition: MusicComposition = {
+    id: randomUUID(),
+    title: "Nuit claire",
+    status: "in_progress",
+    startedAt: null,
+    finishedAt: null,
+    lastWorkedAt: null,
+    genreStyle: null,
+    tempoBpm: null,
+    mood: null,
+    notes: null,
+    externalUrl: null,
+    sessionNotes: [],
+    linkedTrackIds: null,
+    deletedAt: null,
+    fieldsUpdatedAt: {},
+    ...compositionTrackingDefaults(),
+    stage: "idea",
+    ...more,
+  };
+  await seedLocal(page, { musicPracticeCompositions: [composition] });
+  return composition;
+}
+
+/** A composition « Terminée », at « Mixage », with every field of FR-040 and a linked track. */
+export async function seedFullComposition(
+  page: Page,
+  more: Partial<MusicComposition> = {},
+): Promise<{ composition: MusicComposition; track: Item }> {
+  const track = buildItem({ type: "music_track", title: "Nightcall", artist: "Kavinsky" });
+  await seedLocal(page, { items: [track] });
+  const composition = await seedBareComposition(page, {
+    title: "Lumière basse",
+    status: "finished",
+    finishedAt: parisDateKey(-3),
+    stage: "mixing",
+    nextObjective: "caler la basse",
+    notes: "Une nappe, et la pluie derrière.\nGarder le souffle de la bande.",
+    externalUrl: "https://example.org/lumiere-basse",
+    genreStyle: "ambient",
+    tempoBpm: 92,
+    mood: "nocturne",
+    linkedTrackIds: [track.id],
+    ...more,
+  });
+  return { composition, track };
 }

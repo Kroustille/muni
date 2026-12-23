@@ -3,6 +3,7 @@ import { CODE_PROJECT_NAME_MAX } from "@/domain/code-project";
 import { DJ_SET_TITLE_MAX } from "@/domain/dj-set";
 import { ITEM_TEXT_MAX_LENGTH, ITEM_TITLE_MAX_LENGTH } from "@/domain/item-limits";
 import { LEARNING_PIECE_TITLE_MAX } from "@/domain/learning-piece";
+import { COMPOSITION_LIMITS } from "@/domain/music-composition";
 import { NAMED_ENTITY_NOTE_MAX } from "@/domain/named-entity";
 import { PERSON_NAME_MAX } from "@/domain/person";
 import { PLACE_NAME_MAX } from "@/domain/place";
@@ -70,6 +71,13 @@ export const TEXT_RULES: Readonly<Record<OwnerKind, Readonly<Record<string, Text
   },
   learning_piece: {
     title: { required: true, max: LEARNING_PIECE_TITLE_MAX, lines: "one" },
+  },
+  composition: {
+    title: { required: true, max: COMPOSITION_LIMITS.title, lines: "one" },
+    nextObjective: { required: false, max: COMPOSITION_LIMITS.nextObjective, lines: "one" },
+    notes: { required: false, max: COMPOSITION_LIMITS.notes, lines: "many" },
+    genreStyle: { required: false, max: COMPOSITION_LIMITS.genreStyle, lines: "one" },
+    mood: { required: false, max: COMPOSITION_LIMITS.mood, lines: "one" },
   },
 };
 

@@ -6,6 +6,7 @@ import type { SouvenirPatch } from "@/application/memories-growth/souvenir-use-c
 import type { DjSetPatch } from "@/application/music-practice/dj-set";
 import type { LearningPiecePatch } from "@/application/music-practice/learning-piece";
 import type { MovieQuotePatch } from "@/application/movies/movie-quotes";
+import type { CompositionPatch } from "@/application/music-practice/composition";
 import type { NamedEntityPatch } from "@/application/people-places/people-places-use-cases";
 import type { Achievement } from "@/domain/achievement";
 import type { BookQuote } from "@/domain/book-quote";
@@ -16,6 +17,7 @@ import type { Goal } from "@/domain/goal";
 import type { Item, ItemPatch } from "@/domain/item";
 import type { LearningPiece } from "@/domain/learning-piece";
 import type { MovieQuote } from "@/domain/movie-quote";
+import type { MusicComposition } from "@/domain/music-composition";
 import type { NamedEntity, NamedEntityKind } from "@/domain/named-entity";
 import type { ProjectDayPatch, ProjectDayRow } from "@/domain/project-day";
 import type { Souvenir } from "@/domain/souvenir";
@@ -40,7 +42,8 @@ export type OwnerKind =
   | "goal"
   | "achievement"
   | "dj_set"
-  | "learning_piece";
+  | "learning_piece"
+  | "composition";
 export type OwnerRef = { kind: OwnerKind; id: string };
 export type FieldRef = { owner: OwnerRef; field: string };
 
@@ -96,6 +99,10 @@ export type FieldEdit =
   | {
       owner: { kind: "learning_piece"; id: string };
       change: (current: LearningPiece) => LearningPiecePatch;
+    }
+  | {
+      owner: { kind: "composition"; id: string };
+      change: (current: MusicComposition) => CompositionPatch;
     };
 
 export type UndoStep =

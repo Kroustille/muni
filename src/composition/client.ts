@@ -734,6 +734,13 @@ function buildClientContext(): Promise<ClientContext> {
     await readingHistoryReady;
     void readingDays.keepHistory();
 
+    // 022 FR-081: the screens' composition writes celebrate; sync keeps the raw use cases.
+    const screenCompositions = wireCompositionCelebrations({
+      compositions: musicCompositionUseCases,
+      repository,
+      now: nowMs,
+    });
+
     return {
       itemUseCases,
       bookQuoteUseCases,
@@ -746,12 +753,7 @@ function buildClientContext(): Promise<ClientContext> {
       getFitnessUserSettings: () => fitnessSync.getUserSettings(),
       upsertFitnessUserSettings: (settings) => fitnessSync.upsertUserSettings(settings),
       updateFitnessUserSettings: (patch) => fitnessSync.updateUserSettings(patch),
-      // 022 FR-081: the screens' composition writes celebrate; sync keeps the raw use cases.
-      musicCompositionUseCases: wireCompositionCelebrations({
-        compositions: musicCompositionUseCases,
-        repository,
-        now: nowMs,
-      }),
+      musicCompositionUseCases: screenCompositions,
       compositionSessionUseCases,
       djSetUseCases,
       practiceInstrumentUseCases,
@@ -809,6 +811,7 @@ function buildClientContext(): Promise<ClientContext> {
           restoreProject: (id) => projectIdeaUseCases.restoreDeletedProject(id),
         },
         projectDays: codeProjects.codeProgressUseCases,
+        compositions: screenCompositions,
         bookQuotes: bookQuoteUseCases,
         movieQuotes: movieQuoteUseCases,
         cookbooks: cookbookSync.cookbookUseCases,

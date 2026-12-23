@@ -165,8 +165,7 @@ test("one toast for a finished composition, « Morceau sorti » once, and the r�
   await openComposition(page, "Nuit claire");
   await stageButton(page, "released").click();
   const sheet = page.getByTestId("release-sheet");
-  await sheet.getByTestId("release-date").fill(parisDay(0));
-  await sheet.getByTestId("release-submit").click();
+  await sheet.getByTestId("release-sheet-today").click();
   await expect(toast(page)).toContainText(
     fill("celebration.compositionReleased", { title: "Nuit claire" }),
     { timeout: 15_000 },

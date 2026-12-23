@@ -6,7 +6,6 @@ import {
   CircleCheck,
   CirclePause,
   CirclePlay,
-  Pencil,
   Pin,
   PinOff,
   RotateCcw,
@@ -15,14 +14,8 @@ import {
 } from "lucide-react";
 import { useState, type FormEvent } from "react";
 
-import { addDays } from "@/domain/music-practice/composition-day";
 import { OWN_LABEL_MAX } from "@/domain/music-practice/composition-checklist";
-import {
-  RELEASE_MAX_DAYS_AHEAD,
-  validateReleaseDate,
-  type CompositionStage,
-  type LifeStatus,
-} from "@/domain/music-practice/composition-stage";
+import type { CompositionStage, LifeStatus } from "@/domain/music-practice/composition-stage";
 import { Button } from "@/components/ui/Button";
 import { Sheet } from "@/components/ui/Sheet";
 import { TextField } from "@/components/ui/TextField";
@@ -30,16 +23,7 @@ import { t, type MessageKey } from "@/i18n";
 import { stageLabel } from "./composition-format";
 
 export type CompositionMenuAction =
-  | "pin"
-  | "unpin"
-  | "pause"
-  | "resume"
-  | "finish"
-  | "reopen"
-  | "archive"
-  | "unarchive"
-  | "rename"
-  | "delete";
+  "pin" | "unpin" | "pause" | "resume" | "finish" | "reopen" | "archive" | "unarchive" | "delete";
 
 const LABEL: Record<CompositionMenuAction, MessageKey> = {
   pin: "musicPractice.composition.menu.pin",
@@ -50,7 +34,6 @@ const LABEL: Record<CompositionMenuAction, MessageKey> = {
   reopen: "musicPractice.composition.menu.reopen",
   archive: "musicPractice.composition.menu.archive",
   unarchive: "musicPractice.composition.menu.unarchive",
-  rename: "musicPractice.composition.menu.rename",
   delete: "musicPractice.composition.menu.delete",
 };
 
@@ -63,7 +46,6 @@ const ICON: Record<CompositionMenuAction, LucideIcon> = {
   reopen: RotateCcw,
   archive: Archive,
   unarchive: ArchiveRestore,
-  rename: Pencil,
   delete: Trash2,
 };
 
@@ -73,7 +55,7 @@ export function menuActions(status: LifeStatus, pinned: boolean): CompositionMen
   if (status === "in_progress") actions.push(pinned ? "unpin" : "pin", "pause", "finish");
   if (status === "paused") actions.push("resume", "finish");
   if (status === "finished") actions.push("reopen");
-  actions.push(status === "archived" ? "unarchive" : "archive", "rename", "delete");
+  actions.push(status === "archived" ? "unarchive" : "archive", "delete");
   return actions;
 }
 
@@ -118,60 +100,6 @@ export function CompositionMenuSheet({
           );
         })}
       </ul>
-    </Sheet>
-  );
-}
-
-/** « Date de sortie »: past days, or a scheduled release within the coming year (FR-007a). */
-export function ReleaseSheet({
-  open,
-  today,
-  onSave,
-  onClose,
-}: {
-  open: boolean;
-  today: string;
-  onSave: (releasedOn: string) => void;
-  onClose: () => void;
-}) {
-  const [date, setDate] = useState(today);
-  const [error, setError] = useState<string | undefined>();
-  const submit = (event: FormEvent) => {
-    event.preventDefault();
-    if (date === "") return;
-    if (validateReleaseDate(date, today) !== null) {
-      setError(t("musicPractice.release.tooFar"));
-      return;
-    }
-    onSave(date);
-  };
-  return (
-    <Sheet
-      open={open}
-      onClose={onClose}
-      title={t("musicPractice.release.title")}
-      testId="release-sheet"
-      footer={
-        <Button fullWidth type="submit" form="release-form" data-testid="release-submit">
-          {t("action.save")}
-        </Button>
-      }
-    >
-      <form id="release-form" noValidate onSubmit={submit} className="flex flex-col gap-3 pb-2">
-        <TextField
-          type="date"
-          label={t("musicPractice.release.title")}
-          value={date}
-          max={addDays(today, RELEASE_MAX_DAYS_AHEAD)}
-          onChange={(event) => {
-            setDate(event.target.value);
-            setError(undefined);
-          }}
-          error={error}
-          required
-          data-testid="release-date"
-        />
-      </form>
     </Sheet>
   );
 }
@@ -225,125 +153,6 @@ export function AddItemSheet({
           error={error}
           className="text-base"
           data-testid="check-add-label"
-        />
-      </form>
-    </Sheet>
-  );
-}
-
-/** One text field and « Enregistrer »: the title (« Renommer »). */
-export function TextSheet({
-  open,
-  title,
-  label,
-  initial,
-  maxLength,
-  testId,
-  onSave,
-  onClose,
-}: {
-  open: boolean;
-  title: string;
-  label: string;
-  initial: string;
-  maxLength: number;
-  testId: string;
-  onSave: (value: string) => void;
-  onClose: () => void;
-}) {
-  const [value, setValue] = useState(initial);
-  const formId = `${testId}-form`;
-  return (
-    <Sheet
-      open={open}
-      onClose={onClose}
-      title={title}
-      testId={testId}
-      footer={
-        <Button fullWidth type="submit" form={formId} data-testid={`${testId}-submit`}>
-          {t("action.save")}
-        </Button>
-      }
-    >
-      <form
-        id={formId}
-        onSubmit={(event) => {
-          event.preventDefault();
-          onSave(value);
-        }}
-        className="flex flex-col gap-3 pb-2"
-      >
-        <TextField
-          label={label}
-          value={value}
-          maxLength={maxLength}
-          onChange={(event) => setValue(event.target.value)}
-          className="text-base"
-          data-testid={`${testId}-input`}
-        />
-      </form>
-    </Sheet>
-  );
-}
-
-/** « Terminée le … · Modifier »: a past day, never after today. */
-export function DaySheet({
-  open,
-  title,
-  initial,
-  today,
-  testId,
-  onSave,
-  onClose,
-}: {
-  open: boolean;
-  title: string;
-  initial: string;
-  today: string;
-  testId: string;
-  onSave: (day: string) => void;
-  onClose: () => void;
-}) {
-  const [day, setDay] = useState(initial);
-  const [error, setError] = useState<string | undefined>();
-  const formId = `${testId}-form`;
-  return (
-    <Sheet
-      open={open}
-      onClose={onClose}
-      title={title}
-      testId={testId}
-      footer={
-        <Button fullWidth type="submit" form={formId} data-testid={`${testId}-submit`}>
-          {t("action.save")}
-        </Button>
-      }
-    >
-      <form
-        id={formId}
-        noValidate
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (day === "") return;
-          if (day > today) {
-            setError(t("musicPractice.validation.dateFuture"));
-            return;
-          }
-          onSave(day);
-        }}
-        className="flex flex-col gap-3 pb-2"
-      >
-        <TextField
-          type="date"
-          label={title}
-          value={day}
-          max={today}
-          onChange={(event) => {
-            setDay(event.target.value);
-            setError(undefined);
-          }}
-          error={error}
-          data-testid={`${testId}-input`}
         />
       </form>
     </Sheet>

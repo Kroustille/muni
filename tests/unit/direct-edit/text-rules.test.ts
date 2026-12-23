@@ -17,9 +17,11 @@ import { createItemUseCases } from "@/application/items";
 import { createAchievementUseCases } from "@/application/memories-growth/achievement-use-cases";
 import { createGoalUseCases } from "@/application/memories-growth/goal-use-cases";
 import { createSouvenirUseCases } from "@/application/memories-growth/souvenir-use-cases";
+import { createMusicCompositionUseCases } from "@/application/music-practice/composition";
 import { createPeoplePlacesUseCases } from "@/application/people-places/people-places-use-cases";
 import { newBookQuote } from "@/domain/book-quote";
 import { newMovieQuote } from "@/domain/movie-quote";
+import type { MusicComposition } from "@/domain/music-composition";
 
 import { InMemoryItemRepository } from "../../helpers/in-memory-item-repository";
 import { memorySyncedStore } from "../../helpers/memory-synced-store";
@@ -136,6 +138,16 @@ describe("the limits of the fields", () => {
     },
     recipe_source: () => Promise.reject(new Error("typed in a sheet")),
     cookbook: () => Promise.reject(new Error("typed in a sheet")),
+    async composition(field, value) {
+      const useCases = createMusicCompositionUseCases({
+        compositions: memorySyncedStore<MusicComposition>(),
+        meta: new InMemoryItemRepository().meta,
+        idGenerator: { newId: () => ID },
+        now,
+      });
+      await useCases.createComposition({ title: "Esquisse" });
+      return (await useCases.editComposition(ID, () => ({ [field]: value }))).after;
+    },
     async goal(field, value) {
       const useCases = createGoalUseCases({
         goals: memorySyncedStore(),

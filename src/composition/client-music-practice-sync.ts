@@ -61,6 +61,7 @@ const MUTATION_METHODS = [
   "deleteComposition",
   "createComposition",
   "updateComposition",
+  "editComposition",
   "restoreComposition",
   // 022 Suivi de composition.
   "setStage",

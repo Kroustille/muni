@@ -103,10 +103,13 @@ After 4 hours the heading reads « Le minuteur tourne depuis hier, 21 h 10 » (o
 - **Checklist**: buttons with `aria-pressed`, `Check` icon in a 20 px box, label; own items have a trailing `IconButton` « Supprimer ce point » (`composition-check-remove-{id}`). « Tout est coché pour cette étape. » appears when all are ticked. « + Ajouter un point » is hidden when the stage already has 5 own items, and at « Sorti ».
 - **Étape suivante**: hidden at « Master » (Sorti needs its date: the stepper handles it) and at « Sorti ». For a legacy row without a stage it reads « Commencer à l'étape Idée ».
 - **Prochaine séance**: shown when set; « Modifier » opens a one-field sheet (`composition-next-objective-sheet`). When empty, a quiet « + Fixer l'objectif de la prochaine séance ».
+  *Amended by [028](../../028-edition-directe/spec.md), 2026-12-23: a text touched in place, under « Commencer une séance ». Empty, it is the first button of the « + » line. No sheet. Then come « Notes », « Rangement » (lien, style, tempo, humeur, pistes liées), the « + » line, the history and « Toutes les étapes »; « Détails » is gone.*
 - **History**: newest first; each row is a button opening the edit sheet. Row content: day (`formatCalendarDateFr`, short), duration (`formatDurationFr`) or « en cours », stage; the objective with « — atteint » / « — pas encore »; the note in Newsreader italic (2 lines, clamped); « Approche : Boucle 8 mesures ». Old notes look the same, with only the day and the note. More than 10 rows: « Voir les {n} séances » expands.
 - **Toutes les étapes**: one block per stage with « {n} sur {total} » and « {durée} » of sessions at that stage, and its checklist (tickable). Closed by default.
 - **« ⋯ » menu** (a `Sheet` of quiet buttons, `composition-menu-{action}`): Épingler sur Aujourd'hui / Retirer d'Aujourd'hui · Mettre en pause / Reprendre · Marquer comme terminée / Rouvrir · Archiver / Désarchiver · Renommer · Supprimer. « Supprimer » is not red (it is undoable): toast « {titre} supprimée », « Annuler ». Only the actions valid for the status show.
+  *Amended by [028](../../028-edition-directe/spec.md), 2026-12-23: « Renommer » is gone.*
 - **Terminée le**: when finished, the header meta reads « Terminée le 3 déc. · Modifier » (date sheet, not after today).
+  *Amended by [028](../../028-edition-directe/spec.md), 2026-12-23: the date itself is touched (`composition-finished-sheet`); « Sorti le … » too (`release-sheet`). On a narrow screen or with large text, the seven stages go on several lines.*
 
 ### Sheets
 
@@ -122,6 +125,8 @@ All are `Sheet` (focus trap, labelled by their heading, close on « Fermer » an
 | Date de sortie | `release-sheet` | « Date de sortie » (date, today; past dates, or up to a year ahead for a scheduled release; error « La date de sortie doit être dans l'année qui vient. ») | **Enregistrer** (`release-submit`) |
 | Ajouter un point | `check-add-sheet` | « Nouveau point pour {étape} » (TextField, 1–80) | **Ajouter** (`check-add-submit`) |
 | Une séance est déjà en cours | `session-busy-sheet` | « {titre} : séance en cours depuis {heure}. » | **Reprendre** (opens that page); quiet **Terminer et commencer** (its end sheet, then this start sheet) |
+
+*Amended by [028](../../028-edition-directe/spec.md), 2026-12-23: « Date de sortie » and « Date de fin » have « Aujourd'hui », « Hier » and « Autre jour… », and no « Enregistrer »; « Pistes liées » (`composition-tracks-sheet`) saves each tap.*
 
 Toasts (all `role="status"`, with « Annuler » where listed): « Séance lancée » (Annuler: deletes the session and restores the next objective) · « Séance enregistrée : {durée} » · « Séance supprimée » (Annuler) · « Étape : {étape} » (Annuler) · « Point ajouté » / « Point supprimé » (Annuler) · « {titre} : en pause » / « : reprise » / « : terminée » / « : archivée » (Annuler) · « Épinglée sur Aujourd'hui » / « Retirée d'Aujourd'hui » (Annuler) · « Bonne pause. Le morceau t'attendra. ».
 

@@ -10,6 +10,11 @@ export interface MusicPracticeCompositionRepository {
   /** Live and deleted rows (022: a stall claim on a deleted row still counts, rule S2). */
   listAll(): Promise<MusicComposition[]>;
   upsert(composition: MusicComposition, options?: { enqueue?: boolean }): Promise<MusicComposition>;
+  /** As `SyncedLocalStore.update`: reads, writes and queues in one transaction. */
+  update(
+    id: string,
+    change: (current: MusicComposition) => MusicComposition | null,
+  ): Promise<{ before: MusicComposition; after: MusicComposition } | undefined>;
   subscribe(listener: () => void): Unsubscribe;
   outbox(): Promise<string[]>;
   clearOutbox(ids: string[]): Promise<void>;

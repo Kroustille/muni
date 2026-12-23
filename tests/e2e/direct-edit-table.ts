@@ -8,6 +8,7 @@ import {
   seedBareArtist,
   seedBareBook,
   seedBareDjSet,
+  seedBareComposition,
   seedBareGoal,
   seedBarePiece,
   seedBareRecipe,
@@ -23,6 +24,7 @@ import {
   seedCookbook,
   seedFullBook,
   seedFullDjSet,
+  seedFullComposition,
   seedFullGoal,
   seedFullPiece,
   seedFullRecipe,
@@ -36,6 +38,7 @@ import {
   type FieldPattern,
 } from "./direct-edit-helpers";
 import { t } from "./list-helpers";
+import { parisDateKey } from "./today-helpers";
 
 /**
  * 028 FR-040 as data (T2835): each page, its fields in the order of the page, the gesture of
@@ -106,7 +109,12 @@ const text = (field: string, change?: Change): FieldRow => ({ field, pattern: "t
 const choice = (field: string, change?: Change): FieldRow => ({ field, pattern: "choice", change });
 const date = (field: string, change?: Change): FieldRow => ({ field, pattern: "date", change });
 const people = (field: string, change?: Change): FieldRow => ({ field, pattern: "people", change });
-const toggle = (field: string, change?: Change): FieldRow => ({ field, pattern: "toggle", change });
+const toggle = (field: string, change?: Change, back?: Change): FieldRow => ({
+  field,
+  pattern: "toggle",
+  change,
+  back,
+});
 const number = (field: string, change?: Change): FieldRow => ({ field, pattern: "number", change });
 const person = (field: string, change?: Change): FieldRow => ({ field, pattern: "person", change });
 const link = (field: string, change?: Change): FieldRow => ({ field, pattern: "link", change });
@@ -121,8 +129,8 @@ export const KNOWN = {
   otherPerson: "Alex",
   book: "Vol de nuit",
   project: "Carnet",
+  track: "Midnight City",
   cookbook: "Desserts faciles",
-  track: "Nightcall",
 } as const;
 
 /** A status, a star, « Je ne sais plus » in the sheet of a finish day: one tap by its name. */
@@ -217,6 +225,31 @@ async function storedWorks(page: Page): Promise<Record<string, unknown>> {
   );
   return { ...works, ...Object.fromEntries(reminders) };
 }
+
+const tickLevels: Change = {
+  by: (opened) => opened.getByTestId("composition-check-mixing.levels").tap(),
+};
+
+const compositionPath = ({ id }: { id: string }) => ({
+  path: `/music-practice/compositions/${id}`,
+  id,
+});
+
+const compositionWalk: Walk = {
+  async full(page) {
+    await seedBareTrack(page, KNOWN.track);
+    return compositionPath((await seedFullComposition(page)).composition);
+  },
+  bare: async (page) => compositionPath(await seedBareComposition(page)),
+  ready: "[data-field=title]",
+  async stored(page, id) {
+    const { fieldsUpdatedAt: _stamps, ...values } = (await storedRow<
+      { id: string } & Record<string, unknown>
+    >(page, "musicPracticeCompositions", id))!;
+    return values;
+  },
+  always: ["title", "stage", "checklist"],
+};
 
 const itemPath = ({ id }: { id: string }) => ({ path: `/items/${id}`, id });
 
@@ -670,21 +703,50 @@ export const TABLE: readonly PageRow[] = [
   {
     page: "Composition",
     stage: 5,
+    built: true,
     fields: [
-      line("title"),
-      choice("stage"),
-      lines("checklist"),
-      text("nextSession"),
-      line("style"),
-      number("tempo"),
-      line("mood"),
-      text("notes"),
-      link("url"),
-      date("releasedOn"),
-      date("finishedOn"),
-      people("tracks"),
+      line("title", { type: "Aube" }),
+      date("finishedAt", { day: "yesterday" }),
+      choice("stage", { by: (opened) => opened.getByTestId("composition-stage-mastering").tap() }),
+      toggle("checklist", tickLevels, tickLevels),
+      line("nextObjective", { type: "ouvrir les aigus" }),
+      text("notes", { type: "Plus de souffle.\n\nMoins de basse." }),
+      link("externalUrl", { type: "https://example.org/maquette-2" }),
+      line("genreStyle", { type: "dub" }),
+      number("tempoBpm", { type: "124" }),
+      line("mood", { type: "lumineuse" }),
+      people("linkedTrackIds", {
+        async by(opened, page) {
+          await opened.getByRole("button", { name: KNOWN.track }).tap();
+          await expect(opened.getByTestId("composition-track-selected").last()).toContainText(
+            KNOWN.track,
+          );
+          await page.keyboard.press("Escape");
+        },
+      }),
     ],
-    adds: ["nextSession", "notes", "url", "style", "|", "tempo", "mood", "tracks"],
+    adds: [
+      "nextObjective",
+      "notes",
+      "externalUrl",
+      "genreStyle",
+      "|",
+      "tempoBpm",
+      "mood",
+      "linkedTrackIds",
+    ],
+    walk: compositionWalk,
+    // « Sorti »: its day takes the place of the finish day.
+    other: {
+      async seed(page) {
+        const { composition } = await seedFullComposition(page, {
+          stage: "released",
+          releasedOn: parisDateKey(-3),
+        });
+        return compositionPath(composition);
+      },
+      fields: [date("releasedOn", { day: "yesterday" })],
+    },
   },
   {
     page: "Set DJ",

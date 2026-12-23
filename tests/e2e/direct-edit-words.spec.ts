@@ -7,6 +7,7 @@ import { goalToWire, type Goal } from "../../src/domain/goal";
 import { ideaTitleFromText } from "../../src/domain/ideas/idea-text";
 import { itemToWire, type Item } from "../../src/domain/item";
 import { ITEM_TEXT_MAX_LENGTH } from "../../src/domain/item-limits";
+import { musicCompositionToWire } from "../../src/domain/music-composition";
 import { personToWire, type Person } from "../../src/domain/person";
 import { souvenirToWire, type Souvenir } from "../../src/domain/souvenir";
 import { PHONE, signInReady, t } from "./code-projects-helpers";
@@ -17,6 +18,7 @@ import {
   openField,
   seedFullAchievement,
   seedFullBook,
+  seedFullComposition,
   seedFullGoal,
   seedFullProject,
   seedFullRecipe,
@@ -367,7 +369,57 @@ const PROJECT_DAY: Kept = {
   },
 };
 
-const KEPT = [SOUVENIR, BOOK, RECIPE, TRACK, IDEA, PERSON, GOAL, ACHIEVEMENT, PROJECT_DAY];
+const COMPOSITION: Kept = {
+  name: "a composition",
+  list: "/music-practice/compositions",
+  async start(page, text) {
+    await signInReady(page);
+    const { composition } = await seedFullComposition(page, {
+      status: "in_progress",
+      finishedAt: null,
+      linkedTrackIds: null,
+      ...(text ? { notes: text } : {}),
+    });
+    return {
+      id: composition.id,
+      path: `/music-practice/compositions/${composition.id}`,
+      before: composition.notes ?? "",
+      // Linked to nothing: the way back.
+      person: { path: "/music-practice/compositions", name: t("musicPractice.tabs.compositions") },
+      writeElsewhere: (change) =>
+        push(
+          page,
+          "/api/sync/music-practice/push",
+          (fields_updated_at) => ({
+            compositions: [
+              {
+                ...musicCompositionToWire({
+                  ...composition,
+                  ...("text" in change ? { notes: change.text } : change),
+                }),
+                fields_updated_at,
+              },
+            ],
+          }),
+          "notes",
+          change,
+        ),
+    };
+  },
+};
+
+const KEPT = [
+  SOUVENIR,
+  BOOK,
+  RECIPE,
+  TRACK,
+  IDEA,
+  PERSON,
+  GOAL,
+  ACHIEVEMENT,
+  PROJECT_DAY,
+  COMPOSITION,
+];
 
 /** Where each page's text is: the store, then the field. */
 const TEXTS = [
@@ -377,6 +429,7 @@ const TEXTS = [
   ["goals", "reflection"],
   ["achievements", "body"],
   ["codeProgress", "note"],
+  ["musicPracticeCompositions", "notes"],
 ] as const;
 
 type StoredText = { id: string; deletedAt: string | null } & Record<string, unknown>;

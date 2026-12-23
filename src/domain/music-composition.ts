@@ -17,6 +17,17 @@ import {
 import { validateDateNotFuture } from "./music-practice-dates";
 
 const timestamp = z.iso.datetime({ offset: true });
+
+/** What the owner can write in each field; `title` is wider on the wire (rows from before 022). */
+export const COMPOSITION_LIMITS = {
+  title: 200,
+  genreStyle: 200,
+  mood: 200,
+  notes: 5_000,
+  nextObjective: 200,
+  tempoBpm: { min: 20, max: 400 },
+} as const;
+const { tempoBpm: TEMPO } = COMPOSITION_LIMITS;
 export const calendarDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 
 export const musicCompositionStatusSchema = z.enum([
@@ -121,10 +132,10 @@ const compositionShape = {
   startedAt: calendarDate.nullable(),
   finishedAt: calendarDate.nullable(),
   lastWorkedAt: calendarDate.nullable(),
-  genreStyle: z.string().trim().max(200).nullable(),
-  tempoBpm: z.number().int().min(20).max(400).nullable(),
-  mood: z.string().trim().max(200).nullable(),
-  notes: z.string().max(5000).nullable(),
+  genreStyle: z.string().trim().max(COMPOSITION_LIMITS.genreStyle).nullable(),
+  tempoBpm: z.number().int().min(TEMPO.min).max(TEMPO.max).nullable(),
+  mood: z.string().trim().max(COMPOSITION_LIMITS.mood).nullable(),
+  notes: z.string().max(COMPOSITION_LIMITS.notes).nullable(),
   externalUrl: z.string().nullable(),
   sessionNotes: z.array(sessionNoteSchema),
   linkedTrackIds: z.array(z.uuid()).nullable(),
@@ -134,7 +145,13 @@ const compositionShape = {
   stage: compositionStageSchema.nullable().default(null),
   releasedOn: calendarDate.nullable().default(null),
   checklist: compositionChecklistSchema.default(emptyChecklist),
-  nextObjective: z.string().trim().min(1).max(200).nullable().default(null),
+  nextObjective: z
+    .string()
+    .trim()
+    .min(1)
+    .max(COMPOSITION_LIMITS.nextObjective)
+    .nullable()
+    .default(null),
   focusPinnedAt: timestamp.nullable().default(null),
   stallRemindedOn: calendarDate.nullable().default(null),
   stallSnoozedUntil: calendarDate.nullable().default(null),

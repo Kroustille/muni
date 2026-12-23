@@ -100,14 +100,14 @@ test("stages, checklist, own item and release offline; a second device after syn
     await expect(page.getByTestId("composition-stage")).toContainText("Voix du refrain calée");
     await expect(stageHeading(page)).toHaveText("Développement · 2 sur 6");
 
-    // « Sorti »: two taps (stepper, then Enregistrer); a date beyond a year is refused.
+    // « Sorti »: two taps (stepper, then the day); a date beyond a year is refused.
     await stageButton(page, "released").click();
     const sheet = page.getByTestId("release-sheet");
-    await sheet.getByTestId("release-date").fill(parisDay(400));
-    await sheet.getByTestId("release-submit").click();
+    await sheet.getByTestId("release-sheet-other").click();
+    await sheet.getByTestId("release-sheet-input").fill(parisDay(400));
     await expect(sheet.getByRole("alert")).toHaveText(t("musicPractice.release.tooFar"));
-    await sheet.getByTestId("release-date").fill(parisDay(-2));
-    await sheet.getByTestId("release-submit").click();
+    await sheet.getByTestId("release-sheet-input").fill(parisDay(-2));
+    await sheet.getByRole("button", { name: t("action.close"), exact: true }).click();
     await expect(page.getByTestId("composition-status")).toContainText("Sorti le");
     await expect(stageButton(page, "released")).toHaveAttribute("aria-current", "step");
     // The header says « Sorti le … »; no empty « Sorti » heading under the stepper.

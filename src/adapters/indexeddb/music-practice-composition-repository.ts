@@ -5,7 +5,7 @@ import type {
 } from "@/application/ports/music-practice-composition-repository";
 import type { RemoteRowStore } from "@/application/ports/remote-row-store";
 import type { MuniDb } from "./db";
-import { resolveRemoteRow } from "./remote-row";
+import { localRowUpdate, resolveRemoteRow } from "./remote-row";
 
 export function createIndexedDbMusicPracticeCompositionRepository(
   db: MuniDb,
@@ -14,6 +14,7 @@ export function createIndexedDbMusicPracticeCompositionRepository(
   const notify = (): void => {
     for (const listener of [...listeners]) listener();
   };
+  const updateRow = localRowUpdate<MusicComposition>(db, "musicPracticeCompositions", notify);
 
   return {
     // Rows stored before 022 lack its fields: read them with their defaults.
@@ -44,6 +45,13 @@ export function createIndexedDbMusicPracticeCompositionRepository(
       await tx.done;
       notify();
       return composition;
+    },
+
+    async update(id, change) {
+      const written = await updateRow(id, (row) => change(normalizeMusicComposition(row)));
+      if (written === undefined) return undefined;
+      const before = normalizeMusicComposition(written.before);
+      return { before, after: written.after === written.before ? before : written.after };
     },
 
     subscribe(listener: () => void): Unsubscribe {

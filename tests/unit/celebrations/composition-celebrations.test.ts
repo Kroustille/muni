@@ -3,7 +3,10 @@ import { beforeEach, describe, expect, it } from "vitest";
 import type { Celebration } from "@/application/celebrations/celebration";
 import { createCelebrationQueue } from "@/application/celebrations/celebration-queue";
 import { createCompositionCelebrations } from "@/application/celebrations/composition-celebrations";
-import { createMusicCompositionUseCases } from "@/application/music-practice/composition";
+import {
+  createMusicCompositionUseCases,
+  type CompositionPatch,
+} from "@/application/music-practice/composition";
 import type { MetaStore } from "@/application/ports/item-repository";
 import { celebrationHref, celebrationTitle } from "@/components/celebration/celebration-copy";
 import type { MusicComposition } from "@/domain/music-composition";
@@ -173,3 +176,46 @@ describe("synced changes", () => {
 async function copyRows(from: ReturnType<typeof setup>, to: ReturnType<typeof setup>) {
   for (const row of await from.raw.listAllCompositions()) await to.raw.upsertComposition(row);
 }
+
+describe("a change made in the page (028)", () => {
+  const edit = (id: string, patch: CompositionPatch, restoring = false) =>
+    ctx.uc.editComposition(id, () => patch, { restoring });
+  const kinds = async () => {
+    await ctx.settle();
+    return ctx.shown.map((celebration) => celebration.kind);
+  };
+
+  it("« Terminée » and « Sorti » each celebrate once, the other fields never", async () => {
+    const [a, b] = [
+      await ctx.uc.createComposition({ title: "Lumière basse" }),
+      await ctx.uc.createComposition({ title: "Nuit claire" }),
+    ];
+    await edit(a.id, { title: "Lumière" });
+    expect(await kinds()).toEqual([]);
+    await edit(a.id, { status: "finished" });
+    await edit(a.id, { finishedAt: "2026-12-08" });
+    expect(await kinds()).toEqual(["composition_finished"]);
+    ctx.queue.dismiss();
+    ctx.advance(1_000);
+    await edit(b.id, { stage: "released", releasedOn: "2026-12-10" });
+    expect(await kinds()).toEqual(["composition_finished", "composition_released"]);
+  });
+
+  it("waits for « Annuler » to go, and says nothing once undone", async () => {
+    const { id } = await ctx.uc.createComposition({ title: "Lumière basse" });
+    ctx.queue.setBlocked(true);
+    await edit(id, { status: "finished" });
+    expect(await kinds()).toEqual([]);
+    await edit(id, { status: "in_progress", finishedAt: null }, true);
+    ctx.queue.setBlocked(false);
+    expect(await kinds()).toEqual([]);
+  });
+
+  it("undoing « Rouvrir » finishes nothing", async () => {
+    const { id } = await ctx.raw.createComposition({ title: "Lumière basse" });
+    await ctx.raw.setStatus(id, "finished");
+    await edit(id, { status: "in_progress" });
+    await edit(id, { status: "finished", finishedAt: "2026-12-10" }, true);
+    expect(await kinds()).toEqual([]);
+  });
+});

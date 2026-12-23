@@ -100,6 +100,26 @@ describe("direct edits in the app", () => {
     expect((await pieces.getLearningPiece(piece.id))!.title).toBe("Julia");
   });
 
+  it("queue a composition's change for the next sync, and celebrate nothing undone", async () => {
+    const client = await import("@/composition/client");
+    const [edits, compositions] = await Promise.all([
+      client.getDirectEdits(),
+      client.getMusicCompositionUseCases(),
+    ]);
+    const { id } = await compositions.createComposition({ title: "Esquisse" });
+    const db = await (await import("idb")).openDB(client.MUNI_DB_NAME);
+    await db.clear("musicPracticeCompositionOutbox");
+    const applied = await edits.apply({
+      owner: { kind: "composition", id },
+      change: () => ({ status: "finished" as const }),
+    });
+    expect(await db.getAllKeys("musicPracticeCompositionOutbox")).toEqual([id]);
+    await edits.undo(applied!.undo);
+    db.close();
+    expect((await compositions.getComposition(id))!.status).toBe("in_progress");
+    expect(client.getCelebrationQueue().current()).toBeNull();
+  });
+
   it("end the hint of the first pages, for good", async () => {
     const client = await import("@/composition/client");
     const [edits, items] = await Promise.all([client.getDirectEdits(), client.getItemUseCases()]);

@@ -5,6 +5,7 @@ import { openMuniDb } from "@/adapters/indexeddb/db";
 import { createIndexedDbMusicPracticeCompositionRepository } from "@/adapters/indexeddb/music-practice-composition-repository";
 import { createIndexedDbMusicPracticeCompositionSessionRepository } from "@/adapters/indexeddb/music-practice-composition-session-repository";
 import { resolveRemoteRow } from "@/adapters/indexeddb/remote-row";
+import type { MusicComposition } from "@/domain/music-composition";
 import type { CompositionSession } from "@/domain/music-practice/composition-session";
 import { buildComposition, buildSession } from "./fixtures";
 
@@ -41,6 +42,35 @@ describe("IndexedDB stores of version 13 (022)", () => {
       legacy.id as string,
     );
     expect(read).toMatchObject({ status: "idea", stage: null, checklist: { done: [], own: [] } });
+    db.close();
+  });
+
+  it("updates a composition in one transaction, a row from before 022 included (028)", async () => {
+    const db = await openMuniDb(freshName());
+    const repo = createIndexedDbMusicPracticeCompositionRepository(db);
+    const legacy = buildComposition("legacy_idea") as MusicComposition & Record<string, unknown>;
+    for (const key of ["stage", "releasedOn", "checklist"]) delete legacy[key];
+    await db.put("musicPracticeCompositions", legacy);
+    let told = 0;
+    repo.subscribe(() => (told += 1));
+
+    const same = await repo.update(legacy.id, (current) => {
+      expect(current).toMatchObject({ stage: null, checklist: { done: [], own: [] } });
+      return null;
+    });
+    expect(same!.after).toBe(same!.before);
+    expect([await repo.outbox(), told]).toEqual([[], 0]);
+
+    const written = await repo.update(legacy.id, (current) => ({ ...current, mood: "douce" }));
+    expect([written!.before.mood, written!.after.mood]).toEqual([null, "douce"]);
+    expect((await repo.get(legacy.id))!.mood).toBe("douce");
+    expect([await repo.outbox(), told]).toEqual([[legacy.id], 1]);
+    await expect(
+      repo.update(legacy.id, () => {
+        throw new Error("refused");
+      }),
+    ).rejects.toThrow("refused");
+    expect(await repo.update("inconnue", (current) => current)).toBeUndefined();
     db.close();
   });
 

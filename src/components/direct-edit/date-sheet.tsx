@@ -21,6 +21,8 @@ export type DateSheetProps = {
   min?: string;
   /** Today unless said otherwise: most of what Muni notes has already happened. */
   max?: string;
+  /** Said of a day after `max`, when the field has its own reason. */
+  tooLate?: string;
   chips: readonly DayChip[];
   /** Called once at most for one opening, before `onClose`. */
   onPick(day: string): void;
@@ -49,6 +51,7 @@ function OpenDateSheet({
   today,
   min = FINISH_DATE_MIN,
   max = today,
+  tooLate,
   chips,
   onPick,
   unknown,
@@ -143,7 +146,9 @@ function OpenDateSheet({
   const offered = dayChips({ ...range, chips, value });
   const read = readDay(draft, range);
   // A year passes through 0002 and 0020 while it is typed: said once the field is left.
-  const refused = read.kind === "refused" && (left || draft > max) ? read.message : undefined;
+  const why =
+    read.kind !== "refused" ? undefined : draft > max ? (tooLate ?? read.message) : read.message;
+  const refused = left || draft > max ? why : undefined;
   return (
     <Sheet open onClose={close} title={title} testId={testId}>
       <div className="flex flex-col gap-3 pt-1 pb-2">

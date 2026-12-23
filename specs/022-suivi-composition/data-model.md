@@ -110,6 +110,8 @@ Every use case writes IndexedDB first; the sync engine pushes later. « One stam
 
 Undo of any of them writes the previous values with a new stamp.
 
+*Amended by [028](../028-edition-directe/spec.md), 2026-12-23: every write reads and writes the row in one IndexedDB transaction, and stamps only the fields whose value changes; nothing changed, nothing written. The pairs `stage` + `releasedOn` and `status` + `finishedAt` are stamped whole when one of them changes. The page writes through `editComposition(id, change)`. Its undo still draws a new stamp, so that it wins over the change on every device, but the stamp ends with the instant the field had really changed: `{wall}-{counter}-{device}@{ms}`, and nothing after `@` when it never had. The activity rules read that instant (`src/domain/music-practice/change-stamp.ts`).*
+
 ---
 
 ## Checklist

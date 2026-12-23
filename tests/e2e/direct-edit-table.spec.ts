@@ -195,7 +195,8 @@ for (const row of builtPages) {
         for (const field of fields) {
           await expect(box(page, field.field)).toHaveCount(1);
           await expect(box(page, field.field)).toHaveAttribute("data-pattern", field.pattern);
-          await walkNumber(page, walk, id, field);
+          const walkIt = field.pattern === "number" ? walkNumber : walkField;
+          await walkIt(page, walk, id, field);
         }
       });
     }

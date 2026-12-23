@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { leaveField, typeInField } from "./direct-edit-helpers";
 import {
   COMPOSITIONS,
   fill,
@@ -32,9 +33,8 @@ async function newComposition(page: Page, title: string): Promise<void> {
 }
 
 async function setNextObjective(page: Page, text: string): Promise<void> {
-  await page.getByTestId("composition-next-objective-set").click();
-  await page.getByTestId("composition-next-objective-sheet-input").fill(text);
-  await page.getByTestId("composition-next-objective-sheet-submit").click();
+  await typeInField(page, "nextObjective", text);
+  await leaveField(page, "enter");
   await expect(page.getByTestId("composition-next-objective")).toContainText(text);
 }
 
@@ -61,7 +61,7 @@ test("start with the objective, reopen 47 min later, end with the defaults (SC-0
     fill("musicPractice.session.objectiveLine", { objective: "finir le break" }),
   );
   // The session now carries the objective.
-  await expect(page.getByTestId("composition-next-objective")).toHaveCount(0);
+  await expect(page.getByTestId("composition-next-objective")).toBeHidden();
 
   // Close the page; 47 minutes later the card reads the stored start.
   await page.goto(COMPOSITIONS);

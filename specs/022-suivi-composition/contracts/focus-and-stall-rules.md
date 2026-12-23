@@ -19,6 +19,8 @@ Four pure functions in `src/domain/music-practice/`. They read rows and a day, u
 | Last activity `A(c)` | The latest of: its sessions' `date`; `lastWorkedAt`; the Paris day of the stamps of `title`, `status`, `stage`, `checklist`, `nextObjective`. Null when none exists. The stamps of `focusPinnedAt`, `stallRemindedOn`, `stallSnoozedUntil` and `deletedAt` never count |
 | French order | `a.localeCompare(b, "fr", { sensitivity: "base" })` on trimmed titles |
 
+*Amended by [028](../../028-edition-directe/spec.md), 2026-12-23: the stamp of an undone change counts at the instant the field had before that change ([data-model](../data-model.md)), so « Annuler » on the composition page is no activity.*
+
 Constants (`src/domain/music-practice/composition-rules.ts`):
 
 ```ts

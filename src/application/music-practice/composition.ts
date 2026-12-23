@@ -1,13 +1,15 @@
 import type { MusicPracticeCompositionRepository } from "@/application/ports/music-practice-composition-repository";
 import type { MetaStore } from "@/application/ports/item-repository";
 import type { IdGenerator } from "@/application/ports/id-generator";
+import { safeExternalUrl } from "@/domain/external-url";
 import {
+  COMPOSITION_LIMITS,
   compositionTrackingDefaults,
   musicCompositionSchema,
   validateMusicComposition,
   type MusicComposition,
-  type MusicCompositionStatus,
 } from "@/domain/music-composition";
+import { undoStamp } from "@/domain/music-practice/change-stamp";
 import {
   addOwnItem,
   removeOwnItem,
@@ -29,13 +31,22 @@ export type MusicCompositionUseCasesDeps = {
   now: () => number;
 };
 
+/** What it doesn't name stays. */
 export type CompositionPatch = Partial<
   Pick<
     MusicComposition,
     | "title"
+    /** Clears the finish day unless « Terminée », and the pin unless « En cours » (FR-010). */
     | "status"
-    | "startedAt"
+    /** Alone: « Date de fin » of a finished piece. */
     | "finishedAt"
+    /** « Sorti » needs its `releasedOn`, and finishes the piece unless it already is (FR-007). */
+    | "stage"
+    | "releasedOn"
+    | "checklist"
+    | "nextObjective"
+    | "focusPinnedAt"
+    | "startedAt"
     | "lastWorkedAt"
     | "genreStyle"
     | "tempoBpm"
@@ -48,22 +59,16 @@ export type CompositionPatch = Partial<
 
 /** Fields an undo can write back (data-model: « Undo writes the previous values »). */
 export type RestorableCompositionFields = Partial<
-  Pick<
-    MusicComposition,
-    | "title"
-    | "status"
-    | "finishedAt"
-    | "stage"
-    | "releasedOn"
-    | "checklist"
-    | "nextObjective"
-    | "focusPinnedAt"
-    | "stallRemindedOn"
-    | "stallSnoozedUntil"
-    | "lastWorkedAt"
-    | "startedAt"
-  >
->;
+  Omit<MusicComposition, "id" | "deletedAt" | "fieldsUpdatedAt">
+> & {
+  /**
+   * The stamp each field had before the undone change; null when it had none. A field named here
+   * reads as if it had not changed since (028): an undo is no activity (FR-062).
+   */
+  fieldsUpdatedAt?: Readonly<Record<string, string | null>>;
+};
+
+export type CompositionWrite = { before: MusicComposition; after: MusicComposition };
 
 /** The pins a « Épingler » changed, as they were: « Annuler » writes them back. */
 export type PinSnapshot = { id: string; focusPinnedAt: string | null }[];
@@ -80,6 +85,17 @@ export type MusicCompositionUseCases = {
   restoreComposition(id: string): Promise<MusicComposition>;
   /** The quick add (FR-003): a title, « Idée », « En cours ». */
   createComposition(input: { title: string }): Promise<MusicComposition>;
+  /**
+   * `change` receives the composition as stored when the write happens, and may run twice: a pure
+   * function. Only what changed is stamped, a pair (stage and release date, status and finish day)
+   * as one. Nothing changed: nothing is written, and `after` is `before`. `restoring` (« Annuler »)
+   * writes the values back as they are given.
+   */
+  editComposition(
+    id: string,
+    change: (current: MusicComposition) => CompositionPatch,
+    options?: { restoring?: boolean },
+  ): Promise<CompositionWrite>;
   updateComposition(id: string, patch: CompositionPatch): Promise<MusicComposition>;
   /** Any stage but « Sorti », forward or back (FR-004); the release date is cleared (FR-008). */
   setStage(id: string, stage: Exclude<CompositionStage, "released">): Promise<MusicComposition>;
@@ -121,10 +137,133 @@ export type MusicCompositionUseCases = {
   restoreFields(id: string, fields: RestorableCompositionFields): Promise<MusicComposition>;
 };
 
+type Fields = Partial<Omit<MusicComposition, "id" | "fieldsUpdatedAt">>;
+type Field = keyof Fields;
+
 /** Trimmed, empty as none (FR-029). */
-function objectiveText(text: string | null): string | null {
+function cleanText(text: string | null, max: number): string | null {
   const trimmed = text?.trim() ?? "";
+  if (trimmed.length > max) throw new Error("text too long");
   return trimmed === "" ? null : trimmed;
+}
+
+function cleanTitle(title: string): string {
+  const trimmed = cleanText(title, COMPOSITION_LIMITS.title);
+  if (trimmed === null) throw new Error("title required");
+  return trimmed;
+}
+
+function cleanUrl(url: string | null): string | null {
+  if ((url?.trim() ?? "") === "") return null;
+  const address = safeExternalUrl(url);
+  if (address === null) throw new Error("invalid web address");
+  return address;
+}
+
+/** Merged field by field between devices: each pair must come from one write (FR-005, R7). */
+const STAMPED_TOGETHER = [
+  ["stage", "releasedOn"],
+  ["status", "finishedAt"],
+] as const satisfies readonly (readonly Field[])[];
+
+/** The fields whose value changes, and the other one of their pair. */
+function fieldsToStamp(current: MusicComposition, fields: Fields): Field[] {
+  const named = (Object.keys(fields) as Field[]).filter((field) => fields[field] !== undefined);
+  const changed = new Set(
+    named.filter((field) => JSON.stringify(fields[field]) !== JSON.stringify(current[field])),
+  );
+  for (const pair of STAMPED_TOGETHER) {
+    if (!pair.some((field) => changed.has(field))) continue;
+    for (const field of pair) if (named.includes(field)) changed.add(field);
+  }
+  return [...changed];
+}
+
+/**
+ * A legacy `idea` row without a stage reads « Idée » (research R1). A status write gives it that
+ * stage in the same write, so it never turns into « Étape à choisir ».
+ */
+function stageKept(current: MusicComposition): Fields {
+  if (current.status !== "idea" || current.stage !== null) return {};
+  return { stage: effectiveStage(current), releasedOn: null };
+}
+
+function statusFields(
+  current: MusicComposition,
+  status: LifeStatus,
+  finishedAt: string | null | undefined,
+  today: string,
+): Fields {
+  return {
+    ...stageKept(current),
+    status,
+    finishedAt: status === "finished" ? (finishedAt ?? current.finishedAt ?? today) : null,
+    // FR-010: a paused, finished or archived piece leaves Aujourd'hui.
+    ...(status === "in_progress" ? {} : { focusPinnedAt: null }),
+  };
+}
+
+function stageFields(
+  current: MusicComposition,
+  stage: CompositionStage | null,
+  releasedOn: string | null | undefined,
+  today: string,
+): Fields {
+  if (stage !== "released") {
+    return {
+      stage,
+      releasedOn: null,
+      ...(current.status === "idea" ? { status: "in_progress" as const } : {}),
+    };
+  }
+  if (typeof releasedOn !== "string") throw new Error("the release needs its date");
+  return {
+    ...(current.status === "finished"
+      ? {}
+      : statusFields(current, "finished", releaseFinishedAt(releasedOn, today), today)),
+    stage,
+    releasedOn,
+  };
+}
+
+/** What a patch writes, by the rules of 022. */
+function patchedFields(current: MusicComposition, patch: CompositionPatch, today: string): Fields {
+  const { status, finishedAt, stage, releasedOn, ...others } = patch;
+  const { title, nextObjective, genreStyle, mood, notes, externalUrl } = patch;
+  const { nextObjective: objectiveMax, genreStyle: styleMax } = COMPOSITION_LIMITS;
+  const fields: Fields = { ...others };
+  if (title !== undefined) fields.title = cleanTitle(title);
+  if (nextObjective !== undefined) fields.nextObjective = cleanText(nextObjective, objectiveMax);
+  if (genreStyle !== undefined) fields.genreStyle = cleanText(genreStyle, styleMax);
+  if (mood !== undefined) fields.mood = cleanText(mood, COMPOSITION_LIMITS.mood);
+  if (notes !== undefined) fields.notes = cleanText(notes, COMPOSITION_LIMITS.notes);
+  if (externalUrl !== undefined) fields.externalUrl = cleanUrl(externalUrl);
+  if (status !== undefined) {
+    const life = status === "idea" ? "in_progress" : status;
+    Object.assign(fields, statusFields(current, life, finishedAt, today));
+  } else if (finishedAt !== undefined) {
+    Object.assign(fields, { status: current.status, finishedAt });
+  }
+  if (stage !== undefined) {
+    Object.assign(fields, stageFields({ ...current, ...fields }, stage, releasedOn, today));
+  }
+  return fields;
+}
+
+/** The values as they were; new code never writes the legacy status (FR-002). */
+function restoredFields(current: MusicComposition, given: RestorableCompositionFields): Fields {
+  const { fieldsUpdatedAt: _stamps, ...fields } = given;
+  if (fields.status !== "idea") return fields;
+  const stage = fields.stage === undefined ? current.stage : fields.stage;
+  return {
+    ...fields,
+    status: "in_progress",
+    ...(stage === null ? { stage: "idea" as const, releasedOn: null } : {}),
+  };
+}
+
+function assertLive(current: MusicComposition): void {
+  if (current.deletedAt !== null) throw new Error("composition not found");
 }
 
 export function createMusicCompositionUseCases(
@@ -133,56 +272,91 @@ export function createMusicCompositionUseCases(
   const hlc = createMusicPracticeHlc(deps.meta, deps.idGenerator, deps.now);
   const today = () => compositionDayKey(deps.now());
 
-  async function save(composition: MusicComposition): Promise<MusicComposition> {
-    const err = validateMusicComposition(composition, today());
+  function checked(composition: MusicComposition, day: string): MusicComposition {
+    const err = validateMusicComposition(composition, day);
     if (err !== null) throw new Error(err);
-    return deps.compositions.upsert(musicCompositionSchema.parse(composition) as MusicComposition);
+    return musicCompositionSchema.parse(composition) as MusicComposition;
   }
 
-  async function live(id: string): Promise<MusicComposition> {
-    const current = await deps.compositions.get(id);
-    if (current === undefined || current.deletedAt !== null) {
-      throw new Error("composition not found");
-    }
-    return current;
-  }
-
-  /** Writes `fields` on the row under one new stamp. */
-  async function write(
-    current: MusicComposition,
-    fields: Partial<MusicComposition>,
-  ): Promise<MusicComposition> {
-    const stamp = await hlc.nextFieldStamp();
-    const fieldsUpdatedAt = { ...current.fieldsUpdatedAt };
-    for (const key of Object.keys(fields)) fieldsUpdatedAt[key] = stamp;
-    return save({ ...current, ...fields, fieldsUpdatedAt });
-  }
+  let queue: Promise<unknown> = Promise.resolve();
+  const serialized = <T>(task: () => Promise<T>): Promise<T> => {
+    const run = queue.then(task, task);
+    queue = run.catch(() => undefined);
+    return run;
+  };
 
   /**
-   * A status write keeps the piece where it reads (research R1): a legacy `idea` row without a
-   * stage gets its stage « Idée » in the same write, so it never turns into « Étape à choisir ».
+   * Every write to an existing row, one at a time: the store's transaction applies `fieldsOf`
+   * again to the row as it is then, so what a sync or another tab wrote since the first read
+   * stays. The first read draws no stamp when nothing changes.
    */
-  function stageKept(current: MusicComposition): Partial<MusicComposition> {
-    if (current.status === "idea" && current.stage === null) {
-      return { stage: effectiveStage(current), releasedOn: null };
-    }
-    return {};
-  }
+  const write = (
+    id: string,
+    fieldsOf: (current: MusicComposition) => Fields,
+    earlier: () => RestorableCompositionFields["fieldsUpdatedAt"] = () => undefined,
+  ): Promise<CompositionWrite> =>
+    serialized(async () => {
+      const seen = await deps.compositions.get(id);
+      if (seen === undefined) throw new Error("composition not found");
+      if (fieldsToStamp(seen, fieldsOf(seen)).length === 0) return { before: seen, after: seen };
+      const stamp = await hlc.nextFieldStamp();
+      const day = today();
+      const written = await deps.compositions.update(id, (current) => {
+        const fields = fieldsOf(current);
+        const stamped = fieldsToStamp(current, fields);
+        if (stamped.length === 0) return null;
+        const before = earlier() ?? {};
+        const stampOf = (field: Field) => {
+          const known = before[field];
+          return known === undefined ? stamp : undoStamp(stamp, known);
+        };
+        return checked(
+          {
+            ...current,
+            ...Object.fromEntries(stamped.map((field) => [field, fields[field]])),
+            fieldsUpdatedAt: {
+              ...current.fieldsUpdatedAt,
+              ...Object.fromEntries(stamped.map((field) => [field, stampOf(field)])),
+            },
+          },
+          day,
+        );
+      });
+      if (written === undefined) throw new Error("composition not found");
+      return written;
+    });
 
-  async function writeStatus(
-    current: MusicComposition,
-    status: LifeStatus,
-    finishedAt?: string,
-  ): Promise<MusicComposition> {
-    const fields: Partial<MusicComposition> = {
-      ...stageKept(current),
-      status,
-      finishedAt: status === "finished" ? (finishedAt ?? current.finishedAt ?? today()) : null,
-    };
-    // FR-010: a paused, finished or archived piece leaves Aujourd'hui.
-    if (status !== "in_progress" && current.focusPinnedAt !== null) fields.focusPinnedAt = null;
-    return write(current, fields);
-  }
+  const writeLive = async (
+    id: string,
+    fieldsOf: (current: MusicComposition) => Fields,
+  ): Promise<MusicComposition> => {
+    const { after } = await write(id, (current) => {
+      assertLive(current);
+      return fieldsOf(current);
+    });
+    return after;
+  };
+
+  const editComposition: MusicCompositionUseCases["editComposition"] = (
+    id,
+    change,
+    { restoring = false } = {},
+  ) => {
+    let earlier: RestorableCompositionFields["fieldsUpdatedAt"];
+    return write(
+      id,
+      (current) => {
+        assertLive(current);
+        const wanted = change(current);
+        if (!restoring) return patchedFields(current, wanted, today());
+        earlier = (wanted as RestorableCompositionFields).fieldsUpdatedAt;
+        return restoredFields(current, wanted);
+      },
+      () => earlier,
+    );
+  };
+  const updateComposition = async (id: string, patch: CompositionPatch) =>
+    (await editComposition(id, () => patch)).after;
 
   return {
     subscribe: (listener) => deps.compositions.subscribe(listener),
@@ -191,19 +365,14 @@ export function createMusicCompositionUseCases(
     getComposition: (id) => deps.compositions.get(id),
 
     async upsertComposition(composition) {
-      const err = validateMusicComposition(composition, today());
-      if (err !== null) throw new Error(err);
       const stamp = await hlc.nextFieldStamp();
-      const parsed = musicCompositionSchema.parse({
-        ...composition,
-        fieldsUpdatedAt: { ...composition.fieldsUpdatedAt, title: stamp, status: stamp },
-      }) as MusicComposition;
-      return deps.compositions.upsert(parsed);
+      const fieldsUpdatedAt = { ...composition.fieldsUpdatedAt, title: stamp, status: stamp };
+      return deps.compositions.upsert(checked({ ...composition, fieldsUpdatedAt }, today()));
     },
 
     async createComposition(input) {
       const stamp = await hlc.nextFieldStamp();
-      return save({
+      const created: MusicComposition = {
         id: deps.idGenerator.newId(),
         title: input.title.trim(),
         status: "in_progress",
@@ -221,71 +390,28 @@ export function createMusicCompositionUseCases(
         ...compositionTrackingDefaults(),
         stage: "idea",
         fieldsUpdatedAt: { title: stamp, status: stamp, stage: stamp, releasedOn: stamp },
-      });
+      };
+      return deps.compositions.upsert(checked(created, today()));
     },
 
-    async updateComposition(id, patch) {
-      const current = await live(id);
-      const fields: Partial<MusicComposition> = {};
-      for (const key of [
-        "startedAt",
-        "lastWorkedAt",
-        "genreStyle",
-        "tempoBpm",
-        "mood",
-        "notes",
-        "externalUrl",
-        "linkedTrackIds",
-      ] as const) {
-        if (patch[key] !== undefined) (fields as Record<string, unknown>)[key] = patch[key];
-      }
-      if (patch.title !== undefined) fields.title = patch.title.trim();
-      if (patch.status !== undefined) {
-        const status: MusicCompositionStatus =
-          patch.status === "idea" ? "in_progress" : patch.status;
-        Object.assign(fields, stageKept(current), { status });
-        fields.finishedAt =
-          status === "finished" ? (patch.finishedAt ?? today()) : (patch.finishedAt ?? null);
-        if (status !== "in_progress" && current.focusPinnedAt !== null) {
-          fields.focusPinnedAt = null;
-        }
-      } else if (patch.finishedAt !== undefined) {
-        fields.finishedAt = patch.finishedAt;
-      }
-      return write(current, fields);
-    },
+    editComposition,
+    updateComposition,
 
     async setStage(id, stage) {
       if ((stage as CompositionStage) === "released") {
         throw new Error("the release needs its date");
       }
-      const current = await live(id);
-      const fields: Partial<MusicComposition> = { stage, releasedOn: null };
-      if (current.status === "idea") fields.status = "in_progress";
-      return write(current, fields);
+      return updateComposition(id, { stage });
     },
 
-    async release(id, { releasedOn }) {
-      const current = await live(id);
-      const fields: Partial<MusicComposition> = { stage: "released", releasedOn };
-      if (current.status !== "finished") {
-        fields.status = "finished";
-        fields.finishedAt = releaseFinishedAt(releasedOn, today());
-        if (current.focusPinnedAt !== null) fields.focusPinnedAt = null;
-      }
-      return write(current, fields);
-    },
-
-    async setStatus(id, status, options = {}) {
-      return writeStatus(await live(id), status, options.finishedAt);
-    },
-
-    async setFinishedAt(id, date) {
-      return write(await live(id), { finishedAt: date });
-    },
+    release: (id, { releasedOn }) => updateComposition(id, { stage: "released", releasedOn }),
+    setStatus: (id, status, { finishedAt } = {}) => updateComposition(id, { status, finishedAt }),
+    setFinishedAt: (id, date) => updateComposition(id, { finishedAt: date }),
 
     async pin(id) {
-      const target = await live(id);
+      const target = await deps.compositions.get(id);
+      if (target === undefined) throw new Error("composition not found");
+      assertLive(target);
       const others = (await deps.compositions.list()).filter(
         (row) => row.id !== id && row.focusPinnedAt !== null,
       );
@@ -293,102 +419,62 @@ export function createMusicCompositionUseCases(
         { id, focusPinnedAt: target.focusPinnedAt },
         ...others.map((row) => ({ id: row.id, focusPinnedAt: row.focusPinnedAt })),
       ];
-      for (const row of others) await write(row, { focusPinnedAt: null });
-      const composition = await write(target, {
-        focusPinnedAt: new Date(deps.now()).toISOString(),
-      });
-      return { composition, previous };
+      for (const row of others) await updateComposition(row.id, { focusPinnedAt: null });
+      const focusPinnedAt = new Date(deps.now()).toISOString();
+      return { composition: await updateComposition(id, { focusPinnedAt }), previous };
     },
 
-    async unpin(id) {
-      return write(await live(id), { focusPinnedAt: null });
-    },
+    unpin: (id) => updateComposition(id, { focusPinnedAt: null }),
 
     async restorePins(previous) {
       for (const { id, focusPinnedAt } of previous) {
         const current = await deps.compositions.get(id);
         if (current === undefined || current.deletedAt !== null) continue;
-        if (current.focusPinnedAt !== focusPinnedAt) await write(current, { focusPinnedAt });
+        await updateComposition(id, { focusPinnedAt });
       }
     },
 
-    async setNextObjective(id, text) {
-      return write(await live(id), { nextObjective: objectiveText(text) });
-    },
+    setNextObjective: (id, text) => updateComposition(id, { nextObjective: text }),
 
-    async toggleChecklistItem(id, key) {
-      const current = await live(id);
-      return write(current, { checklist: toggleChecklistItem(current.checklist, key) });
-    },
+    toggleChecklistItem: (id, key) =>
+      writeLive(id, ({ checklist }) => ({ checklist: toggleChecklistItem(checklist, key) })),
 
     async addOwnItem(id, stage, label) {
-      const current = await live(id);
       const ownId = deps.idGenerator.newId();
-      const checklist = addOwnItem(current.checklist, { id: ownId, stage, label });
-      return { composition: await write(current, { checklist }), ownId };
+      const composition = await writeLive(id, ({ checklist }) => ({
+        checklist: addOwnItem(checklist, { id: ownId, stage, label }),
+      }));
+      return { composition, ownId };
     },
 
-    async removeOwnItem(id, ownId) {
-      const current = await live(id);
-      return write(current, { checklist: removeOwnItem(current.checklist, ownId) });
-    },
+    removeOwnItem: (id, ownId) =>
+      writeLive(id, ({ checklist }) => ({ checklist: removeOwnItem(checklist, ownId) })),
 
-    async claimStallReminder(id, day) {
-      return write(await live(id), { stallRemindedOn: day });
-    },
+    claimStallReminder: (id, day) => writeLive(id, () => ({ stallRemindedOn: day })),
+    snoozeStall: (id, until) => writeLive(id, () => ({ stallSnoozedUntil: until })),
 
-    async snoozeStall(id, until) {
-      return write(await live(id), { stallSnoozedUntil: until });
-    },
+    recordSessionWork: (id, { day, nextObjective }) =>
+      writeLive(id, ({ lastWorkedAt, startedAt }) => ({
+        ...(lastWorkedAt === null || lastWorkedAt < day ? { lastWorkedAt: day } : {}),
+        ...(startedAt === null ? { startedAt: day } : {}),
+        ...(nextObjective === undefined
+          ? {}
+          : { nextObjective: cleanText(nextObjective, COMPOSITION_LIMITS.nextObjective) }),
+      })),
 
-    async recordSessionWork(id, { day, nextObjective }) {
-      const current = await live(id);
-      const fields: Partial<MusicComposition> = {};
-      if (current.lastWorkedAt === null || current.lastWorkedAt < day) fields.lastWorkedAt = day;
-      if (current.startedAt === null) fields.startedAt = day;
-      if (nextObjective !== undefined) {
-        const next = objectiveText(nextObjective);
-        if (next !== current.nextObjective) fields.nextObjective = next;
-      }
-      if (Object.keys(fields).length === 0) return current;
-      return write(current, fields);
-    },
+    replaceSessionNotes: (id, notes) => writeLive(id, () => ({ sessionNotes: notes })),
 
-    async replaceSessionNotes(id, notes) {
-      return write(await live(id), { sessionNotes: notes });
-    },
-
-    async restoreFields(id, fields) {
-      return write(await live(id), fields);
-    },
+    restoreFields: async (id, fields) =>
+      (await editComposition(id, () => fields as CompositionPatch, { restoring: true })).after,
 
     async deleteComposition(id) {
-      const current = await deps.compositions.get(id);
-      if (current === undefined) throw new Error("composition not found");
-      const stamp = await hlc.nextFieldStamp();
-      const fieldsUpdatedAt: Record<string, string> = {
-        ...current.fieldsUpdatedAt,
-        deletedAt: stamp,
-      };
-      if (current.focusPinnedAt !== null) fieldsUpdatedAt.focusPinnedAt = stamp;
-      const deleted = musicCompositionSchema.parse({
-        ...current,
-        deletedAt: new Date(deps.now()).toISOString(),
-        focusPinnedAt: null,
-        fieldsUpdatedAt,
-      }) as MusicComposition;
-      return deps.compositions.upsert(deleted);
+      const deletedAt = new Date(deps.now()).toISOString();
+      const { after } = await write(id, (current) =>
+        current.deletedAt === null ? { deletedAt, focusPinnedAt: null } : {},
+      );
+      return after;
     },
 
-    async restoreComposition(id) {
-      const current = await deps.compositions.get(id);
-      if (current === undefined) throw new Error("composition not found");
-      const stamp = await hlc.nextFieldStamp();
-      return save({
-        ...current,
-        deletedAt: null,
-        fieldsUpdatedAt: { ...current.fieldsUpdatedAt, deletedAt: stamp },
-      });
-    },
+    restoreComposition: async (id) => (await write(id, () => ({ deletedAt: null }))).after,
   };
 }

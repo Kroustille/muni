@@ -4,6 +4,7 @@ import type { Goal } from "@/domain/goal";
 import { ideaFullText } from "@/domain/ideas/idea-text";
 import type { Item } from "@/domain/item";
 import type { MovieQuote } from "@/domain/movie-quote";
+import type { MusicComposition } from "@/domain/music-composition";
 import type { Person } from "@/domain/person";
 import type { Place } from "@/domain/place";
 import { projectDayOf } from "@/domain/project-day";
@@ -21,8 +22,10 @@ import type { SouvenirUseCases } from "../memories-growth/souvenir-use-cases";
 import type { DjSetUseCases } from "../music-practice/dj-set";
 import type { LearningPieceUseCases } from "../music-practice/learning-piece";
 import type { MovieQuoteUseCases } from "../movies/movie-quotes";
+import type { MusicCompositionUseCases } from "../music-practice/composition";
 import type { NamedEntityUseCases } from "../people-places/people-places-use-cases";
 import { derivedFinishDayPatch } from "../shared/finish-day";
+import { compositionUndoValues } from "./composition-edits";
 import { wholeGoalGroups } from "./goal-edits";
 import { rowAsRead } from "./row-as-read";
 import { storedText } from "./text-rules";
@@ -97,6 +100,11 @@ export type DirectEditsDeps = {
   learningPieces: Pick<
     LearningPieceUseCases,
     "getLearningPiece" | "editPiece" | "deleteLearningPiece" | "restoreLearningPiece"
+  >;
+  /** As the screens write them: « Terminée » and « Sorti » celebrate. */
+  compositions: Pick<
+    MusicCompositionUseCases,
+    "getComposition" | "editComposition" | "deleteComposition" | "restoreComposition"
   >;
   removeIfUnused(entity: "person" | "place", id: string): Promise<void>;
   /** Runs « Annuler »: it restores, it never celebrates (D8). */
@@ -206,6 +214,7 @@ export function createDirectEdits(deps: DirectEditsDeps): DirectEdits {
     achievements,
     djSets,
     learningPieces,
+    compositions,
   } = deps;
   const owners: Record<OwnerKind, OwnerEdits> = {
     souvenir: {
@@ -314,6 +323,13 @@ export function createDirectEdits(deps: DirectEditsDeps): DirectEdits {
       remove: (id) => learningPieces.deleteLearningPiece(id),
       restore: (id) => learningPieces.restoreLearningPiece(id),
     },
+    composition: {
+      get: (id) => compositions.getComposition(id),
+      edit: (id, change, undoing) =>
+        compositions.editComposition(id, change, { restoring: undoing }),
+      remove: (id) => compositions.deleteComposition(id),
+      restore: (id) => compositions.restoreComposition(id),
+    },
   };
 
   async function isGone(owner: OwnerRef): Promise<boolean> {
@@ -369,7 +385,9 @@ export function createDirectEdits(deps: DirectEditsDeps): DirectEdits {
             }
           : owner.kind === "goal"
             ? wholeGoalGroups(before as Goal, values)
-            : {};
+            : owner.kind === "composition"
+              ? compositionUndoValues(before as MusicComposition, values)
+              : {};
       return {
         before: values,
         undo: [{ kind: "fields", owner, values: { ...values, ...derived } }],
