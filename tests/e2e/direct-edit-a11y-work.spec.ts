@@ -202,9 +202,6 @@ test.describe("on a phone", () => {
       const { book, quote } = await seedFullBook(page, LONG_WORDS);
       await openWork(page, book);
       await setScreen(page, width, percent);
-      // « Nouvelle réalisation »: the first finished book. It shows for 4 s.
-      await expect(celebration(page)).toBeVisible();
-      await expectWhole(page, "réalisation");
       await expect(field(page, "loan")).toContainText("Alex");
       await expect(field(page, `quote:${quote.id}`)).toBeVisible();
       await check("full");
@@ -234,6 +231,20 @@ test.describe("on a phone", () => {
       await expectWhole(page, "loan sheet");
     });
   }
+
+  test("« Bravo » whole in its card at 320 px and 200 % text", async ({ page }) => {
+    await signInReady(page);
+    const book = await seedBareBook(page, "Rétrospective cinématographique");
+    await openWork(page, book);
+    await setScreen(page, 320, 200);
+    await page
+      .getByTestId("detail-status")
+      .getByRole("tab", { name: t("status.read") })
+      .tap();
+    // Once « Annuler » is gone.
+    await expect(celebration(page)).toContainText(book.title, { timeout: 10_000 });
+    await expectWhole(page, "celebration");
+  });
 
   test("a book being read, a film and a series whole at 320 px and 200 % text", async ({
     page,
@@ -304,6 +315,22 @@ test.describe("in the split panel", () => {
       await openField(page, "loan");
       await check("loan sheet");
       await close(page).click();
+
+      // The button each field gives the keyboard, « Modifier qui l'a conseillé », shows whole.
+      const [edge, buttons] = [
+        (await panel(page).boundingBox())!,
+        await panel(page).getByTestId("edit-open").all(),
+      ];
+      for (const open of buttons) {
+        await page.keyboard.press("Shift");
+        await open.focus();
+        const box = (await open.boundingBox())!;
+        expect(box.width, "shown to the keyboard").toBeGreaterThan(44);
+        expect.soft(box.x, await open.innerText()).toBeGreaterThanOrEqual(edge.x);
+        expect
+          .soft(box.x + box.width, await open.innerText())
+          .toBeLessThanOrEqual(edge.x + edge.width);
+      }
 
       await page.getByTestId("list-tab-to_read").click();
       await locators.itemLink(page, bare.title).first().click();

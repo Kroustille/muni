@@ -30,7 +30,7 @@ export function FieldRead({
 }) {
   return (
     <div
-      className={`direct-edit w-fit max-w-full ${className}`}
+      className={`direct-edit direct-edit-short w-fit max-w-full ${className}`}
       data-field={field}
       data-pattern={pattern}
     >
