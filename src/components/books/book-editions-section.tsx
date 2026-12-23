@@ -1,5 +1,6 @@
 "use client";
 
+import { Plus } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
@@ -159,7 +160,8 @@ function SaveFailed() {
   );
 }
 
-function EditionsCard({
+/** Exported for its test. */
+export function EditionsCard({
   item,
   siblings,
   onLink,
@@ -208,7 +210,14 @@ function EditionsCard({
       ) : null}
 
       <div className="flex flex-wrap gap-2">
-        <Button type="button" variant="secondary" onClick={onLink} data-testid="edit-change">
+        <Button
+          variant="quiet"
+          size="sm"
+          className="-ml-3"
+          onClick={onLink}
+          data-testid="edit-change"
+        >
+          <Plus className="size-4 shrink-0" strokeWidth={2} aria-hidden />
           {t("books.editions.link")}
         </Button>
         {showUnlink ? (

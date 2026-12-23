@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import {
   BookEditionsSection,
+  EditionsCard,
   type BookEditionsSectionProps,
 } from "@/components/books/book-editions-section";
 
@@ -32,5 +33,16 @@ describe("BookEditionsSection", () => {
     expect(picker).toContain("<dialog");
     expect(picker).toContain("Titre du livre");
     expect(picker).not.toContain("Autres éditions");
+  });
+
+  it("offers one more edition quietly, as « Relier à… » does", () => {
+    const siblings = [makeBookLibraryItem({ title: "Dune (poche)" }) as typeof item];
+    const card = renderToStaticMarkup(
+      createElement(EditionsCard, { item, siblings, onLink() {}, onUnlink() {} }),
+    );
+    const [, link] = /(<button[^>]*data-testid="edit-change".*?<\/button>)/u.exec(card)!;
+    expect(link).toContain('data-variant="quiet"');
+    expect(link).toContain("min-h-11");
+    expect(link!.replace(/<[^>]*>/gu, "")).toBe("Lier à une édition…");
   });
 });
