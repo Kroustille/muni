@@ -224,7 +224,7 @@ test.describe("on a phone", () => {
         await leaveField(page, "escape");
       }
       await openField(page, "recommendedBy");
-      await expectWhole(page, "« Conseillé par » sheet");
+      await expectWhole(page, "recommender sheet");
       await close(page).tap();
       await openField(page, "loan");
       await expect(page.getByTestId("loan-sheet-since")).toBeVisible();
