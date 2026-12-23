@@ -114,6 +114,8 @@ No « Liés », no stars, no cover, no Informations block.
 
 **Edit mode** (`?edit=1`): one text area (`idea-edit-text`, ≥ 16 px, autocorrect on, auto-growing, label « Ton idée »), sticky bar « Annuler » / « Enregistrer » (`idea-edit-save`, primary). Empty → « Enregistrer » disabled + hint « Écris quelque chose, ou supprime l'idée. »; > 50 000 characters → the too-long line. The existing dirty guard and « Modifications enregistrées » status apply.
 
+> **Amended by [028](../../028-edition-directe/spec.md), 2026-12-23.** No « Modifier » (`detail-edit`) and no edit mode: `?edit=1` opens the page and leaves the address. The text (`idea-text`, `data-field="text"`) is touched and edited in place; Return makes a line, « OK » (`edit-ok`), Échap or a tap elsewhere saves it, with « Idée modifiée » and « Annuler ». Emptied, it comes back with « Une idée garde quelques mots : la tienne est revenue. »; over 50 000 characters, the too-long line shows, the field stays open and « Rétablir » is offered. « Réalisée le … » of a project idea (024) is touched too, and opens the small day sheet. The split panel edits as the page does, with « Ouvrir la fiche ».
+
 ## Search (`/search`)
 
 Ideas appear in the results with the label « Idée », the `Lightbulb` tile, the display title, and the first matching line as meta when the match is not in the title. A tap opens the idea page. Ideas are not offered in the LinkPicker.

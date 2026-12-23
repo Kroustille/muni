@@ -575,7 +575,7 @@
   "projectIdeas.dayPicker.title": "Réalisée un autre jour",
   "projectIdeas.dayPicker.confirm": "Noter ce jour",
   "projectIdeas.toast.realized": "« {title} » réalisée.",
-  "projectIdeas.toast.realizedDay": "« {title} » réalisée le {date}.",
+  "projectIdeas.toast.realizedDay": "« {title} » réalisée le {date}",
   "projectIdeas.toast.reopened": "« {title} » revient dans les idées.",
   "projectIdeas.toast.archived": "Idée archivée.",
   "projectIdeas.toast.deleted": "Idée supprimée.",

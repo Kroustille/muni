@@ -17,7 +17,7 @@ import type { IdeaProjectState } from "./use-idea-project";
 import { useProjectIdeaActions } from "./use-project-idea-actions";
 
 const QUIET =
-  "-ml-2 inline-flex min-h-11 w-fit items-center gap-1.5 rounded-control px-2 text-sm font-semibold text-sourdine hover:bg-brume hover:text-encre";
+  "-ml-2 inline-flex min-h-11 w-fit items-center gap-1.5 rounded-control px-2 text-left text-sm font-semibold text-sourdine hover:bg-brume hover:text-encre";
 
 /** A project idea's realization reads « Réalisée le 16 déc. » here, not in the dates line. */
 export function showsRealizedDay(item: Item): boolean {
@@ -68,7 +68,7 @@ export function IdeaProjectLine({
             data-testid="idea-project"
           >
             <FolderCode aria-hidden className="size-4 shrink-0" strokeWidth={2} />
-            <span className="truncate">
+            <span className="min-w-0 [overflow-wrap:anywhere]">
               {t("projectIdeas.detail.project", { name: project.name })}
             </span>
           </Link>

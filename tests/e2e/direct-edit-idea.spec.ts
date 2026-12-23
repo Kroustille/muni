@@ -290,7 +290,7 @@ test.describe("on a phone", () => {
     await page.keyboard.type("Oh ! ");
     await expectWhole(page, "text open", "main article");
     await expectApart(page, "text open", "main article");
-    await leaveField(page, "ok");
+    await leaveField(page, "escape");
     await expect(toast(page)).toBeVisible();
     await expectWhole(page, "toast", "main article");
     await openField(page, "realizedOn");
@@ -334,6 +334,8 @@ test.describe("on a computer", () => {
     await expectFocusOn(page, button("realizedOn"));
     await undoWithKeys();
 
+    await openIdea(page, idea);
+    await expect(page.locator(changeButton("project"))).toBeVisible();
     await expectVisibleFocus(page, { include: "main" });
   });
 

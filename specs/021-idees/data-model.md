@@ -81,6 +81,7 @@ Examples:
 |---|---|---|
 | `createIdea({ text })` | new item: `notes`, `title`, `status: "open"` | `title` and `notes` stamped with one HLC stamp; refuses `ideaTextIssue` ≠ null |
 | `updateIdeaText(id, text)` | `notes`, `title` | both stamped with one stamp **even when the title is unchanged**; refuses empty or too long; no-op when the normalised text is unchanged |
+| `editIdeaText(id, change)` (028) | `notes`, `title` | `updateIdeaText` with a text computed from the idea as it is at the write; returns the row it replaced, for « Annuler » |
 | `setIdeaStatus(id, status)` | `status` | through `updateItem`, so the celebration wrapper sees it (single item) |
 | `claimResurfacedIdea(id, today)` | `resurfacedOn` | `patchItem`; never celebrates; never touches other fields |
 | `snoozeIdea(id, today)` / `unsnoozeIdea(id, previous)` | `snoozedUntil` | today + 30 / the previous value (undo) |

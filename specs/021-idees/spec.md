@@ -10,6 +10,8 @@
 
 **Amended by**: [024 — Idées de projet](../024-idees-projets/spec.md) (2026-12-17): an idea can belong to one code project (a home, not a « Liés » link). Such a **project idea** lives on its project's page: the Idées list and its Bibliothèque count, resurfacing, the « Idées » récap section and the `ideas_realized` rule keep **free ideas** only (an idea whose project is not live on the device counts as free); a realized project idea counts in the récap's « Code » line and as a day of code instead. Quick add's « Idée » chip gains an optional « Projet ». See the [024 amendments table](../024-idees-projets/spec.md).
 
+**Amended by (028)**: [028 — Tout se modifie dans la fiche](../028-edition-directe/spec.md) (2026-12-23): the idea's text is edited where it is read. No « Modifier », no edit mode (US2 scenarios 8 and 9, FR-016).
+
 **Input**: The owner, in their words: « J'aimerais noter des idées : des choses qui me traversent l'esprit et que j'ai envie de noter rapidement pour ne pas les oublier. »
 
 **Depends on**: 001 foundation (offline store, items sync, per-field HLC LWW, soft delete and undo); **016** « Aube » (quick add, Aujourd'hui, calm lists with tabs and swipes, read and edit views, celebrations); 011 récap; 015 réalisations (achievement rules); 014 activity suggestions (its Aujourd'hui block is renamed).
@@ -115,6 +117,7 @@ In Bibliothèque, the owner taps **Idées** (« 14 idées »). The list opens on
 7. **Given** any row, **When** the owner swipes it left, **Then** it is soft-deleted, and the existing toast offers « Annuler », which restores it with its state.
 8. **Given** an idea's page (`/items/{id}`), **Then** it shows the state, the full text in Newsreader italic with its line breaks, « Notée le 3 nov. » (or « Notée hier »…), and the actions: **Réalisée** and **Archiver** for an open idea, **Rouvrir** otherwise; **Modifier** and **Supprimer** (quiet, never red). There is no « Liés », no link, no tag and no rating.
 9. **Given** **Modifier**, **Then** one text area holds the full text; **Enregistrer** saves it, and the title follows the new first line. With an empty text, « Enregistrer » is disabled and the hint reads « Écris quelque chose, ou supprime l'idée. ». Leaving with unsaved changes asks first (existing edit guard).
+   *Amended by [028](../028-edition-directe/spec.md), 2026-12-23: in scenarios 8 and 9 there is no « Modifier » and no « Enregistrer ». The text is touched and edited in place, and saved when it is left, with « Annuler » for 5 s; the title follows the first line in the same write, and both come back. An emptied text brings the old one back: « Une idée garde quelques mots : la tienne est revenue. »*
 10. **Given** the global search (« Chercher dans ta bibliothèque », at the top of Bibliothèque) or the list's search field, **When** the owner types a word that appears anywhere in an idea, **Then** the idea is found; the global search labels it « Idée ».
 11. **Given** no idea at all, **Then** the list shows the calm empty state « Note une idée dès qu'elle te traverse l'esprit : une ligne suffit. ».
 12. **Given** any of these actions offline, **When** the owner reconnects, **Then** a second device shows the same result after one sync.
@@ -226,6 +229,7 @@ In Souvenirs › Récap, for November, an « Idées » section reads « 8 idées
 - **FR-014**: Every write of the text MUST write the title and the text together with one HLC stamp, even when the title did not change, so that LWW resolves both from the same device.
 - **FR-015**: Wherever an idea's title is displayed, Muni MUST derive it from the text when the text is present, as a defence against an inconsistent row.
 - **FR-016**: An idea's page MUST offer **Modifier**: one text area (≥ 16 px) with the full text, **Enregistrer** and **Annuler**, and the existing unsaved-changes guard. Editing never changes the state, `createdAt`, `resurfacedOn` or `snoozedUntil`.
+  *Amended by [028](../028-edition-directe/spec.md), 2026-12-23: no « Modifier », no text area apart, no guard: the text on the page is the field (028 FR-006, long text). FR-012 (never empty, 50 000 characters) and FR-014 (title and text together) stay, and so does the last sentence.*
 - **FR-017**: An idea's page MUST show the full text in Newsreader italic with line breaks preserved and long words wrapped, the state, and « Notée {quand} » (plus « Réalisée {quand} » or « Archivée {quand} », dated from the state change), where `{quand}` comes from the shared `formatDaysAgoFr` (« aujourd'hui », « hier », « il y a 3 jours », « le 3 déc. »). It shows no « Liés », link, tag, rating or other field.
 
 **List and lifecycle (US2)**
