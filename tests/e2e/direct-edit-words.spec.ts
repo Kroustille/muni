@@ -1,5 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { itemToWire, type Item } from "../../src/domain/item";
+import { ITEM_TEXT_MAX_LENGTH } from "../../src/domain/item-limits";
 import { souvenirToWire, type Souvenir } from "../../src/domain/souvenir";
 import { PHONE, signInReady, t } from "./code-projects-helpers";
 import {
@@ -7,15 +9,18 @@ import {
   killAndReopen,
   leaveField,
   openField,
+  seedFullBook,
   seedFullSouvenir,
   sendToBackground,
   storedRow,
 } from "./direct-edit-helpers";
+import { buildItem, seedLocal } from "./today-helpers";
 
 /**
- * 028 US4 (T2834), SC-004: no way out of a text being typed loses a word. Each test types 300
- * characters after a souvenir's story, key by key, then leaves in one way. What the owner reads on
- * the page and what the device stores are both checked, and « Annuler » gives the exact text back.
+ * 028 US4 (T2834, T2863), SC-004: no way out of a text being typed loses a word. Each test types
+ * 300 characters after a souvenir's story or a book's impressions, key by key, then leaves in one
+ * way. What the owner reads on the page and what the device stores are both checked, and « Annuler »
+ * gives the exact text back.
  */
 test.use(PHONE);
 
@@ -24,14 +29,130 @@ const COPY_PREFIX = "muni.unfinished:";
 const WORDS = `${" Et puis on a marché jusqu'au phare, sans se presser.".repeat(6).slice(0, 299)}!`;
 const OTHER = "Écrit sur l'ordinateur pendant ce temps.";
 
-const field = (page: Page, name = "body") => page.locator(`[data-field="${name}"]`);
-const input = (page: Page) => field(page).getByTestId("edit-input");
+/** The long text of the page: a souvenir's story, or a book's impressions. */
+const words = (page: Page) => page.locator("[data-field=body], [data-field=notes]");
+const title = (page: Page) => page.locator("[data-field=title]");
+const input = (page: Page) => words(page).getByTestId("edit-input");
 const toast = (page: Page) => page.getByTestId("undo-toast");
-const undo = (page: Page) => page.getByTestId("undo-toast-action").tap();
+const undo = (page: Page) => page.getByTestId("undo-toast-action").click();
 const offer = (page: Page) => page.getByTestId("edit-found");
 
-const stored = async (page: Page, id: string): Promise<string | null | undefined> =>
-  (await storedRow<Souvenir>(page, "souvenirs", id))?.body;
+/** What another device changes. */
+type Elsewhere = { text: string } | { deletedAt: string };
+type Started = {
+  id: string;
+  path: string;
+  before: string;
+  /** A page its links lead to. */
+  person: { path: string; name: string };
+  /** Another device writes it; this one receives it with its next sync. */
+  writeElsewhere(change: Elsewhere): Promise<void>;
+};
+type Kept = {
+  name: string;
+  list: string;
+  start(page: Page, text?: string): Promise<Started>;
+};
+
+/** Pushes the whole row, stamped now for what `change` holds, then lets this device sync. */
+async function push(
+  page: Page,
+  route: string,
+  row: (stamps: Record<string, string>) => unknown,
+  field: string,
+  change: Elsewhere,
+): Promise<void> {
+  const stamp = `${Date.now()}-0-e2e00000-0000-4000-8000-000000000028`;
+  const response = await page.request.post(route, {
+    headers: { origin: new URL(page.url()).origin },
+    data: row({ ["text" in change ? field : "deleted_at"]: stamp }),
+  });
+  expect(response.ok(), await response.text()).toBe(true);
+  await page.evaluate(() => window.dispatchEvent(new Event("online")));
+}
+
+const SOUVENIR: Kept = {
+  name: "a souvenir",
+  list: "/souvenirs/liste",
+  async start(page, text) {
+    await signInReady(page);
+    const { souvenir, person } = await seedFullSouvenir(page, text ? { body: text } : {});
+    return {
+      id: souvenir.id,
+      path: `/souvenirs/${souvenir.id}`,
+      before: souvenir.body ?? "",
+      person: { path: `/people/${person.id}`, name: person.name },
+      writeElsewhere: (change) =>
+        push(
+          page,
+          "/api/sync/memories-growth/push",
+          (fields_updated_at) => ({
+            souvenirs: [
+              {
+                ...souvenirToWire({
+                  ...souvenir,
+                  ...("text" in change ? { body: change.text } : change),
+                }),
+                fields_updated_at,
+              },
+            ],
+          }),
+          "body",
+          change,
+        ),
+    };
+  },
+};
+
+const BOOK: Kept = {
+  name: "a book",
+  list: "/lists/books",
+  async start(page, text) {
+    await signInReady(page);
+    // Being read, and without another edition: alone on its line, in the tab the list opens on.
+    const { book, recommender } = await seedFullBook(page, {
+      status: "reading",
+      finishedOn: null,
+      workId: null,
+      ...(text ? { notes: text } : {}),
+    });
+    return {
+      id: book.id,
+      path: `/items/${book.id}`,
+      before: book.notes ?? "",
+      person: { path: `/people/${recommender.id}`, name: recommender.name },
+      writeElsewhere: (change) =>
+        push(
+          page,
+          "/api/sync/push",
+          (fields_updated_at) => ({
+            items: [
+              {
+                ...itemToWire({
+                  ...book,
+                  ...("text" in change ? { notes: change.text } : change),
+                }),
+                fields_updated_at,
+              },
+            ],
+          }),
+          "notes",
+          change,
+        ),
+    };
+  },
+};
+
+const KEPT = [SOUVENIR, BOOK];
+
+const row = async (page: Page, id: string): Promise<Souvenir | Item | undefined> =>
+  (await storedRow<Souvenir>(page, "souvenirs", id)) ?? (await storedRow<Item>(page, "items", id));
+
+const stored = async (page: Page, id: string): Promise<string | null | undefined> => {
+  const found = await row(page, id);
+  return found !== undefined && "body" in found ? found.body : found?.notes;
+};
+const isDeleted = async (page: Page, id: string) => (await row(page, id))?.deletedAt !== null;
 
 /** The device holds exactly this text. */
 async function expectStored(page: Page, id: string, text: string | null): Promise<void> {
@@ -48,51 +169,31 @@ const copies = (page: Page): Promise<string[]> =>
     COPY_PREFIX,
   );
 
-async function openSouvenir(page: Page, id: string): Promise<void> {
-  await page.goto(`/souvenirs/${id}`);
-  await expect(field(page, "title")).toBeVisible();
+async function openPage(page: Page, { path }: { path: string }): Promise<void> {
+  await page.goto(path);
+  await expect(title(page)).toBeVisible();
 }
 
-/** Opens the story with a tap and types 300 characters at its end, without leaving it. */
-async function typeWords(page: Page, before: string, words = WORDS): Promise<string> {
-  await expect(field(page)).toContainText(before.slice(0, 40));
-  await openField(page, "body");
+/** From the list, so that « back » returns there. */
+async function openFromList(page: Page, { path }: Started, { list }: Kept): Promise<void> {
+  await page.goto(list);
+  await page.locator(`a[href="${path}"]`).first().tap();
+  await expect(title(page)).toBeVisible();
+}
+
+async function goBackTo(page: Page, { list }: Kept): Promise<void> {
+  await page.goBack();
+  await expect(page).toHaveURL(new RegExp(`${list}$`, "u"));
+}
+
+/** Opens the text with a tap and types 300 characters at its end, without leaving it. */
+async function typeWords(page: Page, before: string, added = WORDS): Promise<string> {
+  await expect(words(page)).toContainText(before.slice(0, 40));
+  await openField(page, (await words(page).getAttribute("data-field"))!);
   await page.keyboard.press("ControlOrMeta+End");
-  await page.keyboard.type(words);
-  await expect(input(page)).toHaveValue(before + words);
-  return before + words;
-}
-
-/** Another device writes this souvenir; this one receives it with its next sync. */
-async function writeElsewhere(
-  page: Page,
-  souvenir: Souvenir,
-  change: Partial<Souvenir>,
-): Promise<void> {
-  const stamp = `${Date.now()}-0-e2e00000-0000-4000-8000-000000000028`;
-  const names: Record<string, string> = { deletedAt: "deleted_at" };
-  const wire = souvenirToWire({ ...souvenir, ...change });
-  const response = await page.request.post("/api/sync/memories-growth/push", {
-    headers: { origin: new URL(page.url()).origin },
-    data: {
-      souvenirs: [
-        {
-          ...wire,
-          fields_updated_at: Object.fromEntries(
-            Object.keys(change).map((key) => [names[key] ?? key, stamp]),
-          ),
-        },
-      ],
-    },
-  });
-  expect(response.ok(), await response.text()).toBe(true);
-  await page.evaluate(() => window.dispatchEvent(new Event("online")));
-}
-
-async function start(page: Page, more: Partial<Souvenir> = {}) {
-  await signInReady(page);
-  const seeded = await seedFullSouvenir(page, more);
-  return { ...seeded, id: seeded.souvenir.id, before: seeded.souvenir.body ?? "" };
+  await page.keyboard.type(added);
+  await expect(input(page)).toHaveValue(before + added);
+  return before + added;
 }
 
 test("300 characters are 300 characters", () => {
@@ -106,32 +207,19 @@ test("300 characters are 300 characters", () => {
 
 const EXITS: {
   name: string;
-  open: (page: Page, id: string) => Promise<void>;
-  leave: (page: Page, personId: string) => Promise<void>;
+  open?: typeof openFromList;
+  leave: (page: Page, thing: Started, kept: Kept) => Promise<void>;
 }[] = [
-  {
-    name: "back",
-    open: async (page, id) => {
-      await page.goto("/souvenirs/liste");
-      await page.locator(`a[href="/souvenirs/${id}"]`).first().tap();
-      await expect(field(page, "title")).toBeVisible();
-    },
-    leave: async (page) => {
-      await page.goBack();
-      await expect(page).toHaveURL(/\/souvenirs\/liste$/u);
-    },
-  },
+  { name: "back", open: openFromList, leave: (page, _thing, kept) => goBackTo(page, kept) },
   {
     name: "a tapped link",
-    open: openSouvenir,
-    leave: async (page, personId) => {
-      await page.locator(`main a[href="/people/${personId}"]`).first().tap();
-      await expect(page).toHaveURL(new RegExp(`/people/${personId}$`, "u"));
+    leave: async (page, { person }) => {
+      await page.locator(`main a[href="${person.path}"]`).first().tap();
+      await expect(page).toHaveURL(new RegExp(`${person.path}$`, "u"));
     },
   },
   {
     name: "Échap",
-    open: openSouvenir,
     leave: async (page) => {
       await leaveField(page, "escape");
       await expect(input(page)).toHaveCount(0);
@@ -139,54 +227,59 @@ const EXITS: {
   },
   {
     name: "a reload",
-    open: openSouvenir,
     leave: async (page) => {
       await page.reload();
-      await expect(field(page, "title")).toBeVisible();
+      await expect(title(page)).toBeVisible();
     },
   },
 ];
 
-for (const { name, open, leave } of EXITS) {
-  test(`${name}: the words are saved, and « Annuler » is there`, async ({ page }) => {
-    const { id, before, person } = await start(page);
+for (const kept of KEPT) {
+  for (const { name, open = openPage, leave } of EXITS) {
+    test(`${kept.name}, ${name}: the words are saved, and « Annuler » is there`, async ({
+      page,
+    }) => {
+      const thing = await kept.start(page);
+      const { id, before } = thing;
 
-    // Undone on the page reached.
-    await open(page, id);
-    const typed = await typeWords(page, before);
-    await leave(page, person.id);
-    await expect(toast(page).getByRole("button", { name: t("action.cancel") })).toBeVisible();
-    await expectStored(page, id, typed);
-    await undo(page);
-    await expectStored(page, id, before);
-    await expect(toast(page)).toHaveCount(0);
+      // Undone on the page reached.
+      await open(page, thing, kept);
+      const typed = await typeWords(page, before);
+      await leave(page, thing, kept);
+      await expect(toast(page).getByRole("button", { name: t("action.cancel") })).toBeVisible();
+      await expectStored(page, id, typed);
+      await undo(page);
+      await expectStored(page, id, before);
+      await expect(toast(page)).toHaveCount(0);
 
-    // Kept: the page reopened reads them, and nothing is left aside.
-    await open(page, id);
-    await typeWords(page, before);
-    await leave(page, person.id);
-    await expectStored(page, id, typed);
-    await openSouvenir(page, id);
-    await expect(field(page)).toContainText(typed);
-    await expect(offer(page)).toHaveCount(0);
-    expect(await copies(page)).toEqual([]);
-  });
+      // Kept: the page reopened reads them, and nothing is left aside.
+      await open(page, thing, kept);
+      await typeWords(page, before);
+      await leave(page, thing, kept);
+      await expectStored(page, id, typed);
+      await openPage(page, thing);
+      await expect(words(page)).toContainText(typed);
+      await expect(offer(page)).toHaveCount(0);
+      expect(await copies(page)).toEqual([]);
+    });
+  }
 }
 
 test("offline, a link that loads the next page whole keeps the words and « Annuler »", async ({
   page,
   context,
 }) => {
-  const { id, before, person } = await start(page);
+  const thing = await SOUVENIR.start(page);
+  const { id, before, person } = thing;
   // Both pages opened once as documents: the service worker has them.
-  await page.goto(`/people/${person.id}`);
+  await page.goto(person.path);
   await expect(page.getByTestId("person-name-title")).toHaveText(person.name);
-  await openSouvenir(page, id);
+  await openPage(page, thing);
   await context.setOffline(true);
 
   const typed = await typeWords(page, before);
   await page.evaluate(() => Object.assign(window, { __samePage: true }));
-  await page.locator(`main a[href="/people/${person.id}"]`).first().tap();
+  await page.locator(`main a[href="${person.path}"]`).first().tap();
   await expect(page.getByTestId("person-name-title")).toHaveText(person.name);
   expect(await page.evaluate(() => "__samePage" in window), "a full navigation").toBe(false);
   await expect(toast(page).getByRole("button", { name: t("action.cancel") })).toBeVisible();
@@ -195,13 +288,13 @@ test("offline, a link that loads the next page whole keeps the words and « Annu
   await expectStored(page, id, before);
 
   // Typing until the very end of the page: nothing left the field first.
-  await openSouvenir(page, id);
+  await openPage(page, thing);
   await typeWords(page, before);
-  await page.goto(`/people/${person.id}`);
+  await page.goto(person.path);
   await expect(toast(page).getByRole("button", { name: t("action.cancel") })).toBeVisible();
   await expectStored(page, id, typed);
-  await openSouvenir(page, id);
-  await expect(field(page)).toContainText(typed);
+  await openPage(page, thing);
+  await expect(words(page)).toContainText(typed);
   await context.setOffline(false);
 });
 
@@ -209,156 +302,168 @@ test("offline, a link that loads the next page whole keeps the words and « Annu
 // The app left, or killed
 // ---------------------------------------------------------------------------------------------
 
-test("in the background the words are saved and the field stays open", async ({ page }) => {
-  const { id, before } = await start(page);
-  await openSouvenir(page, id);
-  const typed = await typeWords(page, before);
+for (const kept of KEPT) {
+  test(`${kept.name}, in the background the words are saved and the field stays open`, async ({
+    page,
+  }) => {
+    const thing = await kept.start(page);
+    const { id, before } = thing;
+    await openPage(page, thing);
+    const typed = await typeWords(page, before);
 
-  await sendToBackground(page);
-  await expectStored(page, id, typed);
-  await comeBack(page);
-  await expect(input(page)).toHaveValue(typed);
-  await expect(toast(page)).toHaveCount(0);
+    await sendToBackground(page);
+    await expectStored(page, id, typed);
+    await comeBack(page);
+    await expect(input(page)).toHaveValue(typed);
+    await expect(toast(page)).toHaveCount(0);
 
-  // The typing goes on; « Annuler » returns to the text from before all of it (FR-023).
-  await page.keyboard.type(" Fin.");
-  await leaveField(page, "ok");
-  await expectStored(page, id, `${typed} Fin.`);
-  await undo(page);
-  await expectStored(page, id, before);
-});
+    // The typing goes on; « Annuler » returns to the text from before all of it (FR-023).
+    await page.keyboard.type(" Fin.");
+    await leaveField(page, "ok");
+    await expectStored(page, id, `${typed} Fin.`);
+    await undo(page);
+    await expectStored(page, id, before);
+  });
 
-test("killed in the background, then reopened: the words are in the story", async ({ page }) => {
-  const { id, before } = await start(page);
-  await openSouvenir(page, id);
-  const typed = await typeWords(page, before);
-  await sendToBackground(page);
-  const next = await killAndReopen(page);
-  await expect(field(next)).toContainText(typed);
-  await expectStored(next, id, typed);
-  await expect(offer(next)).toHaveCount(0);
-});
+  test(`${kept.name}, killed in the background, then reopened: the words are in it`, async ({
+    page,
+  }) => {
+    const thing = await kept.start(page);
+    const { id, before } = thing;
+    await openPage(page, thing);
+    const typed = await typeWords(page, before);
+    await sendToBackground(page);
+    const next = await killAndReopen(page);
+    await expect(words(next)).toContainText(typed);
+    await expectStored(next, id, typed);
+    await expect(offer(next)).toHaveCount(0);
+  });
 
-test("killed while typing: the words are saved at the next opening, and can be undone", async ({
-  page,
-}) => {
-  const { id, before } = await start(page);
-  await openSouvenir(page, id);
-  const typed = await typeWords(page, before);
-  // The copy is at most one second old (FR-024).
-  await expect.poll(() => copies(page), { timeout: 1_000 }).toEqual([typed]);
+  test(`${kept.name}, killed while typing: the words are saved at the next opening, and can be undone`, async ({
+    page,
+  }) => {
+    const thing = await kept.start(page);
+    const { id, before } = thing;
+    await openPage(page, thing);
+    const typed = await typeWords(page, before);
+    // The copy is at most one second old (FR-024).
+    await expect.poll(() => copies(page), { timeout: 1_000 }).toEqual([typed]);
 
-  const next = await killAndReopen(page);
-  await expect(field(next)).toContainText(typed);
-  await expect(toast(next)).toContainText(t("edit.found.saved"));
-  await expectStored(next, id, typed);
-  await undo(next);
-  await expectStored(next, id, before);
-  expect(await copies(next)).toEqual([]);
-});
+    const next = await killAndReopen(page);
+    await expect(words(next)).toContainText(typed);
+    await expect(toast(next)).toContainText(t("edit.found.saved"));
+    await expectStored(next, id, typed);
+    await undo(next);
+    await expectStored(next, id, before);
+    expect(await copies(next)).toEqual([]);
+  });
 
-test("killed after the story changed: the newer one stays, the words are offered", async ({
-  page,
-}) => {
-  const { souvenir, id, before } = await start(page);
-  await openSouvenir(page, id);
-  const typed = await typeWords(page, before);
-  await writeElsewhere(page, souvenir, { body: OTHER });
-  await expectStored(page, id, OTHER);
-  await expect.poll(() => copies(page)).toEqual([typed]);
+  test(`${kept.name}, killed after it changed elsewhere: the newer one stays, the words are offered`, async ({
+    page,
+  }) => {
+    const thing = await kept.start(page);
+    const { id, before } = thing;
+    await openPage(page, thing);
+    const typed = await typeWords(page, before);
+    await thing.writeElsewhere({ text: OTHER });
+    await expectStored(page, id, OTHER);
+    await expect.poll(() => copies(page)).toEqual([typed]);
 
-  const next = await killAndReopen(page);
-  await expect(offer(next)).toContainText(t("edit.found"));
-  await expect(field(next)).toContainText(OTHER);
-  expect(await stored(next, id)).toBe(OTHER);
+    const next = await killAndReopen(page);
+    await expect(offer(next)).toContainText(t("edit.found"));
+    await expect(words(next)).toContainText(OTHER);
+    expect(await stored(next, id)).toBe(OTHER);
 
-  // Offered as long as nothing was decided.
-  await next.reload();
-  await offer(next).getByTestId("edit-found-resume").tap();
-  await expect(input(next)).toBeFocused();
-  await expect(input(next)).toHaveValue(typed);
-  expect(await stored(next, id)).toBe(OTHER);
-  await leaveField(next, "ok");
-  await expectStored(next, id, typed);
-  await undo(next);
-  await expectStored(next, id, OTHER);
-});
+    // Offered as long as nothing was decided.
+    await next.reload();
+    await offer(next).getByTestId("edit-found-resume").tap();
+    await expect(input(next)).toBeFocused();
+    await expect(input(next)).toHaveValue(typed);
+    expect(await stored(next, id)).toBe(OTHER);
+    await leaveField(next, "ok");
+    await expectStored(next, id, typed);
+    await undo(next);
+    await expectStored(next, id, OTHER);
+  });
+}
 
 // ---------------------------------------------------------------------------------------------
 // Another device
 // ---------------------------------------------------------------------------------------------
 
-test("a sync that changes the story leaves the typed words alone, and « Annuler » brings it", async ({
-  page,
-}) => {
-  const { souvenir, id, before } = await start(page);
-  await openSouvenir(page, id);
+for (const kept of KEPT) {
+  test(`${kept.name}, a sync that changes the text leaves the typed words alone, and « Annuler » brings it`, async ({
+    page,
+  }) => {
+    const thing = await kept.start(page);
+    const { id, before } = thing;
+    await openPage(page, thing);
 
-  // Open and not touched yet: the field follows (FR-026).
-  await openField(page, "body");
-  const first = `${before} Lu sur l'ordinateur.`;
-  await writeElsewhere(page, souvenir, { body: first });
-  await expect(input(page)).toHaveValue(first);
+    // Open and not touched yet: the field follows (FR-026).
+    await openField(page, (await words(page).getAttribute("data-field"))!);
+    const first = `${before} Lu sur l'ordinateur.`;
+    await thing.writeElsewhere({ text: first });
+    await expect(input(page)).toHaveValue(first);
 
-  const typed = await typeWords(page, first);
-  await writeElsewhere(page, souvenir, { body: OTHER });
-  await expectStored(page, id, OTHER);
-  await expect(input(page)).toHaveValue(typed);
-  await expect(input(page)).toBeFocused();
-
-  await leaveField(page, "ok");
-  await expect(toast(page)).toContainText(t("edit.elsewhere"));
-  await expectStored(page, id, typed);
-  await expect(field(page)).toContainText(typed);
-  await undo(page);
-  await expectStored(page, id, OTHER);
-  await expect(field(page)).toContainText(OTHER);
-});
-
-test("deleted on another device while typing: « Restaurer » keeps the words", async ({ page }) => {
-  const { souvenir, id, before } = await start(page);
-  await openSouvenir(page, id);
-  const typed = await typeWords(page, before);
-  await writeElsewhere(page, souvenir, { deletedAt: new Date().toISOString() });
-  const deleted = async () =>
-    (await storedRow<Souvenir>(page, "souvenirs", id))?.deletedAt !== null;
-  await expect.poll(deleted).toBe(true);
-  await expect(input(page)).toHaveValue(typed);
-
-  await leaveField(page, "ok");
-  await expect(page.getByTestId("edit-gone")).toBeVisible();
-  await page.getByTestId("edit-gone-restore").tap();
-  await expect.poll(deleted).toBe(false);
-  await expectStored(page, id, typed);
-  await openSouvenir(page, id);
-  await expect(field(page)).toContainText(typed);
-});
-
-test("deleted on another device, then left by going back: the page restores both", async ({
-  page,
-}) => {
-  const { souvenir, id, before } = await start(page);
-  await EXITS[0]!.open(page, id);
-  const typed = await typeWords(page, before);
-  await writeElsewhere(page, souvenir, { deletedAt: new Date().toISOString() });
-  await expect
-    .poll(async () => (await storedRow<Souvenir>(page, "souvenirs", id))?.deletedAt ?? null)
-    .not.toBeNull();
-  await page.goBack();
-  await expect(page).toHaveURL(/\/souvenirs\/liste$/u);
-  await expect.poll(() => copies(page)).toEqual([typed]);
-
-  await page.goto(`/souvenirs/${id}`);
-  await page.getByTestId("edit-gone-restore").tap();
-  await expect(field(page)).toContainText(before.slice(0, 40));
-  // In the story, or offered under it.
-  if ((await stored(page, id)) !== typed) {
-    await offer(page).getByTestId("edit-found-resume").tap();
+    const typed = await typeWords(page, first);
+    await thing.writeElsewhere({ text: OTHER });
+    await expectStored(page, id, OTHER);
     await expect(input(page)).toHaveValue(typed);
+    await expect(input(page)).toBeFocused();
+
     await leaveField(page, "ok");
-  }
-  await expectStored(page, id, typed);
-});
+    await expect(toast(page)).toContainText(t("edit.elsewhere"));
+    await expectStored(page, id, typed);
+    await expect(words(page)).toContainText(typed);
+    await undo(page);
+    await expectStored(page, id, OTHER);
+    await expect(words(page)).toContainText(OTHER);
+  });
+
+  test(`${kept.name}, deleted on another device while typing: « Restaurer » keeps the words`, async ({
+    page,
+  }) => {
+    const thing = await kept.start(page);
+    const { id, before } = thing;
+    await openPage(page, thing);
+    const typed = await typeWords(page, before);
+    await thing.writeElsewhere({ deletedAt: new Date().toISOString() });
+    await expect.poll(() => isDeleted(page, id)).toBe(true);
+    await expect(input(page)).toHaveValue(typed);
+
+    await leaveField(page, "ok");
+    await expect(page.getByTestId("edit-gone")).toBeVisible();
+    await page.getByTestId("edit-gone-restore").tap();
+    await expect.poll(() => isDeleted(page, id)).toBe(false);
+    await expectStored(page, id, typed);
+    await openPage(page, thing);
+    await expect(words(page)).toContainText(typed);
+  });
+
+  test(`${kept.name}, deleted on another device, then left by going back: the page restores both`, async ({
+    page,
+  }) => {
+    const thing = await kept.start(page);
+    const { id, before } = thing;
+    await openFromList(page, thing, kept);
+    const typed = await typeWords(page, before);
+    await thing.writeElsewhere({ deletedAt: new Date().toISOString() });
+    await expect.poll(() => isDeleted(page, id)).toBe(true);
+    await goBackTo(page, kept);
+    await expect.poll(() => copies(page)).toEqual([typed]);
+
+    await page.goto(thing.path);
+    await page.getByTestId("edit-gone-restore").tap();
+    await expect(words(page)).toContainText(before.slice(0, 40));
+    // In the story, or offered under it.
+    if ((await stored(page, id)) !== typed) {
+      await offer(page).getByTestId("edit-found-resume").tap();
+      await expect(input(page)).toHaveValue(typed);
+      await leaveField(page, "ok");
+    }
+    await expectStored(page, id, typed);
+  });
+}
 
 // ---------------------------------------------------------------------------------------------
 // Too long, another tab, sign-out
@@ -366,12 +471,13 @@ test("deleted on another device, then left by going back: the page restores both
 
 test("a story too long, left by going back, is offered whole", async ({ page }) => {
   const long = "Une journée de mer. ".repeat(495).trim();
-  const { id } = await start(page, { body: long });
-  await EXITS[0]!.open(page, id);
+  const kept = SOUVENIR;
+  const thing = await kept.start(page, long);
+  const { id } = thing;
+  await openFromList(page, thing, kept);
   const typed = await typeWords(page, long);
   expect(typed.length).toBeGreaterThan(10_000);
-  await page.goBack();
-  await expect(page).toHaveURL(/\/souvenirs\/liste$/u);
+  await goBackTo(page, kept);
   await expect(toast(page)).toHaveCount(0);
   expect(await stored(page, id)).toBe(long);
 
@@ -383,7 +489,7 @@ test("a story too long, left by going back, is offered whole", async ({ page }) 
   await expect(input(page)).toHaveValue(typed);
   // Left as it is, it stays open, uncut, with its message.
   await leaveField(page, "ok");
-  await expect(field(page).getByTestId("edit-message")).toHaveText(t("memories.error.bodyTooLong"));
+  await expect(words(page).getByTestId("edit-message")).toHaveText(t("memories.error.bodyTooLong"));
   await expect(input(page)).toHaveValue(typed);
 
   const shorter = typed.slice(0, 10_000).trimEnd();
@@ -400,7 +506,7 @@ test("a story too long, left by going back, is offered whole", async ({ page }) 
   await expect(offer(page)).toHaveCount(0);
   expect(await copies(page)).toEqual([]);
   await page.reload();
-  await expect(field(page, "title")).toBeVisible();
+  await expect(title(page)).toBeVisible();
   await expect(offer(page)).toHaveCount(0);
   expect(await stored(page, id)).toBe(shorter);
 });
@@ -409,15 +515,16 @@ test("a second tab leaves the first one's words alone, and each tab keeps its ow
   page,
   context,
 }) => {
-  const { id, before } = await start(page);
-  await openSouvenir(page, id);
+  const thing = await SOUVENIR.start(page);
+  const { id, before } = thing;
+  await openPage(page, thing);
   const first = await typeWords(page, before);
   await expect.poll(() => copies(page)).toEqual([first]);
 
   // Opened while the first one types: its words are neither saved nor offered here.
   const second = await context.newPage();
-  await openSouvenir(second, id);
-  await expect(field(second)).toContainText(before);
+  await openPage(second, thing);
+  await expect(words(second)).toContainText(before);
   await expect(offer(second)).toHaveCount(0);
   expect(await stored(second, id)).toBe(before);
 
@@ -441,16 +548,17 @@ test("a sign-out leaves no word on the device, those of another tab included", a
   context,
 }) => {
   test.slow();
-  const { id, before } = await start(page);
+  const thing = await SOUVENIR.start(page);
+  const { id, before } = thing;
   // A title too long, left by going away: its copy stays on the device.
-  await openSouvenir(page, id);
+  await openPage(page, thing);
   await openField(page, "title");
-  await field(page, "title").getByTestId("edit-input").fill("Très long ".repeat(30));
+  await title(page).getByTestId("edit-input").fill("Très long ".repeat(30));
   await page.goto("/settings");
   await expect.poll(async () => (await copies(page)).length).toBe(1);
 
   const second = await context.newPage();
-  await openSouvenir(second, id);
+  await openPage(second, thing);
   await typeWords(second, before);
   await expect.poll(async () => (await copies(page)).length).toBe(2);
 
@@ -467,4 +575,84 @@ test("a sign-out leaves no word on the device, those of another tab included", a
     expect(kept).not.toContain(id);
     expect(kept).not.toContain("jusqu'au phare");
   }
+});
+
+// ---------------------------------------------------------------------------------------------
+// The split panel of a computer
+// ---------------------------------------------------------------------------------------------
+
+test.describe("in the split panel", () => {
+  test.use({ viewport: { width: 1280, height: 800 }, isMobile: false, hasTouch: false });
+
+  /** « Dune » and « Jacaranda », each with its impressions, side by side in the list. */
+  async function startWithTwo(page: Page) {
+    await signInReady(page);
+    const [first, second] = ["Dune", "Jacaranda"].map((name) =>
+      buildItem({ type: "book", title: name, status: "reading", notes: `Les mots de ${name}.` }),
+    ) as [Item, Item];
+    await seedLocal(page, { items: [first, second] });
+    await page.goto("/lists/books");
+    const choose = async (book: Item) => {
+      await page.locator(`a[href="/items/${book.id}"]`).first().click();
+      await expect(title(page)).toContainText(book.title);
+      await expect(page.getByTestId("item-page")).toHaveAttribute("data-editing", "direct");
+    };
+    return { first, second, choose };
+  }
+
+  test("another book chosen while a text is open: each one keeps its own words", async ({
+    page,
+  }) => {
+    const { first, second, choose } = await startWithTwo(page);
+    await choose(first);
+    const typed = await typeWords(page, first.notes!);
+    await choose(second);
+
+    // Saved in the book it was typed in; the other one is read, untouched and closed.
+    await expectStored(page, first.id, typed);
+    expect(await stored(page, second.id)).toBe(second.notes);
+    await expect(input(page)).toHaveCount(0);
+    await expect(words(page).getByTestId("edit-read")).toHaveText(second.notes!);
+    await expect(toast(page)).toContainText(t("edit.saved.notes"));
+
+    // « Annuler » too reaches the first one, and leaves what is being typed in the second alone.
+    const other = await typeWords(page, second.notes!, " Et les siens.");
+    await undo(page);
+    await expectStored(page, first.id, first.notes);
+    await expect(input(page)).toHaveValue(other);
+    await choose(first);
+    await expectStored(page, second.id, other);
+    await expect(words(page).getByTestId("edit-read")).toHaveText(first.notes!);
+    expect(await stored(page, first.id)).toBe(first.notes);
+    await choose(second);
+    await expect(words(page).getByTestId("edit-read")).toHaveText(other);
+    expect(await copies(page)).toEqual([]);
+  });
+
+  test("a text too long is offered in its own book, never in the one chosen after", async ({
+    page,
+  }) => {
+    const { first, second, choose } = await startWithTwo(page);
+    await choose(first);
+    const shorter = "Une journée de sable.";
+    const long = shorter.padEnd(ITEM_TEXT_MAX_LENGTH + 1, " Et du vent.");
+    expect(long.trim().length).toBeGreaterThan(ITEM_TEXT_MAX_LENGTH);
+    await openField(page, "notes");
+    await input(page).fill(long);
+    await choose(second);
+    await expect(offer(page)).toHaveCount(0);
+    await expect(words(page).getByTestId("edit-read")).toHaveText(second.notes!);
+    await expect.poll(() => copies(page)).toEqual([long]);
+    expect(await stored(page, first.id)).toBe(first.notes);
+    expect(await stored(page, second.id)).toBe(second.notes);
+
+    await choose(first);
+    await offer(page).getByTestId("edit-found-resume").click();
+    await expect(input(page)).toHaveValue(long);
+    await input(page).fill(shorter);
+    await leaveField(page, "ok");
+    await expectStored(page, first.id, shorter);
+    expect(await copies(page)).toEqual([]);
+    expect(await stored(page, second.id)).toBe(second.notes);
+  });
 });

@@ -1,7 +1,6 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 
 import {
-  leaveField,
   readStore,
   REMINDER_DAY,
   seedBareBook,
@@ -119,9 +118,11 @@ const anotherAirDate: Change = {
   async by(opened, page) {
     await opened.getByTestId("reminder-sheet-date").tap();
     await page.getByTestId("date-sheet-other").tap();
-    await page.getByTestId("date-sheet-input").fill(REMINDER_DAY.replace("2030", "2029"));
-    await leaveField(page, "enter");
-    await expect(page.getByTestId("date-sheet")).toHaveCount(0);
+    const days = page.getByTestId("date-sheet");
+    await days.getByTestId("date-sheet-input").fill(REMINDER_DAY.replace("2030", "2029"));
+    // Not Return: it would go to the phone's own picker, open over the field.
+    await days.getByRole("button", { name: t("action.close"), exact: true }).tap();
+    await expect(days).toHaveCount(0);
     await expect(opened.getByTestId("reminder-sheet-on")).toHaveAttribute("aria-checked", "true");
     await page.keyboard.press("Escape");
   },

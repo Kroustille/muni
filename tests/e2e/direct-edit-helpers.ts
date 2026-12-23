@@ -377,13 +377,16 @@ export const REMINDER_DAY = "2030-01-15";
 
 /**
  * A series « Vu » with every setting of FR-040: a citation, and a reminder, which lives on this
- * device and needs the browser's leave to notify. Open `/items/{id}` with a page load to see it.
+ * device once the browser may notify. Open `/items/{id}` with a page load to see it.
  */
 export async function seedFullSeries(
   page: Page,
   more: WorkFields = {},
 ): Promise<{ series: Item; quote: MovieQuote; recommender: Person }> {
-  await page.context().grantPermissions(["notifications"], { origin: new URL(page.url()).origin });
+  // The headless browser refuses every notification: this one's owner said yes.
+  await page.addInitScript(() => {
+    Object.defineProperty(Notification, "permission", { get: () => "granted" });
+  });
   const recommender = named("Camille");
   const series = buildItem({
     type: "movie",

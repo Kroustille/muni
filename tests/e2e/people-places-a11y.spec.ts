@@ -52,6 +52,8 @@ test("people and places screens pass axe; the person sheet and merge work by key
   const names = page.getByRole("dialog", { name: recommendedByLabel() });
   await expect(names.getByRole("list", { name: t("edit.person.names") })).toContainText("Camille");
   await expectNoSeriousA11yViolations(page, { include: "[data-testid=person-sheet]" });
+  // The cross, then the search.
+  await page.keyboard.press("Tab");
   await page.keyboard.press("Tab");
   await expect(names.getByRole("searchbox", { name: t("edit.person.search") })).toBeFocused();
   await page.keyboard.type("cam");

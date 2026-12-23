@@ -144,10 +144,10 @@ test.describe("item detail at 390×844", () => {
     await openBook(page, title);
     const bar = page.locator("[data-testid=nav-quick-add]:visible");
     await expect(bar).toHaveCount(1);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
 
     // Nothing changed: nothing to say.
     await openField(page, "title");
-    await expect(page.getByRole("heading", { level: 1 })).toContainText(title);
     await expect(bar).toHaveCount(0);
     await leaveField(page, "escape");
     await expect(bar).toHaveCount(1);
