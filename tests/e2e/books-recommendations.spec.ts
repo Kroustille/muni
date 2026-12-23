@@ -1,11 +1,12 @@
 import { expect, test, type Page } from "@playwright/test";
 import fr from "../../src/i18n/fr.json";
 import {
+  completeQuickAdd,
   fillQuickAdd,
   listPath,
   openQuickAddType,
   quickAdd,
-  saveItem,
+  setItemFields,
   signIn,
   tapQuickAddManualRow,
 } from "./list-helpers";
@@ -22,11 +23,8 @@ async function addTaggedBook(page: Page, title: string, status?: "read"): Promis
     await quickAdd.status(row, status).click();
     await expect(quickAdd.status(row, status)).toHaveAttribute("aria-selected", "true");
   }
-  await quickAdd.complete(row).click();
-  await expect(page).toHaveURL(/\/items\//);
-  await page.getByLabel(t("books.tags.add")).fill("rec-pick");
-  await page.getByRole("button", { name: t("books.tags.add") }).click();
-  await saveItem(page);
+  await completeQuickAdd(page, row);
+  await setItemFields(page, { tags: ["rec-pick"] });
 }
 
 test.describe("books recommendations", () => {

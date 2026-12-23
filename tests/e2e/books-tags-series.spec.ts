@@ -5,7 +5,7 @@ import {
   addItemAndComplete,
   listPath,
   locators,
-  saveItem,
+  setItemFields,
   signIn,
 } from "./list-helpers";
 import { openFilters } from "./list-row-helpers";
@@ -22,10 +22,7 @@ test.describe("books tags and series filters", () => {
 
     // Quick-add takes the title; tags and series are filled in through « Compléter ».
     await addItemAndComplete(page, "book", titleA);
-    await page.getByLabel(t("books.tags.add")).fill("e2e-tag");
-    await page.getByRole("button", { name: t("books.tags.add") }).click();
-    await page.getByLabel(t("books.series.name")).fill("e2e-series");
-    await saveItem(page);
+    await setItemFields(page, { tags: ["e2e-tag"], series: { name: "e2e-series" } });
 
     await page.goto(listPath("books"));
     await addItem(page, "book", titleB);

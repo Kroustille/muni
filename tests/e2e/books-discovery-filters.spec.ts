@@ -1,6 +1,13 @@
 import { expect, test } from "@playwright/test";
 import fr from "../../src/i18n/fr.json";
-import { addItem, addItemAndComplete, locators, openList, saveItem, signIn } from "./list-helpers";
+import {
+  addItem,
+  addItemAndComplete,
+  locators,
+  openList,
+  setItemFields,
+  signIn,
+} from "./list-helpers";
 import { openFilters } from "./list-row-helpers";
 
 const t = (key: keyof typeof fr): string => fr[key];
@@ -15,10 +22,7 @@ test.describe("books discovery filters", () => {
 
     // Quick-add takes the title; tag and mood are filled in through « Compléter ».
     await addItemAndComplete(page, "book", tagged);
-    await page.getByLabel(t("books.tags.add")).fill("disc-tag");
-    await page.getByRole("button", { name: t("books.tags.add") }).click();
-    await page.getByLabel(t("books.discovery.mood")).selectOption(t("books.mood.joyeux"));
-    await saveItem(page);
+    await setItemFields(page, { tags: ["disc-tag"], mood: "joyeux" });
     await expect(page.getByTestId("detail-information")).toContainText(t("books.mood.joyeux"));
     await openList(page, "books");
     await addItem(page, "book", other);

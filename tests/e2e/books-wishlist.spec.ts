@@ -4,13 +4,14 @@ import { recommendedByLabel, recommenderLabel } from "../../src/components/field
 import {
   closeQuickAdd,
   editItem,
+  expectItemFields,
   fillQuickAdd,
   openItem,
   openQuickAdd,
   quickAdd,
   quickAddAddButton,
   readLocalItem,
-  saveItem,
+  setItemFields,
   signIn,
   t,
   tapQuickAddManualRow,
@@ -143,12 +144,9 @@ test("a recommended book is noted « Pas encore chez moi » with who recommended
 
   await openBooks(page);
   await openListTab(page, "read");
-  await openItem(page, "La Horde du Contrevent", { edit: true });
-  const toggle = page.getByTestId("edit-not-owned");
-  await expect(toggle).toHaveAttribute("aria-checked", "false");
-  await toggle.click();
-  await expect(toggle).toHaveAttribute("aria-checked", "true");
-  await saveItem(page);
+  await openItem(page, "La Horde du Contrevent");
+  await expectItemFields(page, { notOwned: false });
+  await setItemFields(page, { notOwned: true });
   await expect(page.getByTestId("detail-status-chip")).toHaveText(t("status.read"));
   await expect(page.getByTestId("detail-not-owned")).toBeVisible();
   expect(await readLocalItem(page, "La Horde du Contrevent")).toMatchObject({
