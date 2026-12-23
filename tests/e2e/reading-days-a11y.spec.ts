@@ -265,8 +265,6 @@ test("the fiche: axe on « Jours de lecture », its sheets and the stars; names 
     await setScreen(page, width, percent);
     await expectNoHorizontalScroll(page, where);
     await expectWhole(page.getByTestId("detail-hero"), where);
-    await expectWhole(readButton(page, SAGA), where);
-    await expectWordsWhole(readButton(page, SAGA), where);
     // The five stars stay whole, on one line, 44 px each.
     const stars = page.getByTestId("detail-stars").getByRole("radio");
     await expect(stars).toHaveCount(5);
@@ -284,6 +282,18 @@ test("the fiche: axe on « Jours de lecture », its sheets and the stars; names 
     ["read-today", "where-are-you"],
   ] as const) {
     if (open === "read-today") {
+      // The button goes with « Lu » (028).
+      await expect(page.getByTestId(open)).toHaveCount(0);
+      await page
+        .getByTestId("detail-status")
+        .getByRole("tab", { name: t("status.reading") })
+        .click();
+      for (const { width, percent } of SCREENS) {
+        await setScreen(page, width, percent);
+        const where = `the button of the fiche, ${width} px, ${percent} %`;
+        await expectWhole(readButton(page, SAGA), where);
+        await expectWordsWhole(readButton(page, SAGA), where);
+      }
       await page.getByTestId(open).click(); // marks today
       await expect(page.getByTestId(open)).toHaveAttribute("aria-pressed", "true");
       await expect(undoToast(page)).toHaveCount(0, { timeout: 10_000 });
