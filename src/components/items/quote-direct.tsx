@@ -22,7 +22,8 @@ export type QuoteDirectProps = {
   color: string;
   /** A crash left words in it: they are offered under it. */
   wordsLeft: boolean;
-  onRemoved(): void;
+  /** `byKey`: the focus it had must go somewhere. */
+  onRemoved(byKey: boolean): void;
 };
 
 /** A citation edited where it is read (028 FR-042): it is its own thing, with its own undo. */
@@ -43,14 +44,14 @@ function Quote({ kind, quote, meta, color, wordsLeft, onRemoved }: QuoteDirectPr
   const field = `quote:${quote.id}`;
   const isBook = kind === "book_quote";
 
-  const remove = async () => {
+  const remove = async (byKey: boolean) => {
     setRemoveFailed(false);
     try {
       show(await (await getDirectEdits()).remove(owner), t("edit.removed.quote"));
     } catch (error) {
       if (!(error instanceof EditTargetGoneError)) return setRemoveFailed(true);
     }
-    onRemoved();
+    onRemoved(byKey);
   };
 
   return (

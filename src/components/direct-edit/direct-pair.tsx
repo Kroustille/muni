@@ -44,8 +44,11 @@ export type DirectPairProps = {
   messages: SavedMessages;
   /** Drawn around the two `words` parts, read or edited: a left rule. */
   frame?(parts: ReactNode): ReactNode;
-  /** « Supprimer », under the open pair. What was typed is saved first, for « Annuler ». */
-  onRemove?(): Promise<void>;
+  /**
+   * « Supprimer », under the open pair. What was typed is saved first, for « Annuler ». `byKey`: the
+   * button had the focus, which must go somewhere; a finger leaves it in the text.
+   */
+  onRemove?(byKey: boolean): Promise<void>;
 };
 
 /**
@@ -156,10 +159,11 @@ export function DirectPair({
 
   if (first.words !== undefined) {
     const remove = async () => {
+      const byKey = document.activeElement?.matches("[data-testid=edit-remove]") ?? false;
       // What can't be saved goes with the rest.
       if ("error" in editOf(typed.text)) typed.revert();
       await getOpenField()?.leave();
-      await onRemove?.();
+      await onRemove?.(byKey);
     };
     return (
       <PairWords

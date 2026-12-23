@@ -119,7 +119,7 @@ export function ItemQuotes({ item, direct = false }: { item: Item; direct?: bool
 
   const withWordsLeft = useQuotesWithWordsLeft(direct);
   const sectionRef = useRef<HTMLElement>(null);
-  /** The citation just deleted here: the focus it had goes to « Ajouter une citation ». */
+  /** The citation just deleted with the keyboard: the focus it had goes to « Ajouter une citation ». */
   const removed = useRef<string | null>(null);
   useEffect(() => {
     if (removed.current === null || quotes.some(({ id }) => id === removed.current)) return;
@@ -195,8 +195,8 @@ export function ItemQuotes({ item, direct = false }: { item: Item; direct?: bool
                   meta={(secondary) => meta({ ...quote, secondary })}
                   color={color}
                   wordsLeft={withWordsLeft.has(quote.id)}
-                  onRemoved={() => {
-                    removed.current = quote.id;
+                  onRemoved={(byKey) => {
+                    if (byKey) removed.current = quote.id;
                     void refresh();
                   }}
                 />
