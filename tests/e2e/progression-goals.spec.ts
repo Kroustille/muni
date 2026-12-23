@@ -181,6 +181,8 @@ test("the year's reading goal shows as an annual goal", async ({ page }) => {
   await page.goto("/books/insights");
   await page.getByLabel(t("books.insights.goal.target")).fill("2");
   await page.getByRole("button", { name: selectors.actionSave, exact: true }).click();
+  // Once saved, the line keeps the saved goal whatever is typed next: the write has landed.
+  await page.getByLabel(t("books.insights.goal.target")).fill("3");
   await expect(page.getByText("0 / 2")).toBeVisible();
 
   await openGoals(page);
