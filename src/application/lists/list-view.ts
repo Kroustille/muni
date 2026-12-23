@@ -13,7 +13,11 @@ import {
   fieldStampToLocalDateKey,
   toLocalDateKey,
 } from "@/application/shared/activity-days";
-import { datedFinishDay, finishDayOf } from "@/application/shared/finish-day";
+import {
+  datedFinishDay,
+  derivedFinishDayPatch,
+  finishDayOf,
+} from "@/application/shared/finish-day";
 import { filterItemsByDiscovery } from "@/application/shared/discovery-filters";
 import {
   defaultStatus,
@@ -504,7 +508,7 @@ export function statusChangePatch(
     record[field] = value;
     previous[field] = current;
   }
-  return { patch, undo };
+  return { patch, undo: { ...undo, ...derivedFinishDayPatch(item, to) } };
 }
 
 /**

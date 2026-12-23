@@ -1,6 +1,15 @@
-import type { Item } from "@/domain/item";
-import { finishDateField, recordedFinishDate } from "@/domain/item-finish";
-import { fieldStampToLocalDateKey, fieldStampToSortInstant } from "./activity-days";
+import type { Item, ItemPatch, ItemStatus } from "@/domain/item";
+import {
+  finishDateField,
+  finishDatePatch,
+  recordedFinishDate,
+  type FinishableType,
+} from "@/domain/item-finish";
+import {
+  DEFAULT_ACTIVITY_TIMEZONE,
+  fieldStampToLocalDateKey,
+  fieldStampToSortInstant,
+} from "./activity-days";
 
 export type FinishDay =
   | { kind: "dated"; day: string; sortInstant: string }
@@ -59,4 +68,23 @@ export function datedFinishDay(item: Item, timeZone: string): string | null {
 /** The item was finished on `dayKey` (celebrations only fire for a finish dated today). */
 export function finishedOnDay(item: Item, dayKey: string, timeZone: string): boolean {
   return datedFinishDay(item, timeZone) === dayKey;
+}
+
+/**
+ * What « Annuler » of a status change writes besides the values it replaced (028). A finish from
+ * before « Terminé quand ? » has its day in its stamps only, and « Annuler » stamps the status
+ * again: that day is written down as the answer, or the item would be finished today. Nothing for
+ * a day already answered, an item not finished, or a status left as it was.
+ */
+export function derivedFinishDayPatch(
+  before: Item,
+  newStatus: ItemStatus | null,
+  timeZone: string = DEFAULT_ACTIVITY_TIMEZONE,
+): ItemPatch {
+  if (newStatus === before.status) return {};
+  if (recordedFinishDate(before)?.kind !== "unrecorded") return {};
+  const day = datedFinishDay(before, timeZone);
+  return day === null
+    ? finishDatePatch(before.type as FinishableType, { kind: "unknown" }, "")
+    : finishDatePatch(before.type as FinishableType, { kind: "date", date: day }, day);
 }

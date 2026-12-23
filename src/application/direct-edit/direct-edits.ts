@@ -1,10 +1,12 @@
 import type { BookQuote } from "@/domain/book-quote";
+import type { Item } from "@/domain/item";
 import type { MovieQuote } from "@/domain/movie-quote";
 
 import type { BookQuoteUseCases } from "../books/book-quotes";
 import type { ItemUseCases } from "../items";
 import type { SouvenirUseCases } from "../memories-growth/souvenir-use-cases";
 import type { MovieQuoteUseCases } from "../movies/movie-quotes";
+import { derivedFinishDayPatch } from "../shared/finish-day";
 import { storedText } from "./text-rules";
 import {
   EditTargetGoneError,
@@ -158,7 +160,12 @@ export function createDirectEdits(deps: DirectEditsDeps): DirectEdits {
       if (after === before) return null;
       const values = replacedValues(before, after);
       if (Object.keys(values).length === 0) return null;
-      return { before: values, undo: [{ kind: "fields", owner, values }] };
+      const derived =
+        owner.kind === "item" ? derivedFinishDayPatch(before as Item, (after as Item).status) : {};
+      return {
+        before: values,
+        undo: [{ kind: "fields", owner, values: { ...values, ...derived } }],
+      };
     },
 
     async remove(owner) {

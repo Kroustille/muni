@@ -14,6 +14,8 @@ import {
   unlinkEdition,
 } from "@/application/direct-edit/work-edits";
 import type { CreateItemExtra } from "@/application/items";
+import { statusChangePatch } from "@/application/lists/list-view";
+import { datedFinishDay } from "@/application/shared/finish-day";
 import type { BookFieldValues, MovieFieldValues } from "@/components/fields";
 import {
   bookLoanReturnPatch,
@@ -21,9 +23,10 @@ import {
   peoplePatchFromValues,
   valuesFromItem,
 } from "@/components/items/item-detail-shared";
-import type { Item, ItemPatch, ItemStatus } from "@/domain/item";
+import { updateItem, type Item, type ItemPatch, type ItemStatus } from "@/domain/item";
 import type { FinishDateChoice } from "@/domain/item-finish";
 
+import { makeItem } from "../../helpers/item-repository.contract";
 import { editWorld, NOW, TODAY } from "./fixtures";
 
 type World = ReturnType<typeof editWorld>;
@@ -403,5 +406,106 @@ describe("the editions", () => {
     const refused = linkEditions(world.edits, books, ids.Folio!, ids.Poche!, "n1");
     await expect(refused).rejects.toThrow();
     expect(await works()).toEqual({ Poche: "local:b", Folio: "local:a" });
+  });
+});
+
+describe("« Annuler » and a finish older than « Terminé quand ? »", () => {
+  const ZONE = "Europe/Paris";
+  const READ_2019 = "2019-03-12T10:00:00.000Z";
+  const STATUS_2021 = "2021-06-01T10:00:00.000Z";
+  const finishDay = (item: Item) => datedFinishDay(item, ZONE);
+
+  /** « En cours » touched by mistake, then « Annuler », as each screen writes them. */
+  const paths = {
+    page: async (item: Item, to: ItemStatus) => {
+      const applied = await world.edits.apply(statusEdit(item.id, to, TODAY));
+      const between = await read(world, item.id);
+      await world.edits.undo(applied!.undo);
+      return between;
+    },
+    list: async (item: Item, to: ItemStatus) => {
+      const { patch, undo } = statusChangePatch(item, to, TODAY);
+      const between = await world.items.updateItem(item.id, patch);
+      await world.items.updateItem(item.id, undo, { reading: { kind: "undo" } });
+      return between;
+    },
+  };
+
+  const finished = [
+    {
+      name: "a book, by its « Lu » stamp",
+      type: "book",
+      to: "reading",
+      stamps: { status: STATUS_2021, read: READ_2019 },
+      stored: { status: "read", finishedOn: "2019-03-12", finishDateUnknown: false },
+    },
+    {
+      name: "a book without one, by its status stamp",
+      type: "book",
+      to: "reading",
+      stamps: { status: STATUS_2021 },
+      stored: { status: "read", finishedOn: "2021-06-01", finishDateUnknown: false },
+    },
+    {
+      name: "a film",
+      type: "movie",
+      to: "paused",
+      stamps: { status: STATUS_2021, watched: READ_2019 },
+      stored: { status: "watched", watchedAt: "2019-03-12", finishDateUnknown: false },
+    },
+    {
+      name: "a book nothing dates",
+      type: "book",
+      to: "to_read",
+      stamps: {},
+      stored: { status: "read", finishedOn: null, finishDateUnknown: true },
+    },
+  ] as const;
+
+  it.each(finished.flatMap((row) => (["page", "list"] as const).map((from) => ({ ...row, from }))))(
+    "$name: the same day, from the $from",
+    async ({ type, to, stamps, stored, from }) => {
+      const before = updateItem(makeItem({ type, status: stored.status }), {
+        fieldsUpdatedAt: stamps,
+      });
+      await world.repository.put(before, { enqueue: false });
+      const between = await paths[from](before, to);
+      expect(between).toMatchObject({ status: to });
+      expect(finishDay(between)).toBeNull();
+      const after = await read(world, before.id);
+      expect(after).toMatchObject(stored);
+      expect(finishDay(after)).toBe(finishDay(before));
+    },
+  );
+
+  it("any other undo writes what the change replaced, and nothing more", async () => {
+    const { items, edits } = world;
+    const undone = async (extra: CreateItemExtra, edit: (id: string) => FieldEdit) => {
+      const book = await items.createItem("book", "Dune", extra);
+      const applied = (await edits.apply(edit(book.id)))!;
+      expect(applied.undo).toEqual([
+        { kind: "fields", owner: { kind: "item", id: book.id }, values: applied.before },
+      ]);
+      return applied.before;
+    };
+    const to = (status: ItemStatus) => (id: string) => statusEdit(id, status, TODAY);
+    expect(await undone({ status: "read", finishedOn: "2019-03-12" }, to("reading"))).toEqual({
+      status: "read",
+      finishedOn: "2019-03-12",
+    });
+    expect(await undone({ status: "read", finishDateUnknown: true }, to("reading"))).toEqual({
+      status: "read",
+      finishDateUnknown: true,
+    });
+    expect(await undone({ status: "to_read" }, to("reading"))).toEqual({ status: "to_read" });
+    // The status stays, and its stamp still tells the day.
+    expect(
+      await undone({ status: "read" }, (id) => ({
+        owner: { kind: "item", id },
+        change: () => ({ notes: "Relire" }),
+      })),
+    ).toEqual({ notes: null });
+    const answer = (id: string) => finishDateEdit(id, { kind: "today" }, TODAY);
+    expect(await undone({ status: "read" }, answer)).toEqual({ finishedOn: null });
   });
 });

@@ -272,6 +272,11 @@ export function mergeUndo(first: UndoPlan, next: UndoPlan): UndoPlan;
 
 **Holding the réalisations**: `AchievementTriggers.hold()` returns a release function. While held, a local write or a sync pull only marks that an evaluation is due. The provider holds from the toast's first moment to its end. If the app is killed meanwhile, `appStarted` evaluates at the next opening.
 
+**A finish older than « Terminé quand ? »** has its day in its stamps only (`finishDayOf`), and « Annuler » of a status change stamps the status again. So « Annuler », on the page as in a list, writes that day down as the answer (`derivedFinishDayPatch`), or « Je ne sais plus » when nothing dates it.
+
+**Accepted limits**:
+- « Vu » then « Annuler » leaves that day as a day of activity in the film insights: any status change of a film counts as one (`watch-activity.ts`), « Annuler » included.
+
 Existing paths stay as they are: « J'ai lu aujourd'hui » (`undoMark`), ideas, lists, fitness. They already use the same toast slot.
 
 ### The toast (`src/components/UndoToast.tsx`)
