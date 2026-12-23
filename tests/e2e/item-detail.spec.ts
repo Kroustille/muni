@@ -113,7 +113,7 @@ test.describe("item detail at 390×844", () => {
     await expect(fourStars(page)).toBeChecked();
   });
 
-  test("status and pages read save from read mode, offline included", async ({ page, context }) => {
+  test("status and pages read save at once, offline included", async ({ page, context }) => {
     await signInReady(page);
     const title = "Veiller sur elle";
     await addItem(page, "book", title);

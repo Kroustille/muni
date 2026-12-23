@@ -1,9 +1,8 @@
 import { t } from "@/i18n";
 
 /**
- * Label of the recommender field, « Conseillé par », on every type (018 FR-039). With 017 the
- * recommender becomes a Personne: this helper, `recommenderLabel` and `RecommenderField` are the
- * only places to swap.
+ * Label of the recommender field, « Conseillé par », on every type (018 FR-039); with
+ * `recommenderLabel`, the only place that says it.
  */
 export function recommendedByLabel(): string {
   return t("field.recommendedBy");

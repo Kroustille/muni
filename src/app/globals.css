@@ -121,7 +121,7 @@
   --safe-bottom-uncovered: max(0px, env(safe-area-inset-bottom, 0px) - var(--keyboard-inset));
   /* The bottom bar's sync status line (SyncStatus), while it shows. */
   --nav-status: 0px;
-  /* A screen's own bottom bar (edit mode's Annuler / Enregistrer), while it shows. */
+  /* A screen's own bottom bar (the goal form's Enregistrer), while it shows. */
   --action-bar: 0px;
 }
 

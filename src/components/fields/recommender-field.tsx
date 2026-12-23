@@ -10,19 +10,19 @@ export type RecommenderFieldProps = {
   /** A person was picked or created (quick add saves it at once, 018). */
   onPick?: (value: PersonFieldValue) => void;
   autoFocus?: boolean;
-  testId?: string;
+  testId: string;
 };
 
 /**
- * « Conseillé par » on every type (018 FR-010, 017 FR-006): a person, picked or created in the
- * people combobox; typed text is resolved on save. The one recommender field of the app.
+ * « Conseillé par » in quick add (018 FR-010, 017 FR-006): a person, picked or created in the
+ * people combobox; typed text is resolved on save. An item's page has its own sheet (028).
  */
 export function RecommenderField({
   value,
   onChange,
   onPick,
   autoFocus,
-  testId = "recommended-by",
+  testId,
 }: RecommenderFieldProps) {
   return (
     <PersonField

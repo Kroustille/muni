@@ -26,7 +26,7 @@ export function nextEpisodeOf(item: Item): string | null {
   return item.nextEpisodeKey ?? computeNextEpisode(item.episodeProgress);
 }
 
-/** « Marquer S2E3 vu »: the series quick action of read mode (FR-033). */
+/** « Marquer S2E3 vu »: the quick action of a series (016 FR-033). */
 export function NextEpisodeAction({ item, onSave }: EpisodesProps) {
   const next = nextEpisodeOf(item);
   if (next === null) return null;

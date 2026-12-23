@@ -3,7 +3,7 @@
 import { useEffect, useSyncExternalStore } from "react";
 
 /**
- * Screens that bring their own primary bar (item edit mode, 016 ui-routes) hide the mobile
+ * Screens that bring their own primary bar (the goal form, a text being edited) hide the mobile
  * bottom bar while mounted. A counter, so overlapping screens cannot unhide it early.
  */
 let hiders = 0;
