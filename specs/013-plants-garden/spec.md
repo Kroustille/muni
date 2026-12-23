@@ -44,6 +44,8 @@ A user opens **Plantes**, quick-adds **name only**, saves offline. The row appea
 2. **Given** a plant, **When** user changes location tag to **Extérieur**, **Then** list filter by tag works if exposed (P2 filter; P1 tag editable on detail).
 3. **Given** soft-deleted plant, **When** user views list, **Then** plant hidden from default list; historical care events follow soft-delete rules for recap (011 FR-014).
 
+*Amended by 028, 2026-12-23: name, emplacement and notes are changed on the plant's page, where they are read; a deleted plant comes back with « Annuler » ([contract](contracts/plant-list-detail-ui.md)).*
+
 ---
 
 ### User Story 2 - Log watering (Priority: P1)
@@ -108,6 +110,8 @@ For **potager** rows, the user creates a **culture annuelle** (e.g. “Tomates c
 1. **Given** user creates **culture annuelle** with title, **When** saved, **Then** row appears in **Potager** subsection of **Plantes** list when filter **Extérieur / potager** is active (same nav entry — not a separate app tab).
 2. **Given** culture detail, **When** user logs **Semis** with date, **Then** milestone stored; recap line title includes culture name + milestone label (French).
 3. **Given** same milestone type twice same day, **When** user saves again, **Then** dedupe per culture per milestone type per calendar day (or allow two — **default: dedupe**).
+
+*Amended by 028, 2026-12-23: name, variété, emplacement and notes are changed on the culture's page, where they are read ([contract](contracts/vegetable-culture-ui.md)).*
 
 ---
 

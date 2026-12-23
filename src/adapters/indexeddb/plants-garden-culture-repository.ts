@@ -5,7 +5,7 @@ import type {
 } from "@/application/ports/plants-garden-culture-repository";
 import type { RemoteRowStore } from "@/application/ports/remote-row-store";
 import type { MuniDb } from "./db";
-import { resolveRemoteRow } from "./remote-row";
+import { localRowUpdate, resolveRemoteRow } from "./remote-row";
 
 export function createIndexedDbPlantsGardenCultureRepository(
   db: MuniDb,
@@ -32,6 +32,8 @@ export function createIndexedDbPlantsGardenCultureRepository(
       notify();
       return culture;
     },
+
+    update: localRowUpdate<VegetableCulture>(db, "vegetableCultures", notify),
 
     subscribe(listener: () => void): Unsubscribe {
       listeners.add(listener);

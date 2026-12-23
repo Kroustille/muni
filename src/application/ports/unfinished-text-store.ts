@@ -29,6 +29,8 @@ const OWNER_KINDS: Readonly<Record<OwnerKind, true>> = {
   composition: true,
   composition_session: true,
   practice_exercise: true,
+  plant: true,
+  culture: true,
 };
 
 /** A stored copy may come from a newer build, which edits more things. */

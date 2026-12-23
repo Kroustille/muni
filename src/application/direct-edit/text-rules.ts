@@ -8,7 +8,13 @@ import { NAMED_ENTITY_NOTE_MAX } from "@/domain/named-entity";
 import { PERSON_NAME_MAX } from "@/domain/person";
 import { PLACE_NAME_MAX } from "@/domain/place";
 import { EXERCISE_NOTES_MAX, EXERCISE_TITLE_MAX } from "@/domain/practice-exercise";
+import { GARDEN_NOTES_MAX, PLANT_TITLE_MAX } from "@/domain/plant";
 import { PRECISION_MAX_LENGTH } from "@/domain/shopping/quantity";
+import {
+  CULTURE_LOCATION_MAX,
+  CULTURE_TITLE_MAX,
+  CULTURE_VARIETY_MAX,
+} from "@/domain/vegetable-culture";
 
 import {
   SESSION_NOTE_MAX,
@@ -92,6 +98,16 @@ export const TEXT_RULES: Readonly<Record<OwnerKind, Readonly<Record<string, Text
   practice_exercise: {
     title: { required: true, max: EXERCISE_TITLE_MAX, lines: "one" },
     notes: { required: false, max: EXERCISE_NOTES_MAX, lines: "many" },
+  },
+  plant: {
+    title: { required: true, max: PLANT_TITLE_MAX, lines: "one" },
+    notes: { required: false, max: GARDEN_NOTES_MAX, lines: "many" },
+  },
+  culture: {
+    title: { required: true, max: CULTURE_TITLE_MAX, lines: "one" },
+    variety: { required: false, max: CULTURE_VARIETY_MAX, lines: "one" },
+    locationNote: { required: false, max: CULTURE_LOCATION_MAX, lines: "one" },
+    notes: { required: false, max: GARDEN_NOTES_MAX, lines: "many" },
   },
 };
 

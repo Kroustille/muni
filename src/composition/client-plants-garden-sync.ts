@@ -8,13 +8,22 @@ import { createIndexedDbPlantsGardenCultureRepository } from "../adapters/indexe
 import { createIndexedDbPlantsGardenMilestoneRepository } from "../adapters/indexeddb/plants-garden-milestone-repository";
 import { createPlantsGardenSyncApply } from "../application/plants-garden/sync-apply";
 import { createPlantsGardenSyncEngine } from "../application/sync/plants-garden-sync-engine";
-import { createPlantUseCases, type PlantUseCases } from "../application/plants-garden/plant-use-cases";
+import {
+  createPlantUseCases,
+  type PlantUseCases,
+} from "../application/plants-garden/plant-use-cases";
 import {
   createRecordCareEventUseCases,
   type RecordCareEventUseCases,
 } from "../application/plants-garden/record-care-event";
-import { createCultureUseCases, type CultureUseCases } from "../application/plants-garden/culture-use-cases";
-import { createCareProfileUseCases, type CareProfileUseCases } from "../application/plants-garden/care-profile";
+import {
+  createCultureUseCases,
+  type CultureUseCases,
+} from "../application/plants-garden/culture-use-cases";
+import {
+  createCareProfileUseCases,
+  type CareProfileUseCases,
+} from "../application/plants-garden/care-profile";
 import type { ItemRepository } from "../application/ports/item-repository";
 import type { PausableSyncEngine } from "./sync-run";
 
@@ -26,10 +35,20 @@ export type ClientPlantsGardenBundle = {
   careProfileUseCases: CareProfileUseCases;
 };
 
-const PLANT_MUTATIONS = ["createPlant", "updatePlant", "softDeletePlant"] as const;
+const PLANT_MUTATIONS = ["createPlant", "editPlant", "softDeletePlant", "restorePlant"] as const;
 const CARE_MUTATIONS = ["recordPlantWatered", "recordCareEvent"] as const;
-const CULTURE_MUTATIONS = ["createCulture", "updateCulture", "softDeleteCulture", "recordMilestone"] as const;
-const PROFILE_MUTATIONS = ["createCareProfile", "updateCareProfile", "softDeleteCareProfile"] as const;
+const CULTURE_MUTATIONS = [
+  "createCulture",
+  "editCulture",
+  "softDeleteCulture",
+  "restoreCulture",
+  "recordMilestone",
+] as const;
+const PROFILE_MUTATIONS = [
+  "createCareProfile",
+  "updateCareProfile",
+  "softDeleteCareProfile",
+] as const;
 
 export function wireClientPlantsGardenSync(deps: {
   db: MuniDb;
@@ -63,7 +82,10 @@ export function wireClientPlantsGardenSync(deps: {
     sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
   });
 
-  const wrapWrites = <T extends Record<string, unknown>>(useCases: T, methods: readonly string[]): T => {
+  const wrapWrites = <T extends Record<string, unknown>>(
+    useCases: T,
+    methods: readonly string[],
+  ): T => {
     const wrapped = { ...useCases } as Record<string, unknown>;
     for (const key of methods) {
       const fn = useCases[key];

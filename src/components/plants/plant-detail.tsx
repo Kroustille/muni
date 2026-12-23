@@ -1,213 +1,183 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
-import {
-  getPlantUseCases,
-  getRecordCareEventUseCases,
-  subscribeSyncStatus,
-} from "@/composition/client";
+import { useState } from "react";
+
+import { EditTargetGoneError } from "@/application/direct-edit/types";
 import { localCalendarDate } from "@/application/fitness/today";
-import type { Plant, PlantLocationTag } from "@/domain/plant";
 import { DetailBackLink } from "@/components/DetailBackLink";
+import { AddLine } from "@/components/direct-edit/add-line";
+import { DirectEditScope, useDirectEdit } from "@/components/direct-edit/direct-edit-scope";
+import { EditHint } from "@/components/direct-edit/edit-hint";
+import { useLastLive } from "@/components/direct-edit/use-last-live";
 import { LinkedSection } from "@/components/links/linked-section";
 import { QUIET_DELETE_CLASSES } from "@/components/ui/button-styles";
 import { ChoiceChip } from "@/components/ui/Chip";
-import { fieldClasses, fieldLabelClasses } from "@/components/ui/field-styles";
+import { getDirectEdits, getPlantUseCases, getRecordCareEventUseCases } from "@/composition/client";
+import type { Plant, PlantLocationTag } from "@/domain/plant";
 import { t, type MessageKey } from "@/i18n";
-import { lastWateredLine } from "./plant-format";
+
+import { GardenGone, GardenName, GardenNotes, plantEdit } from "./garden-fields";
 import { PlantCareActions } from "./plant-care-actions";
+import { lastWateredLine } from "./plant-format";
 import { PlantSeasonalHints } from "./plant-seasonal-hints";
+import { useGardenReading } from "./use-garden-reading";
 
 const LOCATION_OPTIONS: { value: PlantLocationTag; labelKey: MessageKey }[] = [
   { value: "indoor", labelKey: "plants.location.indoor" },
   { value: "outdoor", labelKey: "plants.location.outdoor" },
   { value: "both", labelKey: "plants.location.both" },
 ];
+const back = () => ({ href: "/plants", label: t("plants.title") });
+
+/** `plant`: deleted ones included; null when there is none. */
+type PlantReading = { plant: Plant | null; lastWatered: string | null };
+
+const plantSource = async (id: string) => {
+  const [plants, care] = await Promise.all([getPlantUseCases(), getRecordCareEventUseCases()]);
+  return {
+    async read(): Promise<PlantReading> {
+      const [plant, lastWatered] = await Promise.all([
+        plants.getPlant(id),
+        care.lastWateredForPlant(id),
+      ]);
+      return { plant: plant ?? null, lastWatered };
+    },
+    follow: [plants.subscribe, care.subscribe],
+  };
+};
 
 export type PlantDetailProps = {
   plantId: string;
 };
 
+/** A plant (`/plants/[id]`, 013): its name, its place and its notes are edited there (028). */
 export function PlantDetail({ plantId }: PlantDetailProps) {
+  const { reading, reload } = useGardenReading(plantSource, plantId);
+  return (
+    <DirectEditScope key={plantId} owner={{ kind: "plant", id: plantId }} onSaved={reload}>
+      <PlantPage reading={reading} />
+    </DirectEditScope>
+  );
+}
+
+function PlantPage({ reading }: { reading: PlantReading | undefined }) {
+  const { shown, removedHere, setRemovedHere } = useLastLive(reading?.plant);
+
+  if (reading === undefined || (shown === null && removedHere))
+    return <main className="min-h-24" aria-busy="true" data-testid="plant-detail-loading" />;
+  if (shown === null)
+    return (
+      <GardenGone
+        exists={reading.plant !== null}
+        back={back()}
+        message={t("plants.notFound")}
+        testId="plant-not-found"
+      />
+    );
+  return <LivePlant plant={shown} lastWatered={reading.lastWatered} onRemoved={setRemovedHere} />;
+}
+
+function LivePlant({
+  plant,
+  lastWatered,
+  onRemoved,
+}: {
+  plant: Plant;
+  lastWatered: string | null;
+  onRemoved(removed: boolean): void;
+}) {
   const router = useRouter();
-  const [plant, setPlant] = useState<Plant | undefined>();
-  const [loaded, setLoaded] = useState(false);
-  const [lastWatered, setLastWatered] = useState<string | null>(null);
-  const [titleDraft, setTitleDraft] = useState("");
-  const [notesDraft, setNotesDraft] = useState("");
+  const { owner, open, save, show } = useDirectEdit();
+  const [failed, setFailed] = useState(false);
+  const { id, notes, locationTag } = plant;
+  const of = { kind: "plant", id } as const;
 
-  const refresh = useCallback(async () => {
-    const plantUc = await getPlantUseCases();
-    const careUc = await getRecordCareEventUseCases();
-    const loadedPlant = await plantUc.getPlant(plantId);
-    setLoaded(true);
-    setPlant(loadedPlant);
-    if (loadedPlant !== undefined) {
-      setTitleDraft(loadedPlant.title);
-      setNotesDraft(loadedPlant.notes ?? "");
-      const last = await careUc.lastWateredForPlant(plantId);
-      setLastWatered(last);
+  const remove = async () => {
+    setFailed(false);
+    onRemoved(true);
+    try {
+      show(await (await getDirectEdits()).remove(owner), t("plants.edit.deleted"));
+      router.push(back().href);
+    } catch (error) {
+      onRemoved(false);
+      setFailed(!(error instanceof EditTargetGoneError));
     }
-  }, [plantId]);
-
-  useEffect(() => {
-    let cancelled = false;
-    let unsubscribePlants: (() => void) | undefined;
-    let unsubscribeSync: (() => void) | undefined;
-    let previousSync: string | undefined;
-
-    void getPlantUseCases().then(async (uc) => {
-      if (cancelled) return;
-      await refresh();
-      unsubscribePlants = uc.subscribe(() => {
-        void refresh();
-      });
-    });
-
-    void subscribeSyncStatus((state) => {
-      if (previousSync !== undefined && previousSync !== "idle" && state === "idle") {
-        void refresh();
-      }
-      previousSync = state;
-    }).then((unsub) => {
-      if (cancelled) {
-        unsub();
-        return;
-      }
-      unsubscribeSync = unsub;
-    });
-
-    return () => {
-      cancelled = true;
-      unsubscribePlants?.();
-      unsubscribeSync?.();
-    };
-  }, [refresh]);
-
-  const saveTitle = async (): Promise<void> => {
-    if (plant === undefined) return;
-    const uc = await getPlantUseCases();
-    const updated = await uc.updatePlant(plant.id, { title: titleDraft });
-    setPlant(updated);
   };
-
-  const saveNotes = async (): Promise<void> => {
-    if (plant === undefined) return;
-    const uc = await getPlantUseCases();
-    const updated = await uc.updatePlant(plant.id, {
-      notes: notesDraft.trim() === "" ? null : notesDraft.trim(),
-    });
-    setPlant(updated);
-  };
-
-  const setLocation = async (locationTag: PlantLocationTag): Promise<void> => {
-    if (plant === undefined) return;
-    const uc = await getPlantUseCases();
-    const updated = await uc.updatePlant(plant.id, { locationTag });
-    setPlant(updated);
-  };
-
-  const softDelete = async (): Promise<void> => {
-    if (plant === undefined) return;
-    const uc = await getPlantUseCases();
-    await uc.softDeletePlant(plant.id);
-    router.push("/plants");
-  };
-
-  if (!loaded) {
-    return (
-      <p className="text-sourdine" data-testid="plant-detail-loading">
-        …
-      </p>
-    );
-  }
-
-  if (plant === undefined) {
-    return (
-      <p className="text-sourdine" data-testid="plant-not-found">
-        {t("plants.notFound")}
-      </p>
-    );
-  }
-
-  if (plant.deletedAt !== null) {
-    return (
-      <p className="text-sourdine" data-testid="plant-not-found">
-        {t("plants.notFound")}
-      </p>
-    );
-  }
 
   return (
-    <div className="space-y-4" data-testid="plant-detail">
-      <DetailBackLink href="/plants" label={t("plants.title")} />
+    <main className="flex flex-col gap-4" data-editing="direct" data-testid="plant-detail">
+      <DetailBackLink {...back()} />
+      <GardenName of={of} title={plant.title} />
 
-      <label className="flex flex-col gap-1">
-        <span className={fieldLabelClasses()}>{t("plants.field.title")}</span>
-        <input
-          value={titleDraft}
-          onChange={(e) => setTitleDraft(e.target.value)}
-          onBlur={() => void saveTitle()}
-          className={fieldClasses({ className: "font-display text-xl font-bold" })}
-          data-testid="plant-title"
-        />
-      </label>
+      <EditHint />
 
-      <div className="space-y-2">
-        <p id="plant-location-label" className={fieldLabelClasses()}>
-          {t("plants.field.location")}
-        </p>
-        <div
-          role="group"
-          aria-labelledby="plant-location-label"
-          className="flex flex-wrap gap-2"
-          data-testid="plant-location"
-        >
-          {LOCATION_OPTIONS.map((opt) => (
-            <ChoiceChip
-              key={opt.value}
-              selected={plant.locationTag === opt.value}
-              data-testid={`plant-location-${opt.value}`}
-              onClick={() => void setLocation(opt.value)}
-            >
-              {t(opt.labelKey)}
-            </ChoiceChip>
-          ))}
-        </div>
+      <div
+        role="group"
+        aria-label={t("plants.field.location")}
+        className="flex flex-wrap gap-2"
+        data-field="location"
+        data-pattern="choice"
+        data-testid="plant-location"
+      >
+        {LOCATION_OPTIONS.map(({ value, labelKey }) => (
+          <ChoiceChip
+            key={value}
+            selected={locationTag === value}
+            data-value={value}
+            data-testid={`plant-location-${value}`}
+            onClick={() =>
+              void save(plantEdit(id, { locationTag: value }), t("plants.edit.saved.location"))
+            }
+          >
+            {t(labelKey)}
+          </ChoiceChip>
+        ))}
       </div>
 
-      {/* The user's own words: Newsreader italic (FR-004). */}
-      <label className="flex flex-col gap-1">
-        <span className={fieldLabelClasses()}>{t("plants.field.notes")}</span>
-        <textarea
-          value={notesDraft}
-          onChange={(e) => setNotesDraft(e.target.value)}
-          onBlur={() => void saveNotes()}
-          className={fieldClasses({ className: "min-h-24 py-2 font-voice text-[1.0625rem]" })}
-          data-testid="plant-notes"
-        />
-      </label>
+      <GardenNotes of={of} notes={notes} />
+
+      <AddLine
+        fields={
+          notes === null
+            ? [
+                {
+                  field: "notes",
+                  label: t("plants.field.notes"),
+                  name: t("plants.edit.addName.notes"),
+                  onOpen: () => open("notes"),
+                },
+              ]
+            : []
+        }
+      />
 
       <p className="text-sm text-sourdine" data-testid="plant-last-watered">
         {lastWateredLine(lastWatered, localCalendarDate())}
       </p>
 
-      <PlantCareActions plantId={plant.id} onRecorded={() => void refresh()} />
-      <PlantSeasonalHints plant={plant} onUpdated={setPlant} />
+      <PlantCareActions plantId={id} />
+      <PlantSeasonalHints plant={plant} />
 
       {/* 015 T1526: souvenirs linked to this plant, « Relier à… » and « Créer un souvenir ». */}
-      <LinkedSection target={{ kind: "plant", id: plant.id }} />
+      <LinkedSection target={of} direct />
 
-      {/* FR-003 / FR-036: delete is quiet text, never red. */}
-      <button
-        type="button"
-        data-testid="plant-delete"
-        onClick={() => void softDelete()}
-        className={`-ml-3 ${QUIET_DELETE_CLASSES}`}
-      >
-        {t("plants.action.delete")}
-      </button>
-    </div>
+      <div>
+        {/* 016 FR-003 / FR-036: delete is quiet text, never red. */}
+        <button
+          type="button"
+          data-testid="plant-delete"
+          onClick={() => void remove()}
+          className={`-ml-3 ${QUIET_DELETE_CLASSES}`}
+        >
+          {t("plants.action.delete")}
+        </button>
+        {failed ? (
+          <p role="alert" className="text-sm font-medium text-erreur">
+            {t("edit.failed")}
+          </p>
+        ) : null}
+      </div>
+    </main>
   );
 }

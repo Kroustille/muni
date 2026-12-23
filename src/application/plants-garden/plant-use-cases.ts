@@ -6,12 +6,8 @@ import type { MetaStore } from "@/application/ports/item-repository";
 import type { IdGenerator } from "@/application/ports/id-generator";
 import { createFitnessHlc } from "@/application/fitness/hlc";
 import { localCalendarDate } from "@/application/fitness/today";
-import {
-  plantSchema,
-  validatePlantTitle,
-  type Plant,
-  type PlantLocationTag,
-} from "@/domain/plant";
+import { plantSchema, validatePlantTitle, type Plant } from "@/domain/plant";
+import { createRowEdits, optionalText, type RowWrite } from "./row-edits";
 
 export type PlantUseCasesDeps = {
   plants: PlantsGardenPlantRepository;
@@ -20,20 +16,39 @@ export type PlantUseCasesDeps = {
   now: () => number;
 };
 
+export type PlantPatch = Partial<Pick<Plant, "title" | "locationTag" | "notes" | "seasonalHints">>;
+
 export type PlantUseCases = {
   listPlants(): Promise<Plant[]>;
   getPlant(id: string): Promise<Plant | undefined>;
   createPlant(input: { title: string }): Promise<Plant>;
-  updatePlant(
-    id: string,
-    patch: { title?: string; locationTag?: PlantLocationTag; notes?: string | null; seasonalHints?: Plant["seasonalHints"] },
-  ): Promise<Plant>;
+  /**
+   * Changes a live plant as it is now and returns the row it replaced (028: « Annuler » puts it
+   * back). `change` may run twice and must not await: keep it a pure function. When nothing
+   * changed, nothing is written and `after` is `before`.
+   */
+  editPlant(id: string, change: (current: Plant) => PlantPatch): Promise<RowWrite<Plant>>;
   softDeletePlant(id: string): Promise<Plant>;
+  restorePlant(id: string): Promise<Plant>;
+  /** Calls `listener` after each change of the device's plants, a pull included. */
   subscribe(listener: () => void): Unsubscribe;
 };
 
 export function createPlantUseCases(deps: PlantUseCasesDeps): PlantUseCases {
   const hlc = createFitnessHlc(deps.meta, deps.idGenerator, deps.now);
+  const rows = createRowEdits<Plant, PlantPatch>({
+    store: deps.plants,
+    clean: ({ title, locationTag, notes, seasonalHints }) => ({
+      ...(title === undefined ? {} : { title: title.trim() }),
+      ...(locationTag === undefined ? {} : { locationTag }),
+      ...(notes === undefined ? {} : { notes: optionalText(notes) }),
+      ...(seasonalHints === undefined ? {} : { seasonalHints }),
+    }),
+    parse: (row) => plantSchema.parse(row) as Plant,
+    nextStamp: hlc.nextFieldStamp,
+    now: deps.now,
+    notFound: "plant not found",
+  });
 
   return {
     listPlants: () => deps.plants.list(),
@@ -62,50 +77,18 @@ export function createPlantUseCases(deps: PlantUseCasesDeps): PlantUseCases {
       return deps.plants.upsert(plant);
     },
 
-    async updatePlant(id, patch) {
-      const current = await deps.plants.get(id);
-      if (current === undefined || current.deletedAt !== null) throw new Error("plant not found");
-      const stamp = await hlc.nextFieldStamp();
-      const fieldsUpdatedAt = { ...current.fieldsUpdatedAt };
-      const next: Plant = { ...current };
-      if (patch.title !== undefined) {
-        const err = validatePlantTitle(patch.title);
-        if (err !== null) throw new Error(err);
-        next.title = patch.title.trim();
-        fieldsUpdatedAt.title = stamp;
-      }
-      if (patch.locationTag !== undefined) {
-        next.locationTag = patch.locationTag;
-        fieldsUpdatedAt.locationTag = stamp;
-      }
-      if (patch.notes !== undefined) {
-        next.notes = patch.notes;
-        fieldsUpdatedAt.notes = stamp;
-      }
-      if (patch.seasonalHints !== undefined) {
-        next.seasonalHints = patch.seasonalHints;
-        fieldsUpdatedAt.seasonalHints = stamp;
-      }
-      next.fieldsUpdatedAt = fieldsUpdatedAt;
-      return deps.plants.upsert(plantSchema.parse(next) as Plant);
-    },
-
-    async softDeletePlant(id) {
-      const current = await deps.plants.get(id);
-      if (current === undefined || current.deletedAt !== null) throw new Error("plant not found");
-      const stamp = await hlc.nextFieldStamp();
-      return deps.plants.upsert({
-        ...current,
-        deletedAt: new Date(deps.now()).toISOString(),
-        fieldsUpdatedAt: { ...current.fieldsUpdatedAt, deletedAt: stamp },
-      });
-    },
+    editPlant: rows.edit,
+    softDeletePlant: rows.remove,
+    restorePlant: rows.restore,
 
     subscribe: (listener) => deps.plants.subscribe(listener),
   };
 }
 
-export function formatLastWateredLabel(lastDate: string | null, today: string = localCalendarDate()): string {
+export function formatLastWateredLabel(
+  lastDate: string | null,
+  today: string = localCalendarDate(),
+): string {
   if (lastDate === null) return "—";
   return lastDate === today ? "aujourd'hui" : lastDate;
 }

@@ -19,6 +19,7 @@ function memoryRepos() {
       plants = plants.filter((p) => p.id !== plant.id).concat(plant);
       return plant;
     },
+    update: async () => undefined,
     subscribe: () => () => undefined,
     outbox: async () => [],
     clearOutbox: async () => undefined,
@@ -43,6 +44,7 @@ function memoryRepos() {
     get: async () => undefined,
     list: async () => [],
     upsert: async (c) => c,
+    update: async () => undefined,
     subscribe: () => () => undefined,
     outbox: async () => [],
     clearOutbox: async () => undefined,

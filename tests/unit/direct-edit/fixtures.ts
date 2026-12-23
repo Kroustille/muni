@@ -16,6 +16,8 @@ import { createCompositionSessionUseCases } from "@/application/music-practice/c
 import { createMovieQuoteUseCases } from "@/application/movies/movie-quotes";
 import { createPracticeExerciseUseCases } from "@/application/music-practice/exercise";
 import { createPeoplePlacesUseCases } from "@/application/people-places/people-places-use-cases";
+import { createCultureUseCases } from "@/application/plants-garden/culture-use-cases";
+import { createPlantUseCases } from "@/application/plants-garden/plant-use-cases";
 import type { Achievement } from "@/domain/achievement";
 import type { DjSet } from "@/domain/dj-set";
 import type { Goal, GoalCheckin } from "@/domain/goal";
@@ -24,8 +26,11 @@ import type { MusicComposition } from "@/domain/music-composition";
 import type { CompositionSession } from "@/domain/music-practice/composition-session";
 import type { Person } from "@/domain/person";
 import type { Place } from "@/domain/place";
+import type { Plant } from "@/domain/plant";
 import type { PracticeExercise } from "@/domain/practice-exercise";
 import type { Souvenir } from "@/domain/souvenir";
+import type { VegetableCulture } from "@/domain/vegetable-culture";
+import type { VegetableMilestone } from "@/domain/vegetable-milestone";
 
 import { InMemoryBookQuoteRepository } from "../../helpers/in-memory-book-quote-repository";
 import { InMemoryItemRepository } from "../../helpers/in-memory-item-repository";
@@ -132,6 +137,23 @@ export function editWorld() {
     idGenerator,
     now,
   });
+  const plants = createPlantUseCases({
+    plants: memorySyncedStore<Plant>(),
+    meta,
+    idGenerator,
+    now,
+  });
+  const cultures = createCultureUseCases({
+    cultures: memorySyncedStore<VegetableCulture>(),
+    milestones: {
+      ...memorySyncedStore<VegetableMilestone>(),
+      listByCulture: async () => [],
+      listInRange: async () => [],
+    },
+    meta,
+    idGenerator,
+    now,
+  });
   /** Whether « without celebrations » is running, seen at each item write. */
   const quiet = { now: false, atItemWrites: [] as boolean[] };
   const edits = createDirectEdits({
@@ -158,6 +180,8 @@ export function editWorld() {
     bookQuotes: { ...bookQuotes, getQuote: (id) => bookQuoteRepository.get(id) },
     movieQuotes: { ...movieQuotes, getQuote: (id) => movieQuoteRepository.get(id) },
     practiceExercises,
+    plants,
+    cultures,
     removeIfUnused: createRemoveIfUnused({
       people,
       places,
@@ -196,6 +220,8 @@ export function editWorld() {
     goals,
     goalStore,
     practiceExercises,
+    plants,
+    cultures,
     bookQuoteRepository,
     achievements,
     achievementUseCases,

@@ -7,6 +7,11 @@ export interface PlantsGardenCultureRepository {
   get(id: string): Promise<VegetableCulture | undefined>;
   list(): Promise<VegetableCulture[]>;
   upsert(culture: VegetableCulture, options?: { enqueue?: boolean }): Promise<VegetableCulture>;
+  /** The contract of `SyncedLocalStore.update`: one transaction, its outbox included. */
+  update(
+    id: string,
+    change: (current: VegetableCulture) => VegetableCulture | null,
+  ): Promise<{ before: VegetableCulture; after: VegetableCulture } | undefined>;
   subscribe(listener: () => void): Unsubscribe;
   outbox(): Promise<string[]>;
   clearOutbox(ids: string[]): Promise<void>;

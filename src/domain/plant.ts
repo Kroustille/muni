@@ -18,6 +18,10 @@ export const plantSeasonalHintSchema = z.strictObject({
   sortOrder: z.number(),
 });
 
+export const PLANT_TITLE_MAX = 500;
+/** The notes of a plant, and of a culture. */
+export const GARDEN_NOTES_MAX = 5_000;
+
 export type PlantSeasonalHint = z.infer<typeof plantSeasonalHintSchema>;
 
 export type Plant = {
@@ -33,9 +37,9 @@ export type Plant = {
 
 const plantShape = {
   id: z.uuid(),
-  title: z.string().trim().min(1).max(500),
+  title: z.string().trim().min(1).max(PLANT_TITLE_MAX),
   locationTag: z.enum(plantLocationTags),
-  notes: z.string().max(5000).nullable(),
+  notes: z.string().max(GARDEN_NOTES_MAX).nullable(),
   careProfileId: z.uuid().nullable(),
   seasonalHints: z.array(plantSeasonalHintSchema),
   deletedAt: timestamp.nullable(),
@@ -107,14 +111,17 @@ export function mergePlant(local: PlantWire, remote: PlantWire): PlantWire {
 
 export function validatePlantTitle(title: string): string | null {
   const trimmed = title.trim();
-  if (trimmed.length < 1 || trimmed.length > 500) return "title length 1-500";
+  if (trimmed.length < 1 || trimmed.length > PLANT_TITLE_MAX) return "title length 1-500";
   return null;
 }
 
 export function validateSeasonalHint(hint: PlantSeasonalHint): string | null {
   const parsed = plantSeasonalHintSchema.safeParse(hint);
   if (!parsed.success) return parsed.error.issues[0]?.message ?? "invalid hint";
-  if (hint.seasonKey === null && (hint.monthRangeText === null || hint.monthRangeText.trim() === "")) {
+  if (
+    hint.seasonKey === null &&
+    (hint.monthRangeText === null || hint.monthRangeText.trim() === "")
+  ) {
     return "season or month range required";
   }
   return null;

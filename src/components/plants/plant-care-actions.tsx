@@ -24,10 +24,9 @@ const CARE_LABEL_KEY: Record<PlantCareEventType, MessageKey> = {
 
 export type PlantCareActionsProps = {
   plantId: string;
-  onRecorded?: () => void;
 };
 
-export function PlantCareActions({ plantId, onRecorded }: PlantCareActionsProps) {
+export function PlantCareActions({ plantId }: PlantCareActionsProps) {
   const today = localCalendarDate();
   const [waterDate, setWaterDate] = useState(today);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -48,7 +47,6 @@ export function PlantCareActions({ plantId, onRecorded }: PlantCareActionsProps)
       const uc = await getRecordCareEventUseCases();
       const result = await uc.recordPlantWatered(plantId, waterDate);
       if (result.kind === "deduped") showDedupe();
-      else onRecorded?.();
     } finally {
       setBusy(false);
     }
@@ -66,7 +64,6 @@ export function PlantCareActions({ plantId, onRecorded }: PlantCareActionsProps)
       });
       setMenuOpen(false);
       setCareNotes("");
-      onRecorded?.();
     } finally {
       setBusy(false);
     }

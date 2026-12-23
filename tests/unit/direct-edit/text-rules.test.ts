@@ -184,6 +184,16 @@ describe("the limits of the fields", () => {
       const { id } = await learningPieces.createPiece({ title: "Blackbird" });
       return (await learningPieces.editPiece(id, () => ({ [field]: value }))).after;
     },
+    async plant(field, value) {
+      const { plants } = editWorld();
+      const { id } = await plants.createPlant({ title: "Ficus" });
+      return (await plants.editPlant(id, () => ({ [field]: value }))).after;
+    },
+    async culture(field, value) {
+      const { cultures } = editWorld();
+      const { id } = await cultures.createCulture({ title: "Tomates" });
+      return (await cultures.editCulture(id, () => ({ [field]: value }))).after;
+    },
     async composition_session(field, value) {
       const { sessionStore, sessions } = editWorld();
       const session = buildSession("manual") as CompositionSession;

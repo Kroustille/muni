@@ -18,6 +18,8 @@
 | Variété | `variety` max **200** |
 | Notes | max **5000** |
 
+_Amended by 028, 2026-12-23._ The page has no field always open any more. The name is its title, then one line each for **Variété** and **Emplacement** (« / bac » is gone, so that both values line up), then the notes: a tap edits them where they are, and leaving saves (028 FR-006). The empty ones wait on one line, « + Variété · + Emplacement · + Notes ». Each save shows « Annuler » and stamps the changed field alone, no longer the four. A blank name and a text over its limit say so, as on a plant's page. The page follows the device: a sync, « Annuler », and « Restaurer » when the culture was deleted elsewhere. There is still no « Supprimer » here.
+
 ## Milestone buttons
 
 | Button (French) | `milestoneType` | Dedupe |

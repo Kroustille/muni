@@ -9,9 +9,11 @@ import {
   seedBareBook,
   seedBareDjSet,
   seedBareComposition,
+  seedBareCulture,
   seedBareExercise,
   seedBareGoal,
   seedBarePiece,
+  seedBarePlant,
   seedBareRecipe,
   seedBareSeries,
   seedBareShopping,
@@ -27,9 +29,11 @@ import {
   seedFullBook,
   seedFullDjSet,
   seedFullComposition,
+  seedFullCulture,
   seedFullExercise,
   seedFullGoal,
   seedFullPiece,
+  seedFullPlant,
   seedFullRecipe,
   seedFullSeries,
   seedFullShopping,
@@ -103,6 +107,8 @@ export type PageRow = {
   adds: readonly string[];
   walk?: Walk;
   other?: OtherState;
+  /** Built before the rest of its stage. */
+  built?: true;
 };
 
 const line = (field: string, change?: Change): FieldRow => ({ field, pattern: "line", change });
@@ -508,6 +514,32 @@ const exerciseWalk: Walk = {
   always: ["title"],
 };
 
+const storedIn = (store: string): Walk["stored"] =>
+  async function stored(page, id) {
+    const { fieldsUpdatedAt: _stamps, ...values } = (await storedRow<
+      { id: string } & Record<string, unknown>
+    >(page, store, id))!;
+    return values;
+  };
+
+const plantPath = ({ id }: { id: string }) => ({ path: `/plants/${id}`, id });
+const plantWalk: Walk = {
+  full: async (page) => plantPath(await seedFullPlant(page)),
+  bare: async (page) => plantPath(await seedBarePlant(page)),
+  ready: "[data-field=title]",
+  stored: storedIn("plants"),
+  always: ["title", "location"],
+};
+
+const culturePath = ({ id }: { id: string }) => ({ path: `/plants/potager/${id}`, id });
+const cultureWalk: Walk = {
+  full: async (page) => culturePath(await seedFullCulture(page)),
+  bare: async (page) => culturePath(await seedBareCulture(page)),
+  ready: "[data-field=title]",
+  stored: storedIn("vegetableCultures"),
+  always: ["title"],
+};
+
 const ONE_STAR = t("rating.stars_one").replace("{count}", "1");
 
 export const TABLE: readonly PageRow[] = [
@@ -811,14 +843,28 @@ export const TABLE: readonly PageRow[] = [
   {
     page: "Plante",
     stage: 6,
-    fields: [line("name"), choice("location"), text("notes")],
+    fields: [
+      line("title", { type: "Ficus lyrata" }),
+      // Its three chips are always there.
+      choice("location", { choose: "outdoor" }),
+      text("notes", { type: "Rempoté.\n\nÀ l'ombre." }),
+    ],
     adds: ["notes"],
+    walk: plantWalk,
+    built: true,
   },
   {
     page: "Potager",
     stage: 6,
-    fields: [line("name"), line("variety"), line("location"), text("notes")],
-    adds: ["variety", "location", "notes"],
+    fields: [
+      line("title", { type: "Tomates cerises" }),
+      line("variety", { type: "Noire de Crimée" }),
+      line("locationNote", { type: "Bac 3" }),
+      text("notes", { type: "Pincer.\n\nArroser au pied." }),
+    ],
+    adds: ["variety", "locationNote", "notes"],
+    walk: cultureWalk,
+    built: true,
   },
   {
     page: "Séance (modèle)",
@@ -836,6 +882,7 @@ export const TABLE: readonly PageRow[] = [
   { page: "Objectif de lecture", stage: 6, fields: [number("target")], adds: [] },
 ];
 
-export const isBuilt = ({ stage }: PageRow): boolean => stage <= STAGE_BUILT;
+export const isBuilt = ({ stage, built }: PageRow): boolean =>
+  built === true || stage <= STAGE_BUILT;
 
 export const builtPages = TABLE.filter(isBuilt);

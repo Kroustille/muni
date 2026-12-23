@@ -18,10 +18,12 @@ import {
 } from "../../src/domain/music-composition";
 import type { Person } from "../../src/domain/person";
 import type { Place } from "../../src/domain/place";
+import type { Plant } from "../../src/domain/plant";
 import { shoppingQuantityPatch } from "../../src/domain/shopping/item-quantity";
 import type { PracticeExercise } from "../../src/domain/practice-exercise";
 import type { PracticeInstrument } from "../../src/domain/practice-instrument";
 import type { Souvenir } from "../../src/domain/souvenir";
+import type { VegetableCulture } from "../../src/domain/vegetable-culture";
 import { buildAchievement } from "../unit/memories-growth/fixtures";
 import { codeProgressIdFor, localDay } from "./code-projects-helpers";
 import { buildDjSet, buildLearningPiece } from "../unit/music-practice/fixtures";
@@ -890,3 +892,56 @@ export async function seedFullExercise(
   const exercise = await seedBareExercise(page, { instrumentId: instrument.id, notes, ...more });
   return { exercise, instrument };
 }
+
+/** A plant with a name, nothing else: indoors, as quick add makes it. */
+export async function seedBarePlant(page: Page, more: Partial<Plant> = {}): Promise<Plant> {
+  const plant: Plant = {
+    id: randomUUID(),
+    title: "Ficus",
+    locationTag: "indoor",
+    notes: null,
+    careProfileId: null,
+    seasonalHints: [],
+    deletedAt: null,
+    fieldsUpdatedAt: {},
+    ...more,
+  };
+  await seedLocal(page, { plants: [plant] });
+  return plant;
+}
+
+/** The same with every field of FR-040. */
+export const seedFullPlant = (page: Page, more: Partial<Plant> = {}): Promise<Plant> =>
+  seedBarePlant(page, { notes: "Près de la fenêtre.\nPas trop d'eau l'hiver.", ...more });
+
+/** A culture of the potager with a name, nothing else. */
+export async function seedBareCulture(
+  page: Page,
+  more: Partial<VegetableCulture> = {},
+): Promise<VegetableCulture> {
+  const culture: VegetableCulture = {
+    id: randomUUID(),
+    title: "Tomates",
+    locationNote: null,
+    variety: null,
+    notes: null,
+    plantId: null,
+    deletedAt: null,
+    fieldsUpdatedAt: {},
+    ...more,
+  };
+  await seedLocal(page, { vegetableCultures: [culture] });
+  return culture;
+}
+
+/** The same with every field of FR-040. */
+export const seedFullCulture = (
+  page: Page,
+  more: Partial<VegetableCulture> = {},
+): Promise<VegetableCulture> =>
+  seedBareCulture(page, {
+    variety: "Cœur de bœuf",
+    locationNote: "Bac sud",
+    notes: "Semées à la Saint-Joseph.\nTuteurer dès mai.",
+    ...more,
+  });

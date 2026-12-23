@@ -1,4 +1,7 @@
-import type { PlantsGardenCareEventRepository } from "@/application/ports/plants-garden-care-event-repository";
+import type {
+  PlantsGardenCareEventRepository,
+  Unsubscribe,
+} from "@/application/ports/plants-garden-care-event-repository";
 import type { PlantsGardenPlantRepository } from "@/application/ports/plants-garden-plant-repository";
 import type { MetaStore } from "@/application/ports/item-repository";
 import type { IdGenerator } from "@/application/ports/id-generator";
@@ -22,8 +25,7 @@ export type RecordCareEventUseCasesDeps = {
 };
 
 export type RecordCareEventResult =
-  | { kind: "created"; event: PlantCareEvent }
-  | { kind: "deduped"; event: PlantCareEvent };
+  { kind: "created"; event: PlantCareEvent } | { kind: "deduped"; event: PlantCareEvent };
 
 export type RecordCareEventUseCases = {
   listEventsForPlant(plantId: string): Promise<PlantCareEvent[]>;
@@ -36,9 +38,13 @@ export type RecordCareEventUseCases = {
     notes?: string | null;
     seasonalHintId?: string | null;
   }): Promise<RecordCareEventResult>;
+  /** Calls `listener` after each change of the device's care events, a pull included. */
+  subscribe(listener: () => void): Unsubscribe;
 };
 
-export function createRecordCareEventUseCases(deps: RecordCareEventUseCasesDeps): RecordCareEventUseCases {
+export function createRecordCareEventUseCases(
+  deps: RecordCareEventUseCasesDeps,
+): RecordCareEventUseCases {
   const hlc = createFitnessHlc(deps.meta, deps.idGenerator, deps.now);
 
   async function ensurePlant(plantId: string): Promise<void> {
@@ -97,5 +103,7 @@ export function createRecordCareEventUseCases(deps: RecordCareEventUseCasesDeps)
       appendEvent({ plantId, eventType: "water", occurredAt }),
 
     recordCareEvent: (input) => appendEvent(input),
+
+    subscribe: (listener) => deps.careEvents.subscribe(listener),
   };
 }

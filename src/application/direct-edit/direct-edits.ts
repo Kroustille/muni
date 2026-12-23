@@ -29,6 +29,8 @@ import type { MovieQuoteUseCases } from "../movies/movie-quotes";
 import type { MusicCompositionUseCases } from "../music-practice/composition";
 import type { PracticeExerciseUseCases } from "../music-practice/exercise";
 import type { NamedEntityUseCases } from "../people-places/people-places-use-cases";
+import type { CultureUseCases } from "../plants-garden/culture-use-cases";
+import type { PlantUseCases } from "../plants-garden/plant-use-cases";
 import { derivedFinishDayPatch } from "../shared/finish-day";
 import { compositionUndoValues } from "./composition-edits";
 import { wholeGoalGroups } from "./goal-edits";
@@ -119,6 +121,11 @@ export type DirectEditsDeps = {
   practiceExercises: Pick<
     PracticeExerciseUseCases,
     "getExercise" | "editExercise" | "deleteExercise" | "restoreExercise"
+  >;
+  plants: Pick<PlantUseCases, "getPlant" | "editPlant" | "softDeletePlant" | "restorePlant">;
+  cultures: Pick<
+    CultureUseCases,
+    "getCulture" | "editCulture" | "softDeleteCulture" | "restoreCulture"
   >;
   removeIfUnused(entity: "person" | "place", id: string): Promise<void>;
   /** Runs « Annuler »: it restores, it never celebrates (D8). */
@@ -231,6 +238,8 @@ export function createDirectEdits(deps: DirectEditsDeps): DirectEdits {
     compositions,
     sessions,
     practiceExercises,
+    plants,
+    cultures,
   } = deps;
   const owners: Record<OwnerKind, OwnerEdits> = {
     souvenir: {
@@ -357,6 +366,18 @@ export function createDirectEdits(deps: DirectEditsDeps): DirectEdits {
       edit: (id, change) => practiceExercises.editExercise(id, change),
       remove: (id) => practiceExercises.deleteExercise(id),
       restore: (id) => practiceExercises.restoreExercise(id),
+    },
+    plant: {
+      get: (id) => plants.getPlant(id),
+      edit: (id, change) => plants.editPlant(id, change),
+      remove: (id) => plants.softDeletePlant(id),
+      restore: (id) => plants.restorePlant(id),
+    },
+    culture: {
+      get: (id) => cultures.getCulture(id),
+      edit: (id, change) => cultures.editCulture(id, change),
+      remove: (id) => cultures.softDeleteCulture(id),
+      restore: (id) => cultures.restoreCulture(id),
     },
   };
 

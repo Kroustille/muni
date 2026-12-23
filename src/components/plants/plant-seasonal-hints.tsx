@@ -18,10 +18,9 @@ const SEASON_OPTIONS: { key: PlantSeasonKey; labelKey: MessageKey }[] = [
 
 export type PlantSeasonalHintsProps = {
   plant: Plant;
-  onUpdated: (plant: Plant) => void;
 };
 
-export function PlantSeasonalHints({ plant, onUpdated }: PlantSeasonalHintsProps) {
+export function PlantSeasonalHints({ plant }: PlantSeasonalHintsProps) {
   const today = localCalendarDate();
   const [actionText, setActionText] = useState("");
   const [monthRangeText, setMonthRangeText] = useState("");
@@ -29,12 +28,6 @@ export function PlantSeasonalHints({ plant, onUpdated }: PlantSeasonalHintsProps
   const [doneHintId, setDoneHintId] = useState<string | null>(null);
   const [doneDate, setDoneDate] = useState(today);
   const [error, setError] = useState<string | null>(null);
-
-  const saveHints = async (hints: PlantSeasonalHint[]): Promise<void> => {
-    const uc = await getPlantUseCases();
-    const updated = await uc.updatePlant(plant.id, { seasonalHints: hints });
-    onUpdated(updated);
-  };
 
   const addHint = async (): Promise<void> => {
     setError(null);
@@ -50,7 +43,11 @@ export function PlantSeasonalHints({ plant, onUpdated }: PlantSeasonalHintsProps
       setError(err);
       return;
     }
-    await saveHints([...plant.seasonalHints, hint]);
+    const uc = await getPlantUseCases();
+    // Added to those the plant has now: another device may have added one since.
+    await uc.editPlant(plant.id, ({ seasonalHints }) => ({
+      seasonalHints: [...seasonalHints, { ...hint, sortOrder: seasonalHints.length }],
+    }));
     setActionText("");
     setMonthRangeText("");
     setSeasonKey("");

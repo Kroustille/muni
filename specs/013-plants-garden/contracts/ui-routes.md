@@ -16,6 +16,8 @@
 | `/plants/potager` | P2 — `vegetable_culture` list (subsection) |
 | `/plants/potager/[id]` | P2 — culture detail + milestone buttons |
 
+_Amended by 028, 2026-12-23._ Both detail pages are edited where they are read: see [plant-list-detail-ui.md](plant-list-detail-ui.md) and [vegetable-culture-ui.md](vegetable-culture-ui.md).
+
 ## Navigation placement
 
 - **OD-013-5**: Dedicated typed-domain entry in main shell (same prominence pattern as **Entraînement** / **Musique — pratique**).

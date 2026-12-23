@@ -2,7 +2,13 @@ import { z } from "zod";
 
 import { mergeLwwWire } from "@/domain/fitness/merge-lww";
 
+import { GARDEN_NOTES_MAX } from "./plant";
+
 const timestamp = z.iso.datetime({ offset: true });
+
+export const CULTURE_TITLE_MAX = 500;
+export const CULTURE_LOCATION_MAX = 300;
+export const CULTURE_VARIETY_MAX = 200;
 
 export type VegetableCulture = {
   id: string;
@@ -17,10 +23,10 @@ export type VegetableCulture = {
 
 const cultureShape = {
   id: z.uuid(),
-  title: z.string().trim().min(1).max(500),
-  locationNote: z.string().max(300).nullable(),
-  variety: z.string().max(200).nullable(),
-  notes: z.string().max(5000).nullable(),
+  title: z.string().trim().min(1).max(CULTURE_TITLE_MAX),
+  locationNote: z.string().max(CULTURE_LOCATION_MAX).nullable(),
+  variety: z.string().max(CULTURE_VARIETY_MAX).nullable(),
+  notes: z.string().max(GARDEN_NOTES_MAX).nullable(),
   plantId: z.uuid().nullable(),
   deletedAt: timestamp.nullable(),
   fieldsUpdatedAt: z.record(z.string(), z.string()),
@@ -63,7 +69,10 @@ export function vegetableCultureToWire(
 ): VegetableCultureWire {
   const { fieldsUpdatedAt, ...rest } = culture;
   return {
-    ...(mapKeys(rest, snakeOf) as Omit<VegetableCultureWire, "fields_updated_at" | "server_updated_at">),
+    ...(mapKeys(rest, snakeOf) as Omit<
+      VegetableCultureWire,
+      "fields_updated_at" | "server_updated_at"
+    >),
     fields_updated_at: mapKeys(fieldsUpdatedAt, snakeOf),
     server_updated_at: serverUpdatedAt,
   };
@@ -87,6 +96,9 @@ const MERGED_CULTURE_FIELDS = [
   "deleted_at",
 ] as const satisfies readonly (keyof VegetableCultureWire)[];
 
-export function mergeVegetableCulture(local: VegetableCultureWire, remote: VegetableCultureWire): VegetableCultureWire {
+export function mergeVegetableCulture(
+  local: VegetableCultureWire,
+  remote: VegetableCultureWire,
+): VegetableCultureWire {
   return mergeLwwWire(local, remote, MERGED_CULTURE_FIELDS);
 }

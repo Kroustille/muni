@@ -161,7 +161,7 @@ const GROUPS: Group[] = [
       return {
         run: () => plantsGardenEngine.run(),
         create: (title) => plantUseCases.createPlant({ title }),
-        edit: (id, title) => plantUseCases.updatePlant(id, { title }),
+        edit: (id, title) => plantUseCases.editPlant(id, () => ({ title })),
         read: async (id) => (await plantUseCases.getPlant(id))?.title,
       };
     },

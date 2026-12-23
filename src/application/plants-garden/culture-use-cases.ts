@@ -1,4 +1,7 @@
-import type { PlantsGardenCultureRepository } from "@/application/ports/plants-garden-culture-repository";
+import type {
+  PlantsGardenCultureRepository,
+  Unsubscribe,
+} from "@/application/ports/plants-garden-culture-repository";
 import type { PlantsGardenMilestoneRepository } from "@/application/ports/plants-garden-milestone-repository";
 import type { MetaStore } from "@/application/ports/item-repository";
 import type { IdGenerator } from "@/application/ports/id-generator";
@@ -11,7 +14,12 @@ import {
   type VegetableMilestone,
   type VegetableMilestoneType,
 } from "@/domain/vegetable-milestone";
-import { vegetableCultureSchema, type VegetableCulture } from "@/domain/vegetable-culture";
+import {
+  CULTURE_TITLE_MAX,
+  vegetableCultureSchema,
+  type VegetableCulture,
+} from "@/domain/vegetable-culture";
+import { createRowEdits, optionalText, type RowWrite } from "./row-edits";
 
 export type CultureUseCasesDeps = {
   cultures: PlantsGardenCultureRepository;
@@ -21,15 +29,23 @@ export type CultureUseCasesDeps = {
   now: () => number;
 };
 
+export type CulturePatch = Partial<
+  Pick<VegetableCulture, "title" | "locationNote" | "variety" | "notes">
+>;
+
 export type CultureUseCases = {
   listCultures(): Promise<VegetableCulture[]>;
   getCulture(id: string): Promise<VegetableCulture | undefined>;
   createCulture(input: { title: string }): Promise<VegetableCulture>;
-  updateCulture(
+  /** The contract of `PlantUseCases.editPlant`. */
+  editCulture(
     id: string,
-    patch: Partial<Pick<VegetableCulture, "title" | "locationNote" | "variety" | "notes">>,
-  ): Promise<VegetableCulture>;
+    change: (current: VegetableCulture) => CulturePatch,
+  ): Promise<RowWrite<VegetableCulture>>;
   softDeleteCulture(id: string): Promise<VegetableCulture>;
+  restoreCulture(id: string): Promise<VegetableCulture>;
+  /** Calls `listener` after each change of the device's cultures, a pull included. */
+  subscribe(listener: () => void): Unsubscribe;
   recordMilestone(input: {
     cultureId: string;
     milestoneType: VegetableMilestoneType;
@@ -41,6 +57,19 @@ export type CultureUseCases = {
 
 export function createCultureUseCases(deps: CultureUseCasesDeps): CultureUseCases {
   const hlc = createFitnessHlc(deps.meta, deps.idGenerator, deps.now);
+  const rows = createRowEdits<VegetableCulture, CulturePatch>({
+    store: deps.cultures,
+    clean: ({ title, locationNote, variety, notes }) => ({
+      ...(title === undefined ? {} : { title: title.trim() }),
+      ...(locationNote === undefined ? {} : { locationNote: optionalText(locationNote) }),
+      ...(variety === undefined ? {} : { variety: optionalText(variety) }),
+      ...(notes === undefined ? {} : { notes: optionalText(notes) }),
+    }),
+    parse: (row) => vegetableCultureSchema.parse(row) as VegetableCulture,
+    nextStamp: hlc.nextFieldStamp,
+    now: deps.now,
+    notFound: "culture not found",
+  });
 
   return {
     listCultures: () => deps.cultures.list(),
@@ -48,7 +77,8 @@ export function createCultureUseCases(deps: CultureUseCasesDeps): CultureUseCase
 
     async createCulture(input) {
       const title = input.title.trim();
-      if (title.length < 1 || title.length > 500) throw new Error("title length 1-500");
+      if (title.length < 1 || title.length > CULTURE_TITLE_MAX)
+        throw new Error("title length 1-500");
       const stamp = await hlc.nextFieldStamp();
       const culture = vegetableCultureSchema.parse({
         id: deps.idGenerator.newId(),
@@ -69,42 +99,10 @@ export function createCultureUseCases(deps: CultureUseCasesDeps): CultureUseCase
       return deps.cultures.upsert(culture);
     },
 
-    async updateCulture(id, patch) {
-      const current = await deps.cultures.get(id);
-      if (current === undefined || current.deletedAt !== null) throw new Error("culture not found");
-      const stamp = await hlc.nextFieldStamp();
-      const fieldsUpdatedAt = { ...current.fieldsUpdatedAt };
-      const next: VegetableCulture = { ...current };
-      if (patch.title !== undefined) {
-        next.title = patch.title;
-        fieldsUpdatedAt.title = stamp;
-      }
-      if (patch.locationNote !== undefined) {
-        next.locationNote = patch.locationNote;
-        fieldsUpdatedAt.locationNote = stamp;
-      }
-      if (patch.variety !== undefined) {
-        next.variety = patch.variety;
-        fieldsUpdatedAt.variety = stamp;
-      }
-      if (patch.notes !== undefined) {
-        next.notes = patch.notes;
-        fieldsUpdatedAt.notes = stamp;
-      }
-      next.fieldsUpdatedAt = fieldsUpdatedAt;
-      return deps.cultures.upsert(vegetableCultureSchema.parse(next) as VegetableCulture);
-    },
-
-    async softDeleteCulture(id) {
-      const current = await deps.cultures.get(id);
-      if (current === undefined || current.deletedAt !== null) throw new Error("culture not found");
-      const stamp = await hlc.nextFieldStamp();
-      return deps.cultures.upsert({
-        ...current,
-        deletedAt: new Date(deps.now()).toISOString(),
-        fieldsUpdatedAt: { ...current.fieldsUpdatedAt, deletedAt: stamp },
-      });
-    },
+    editCulture: rows.edit,
+    softDeleteCulture: rows.remove,
+    restoreCulture: rows.restore,
+    subscribe: (listener) => deps.cultures.subscribe(listener),
 
     async recordMilestone(input) {
       const culture = await deps.cultures.get(input.cultureId);

@@ -14,6 +14,8 @@ Plant detail section **Soins saisonniers** below care action buttons.
 | Période | Optional text | « Mars–avril » → `monthRangeText` max **100** |
 | Action | Required text | `actionText` **1–500** |
 
+_Amended by 028, 2026-12-23._ A hint is added to those the plant has at that moment, in one transaction: it brings back neither an older name nor older notes, and keeps a hint another device added meanwhile.
+
 Grouped display by `seasonKey` French label; hints with only `monthRangeText` under **Autre période**.
 
 ## Mark done (**Fait**)

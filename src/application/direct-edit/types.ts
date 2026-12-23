@@ -10,6 +10,8 @@ import type { CompositionPatch } from "@/application/music-practice/composition"
 import type { EditedSession, SessionPatch } from "@/application/music-practice/composition-session";
 import type { PracticeExercisePatch } from "@/application/music-practice/exercise";
 import type { NamedEntityPatch } from "@/application/people-places/people-places-use-cases";
+import type { CulturePatch } from "@/application/plants-garden/culture-use-cases";
+import type { PlantPatch } from "@/application/plants-garden/plant-use-cases";
 import type { Achievement } from "@/domain/achievement";
 import type { BookQuote } from "@/domain/book-quote";
 import type { CodeProject } from "@/domain/code-project";
@@ -21,9 +23,11 @@ import type { LearningPiece } from "@/domain/learning-piece";
 import type { MovieQuote } from "@/domain/movie-quote";
 import type { MusicComposition } from "@/domain/music-composition";
 import type { NamedEntity, NamedEntityKind } from "@/domain/named-entity";
+import type { Plant } from "@/domain/plant";
 import type { ProjectDayPatch, ProjectDayRow } from "@/domain/project-day";
 import type { PracticeExercise } from "@/domain/practice-exercise";
 import type { Souvenir } from "@/domain/souvenir";
+import type { VegetableCulture } from "@/domain/vegetable-culture";
 
 /**
  * What can be edited in its own page (028). Later stages add theirs. `recipe_source`: a recipe, by
@@ -48,7 +52,9 @@ export type OwnerKind =
   | "learning_piece"
   | "composition"
   | "composition_session"
-  | "practice_exercise";
+  | "practice_exercise"
+  | "plant"
+  | "culture";
 export type OwnerRef = { kind: OwnerKind; id: string };
 export type FieldRef = { owner: OwnerRef; field: string };
 
@@ -118,6 +124,12 @@ export type FieldEdit =
   | {
       owner: { kind: "practice_exercise"; id: string };
       change: (current: PracticeExercise) => PracticeExercisePatch;
+    }
+  | { owner: { kind: "plant"; id: string }; change: (current: Plant) => PlantPatch }
+  /** A culture of the potager. */
+  | {
+      owner: { kind: "culture"; id: string };
+      change: (current: VegetableCulture) => CulturePatch;
     };
 
 export type UndoStep =

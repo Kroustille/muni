@@ -19,6 +19,8 @@
 | Notes | Optional textarea | Max **5000** |
 | **Dernier arrosage** | Read-only summary | Derived; « — » if never watered |
 
+_Amended by 028, 2026-12-23._ The page has no field always open any more. The name is its title and the notes are read as text: a tap edits them where they are, and leaving saves (028 FR-006). The three chips of **Emplacement** stay on screen; a tap saves. Without notes, « + Notes » opens them. Each save shows « Annuler », stamps the changed field alone, and writes nothing when nothing changed. A blank name is refused with « Il faut un nom : l'ancien est revenu. »; a text over its limit stays open with the limit, never cut. A sync never replaces the words being typed. **Supprimer** goes back to the list, where the toast has « Annuler »; the page of a plant deleted elsewhere offers « Restaurer ». In « Liés », « Relier à… » saves each pick at once.
+
 Primary actions live in [plant-care-events-ui.md](plant-care-events-ui.md).
 
 ## P2 list columns (US6)

@@ -1,16 +1,28 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { getCultureUseCases } from "@/composition/client";
+import { useState } from "react";
+
+import { TEXT_RULES } from "@/application/direct-edit/text-rules";
 import { localCalendarDate } from "@/application/fitness/today";
-import type { VegetableCulture } from "@/domain/vegetable-culture";
-import type { VegetableMilestoneType } from "@/domain/vegetable-milestone";
 import { DetailBackLink } from "@/components/DetailBackLink";
+import { AddLine } from "@/components/direct-edit/add-line";
+import { DirectEditScope, useDirectEdit } from "@/components/direct-edit/direct-edit-scope";
+import { DirectText } from "@/components/direct-edit/direct-text";
+import { EditHint } from "@/components/direct-edit/edit-hint";
+import { SettingsLine } from "@/components/direct-edit/settings-section";
+import { UnfinishedOffer } from "@/components/direct-edit/unfinished-offer";
+import { useLastLive } from "@/components/direct-edit/use-last-live";
 import { Button } from "@/components/ui/Button";
 import { cardClasses } from "@/components/ui/Card";
-import { fieldClasses, fieldLabelClasses } from "@/components/ui/field-styles";
+import { fieldClasses } from "@/components/ui/field-styles";
 import { Toast } from "@/components/ui/Toast";
+import { getCultureUseCases } from "@/composition/client";
+import type { VegetableCulture } from "@/domain/vegetable-culture";
+import type { VegetableMilestoneType } from "@/domain/vegetable-milestone";
 import { t, type MessageKey } from "@/i18n";
+
+import { cultureEdit, GardenGone, GardenName, GardenNotes } from "./garden-fields";
+import { useGardenReading } from "./use-garden-reading";
 
 const MILESTONES: { type: VegetableMilestoneType; labelKey: MessageKey }[] = [
   { type: "sow", labelKey: "plants.milestone.sow" },
@@ -19,72 +31,140 @@ const MILESTONES: { type: VegetableMilestoneType; labelKey: MessageKey }[] = [
   { type: "harvest", labelKey: "plants.milestone.harvest" },
 ];
 
+const SHORT_FIELDS = ["variety", "locationNote"] as const;
+const back = () => ({ href: "/plants/potager", label: t("plants.potager.title") });
+
+/** Deleted ones included; null when there is none. */
+const cultureSource = async (id: string) => {
+  const cultures = await getCultureUseCases();
+  return {
+    read: async () => (await cultures.getCulture(id)) ?? null,
+    follow: [cultures.subscribe],
+  };
+};
+
 export type VegetableCultureDetailProps = {
   cultureId: string;
 };
 
+/** A culture of the potager (`/plants/potager/[id]`, 013): edited where it is read (028). */
 export function VegetableCultureDetail({ cultureId }: VegetableCultureDetailProps) {
+  const { reading, reload } = useGardenReading(cultureSource, cultureId);
+  return (
+    <DirectEditScope key={cultureId} owner={{ kind: "culture", id: cultureId }} onSaved={reload}>
+      <CulturePage stored={reading} />
+    </DirectEditScope>
+  );
+}
+
+function CulturePage({ stored }: { stored: VegetableCulture | null | undefined }) {
+  const { shown } = useLastLive(stored);
+
+  if (stored === undefined)
+    return <main className="min-h-24" aria-busy="true" data-testid="culture-detail-loading" />;
+  if (shown !== null) return <LiveCulture culture={shown} />;
+  return (
+    <GardenGone
+      exists={stored !== null}
+      back={back()}
+      message={t("plants.culture.notFound")}
+      testId="culture-not-found"
+    />
+  );
+}
+
+function LiveCulture({ culture }: { culture: VegetableCulture }) {
+  const { open } = useDirectEdit();
+  const { id, notes } = culture;
+  const of = { kind: "culture", id } as const;
+
+  const add = (field: "variety" | "locationNote" | "notes") => ({
+    field,
+    label: t(`plants.edit.label.${field}`),
+    name: t(`plants.edit.addName.${field}`),
+    onOpen() {
+      open(field);
+      // It opens where it is read: over the notes, which can be long.
+      document
+        .querySelector(`[data-field="${field}"][data-pattern]`)
+        ?.scrollIntoView({ block: "nearest" });
+    },
+  });
+
+  return (
+    <main
+      className="flex flex-col gap-4"
+      data-editing="direct"
+      data-testid="vegetable-culture-detail"
+    >
+      <DetailBackLink {...back()} />
+      <GardenName of={of} title={culture.title} />
+
+      <EditHint />
+
+      <ShortFields culture={culture} />
+      <GardenNotes of={of} notes={notes} />
+
+      <AddLine
+        fields={[
+          ...SHORT_FIELDS.filter((field) => culture[field] === null).map(add),
+          ...(notes === null ? [add("notes")] : []),
+        ]}
+      />
+
+      <Milestones cultureId={id} />
+    </main>
+  );
+}
+
+/** « Variété », then « Emplacement »: one line each, with its label. */
+function ShortFields({ culture }: { culture: VegetableCulture }) {
+  const { openField } = useDirectEdit();
+  const shown = SHORT_FIELDS.filter((field) => culture[field] !== null || openField === field);
+  return (
+    <>
+      {shown.length === 0 ? null : (
+        <dl className="@container flex flex-col">
+          {shown.map((field) => (
+            <SettingsLine key={field} field={field} label={t(`plants.edit.label.${field}`)}>
+              {/* The ring of the open field stays clear of its label, above it. */}
+              <div className="has-data-open:pt-1.5">
+                <DirectText
+                  field={field}
+                  name={t(`plants.edit.name.${field}`)}
+                  value={culture[field]}
+                  rules={TEXT_RULES.culture[field]!}
+                  className="text-base leading-snug"
+                  edit={(value) => cultureEdit(culture.id, { [field]: value })}
+                  messages={{
+                    changed: t(`plants.edit.saved.${field}`),
+                    added: t(`plants.edit.added.${field}`),
+                    removed: t(`plants.edit.removed.${field}`),
+                    tooLong: t(`plants.edit.tooLong.${field}`),
+                  }}
+                />
+              </div>
+            </SettingsLine>
+          ))}
+        </dl>
+      )}
+      {SHORT_FIELDS.map((field) => (
+        <UnfinishedOffer key={field} field={field} />
+      ))}
+    </>
+  );
+}
+
+function Milestones({ cultureId }: { cultureId: string }) {
   const today = localCalendarDate();
-  const [culture, setCulture] = useState<VegetableCulture | undefined>();
-  const [titleDraft, setTitleDraft] = useState("");
-  const [locationNote, setLocationNote] = useState("");
-  const [variety, setVariety] = useState("");
-  const [notes, setNotes] = useState("");
   const [activeMilestone, setActiveMilestone] = useState<VegetableMilestoneType | null>(null);
   const [milestoneDate, setMilestoneDate] = useState(today);
   const [dedupeMessage, setDedupeMessage] = useState<string | null>(null);
 
-  const refresh = useCallback(async () => {
-    const uc = await getCultureUseCases();
-    const loaded = await uc.getCulture(cultureId);
-    setCulture(loaded);
-    if (loaded !== undefined) {
-      setTitleDraft(loaded.title);
-      setLocationNote(loaded.locationNote ?? "");
-      setVariety(loaded.variety ?? "");
-      setNotes(loaded.notes ?? "");
-    }
-  }, [cultureId]);
-
-  useEffect(() => {
-    void refresh();
-  }, [refresh]);
-
-  const persist = async (
-    patch: Partial<Pick<VegetableCulture, "title" | "locationNote" | "variety" | "notes">>,
-  ): Promise<void> => {
-    if (culture === undefined) return;
-    const uc = await getCultureUseCases();
-    const next = {
-      title: patch.title ?? culture.title,
-      locationNote:
-        patch.locationNote !== undefined
-          ? patch.locationNote === null || patch.locationNote.trim() === ""
-            ? null
-            : patch.locationNote.trim()
-          : culture.locationNote,
-      variety:
-        patch.variety !== undefined
-          ? patch.variety === null || patch.variety.trim() === ""
-            ? null
-            : patch.variety.trim()
-          : culture.variety,
-      notes:
-        patch.notes !== undefined
-          ? patch.notes === null || patch.notes.trim() === ""
-            ? null
-            : patch.notes.trim()
-          : culture.notes,
-    };
-    const updated = await uc.updateCulture(culture.id, next);
-    setCulture(updated);
-  };
-
   const recordMilestone = async (type: VegetableMilestoneType): Promise<void> => {
-    if (culture === undefined) return;
     const uc = await getCultureUseCases();
     const result = await uc.recordMilestone({
-      cultureId: culture.id,
+      cultureId,
       milestoneType: type,
       occurredAt: milestoneDate,
     });
@@ -95,70 +175,8 @@ export function VegetableCultureDetail({ cultureId }: VegetableCultureDetailProp
     setActiveMilestone(null);
   };
 
-  if (culture === undefined) {
-    return (
-      <p className="text-sourdine" data-testid="culture-detail-loading">
-        …
-      </p>
-    );
-  }
-
-  if (culture.deletedAt !== null) {
-    return (
-      <p className="text-sourdine" data-testid="culture-not-found">
-        {t("plants.culture.notFound")}
-      </p>
-    );
-  }
-
   return (
-    <div className="space-y-4" data-testid="vegetable-culture-detail">
-      <DetailBackLink href="/plants/potager" label={t("plants.potager.title")} />
-
-      <label className="flex flex-col gap-1">
-        <span className={fieldLabelClasses()}>{t("plants.field.title")}</span>
-        <input
-          value={titleDraft}
-          onChange={(e) => setTitleDraft(e.target.value)}
-          onBlur={() => void persist({ title: titleDraft })}
-          className={fieldClasses({ className: "font-display text-xl font-bold" })}
-          data-testid="culture-title"
-        />
-      </label>
-
-      <label className="flex flex-col gap-1">
-        <span className={fieldLabelClasses()}>{t("plants.field.locationNote")}</span>
-        <input
-          value={locationNote}
-          onChange={(e) => setLocationNote(e.target.value)}
-          onBlur={() => void persist({ locationNote })}
-          className={fieldClasses()}
-          data-testid="culture-location-note"
-        />
-      </label>
-
-      <label className="flex flex-col gap-1">
-        <span className={fieldLabelClasses()}>{t("plants.field.variety")}</span>
-        <input
-          value={variety}
-          onChange={(e) => setVariety(e.target.value)}
-          onBlur={() => void persist({ variety })}
-          className={fieldClasses()}
-          data-testid="culture-variety"
-        />
-      </label>
-
-      <label className="flex flex-col gap-1">
-        <span className={fieldLabelClasses()}>{t("plants.field.notes")}</span>
-        <textarea
-          value={notes}
-          onChange={(e) => setNotes(e.target.value)}
-          onBlur={() => void persist({ notes })}
-          className={fieldClasses({ className: "min-h-24 py-2 font-voice text-[1.0625rem]" })}
-          data-testid="culture-notes"
-        />
-      </label>
-
+    <>
       <div className="space-y-2" data-testid="culture-milestones">
         <h2 className="text-base">{t("plants.potager.nav")}</h2>
         <div className="flex flex-wrap gap-2">
@@ -206,6 +224,6 @@ export function VegetableCultureDetail({ cultureId }: VegetableCultureDetailProp
       </div>
 
       {dedupeMessage !== null ? <Toast message={dedupeMessage} /> : null}
-    </div>
+    </>
   );
 }

@@ -9,6 +9,7 @@ import { itemToWire, type Item } from "../../src/domain/item";
 import { ITEM_TEXT_MAX_LENGTH } from "../../src/domain/item-limits";
 import { musicCompositionToWire } from "../../src/domain/music-composition";
 import { personToWire, type Person } from "../../src/domain/person";
+import { plantToWire } from "../../src/domain/plant";
 import { practiceExerciseToWire } from "../../src/domain/practice-exercise";
 import { souvenirToWire, type Souvenir } from "../../src/domain/souvenir";
 import { PHONE, signInReady as signInOnce, t } from "./code-projects-helpers";
@@ -22,6 +23,7 @@ import {
   seedFullComposition,
   seedFullExercise,
   seedFullGoal,
+  seedFullPlant,
   seedFullProject,
   seedFullRecipe,
   seedFullSouvenir,
@@ -467,6 +469,40 @@ const EXERCISE: Kept = {
   },
 };
 
+const PLANT: Kept = {
+  name: "a plant",
+  list: "/plants",
+  async start(page, text) {
+    await signInReady(page);
+    const plant = await seedFullPlant(page, text ? { notes: text } : {});
+    return {
+      id: plant.id,
+      path: `/plants/${plant.id}`,
+      before: plant.notes ?? "",
+      // Its only link: the way back.
+      person: { path: "/plants", name: t("plants.title") },
+      writeElsewhere: (change) =>
+        push(
+          page,
+          "/api/sync/plants-garden/push",
+          (fields_updated_at) => ({
+            plants: [
+              {
+                ...plantToWire({
+                  ...plant,
+                  ...("text" in change ? { notes: change.text } : change),
+                }),
+                fields_updated_at,
+              },
+            ],
+          }),
+          "notes",
+          change,
+        ),
+    };
+  },
+};
+
 const KEPT = [
   SOUVENIR,
   BOOK,
@@ -479,6 +515,7 @@ const KEPT = [
   PROJECT_DAY,
   COMPOSITION,
   EXERCISE,
+  PLANT,
 ];
 
 /** Where each page's text is: the store, then the field. */
@@ -491,6 +528,7 @@ const TEXTS = [
   ["codeProgress", "note"],
   ["musicPracticeCompositions", "notes"],
   ["musicPracticeExercises", "notes"],
+  ["plants", "notes"],
 ] as const;
 
 type StoredText = { id: string; deletedAt: string | null } & Record<string, unknown>;

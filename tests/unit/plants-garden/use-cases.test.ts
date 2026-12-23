@@ -12,6 +12,8 @@ import type { PlantCareProfile } from "@/domain/plant-care-profile";
 import type { VegetableCulture } from "@/domain/vegetable-culture";
 import type { VegetableMilestone } from "@/domain/vegetable-milestone";
 
+import { updateStoredRow } from "../../helpers/memory-synced-store";
+
 function memoryMeta() {
   const data = new Map<string, unknown>();
   return {
@@ -32,6 +34,8 @@ function mapRepo<T extends { id: string }>() {
       store.set(row.id, row);
       return row;
     },
+    update: async (id: string, change: (current: T) => T | null) =>
+      updateStoredRow(store, id, change),
     subscribe: () => () => undefined,
     outbox: () => Promise.resolve([...store.keys()]),
     clearOutbox: () => Promise.resolve(),
@@ -55,7 +59,10 @@ describe("plants-garden use cases", () => {
     const plants = mapRepo<Plant>();
     const uc = createPlantUseCases({ plants, meta: memoryMeta(), idGenerator: idGen, now });
     const plant = await uc.createPlant({ title: "Orchidée" });
-    const updated = await uc.updatePlant(plant.id, { locationTag: "both", notes: "Humide" });
+    const { after: updated } = await uc.editPlant(plant.id, () => ({
+      locationTag: "both",
+      notes: "Humide",
+    }));
     expect(updated.locationTag).toBe("both");
     const deleted = await uc.softDeletePlant(plant.id);
     expect(deleted.deletedAt).not.toBeNull();
