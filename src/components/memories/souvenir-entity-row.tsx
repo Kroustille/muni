@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 
 import type { LinkCandidate } from "@/application/links/link-search";
 import { changeSouvenirLinks } from "@/application/links/souvenir-link-actions";
 import type { ResolvedSouvenirLink } from "@/application/memories-growth/souvenir-links";
 import { useDirectEdit } from "@/components/direct-edit/direct-edit-scope";
+import { useSheetFocus } from "@/components/direct-edit/use-sheet-focus";
 import { LinkPicker } from "@/components/links/link-picker";
 import { EntityChip } from "@/components/people-places/souvenir-entity-field";
 import { Button } from "@/components/ui/Button";
@@ -96,35 +97,13 @@ export function SouvenirEntityRow({
   const selected = useRef<readonly SouvenirLink[]>([]);
   if (!picking) selected.current = own;
 
-  const rowRef = useRef<HTMLDivElement>(null);
-  const [closings, setClosings] = useState(0);
-  const focusLost = useRef(false);
-  /** Whether the last pick leaves someone here; null without a pick. */
-  const leavesSome = useRef<boolean | null>(null);
   const filled = own.length > 0;
-  // The « + » or the « Changer » that opened the picker may be gone: the other one has the focus.
-  useEffect(() => {
-    if (!focusLost.current) return;
-    // Saved, not read back yet: the button that has the focus now is about to go.
-    if (leavesSome.current !== null && leavesSome.current !== filled) return;
-    leavesSome.current = null;
-    if (document.activeElement !== document.body) {
-      focusLost.current = false;
-      return;
-    }
-    const next =
-      rowRef.current?.querySelector<HTMLElement>("[data-testid=edit-change]") ??
-      document.querySelector<HTMLElement>(`[data-add="${field}"]`);
-    if (!next) return;
-    focusLost.current = false;
-    next.focus({ preventScroll: true });
-  }, [closings, filled, field]);
+  const focus = useSheetFocus(field, filled);
 
   return (
     <>
       {filled ? (
         <div
-          ref={rowRef}
           className="flex flex-col"
           data-testid={`souvenir-${field}`}
           data-field={field}
@@ -175,12 +154,11 @@ export function SouvenirEntityRow({
             const next = linksOf(selection, kind);
             await picks.pick(changeSouvenirLinks(selected.current, next), created);
             selected.current = next;
-            leavesSome.current = next.length > 0;
+            focus.leaves(next.length > 0);
           },
           onClosed() {
             picks.closed();
-            focusLost.current = true;
-            setClosings((count) => count + 1);
+            focus.closed();
           },
         }}
       />
