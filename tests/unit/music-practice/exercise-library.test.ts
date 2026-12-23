@@ -37,6 +37,7 @@ function memoryExerciseRepo() {
       store.set(row.id, row);
       return row;
     },
+    update: async () => undefined,
     subscribe: () => () => undefined,
     outbox: () => Promise.resolve([]),
     clearOutbox: () => Promise.resolve(),

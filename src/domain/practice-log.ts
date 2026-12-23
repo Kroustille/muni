@@ -26,6 +26,9 @@ export type PracticeLog = {
   fieldsUpdatedAt: Record<string, string>;
 };
 
+/** The day's notes, shared by its exercises. */
+export const PRACTICE_LOG_NOTES_MAX = 2000;
+
 const logShape = {
   id: z.uuid(),
   practicedAt: calendarDate,
@@ -34,7 +37,7 @@ const logShape = {
   exerciseIds: z.array(z.uuid()),
   learningPieceId: z.uuid().nullable(),
   durationMinutes: z.number().int().min(0).nullable(),
-  notes: z.string().max(2000).nullable(),
+  notes: z.string().max(PRACTICE_LOG_NOTES_MAX).nullable(),
   deletedAt: timestamp.nullable(),
   fieldsUpdatedAt: z.record(z.string(), z.string()),
 };

@@ -14,6 +14,7 @@ import { createLearningPieceUseCases } from "@/application/music-practice/learni
 import { createMusicCompositionUseCases } from "@/application/music-practice/composition";
 import { createCompositionSessionUseCases } from "@/application/music-practice/composition-session";
 import { createMovieQuoteUseCases } from "@/application/movies/movie-quotes";
+import { createPracticeExerciseUseCases } from "@/application/music-practice/exercise";
 import { createPeoplePlacesUseCases } from "@/application/people-places/people-places-use-cases";
 import type { Achievement } from "@/domain/achievement";
 import type { DjSet } from "@/domain/dj-set";
@@ -23,6 +24,7 @@ import type { MusicComposition } from "@/domain/music-composition";
 import type { CompositionSession } from "@/domain/music-practice/composition-session";
 import type { Person } from "@/domain/person";
 import type { Place } from "@/domain/place";
+import type { PracticeExercise } from "@/domain/practice-exercise";
 import type { Souvenir } from "@/domain/souvenir";
 
 import { InMemoryBookQuoteRepository } from "../../helpers/in-memory-book-quote-repository";
@@ -124,6 +126,12 @@ export function editWorld() {
     idGenerator,
     now,
   });
+  const practiceExercises = createPracticeExerciseUseCases({
+    exercises: memorySyncedStore<PracticeExercise>(),
+    meta,
+    idGenerator,
+    now,
+  });
   /** Whether « without celebrations » is running, seen at each item write. */
   const quiet = { now: false, atItemWrites: [] as boolean[] };
   const edits = createDirectEdits({
@@ -149,6 +157,7 @@ export function editWorld() {
     sessions,
     bookQuotes: { ...bookQuotes, getQuote: (id) => bookQuoteRepository.get(id) },
     movieQuotes: { ...movieQuotes, getQuote: (id) => movieQuoteRepository.get(id) },
+    practiceExercises,
     removeIfUnused: createRemoveIfUnused({
       people,
       places,
@@ -186,6 +195,7 @@ export function editWorld() {
     souvenirStore,
     goals,
     goalStore,
+    practiceExercises,
     bookQuoteRepository,
     achievements,
     achievementUseCases,

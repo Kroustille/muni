@@ -103,7 +103,7 @@ const MUTATION_METHODS = [
   "createQuick",
   "restoreInstrument",
   "upsertExercise",
-  "updateExercise",
+  "editExercise",
   "deleteExercise",
   "restoreExercise",
   "upsertPlan",

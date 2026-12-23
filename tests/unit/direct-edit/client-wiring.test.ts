@@ -120,6 +120,28 @@ describe("direct edits in the app", () => {
     expect(client.getCelebrationQueue().current()).toBeNull();
   });
 
+  it("rename a music exercise with the notes of its days, and add no day", async () => {
+    const client = await import("@/composition/client");
+    const [edits, exercises, logs] = await Promise.all([
+      client.getDirectEdits(),
+      client.getPracticeExerciseUseCases(),
+      client.getPracticeLogUseCases(),
+    ]);
+    const { id, title } = await exercises.createQuick({ title: "Arpèges" });
+    const day = { exerciseId: id, exerciseTitle: title, instrumentId: null };
+    await logs.markExercisePractised({ ...day, date: "2026-12-01", note: "à 90" });
+    const practised = await logs.listLogs();
+    const applied = await edits.apply({
+      owner: { kind: "practice_exercise", id },
+      change: () => ({ title: "Arpèges mineurs" }),
+    });
+    expect((await logs.listLogs()).map(({ notes }) => notes)).toEqual(["Arpèges mineurs : à 90"]);
+    await edits.undo(applied!.undo);
+    expect(await exercises.getExercise(id)).toMatchObject({ title: "Arpèges" });
+    const back = await logs.listLogs();
+    expect(back).toEqual([{ ...practised[0], fieldsUpdatedAt: back[0]!.fieldsUpdatedAt }]);
+  });
+
   it("end the hint of the first pages, for good", async () => {
     const client = await import("@/composition/client");
     const [edits, items] = await Promise.all([client.getDirectEdits(), client.getItemUseCases()]);

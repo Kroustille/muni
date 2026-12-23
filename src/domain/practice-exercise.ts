@@ -15,12 +15,15 @@ export type PracticeExercise = {
   fieldsUpdatedAt: Record<string, string>;
 };
 
+export const EXERCISE_TITLE_MAX = 500;
+export const EXERCISE_NOTES_MAX = 2000;
+
 const exerciseShape = {
   id: z.uuid(),
-  title: z.string().trim().min(1).max(500),
+  title: z.string().trim().min(1).max(EXERCISE_TITLE_MAX),
   instrumentId: z.uuid().nullable(),
   category: z.string().trim().max(100).nullable(),
-  notes: z.string().max(2000).nullable(),
+  notes: z.string().max(EXERCISE_NOTES_MAX).nullable(),
   deletedAt: timestamp.nullable(),
   fieldsUpdatedAt: z.record(z.string(), z.string()),
 };

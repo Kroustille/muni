@@ -1,6 +1,7 @@
 import { compareHlc } from "@/domain/clock";
 import { deterministicUuid } from "@/domain/deterministic-uuid";
-import type { PracticeLog } from "@/domain/practice-log";
+import type { PracticeExercise } from "@/domain/practice-exercise";
+import { PRACTICE_LOG_NOTES_MAX, type PracticeLog } from "@/domain/practice-log";
 
 /** Namespace of the day log ids below. Never change: devices derive the same ids from it. */
 export const PRACTICE_LOG_NAMESPACE = "3f6c2a9e-5b1d-4e7a-8c2f-012012012012";
@@ -127,6 +128,51 @@ export function withExerciseNote(
   return joinLines(text === "" ? kept : [...kept, `${exerciseTitle}${NOTE_SEPARATOR}${text}`]);
 }
 
+/**
+ * The notes once an exercise changes its title: its line takes the new one, so its note stays its
+ * own (028). `others`: the titles of the day's other exercises. A log where either title is also
+ * another line's stays as it is, or giving the old title back would take that line along.
+ */
+export function withRenamedNote(
+  notes: string | null,
+  { from, to, others }: { from: string; to: string; others: readonly string[] },
+): string | null {
+  if (others.includes(from) || others.includes(to)) return notes;
+  if (exerciseNoteIn(notes, to) !== null) return notes;
+  const prefix = `${from}${NOTE_SEPARATOR}`;
+  const isMine = (line: string) =>
+    line.startsWith(prefix) &&
+    !others.some(
+      (title) => title.length > from.length && line.startsWith(`${title}${NOTE_SEPARATOR}`),
+    );
+  const lines = notes?.split("\n") ?? [];
+  if (!lines.some(isMine)) return notes;
+  const renamed = lines
+    .map((line) => (isMine(line) ? `${to}${NOTE_SEPARATOR}${line.slice(prefix.length)}` : line))
+    .join("\n");
+  return renamed.length > PRACTICE_LOG_NOTES_MAX ? notes : renamed;
+}
+
+/** The logs whose notes change with an exercise's title. Nothing else of a day changes. */
+export function logsWithRenamedNote(
+  { before, after }: { before: PracticeExercise; after: PracticeExercise },
+  device: { logs: readonly PracticeLog[]; exercises: readonly PracticeExercise[] },
+  stamp: string,
+): PracticeLog[] {
+  if (before.title === after.title) return [];
+  const titles = new Map(device.exercises.map((exercise) => [exercise.id, exercise.title]));
+  return device.logs
+    .filter((log) => log.exerciseIds.includes(after.id))
+    .flatMap((log) => {
+      const others = log.exerciseIds
+        .filter((id) => id !== after.id)
+        .flatMap((id) => titles.get(id) ?? []);
+      const notes = withRenamedNote(log.notes, { from: before.title, to: after.title, others });
+      if (notes === log.notes) return [];
+      return [{ ...log, notes, fieldsUpdatedAt: { ...log.fieldsUpdatedAt, notes: stamp } }];
+    });
+}
+
 function compareStamps(x: string, y: string): number {
   try {
     return compareHlc(x, y);
@@ -172,7 +218,7 @@ export type TapInstrument =
   | { kind: "choose"; options: string[] };
 
 /**
- * Which instrument a tap records: the exercise's own; otherwise the only instrument there is (or
+ * Which instrument a tap records: the exercise's own, unless it was removed; otherwise the only instrument there is (or
  * none); otherwise a quick choice, last used first.
  */
 export function resolveTapInstrument(input: {
@@ -181,7 +227,10 @@ export function resolveTapInstrument(input: {
   instrumentIds: readonly string[];
   lastUsedInstrumentId: string | null;
 }): TapInstrument {
-  if (input.exerciseInstrumentId !== null) {
+  if (
+    input.exerciseInstrumentId !== null &&
+    input.instrumentIds.includes(input.exerciseInstrumentId)
+  ) {
     return { kind: "direct", instrumentId: input.exerciseInstrumentId };
   }
   if (input.instrumentIds.length <= 1) {

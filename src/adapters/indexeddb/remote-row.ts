@@ -43,6 +43,10 @@ export type SyncedRowStore = keyof typeof OUTBOX_OF;
 type RowOf<S extends SyncedRowStore> = MuniDbSchema[S]["value"];
 
 type Rows = { put(row: never): Promise<unknown> };
+type ReadableRows = Rows & {
+  get(id: string): Promise<unknown>;
+  getAll(): Promise<unknown[]>;
+};
 type Outbox = {
   getKey(id: string): Promise<unknown>;
   put(entry: never): Promise<unknown>;
@@ -70,21 +74,27 @@ export async function writeResolved(
 }
 
 /**
- * Runs `task` in one readwrite transaction over the rows of `store` and their outbox. When it
- * throws, nothing it did is written. `task` may await only what it asks of `rows` and `outbox`.
+ * Runs `task` in one readwrite transaction over the rows of `stores` and their outboxes, given in
+ * the same order. When it throws, nothing it did is written. `task` may await only what it asks of
+ * them.
  */
-async function inRowTransaction<S extends SyncedRowStore, R>(
+export async function inRowsTransaction<R>(
   db: MuniDb,
-  store: S,
-  task: (rows: Rows & { get(id: string): Promise<unknown> }, outbox: Outbox) => Promise<R>,
+  stores: readonly SyncedRowStore[],
+  task: (...opened: { rows: ReadableRows; outbox: Outbox }[]) => Promise<R>,
 ): Promise<R> {
   // The store names are checked by the signature; idb cannot type a transaction over a union.
-  const outboxStore = OUTBOX_OF[store];
-  const tx = (db as unknown as IDBPDatabase).transaction([store, outboxStore], "readwrite");
+  const names = stores.flatMap((store) => [store, OUTBOX_OF[store]]);
+  const tx = (db as unknown as IDBPDatabase).transaction(names, "readwrite");
   const done = tx.done;
   let result: R;
   try {
-    result = await task(tx.objectStore(store), tx.objectStore(outboxStore));
+    result = await task(
+      ...stores.map((store) => ({
+        rows: tx.objectStore(store),
+        outbox: tx.objectStore(OUTBOX_OF[store]),
+      })),
+    );
   } catch (error) {
     try {
       tx.abort();
@@ -97,6 +107,13 @@ async function inRowTransaction<S extends SyncedRowStore, R>(
   await done;
   return result;
 }
+
+/** The same over one store. */
+const inRowTransaction = <R>(
+  db: MuniDb,
+  store: SyncedRowStore,
+  task: (rows: ReadableRows, outbox: Outbox) => Promise<R>,
+): Promise<R> => inRowsTransaction(db, [store], (one) => task(one!.rows, one!.outbox));
 
 /**
  * Reads row `id` of `store` and writes what `resolve` returns in one readwrite transaction over

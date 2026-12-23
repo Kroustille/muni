@@ -8,6 +8,7 @@ import type { LearningPiecePatch } from "@/application/music-practice/learning-p
 import type { MovieQuotePatch } from "@/application/movies/movie-quotes";
 import type { CompositionPatch } from "@/application/music-practice/composition";
 import type { EditedSession, SessionPatch } from "@/application/music-practice/composition-session";
+import type { PracticeExercisePatch } from "@/application/music-practice/exercise";
 import type { NamedEntityPatch } from "@/application/people-places/people-places-use-cases";
 import type { Achievement } from "@/domain/achievement";
 import type { BookQuote } from "@/domain/book-quote";
@@ -21,6 +22,7 @@ import type { MovieQuote } from "@/domain/movie-quote";
 import type { MusicComposition } from "@/domain/music-composition";
 import type { NamedEntity, NamedEntityKind } from "@/domain/named-entity";
 import type { ProjectDayPatch, ProjectDayRow } from "@/domain/project-day";
+import type { PracticeExercise } from "@/domain/practice-exercise";
 import type { Souvenir } from "@/domain/souvenir";
 
 /**
@@ -45,7 +47,8 @@ export type OwnerKind =
   | "dj_set"
   | "learning_piece"
   | "composition"
-  | "composition_session";
+  | "composition_session"
+  | "practice_exercise";
 export type OwnerRef = { kind: OwnerKind; id: string };
 export type FieldRef = { owner: OwnerRef; field: string };
 
@@ -110,6 +113,11 @@ export type FieldEdit =
   | {
       owner: { kind: "composition_session"; id: string };
       change: (current: EditedSession) => SessionPatch;
+    }
+  /** An exercise of music, not one of a workout. */
+  | {
+      owner: { kind: "practice_exercise"; id: string };
+      change: (current: PracticeExercise) => PracticeExercisePatch;
     };
 
 export type UndoStep =

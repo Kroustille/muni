@@ -32,6 +32,7 @@ export function wireClientDirectEdits(deps: {
   bookQuotes: BookQuoteUseCases;
   movieQuotes: MovieQuoteUseCases;
   cookbooks: CookbookUseCases;
+  practiceExercises: DirectEditsDeps["practiceExercises"];
   goals: Omit<DirectEditsDeps["goals"], "getGoal">;
   djSets: DirectEditsDeps["djSets"];
   learningPieces: DirectEditsDeps["learningPieces"];
@@ -62,6 +63,7 @@ export function wireClientDirectEdits(deps: {
     learningPieces: deps.learningPieces,
     bookQuotes: { ...deps.bookQuotes, getQuote: (id) => bookQuotes.get(id) },
     movieQuotes: { ...deps.movieQuotes, getQuote: (id) => movieQuotes.get(id) },
+    practiceExercises: deps.practiceExercises,
     removeIfUnused: createRemoveIfUnused({
       people: deps.peoplePlaces.people,
       places: deps.peoplePlaces.places,

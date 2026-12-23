@@ -9,6 +9,7 @@ import {
   seedBareBook,
   seedBareDjSet,
   seedBareComposition,
+  seedBareExercise,
   seedBareGoal,
   seedBarePiece,
   seedBareRecipe,
@@ -20,11 +21,13 @@ import {
   seedFullIdea,
   seedFullProject,
   seedIdea,
+  seedInstrument,
   seedProject,
   seedCookbook,
   seedFullBook,
   seedFullDjSet,
   seedFullComposition,
+  seedFullExercise,
   seedFullGoal,
   seedFullPiece,
   seedFullRecipe,
@@ -47,7 +50,7 @@ import { parisDateKey } from "./today-helpers";
  * When a stage builds its pages: raise `STAGE_BUILT`, give each its `walk`, and a `change` to each of
  * its fields. Names of the pages not built yet are the likely ones: the stage sets them.
  */
-export const STAGE_BUILT: number = 4;
+export const STAGE_BUILT: number = 5;
 export const LAST_STAGE = 6;
 
 /** How the walk changes a field once it is open. */
@@ -95,8 +98,6 @@ export type OtherState = {
 export type PageRow = {
   page: string;
   stage: 1 | 2 | 3 | 4 | 5 | 6;
-  /** Built before the rest of its stage. */
-  built?: true;
   fields: readonly FieldRow[];
   /** The « + » line, in order; `|` marks where « Autres… » starts. */
   adds: readonly string[];
@@ -131,6 +132,7 @@ export const KNOWN = {
   project: "Carnet",
   track: "Midnight City",
   cookbook: "Desserts faciles",
+  instrument: "Piano",
 } as const;
 
 /** A status, a star, « Je ne sais plus » in the sheet of a finish day: one tap by its name. */
@@ -484,6 +486,28 @@ const anotherTrack: Change = {
   by: (opened) => opened.getByRole("button", { name: KNOWN.track }).tap(),
 };
 
+const exerciseWalk: Walk = {
+  async full(page) {
+    await seedInstrument(page, KNOWN.instrument);
+    const { id } = (await seedFullExercise(page)).exercise;
+    return { path: `/music-practice/apprentissage/exercises/${id}`, id };
+  },
+  async bare(page) {
+    // « + Instrument » shows only when there is one to choose.
+    await seedInstrument(page, "Basse");
+    const { id } = await seedBareExercise(page);
+    return { path: `/music-practice/apprentissage/exercises/${id}`, id };
+  },
+  ready: "[data-field=title]",
+  async stored(page, id) {
+    const { fieldsUpdatedAt: _stamps, ...values } = (await storedRow<
+      { id: string } & Record<string, unknown>
+    >(page, "musicPracticeExercises", id))!;
+    return values;
+  },
+  always: ["title"],
+};
+
 const ONE_STAR = t("rating.stars_one").replace("{count}", "1");
 
 export const TABLE: readonly PageRow[] = [
@@ -690,7 +714,6 @@ export const TABLE: readonly PageRow[] = [
   {
     page: "Projet de code",
     stage: 5,
-    built: true,
     // `note`: of each day of « Tes avancées », which is its own thing.
     fields: [
       line("name", { type: "Carnet de cuisine" }),
@@ -703,7 +726,6 @@ export const TABLE: readonly PageRow[] = [
   {
     page: "Composition",
     stage: 5,
-    built: true,
     fields: [
       line("title", { type: "Aube" }),
       date("finishedAt", { day: "yesterday" }),
@@ -751,7 +773,6 @@ export const TABLE: readonly PageRow[] = [
   {
     page: "Set DJ",
     stage: 5,
-    built: true,
     fields: [
       line("title", { type: "Anniversaire de Léa et Tom" }),
       choice("status", select("cancelled")),
@@ -765,7 +786,6 @@ export const TABLE: readonly PageRow[] = [
   {
     page: "Morceau en apprentissage",
     stage: 5,
-    built: true,
     fields: [
       line("title", { type: "Julia" }),
       choice("status", select("comfortable")),
@@ -777,8 +797,16 @@ export const TABLE: readonly PageRow[] = [
   {
     page: "Exercice de musique",
     stage: 5,
-    fields: [line("title"), choice("instrument"), text("notes")],
+    // The instrument reads in « Rangement », under the notes (FR-041).
+    fields: [
+      line("title", { type: "Arpèges mineurs" }),
+      text("notes", { type: "Lentement.\n\nPuis à 90." }),
+      choice("instrument", {
+        by: (opened) => opened.getByRole("button", { name: KNOWN.instrument, exact: true }).tap(),
+      }),
+    ],
     adds: ["instrument", "notes"],
+    walk: exerciseWalk,
   },
   {
     page: "Plante",
@@ -808,7 +836,6 @@ export const TABLE: readonly PageRow[] = [
   { page: "Objectif de lecture", stage: 6, fields: [number("target")], adds: [] },
 ];
 
-export const isBuilt = ({ stage, built }: PageRow): boolean =>
-  built === true || stage <= STAGE_BUILT;
+export const isBuilt = ({ stage }: PageRow): boolean => stage <= STAGE_BUILT;
 
 export const builtPages = TABLE.filter(isBuilt);

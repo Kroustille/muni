@@ -279,6 +279,8 @@ User quick-adds exercises with **title only**, optionally assigns **instrument**
 1. **Given** quick-add with title, **When** user saves, **Then** exercise appears in library with no guilt empty-state copy.
 2. **Given** an exercise, **When** user sets **instrument**, **Then** list filter by instrument shows only matching rows.
 
+*Amended by 028, 2026-12-23: title, instrument and notes are changed on the exercise's page, where they are read ([ui-routes](contracts/ui-routes.md#detail-routes)).*
+
 ---
 
 ### User Story C2 - Plan exercises for the week (Priority: P1)

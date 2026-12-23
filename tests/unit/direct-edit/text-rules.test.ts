@@ -15,6 +15,7 @@ import type { CompositionSession } from "@/domain/music-practice/composition-ses
 import type { OwnerKind } from "@/application/direct-edit/types";
 import { createIdeaUseCases } from "@/application/ideas/idea-use-cases";
 import { createItemUseCases } from "@/application/items";
+import { createPracticeExerciseUseCases } from "@/application/music-practice/exercise";
 import { createAchievementUseCases } from "@/application/memories-growth/achievement-use-cases";
 import { createGoalUseCases } from "@/application/memories-growth/goal-use-cases";
 import { createSouvenirUseCases } from "@/application/memories-growth/souvenir-use-cases";
@@ -101,6 +102,16 @@ describe("the limits of the fields", () => {
       });
       const { id } = await useCases.createManualAchievement({ title: "Permis" });
       return useCases.updateManualAchievement(id, { [field]: value });
+    },
+    async practice_exercise(field, value) {
+      const useCases = createPracticeExerciseUseCases({
+        exercises: memorySyncedStore(),
+        meta: new InMemoryItemRepository().meta,
+        idGenerator: { newId: () => ID },
+        now,
+      });
+      const { id } = await useCases.createQuick({ title: "Arpèges" });
+      return (await useCases.editExercise(id, () => ({ [field]: value }))).after;
     },
     async item(field, value) {
       const useCases = createItemUseCases({

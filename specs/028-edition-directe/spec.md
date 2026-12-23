@@ -340,6 +340,8 @@ The owner is writing an evening's story on the iPhone. A call comes, iOS closes 
 
 *Amended 2026-12-23, as built (stage 5, set DJ and morceau en apprentissage): « Marquer joué », « Annuler le set » and the arrows of the setlist stay. The arrows show beside a line that is read, and give no toast; « Retirer la ligne » and « + Piste liée » show under the open one. A linked track is a link to its page, then « Changer ». A line has no id in the data: a change finds it by its words, the nearest to its place, so it keeps its track when another device moved it.*
 
+*Amended 2026-12-23, as built (stage 5, exercice de musique): the instrument reads in « Rangement », under the notes; its choices open there, right above the « + » line (FR-012). « + Instrument » shows only when the owner has an instrument. The category was never shown, and still isn't. A new title goes into the notes of its days too, which name the exercise; « Annuler » puts them back.*
+
 - **FR-041**: Pages MUST follow one order: header (title, author or date, « Conseillé par », chips, stars); quick actions of today; the owner's long texts and lines; « **Rangement** »; the « + » line; lists (citations, jours de lecture, épisodes, éditions, check-ins); « Liés »; « Résumé »; « **Informations** »; « Supprimer ». « Rangement » shows only filled settings, one line each, label then value: tags, série or saga, ambiance, rythme, prêt, ouvrage, rappel, liens. « Informations » holds catalog facts, and nothing in it reacts.
 
   *Amended 2026-12-23:* « J'ai lu aujourd'hui » is among the quick actions of a book until it is « Lu ». « Jours de lecture » stays on every book.

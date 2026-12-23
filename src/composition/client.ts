@@ -819,6 +819,7 @@ function buildClientContext(): Promise<ClientContext> {
         goals: goals.goalUseCases,
         djSets: djSetUseCases,
         learningPieces: learningPieceUseCases,
+        practiceExercises: practiceExerciseUseCases,
         peoplePlaces: peoplePlaces.peoplePlacesUseCases,
         stores: memoriesGrowthSync.memoriesGrowthStores,
         withoutCelebrations: runAsUndo,

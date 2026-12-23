@@ -1,4 +1,7 @@
-import type { MusicPracticeInstrumentRepository } from "@/application/ports/music-practice-instrument-repository";
+import type {
+  MusicPracticeInstrumentRepository,
+  Unsubscribe,
+} from "@/application/ports/music-practice-instrument-repository";
 import type { MetaStore } from "@/application/ports/item-repository";
 import type { IdGenerator } from "@/application/ports/id-generator";
 import {
@@ -22,6 +25,8 @@ export type PracticeInstrumentUseCases = {
   deleteInstrument(id: string): Promise<PracticeInstrument>;
   createQuick(input: { name: string }): Promise<PracticeInstrument>;
   restoreInstrument(id: string): Promise<PracticeInstrument>;
+  /** Calls `listener` after each change of the device's instruments, a pull included. */
+  subscribeInstruments(listener: () => void): Unsubscribe;
 };
 
 export function createPracticeInstrumentUseCases(
@@ -32,6 +37,7 @@ export function createPracticeInstrumentUseCases(
   return {
     listInstruments: () => deps.instruments.list(),
     getInstrument: (id) => deps.instruments.get(id),
+    subscribeInstruments: (listener) => deps.instruments.subscribe(listener),
 
     async createQuick(input) {
       const stamp = await hlc.nextFieldStamp();

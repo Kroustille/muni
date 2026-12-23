@@ -47,7 +47,10 @@ test.describe("« Pratiqué aujourd'hui » on an exercise", () => {
     await expectEveryFieldNamed(page.getByTestId("apprentissage-hub"));
 
     await openExercise(page, "Impro sur la gamme de la mineur");
-    await expectEveryFieldNamed(page.getByTestId("exercise-detail"));
+    // 028: nothing is a field until it is touched.
+    await expect(
+      page.getByTestId("exercise-detail").locator("input, select, textarea"),
+    ).toHaveCount(0);
     const today = page.getByTestId("exercise-practised-today");
     await expect(today).toHaveAttribute("aria-pressed", "false");
     await expect(page.getByTestId("exercise-last-practised")).toHaveText(

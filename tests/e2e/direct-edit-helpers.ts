@@ -19,6 +19,8 @@ import {
 import type { Person } from "../../src/domain/person";
 import type { Place } from "../../src/domain/place";
 import { shoppingQuantityPatch } from "../../src/domain/shopping/item-quantity";
+import type { PracticeExercise } from "../../src/domain/practice-exercise";
+import type { PracticeInstrument } from "../../src/domain/practice-instrument";
 import type { Souvenir } from "../../src/domain/souvenir";
 import { buildAchievement } from "../unit/memories-growth/fixtures";
 import { codeProgressIdFor, localDay } from "./code-projects-helpers";
@@ -847,4 +849,41 @@ export async function seedFullComposition(
     ...more,
   });
   return { composition, track };
+}
+
+/** An instrument of the owner's, offered on every exercise. */
+export async function seedInstrument(page: Page, name: string): Promise<PracticeInstrument> {
+  const instrument = { id: randomUUID(), name, notes: null, deletedAt: null, fieldsUpdatedAt: {} };
+  await seedLocal(page, { musicPracticeInstruments: [instrument] });
+  return instrument;
+}
+
+/** An exercise of music with a title, nothing else. */
+export async function seedBareExercise(
+  page: Page,
+  more: Partial<PracticeExercise> = {},
+): Promise<PracticeExercise> {
+  const exercise: PracticeExercise = {
+    id: randomUUID(),
+    title: "Arpèges",
+    instrumentId: null,
+    category: null,
+    notes: null,
+    deletedAt: null,
+    fieldsUpdatedAt: {},
+    ...more,
+  };
+  await seedLocal(page, { musicPracticeExercises: [exercise] });
+  return exercise;
+}
+
+/** The same with every field of FR-040. */
+export async function seedFullExercise(
+  page: Page,
+  more: Partial<PracticeExercise> = {},
+): Promise<{ exercise: PracticeExercise; instrument: PracticeInstrument }> {
+  const instrument = await seedInstrument(page, "Guitare");
+  const notes = "Positions 5 et 8.\nSans forcer.";
+  const exercise = await seedBareExercise(page, { instrumentId: instrument.id, notes, ...more });
+  return { exercise, instrument };
 }

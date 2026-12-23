@@ -27,6 +27,7 @@ import type {
 } from "../music-practice/composition-session";
 import type { MovieQuoteUseCases } from "../movies/movie-quotes";
 import type { MusicCompositionUseCases } from "../music-practice/composition";
+import type { PracticeExerciseUseCases } from "../music-practice/exercise";
 import type { NamedEntityUseCases } from "../people-places/people-places-use-cases";
 import { derivedFinishDayPatch } from "../shared/finish-day";
 import { compositionUndoValues } from "./composition-edits";
@@ -114,6 +115,10 @@ export type DirectEditsDeps = {
   sessions: Pick<
     CompositionSessionUseCases,
     "readSession" | "editSession" | "deleteSession" | "restoreSession"
+  >;
+  practiceExercises: Pick<
+    PracticeExerciseUseCases,
+    "getExercise" | "editExercise" | "deleteExercise" | "restoreExercise"
   >;
   removeIfUnused(entity: "person" | "place", id: string): Promise<void>;
   /** Runs « Annuler »: it restores, it never celebrates (D8). */
@@ -225,6 +230,7 @@ export function createDirectEdits(deps: DirectEditsDeps): DirectEdits {
     learningPieces,
     compositions,
     sessions,
+    practiceExercises,
   } = deps;
   const owners: Record<OwnerKind, OwnerEdits> = {
     souvenir: {
@@ -345,6 +351,12 @@ export function createDirectEdits(deps: DirectEditsDeps): DirectEdits {
       edit: (id, change, undoing) => sessions.editSession(id, change, { restoring: undoing }),
       remove: (id) => sessions.deleteSession(id),
       restore: (id) => sessions.restoreSession(id),
+    },
+    practice_exercise: {
+      get: (id) => practiceExercises.getExercise(id),
+      edit: (id, change) => practiceExercises.editExercise(id, change),
+      remove: (id) => practiceExercises.deleteExercise(id),
+      restore: (id) => practiceExercises.restoreExercise(id),
     },
   };
 

@@ -12,6 +12,7 @@ import {
   resolveTapInstrument,
   summarizeExercisePractice,
   withExerciseNote,
+  withRenamedNote,
   withoutExerciseNote,
 } from "@/domain/music-practice/exercise-practice";
 import { buildPracticeLog } from "./fixtures";
@@ -211,6 +212,40 @@ describe("the tap's optional note, one line per exercise in the log notes", () =
   });
 });
 
+describe("the note of a day, once its exercise has another title (028)", () => {
+  const rename = (notes: string | null, others: string[] = [], from = TITLE, to = "Impro") =>
+    withRenamedNote(notes, { from, to, others });
+
+  it("takes the new title, and gives the exact notes back when undone", () => {
+    const notes = `Au parc\n\n${TITLE} : essayé en dorien\nArpèges : tempo 90`;
+    const renamed = rename(notes, ["Arpèges"]);
+    expect(renamed).toBe("Au parc\n\nImpro : essayé en dorien\nArpèges : tempo 90");
+    expect(rename(renamed, ["Arpèges"], "Impro", TITLE)).toBe(notes);
+    expect(rename(null)).toBeNull();
+    expect(rename("Au parc")).toBe("Au parc");
+  });
+
+  it("leaves a day alone when another of its exercises has one of the two titles", () => {
+    const shared = `${TITLE} : en dorien\nImpro : en lydien`;
+    expect(rename(shared, ["Impro"])).toBe(shared);
+    expect(rename(shared, ["Impro"], "Impro", TITLE)).toBe(shared);
+    expect(rename(shared, [TITLE])).toBe(shared);
+    expect(rename(shared)).toBe(shared);
+  });
+
+  it("never takes the line of an exercise whose title starts the same", () => {
+    const notes = "Gammes : mineures : tempo 80\nGammes : majeures";
+    expect(rename(notes, ["Gammes : mineures"], "Gammes")).toBe(
+      "Gammes : mineures : tempo 80\nImpro : majeures",
+    );
+  });
+
+  it("never makes the notes of a day too long to be stored", () => {
+    const notes = `Impro : ${"a".repeat(1_900)}`;
+    expect(rename(notes, [], "Impro", "b".repeat(200))).toBe(notes);
+  });
+});
+
 describe("which instrument a tap records", () => {
   const instruments = [GUITAR, PIANO, BASS];
 
@@ -222,6 +257,16 @@ describe("which instrument a tap records", () => {
         lastUsedInstrumentId: GUITAR,
       }),
     ).toEqual({ kind: "direct", instrumentId: PIANO });
+  });
+
+  it("forgets an instrument that was removed", () => {
+    expect(
+      resolveTapInstrument({
+        exerciseInstrumentId: "gone",
+        instrumentIds: [GUITAR],
+        lastUsedInstrumentId: null,
+      }),
+    ).toEqual({ kind: "direct", instrumentId: GUITAR });
   });
 
   it("uses the only instrument silently, or none when there is none", () => {

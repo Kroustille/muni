@@ -1,11 +1,13 @@
 import type { PracticeExercise } from "@/domain/practice-exercise";
+import type { PracticeLog } from "@/domain/practice-log";
 import type {
   MusicPracticeExerciseRepository,
   Unsubscribe,
 } from "@/application/ports/music-practice-exercise-repository";
 import type { RemoteRowStore } from "@/application/ports/remote-row-store";
 import type { MuniDb } from "./db";
-import { resolveRemoteRow } from "./remote-row";
+import { inRowsTransaction, resolveRemoteRow, writeResolved } from "./remote-row";
+import { sameStoredRow } from "./same-row";
 
 export function createIndexedDbMusicPracticeExerciseRepository(
   db: MuniDb,
@@ -33,6 +35,31 @@ export function createIndexedDbMusicPracticeExerciseRepository(
       await tx.done;
       notify();
       return exercise;
+    },
+
+    async update(id, change, logsOf) {
+      const updated = await inRowsTransaction(
+        db,
+        ["musicPracticeExercises", "musicPracticeLogs"],
+        async (exercises, logs) => {
+          const before = (await exercises!.rows.get(id)) as PracticeExercise | undefined;
+          if (before === undefined) return undefined;
+          const after = change(before);
+          if (after === null || sameStoredRow(before, after)) return { before, after: before };
+          if (logsOf !== undefined) {
+            const device = {
+              logs: (await logs!.rows.getAll()) as PracticeLog[],
+              exercises: (await exercises!.rows.getAll()) as PracticeExercise[],
+            };
+            for (const log of logsOf({ before, after }, device))
+              await writeResolved(logs!.rows, logs!.outbox, undefined, log, true);
+          }
+          await writeResolved(exercises!.rows, exercises!.outbox, before, after, true);
+          return { before, after };
+        },
+      );
+      if (updated !== undefined && updated.after !== updated.before) notify();
+      return updated;
     },
 
     subscribe(listener: () => void): Unsubscribe {

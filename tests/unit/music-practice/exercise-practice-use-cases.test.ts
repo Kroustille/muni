@@ -303,10 +303,10 @@ describe("editing an exercise", () => {
     });
     const created = await uc.createQuick({ title: "Impro sur la gamme de la mineur" });
 
-    const edited = await uc.updateExercise(created.id, {
+    const { after: edited } = await uc.editExercise(created.id, () => ({
       instrumentId: GUITAR,
       notes: "  Positions 5 et 8  ",
-    });
+    }));
 
     expect(edited.instrumentId).toBe(GUITAR);
     expect(edited.notes).toBe("Positions 5 et 8");
@@ -315,8 +315,8 @@ describe("editing an exercise", () => {
     expect(edited.fieldsUpdatedAt.notes).toBeDefined();
     expect(edited.fieldsUpdatedAt.title).toBe(created.fieldsUpdatedAt.title);
 
-    const cleared = await uc.updateExercise(created.id, { notes: "   " });
-    expect(cleared.notes).toBeNull();
+    const cleared = await uc.editExercise(created.id, () => ({ notes: "   " }));
+    expect(cleared.after.notes).toBeNull();
   });
 
   it("refuses an empty title and a missing exercise", async () => {
@@ -328,8 +328,8 @@ describe("editing an exercise", () => {
       idGenerator: { newId: () => EXERCISE },
       now: () => Date.now(),
     });
-    await expect(uc.updateExercise(EXERCISE, { title: "  " })).rejects.toThrow();
-    await expect(uc.updateExercise(OTHER_EXERCISE, { notes: "x" })).rejects.toThrow(
+    await expect(uc.editExercise(EXERCISE, () => ({ title: "  " }))).rejects.toThrow();
+    await expect(uc.editExercise(OTHER_EXERCISE, () => ({ notes: "x" }))).rejects.toThrow(
       "exercise not found",
     );
   });

@@ -67,6 +67,7 @@ type LocalStore =
   // 028: a piece being learned (direct-edit-helpers.ts).
   | "musicPracticeLearningPieces"
   | "musicPracticeExercises"
+  | "musicPracticeInstruments"
   | "musicPracticeLogs"
   | "fitnessWorkoutLogs"
   | "plants"
