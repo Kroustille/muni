@@ -1,9 +1,10 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 
 import type { FieldEdit, UndoPlan } from "@/application/direct-edit/types";
 import { mergeUndo } from "@/application/direct-edit/undo-plan";
 import {
   finishDateEdit,
+  itemEdit,
   linkEditions,
   loanEdit,
   loanReturnEdit,
@@ -16,27 +17,17 @@ import {
 import type { CreateItemExtra } from "@/application/items";
 import { statusChangePatch } from "@/application/lists/list-view";
 import { datedFinishDay } from "@/application/shared/finish-day";
-import type { BookFieldValues, MovieFieldValues } from "@/components/fields";
-import {
-  bookLoanReturnPatch,
-  patchFromValues,
-  peoplePatchFromValues,
-  valuesFromItem,
-} from "@/components/items/item-detail-shared";
 import { updateItem, type Item, type ItemPatch, type ItemStatus } from "@/domain/item";
 import type { FinishDateChoice } from "@/domain/item-finish";
 
 import { makeItem } from "../../helpers/item-repository.contract";
-import { editWorld, NOW, TODAY } from "./fixtures";
+import { editWorld, TODAY } from "./fixtures";
 
 type World = ReturnType<typeof editWorld>;
 let world: World;
 beforeEach(() => {
-  // The form dates « Aujourd'hui » by the device's own clock.
-  vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
   world = editWorld();
 });
-afterEach(() => vi.useRealTimers());
 
 const read = async (from: World, id: string): Promise<Item> => (await from.items.getItem(id))!;
 
@@ -45,169 +36,207 @@ function editOf(edit: FieldEdit | { error: string }): FieldEdit {
   return edit;
 }
 
-type FormValues = BookFieldValues & MovieFieldValues;
-
-/** The form's whole save (`ItemDetailForm`): every field, then the people. */
-async function saveForm(from: World, item: Item, change: Partial<FormValues>): Promise<Item> {
-  const next = { ...valuesFromItem(item), ...change } as FormValues;
-  const patch = {
-    ...patchFromValues(item, next),
-    ...(await peoplePatchFromValues(item, next, from.people, TODAY)),
-  };
-  return from.items.updateItem(item.id, patch);
-}
-
-/** The form's status list: the page leaves with « En cours », the finish day comes and goes. */
-function statusChosen(item: Item, status: ItemStatus): Partial<FormValues> {
-  const before = valuesFromItem(item) as FormValues;
-  const done = status === "read" || status === "watched";
-  const keepsPage = status === "reading" || status === "paused";
-  return {
-    status: status as never,
-    pagesRead: keepsPage ? before.pagesRead : "",
-    finish: done ? (before.finish ?? { kind: "today" }) : null,
-  };
-}
-
 const live = async (id: string) =>
   (await world.readingDays.listByBook(id))
     .filter((day) => day.deletedAt === null)
     .map((day) => [day.readOn, day.page]);
 
+/**
+ * What « Modifier » then « Enregistrer » stored for the same change, field by field: checked against
+ * the form itself before it went (T2859).
+ */
 describe("the row the form stored (SC-010)", () => {
   type Case = {
     name: string;
     type: "book" | "movie";
     extra?: CreateItemExtra;
-    /** What the owner changed before « Enregistrer », or the patch its button saved at once. */
-    form(item: Item, person: string): Partial<FormValues> | { atOnce: ItemPatch };
     direct(id: string, person: string): FieldEdit | { error: string };
+    stores(person: string): ItemPatch;
   };
   const status = (
     type: Case["type"],
     from: ItemStatus,
     to: ItemStatus,
-    extra: CreateItemExtra = {},
+    extra: CreateItemExtra,
+    stores: ItemPatch,
   ): Case => ({
     name: `${type}: ${from} → ${to} ${Object.keys(extra).join(" ")}`,
     type,
     extra: { status: from, ...extra },
-    form: (item) => statusChosen(item, to),
     direct: (id) => statusEdit(id, to, TODAY),
+    stores: () => stores,
   });
-  const finish = (choice: FinishDateChoice): Case => ({
-    name: `« Terminé quand ? » ${choice.kind}`,
-    type: "book",
-    extra: { status: "read", finishedOn: "2019-03-12" },
-    form: () => ({ finish: choice }),
+  const finish = (
+    type: Case["type"],
+    choice: FinishDateChoice,
+    extra: CreateItemExtra,
+    stores: ItemPatch,
+  ): Case => ({
+    name: `« Terminé quand ? » on a ${type}: ${choice.kind}`,
+    type,
+    extra,
     direct: (id) => finishDateEdit(id, choice, TODAY),
+    stores: () => stores,
   });
 
+  const READ_2019: CreateItemExtra = { status: "read", finishedOn: "2019-03-12" };
+  const SEEN: CreateItemExtra = { status: "watched", mediaKind: "film" };
+
   const cases: Case[] = [
-    status("book", "to_read", "reading"),
-    status("book", "to_read", "read"),
-    status("book", "reading", "paused", { pagesRead: 212, pageCount: 300 }),
-    status("book", "reading", "read", { pagesRead: 212, pageCount: 300 }),
-    status("book", "paused", "to_read", { pagesRead: 212 }),
-    status("book", "read", "reading", { finishedOn: "2019-03-12", rating: 4 }),
-    status("book", "read", "to_read", { finishDateUnknown: true }),
-    status("book", "read", "read", { finishedOn: "2019-03-12" }),
-    status("movie", "to_watch", "watched", { mediaKind: "film" }),
-    status("movie", "watched", "paused", { mediaKind: "film", watchedAt: "2020-01-02", rating: 3 }),
-    status("movie", "watched", "watched", { mediaKind: "film", finishDateUnknown: true }),
-    status("movie", "in_progress", "watched", { mediaKind: "series" }),
-    finish({ kind: "today" }),
-    finish({ kind: "date", date: "2020-05-06" }),
-    finish({ kind: "unknown" }),
+    status("book", "to_read", "reading", {}, { status: "reading" }),
+    status(
+      "book",
+      "to_read",
+      "read",
+      {},
+      { status: "read", finishedOn: TODAY, finishDateUnknown: false },
+    ),
+    status("book", "reading", "paused", { pagesRead: 212, pageCount: 300 }, { status: "paused" }),
+    status(
+      "book",
+      "reading",
+      "read",
+      { pagesRead: 212, pageCount: 300 },
+      { status: "read", pagesRead: null, finishedOn: TODAY, finishDateUnknown: false },
+    ),
+    status("book", "paused", "to_read", { pagesRead: 212 }, { status: "to_read", pagesRead: null }),
+    // The stars stay with the book, whatever its status.
+    status(
+      "book",
+      "read",
+      "reading",
+      { finishedOn: "2019-03-12", rating: 4 },
+      { status: "reading", finishedOn: null },
+    ),
+    status(
+      "book",
+      "read",
+      "to_read",
+      { finishDateUnknown: true },
+      { status: "to_read", finishDateUnknown: false },
+    ),
+    status("book", "read", "read", { finishedOn: "2019-03-12" }, {}),
+    status(
+      "movie",
+      "to_watch",
+      "watched",
+      { mediaKind: "film" },
+      { status: "watched", watchedAt: TODAY, finishDateUnknown: false },
+    ),
+    status(
+      "movie",
+      "watched",
+      "paused",
+      { mediaKind: "film", watchedAt: "2020-01-02", rating: 3 },
+      { status: "paused", watchedAt: null },
+    ),
+    status(
+      "movie",
+      "watched",
+      "to_watch",
+      { mediaKind: "film", finishDateUnknown: true },
+      { status: "to_watch", finishDateUnknown: false },
+    ),
+    status("movie", "watched", "watched", { mediaKind: "film", finishDateUnknown: true }, {}),
+    status(
+      "movie",
+      "in_progress",
+      "watched",
+      { mediaKind: "series" },
+      { status: "watched", watchedAt: TODAY, finishDateUnknown: false },
+    ),
+    finish("book", { kind: "today" }, READ_2019, { finishedOn: TODAY }),
+    finish("book", { kind: "date", date: "2020-05-06" }, READ_2019, { finishedOn: "2020-05-06" }),
+    finish("book", { kind: "unknown" }, READ_2019, { finishedOn: null, finishDateUnknown: true }),
+    // Seen before the question existed: only an answer dates it.
+    finish("movie", { kind: "today" }, SEEN, { watchedAt: TODAY }),
+    finish("movie", { kind: "unknown" }, SEEN, { finishDateUnknown: true }),
     {
       name: "a loan, from today",
       type: "book",
-      form: (_, person) => ({ loanedTo: { personId: person, name: "Léa" } }),
       direct: (id, person) => loanEdit(id, person, TODAY),
+      stores: (person) => ({ loanedToPersonId: person, loanedAt: TODAY }),
     },
     {
       name: "a loan over the text from before people, since a day",
       type: "book",
       extra: { loanedTo: "Paul", loanedAt: "2026-01-02" },
-      form: (_, person) => ({
-        loanedTo: { personId: person, name: "Léa" },
+      direct: (id, person) => loanEdit(id, person, "2026-11-30"),
+      stores: (person) => ({
+        loanedToPersonId: person,
+        loanedTo: null,
         loanedAt: "2026-11-30",
       }),
-      direct: (id, person) => loanEdit(id, person, "2026-11-30"),
     },
     {
       name: "« Marquer comme rendu »",
       type: "book",
       extra: { loanedTo: "Paul", loanedAt: "2026-01-02" },
-      form: () => ({ atOnce: bookLoanReturnPatch() }),
       direct: loanReturnEdit,
+      stores: () => ({ loanedTo: null, loanedAt: null }),
     },
     {
       name: "« Conseillé par » a book",
       type: "book",
       extra: { recommendedBy: "Paul" },
-      form: (_, person) => ({ recommendedBy: { personId: person, name: "Léa" } }),
       direct: recommenderEdit,
+      stores: (person) => ({ recommendedByPersonId: person, recommendedBy: null }),
     },
     {
       name: "« Conseillé par » a film, then nobody",
       type: "movie",
       extra: { recommendedBy: "Paul" },
-      form: () => ({ recommendedBy: { personId: null, name: " " } }),
       direct: (id) => recommenderEdit(id, null),
+      stores: () => ({ recommendedBy: null }),
     },
     {
       name: "a série and its tome",
       type: "book",
-      form: () => ({ seriesName: " Fondation ", seriesPosition: " 1.5 " }),
       direct: (id) => seriesEdit(id, " Fondation ", " 1.5 "),
+      stores: () => ({ seriesName: "Fondation", seriesPosition: 1.5 }),
     },
     {
       name: "a tome taken away",
       type: "book",
       extra: { seriesName: "Fondation", seriesPosition: 2 },
-      form: () => ({ seriesPosition: "" }),
       direct: (id) => seriesEdit(id, "Fondation", ""),
+      stores: () => ({ seriesPosition: null }),
     },
     {
       name: "a saga and its order",
       type: "movie",
       extra: { franchiseName: "Alien", franchiseOrder: 1 },
-      form: () => ({ franchiseName: "Aliens", franchiseOrder: "2" }),
       direct: (id) => sagaEdit(id, "Aliens", "2"),
+      stores: () => ({ franchiseName: "Aliens", franchiseOrder: 2 }),
     },
     {
       name: "a saga taken away",
       type: "movie",
       extra: { franchiseName: "Alien", franchiseOrder: 1 },
-      form: () => ({ franchiseName: "", franchiseOrder: "" }),
       direct: (id) => sagaEdit(id, "", ""),
+      stores: () => ({ franchiseName: null, franchiseOrder: null }),
     },
   ];
 
-  it.each(cases)("$name", async ({ type, extra, form, direct }) => {
+  it.each(cases)("$name", async ({ type, extra, direct, stores }) => {
     // Two devices that did the same things: same ids, same clock.
-    const [old, now] = await Promise.all(
+    const [form, page] = await Promise.all(
       [editWorld(), editWorld()].map(async (from) => {
         const lea = await from.people.create({ name: "Léa" });
         const item = await from.items.createItem(type, "Titre", extra);
         return { from, item, lea };
       }),
     );
-    expect(now!.item).toEqual(old!.item);
-    const change = form(old!.item, old!.lea.id);
-    if ("atOnce" in change) await old!.from.items.updateItem(old!.item.id, change.atOnce);
-    else await saveForm(old!.from, old!.item, change);
-    await now!.from.edits.apply(editOf(direct(now!.item.id, now!.lea.id)));
+    expect(page!.item).toEqual(form!.item);
+    const { id } = page!.item;
+    await form!.from.items.updateItem(id, stores(form!.lea.id));
+    await page!.from.edits.apply(editOf(direct(id, page!.lea.id)));
 
-    const [asForm, asPage] = [
-      await read(old!.from, old!.item.id),
-      await read(now!.from, now!.item.id),
-    ];
     // Stamps included: every reader dates things by them.
-    expect(asPage).toEqual(asForm);
-    const days = (from: World) => from.readingDays.listByBook(old!.item.id);
-    expect(await days(now!.from)).toEqual(await days(old!.from));
+    expect(await read(page!.from, id)).toEqual(await read(form!.from, id));
+    expect(await page!.from.readingDays.listByBook(id)).toEqual(
+      await form!.from.readingDays.listByBook(id),
+    );
   });
 });
 
@@ -279,6 +308,33 @@ describe("the status", () => {
     const answer = finishDateEdit(book.id, { kind: "date", date: "2020-05-06" }, TODAY);
     expect(await edits.apply(answer)).toBeNull();
     expect(await read(world, book.id)).toMatchObject({ finishedOn: null });
+  });
+});
+
+describe("« Pas encore chez moi »", () => {
+  it("is written alone, on whatever status, and undone", async () => {
+    const { items, edits } = world;
+    const book = await items.createItem("book", "Dune", {
+      status: "read",
+      finishedOn: "2019-03-12",
+    });
+    const applied = await edits.apply(itemEdit(book.id, () => ({ notOwned: true })));
+    expect(applied!.before).toEqual({ notOwned: false });
+    expect(await read(world, book.id)).toMatchObject({
+      notOwned: true,
+      status: "read",
+      finishedOn: "2019-03-12",
+    });
+    await edits.undo(applied!.undo);
+    expect((await read(world, book.id)).notOwned).toBe(false);
+  });
+
+  it("stays as it is when anything else changes", async () => {
+    const { items, edits } = world;
+    const book = await items.createItem("book", "Dune", { notOwned: true });
+    const applied = await edits.apply(statusEdit(book.id, "read", TODAY));
+    expect(applied!.before).not.toHaveProperty("notOwned");
+    expect((await read(world, book.id)).notOwned).toBe(true);
   });
 });
 
