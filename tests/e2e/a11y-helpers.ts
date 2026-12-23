@@ -22,7 +22,9 @@ export async function expectNoSeriousA11yViolations(
   });
   for (const theme of options.themes ?? (["light", "dark"] as const)) {
     await page.emulateMedia({ colorScheme: theme });
-    let builder = new AxeBuilder({ page }).withTags(WCAG_TAGS);
+    // Legacy mode: the same rules, run in the page. The default one opens a blank page to gather the
+    // results of every frame, for 0.5 s a scan, and no screen of Muni has a frame.
+    let builder = new AxeBuilder({ page }).withTags(WCAG_TAGS).setLegacyMode();
     if (options.include !== undefined) builder = builder.include(options.include);
     if (options.exclude !== undefined) builder = builder.exclude(options.exclude);
     const { violations } = await builder.analyze();

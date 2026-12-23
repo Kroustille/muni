@@ -6,6 +6,7 @@ import { expectNoSeriousA11yViolations, expectVisibleFocus } from "./a11y-helper
 import { PHONE, signInReady, t } from "./code-projects-helpers";
 import {
   add,
+  atSmallScreens,
   button,
   expectApart,
   expectFocusOn,
@@ -394,39 +395,34 @@ test.describe("accessible", () => {
       await check("a new ouvrage offered");
     });
 
-    for (const [width, percent] of [
-      [320, 100],
-      [390, 200],
-      [320, 200],
-    ] as const) {
-      test(`nothing cut nor scrolling sideways at ${width} px and ${percent} % text`, async ({
-        page,
-      }) => {
-        test.slow();
-        await signInReady(page);
-        const check = async (where: string) => {
+    test("nothing cut nor scrolling sideways on small screens and with large text", async ({
+      page,
+    }) => {
+      test.slow();
+      await signInReady(page);
+      const check = (state: string) =>
+        atSmallScreens(page, state, async (where) => {
           await expectWhole(page, where);
           if ((await page.getByRole("dialog").count()) === 0) await expectApart(page, where);
-        };
-        await openRecipe(page, await seedBareRecipe(page, "Velouté bourguignon"));
-        await setScreen(page, width, percent);
-        await check("bare");
-        const { recipe } = await seedFullRecipe(page, LONG);
-        await openRecipe(page, recipe);
-        await setScreen(page, width, percent);
-        await expect(box(page, "source")).toBeVisible();
-        await check("full");
-        for (const name of ["title", "ingredients", "steps", "notes"]) {
-          await openField(page, name);
-          await check(`${name} open`);
-          await leaveField(page, "escape");
-          await expect(input(page)).toHaveCount(0);
-        }
-        await openField(page, "source");
-        await expect(sheet(page).getByTestId("recipe-source-isbn")).toBeVisible();
-        await expectWhole(page, "ouvrage sheet");
-      });
-    }
+        });
+      await openRecipe(page, await seedBareRecipe(page, "Velouté bourguignon"));
+      await setScreen(page, 320, 200);
+      await check("bare");
+      const { recipe } = await seedFullRecipe(page, LONG);
+      await openRecipe(page, recipe);
+      await setScreen(page, 320, 200);
+      await expect(box(page, "source")).toBeVisible();
+      await check("full");
+      for (const name of ["title", "ingredients", "steps", "notes"]) {
+        await openField(page, name);
+        await check(`${name} open`);
+        await leaveField(page, "escape");
+        await expect(input(page)).toHaveCount(0);
+      }
+      await openField(page, "source");
+      await expect(sheet(page).getByTestId("recipe-source-isbn")).toBeVisible();
+      await check("ouvrage sheet");
+    });
   });
 
   test.describe("on a computer", () => {

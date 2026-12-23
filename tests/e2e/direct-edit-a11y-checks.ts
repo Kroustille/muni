@@ -53,6 +53,25 @@ export async function setScreen(page: Page, width: number, percent: number): Pro
   }, percent);
 }
 
+/** A small phone, a phone with large text, and both. */
+const SMALL_SCREENS = [
+  [320, 100],
+  [390, 200],
+  [320, 200],
+] as const;
+
+/** Runs `check` at each small screen on what is open, then leaves the page at 320 px and 200 %. */
+export async function atSmallScreens(
+  page: Page,
+  where: string,
+  check: (where: string) => Promise<void>,
+): Promise<void> {
+  for (const [width, percent] of SMALL_SCREENS) {
+    await setScreen(page, width, percent);
+    await check(`${where}, ${width} px and ${percent} % text`);
+  }
+}
+
 /** No sideways scroll, nothing outside the screen, no words cut by their box. */
 export async function expectWhole(page: Page, where: string, region = "main"): Promise<void> {
   const found = await page.evaluate(async (inPage) => {

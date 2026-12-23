@@ -6,6 +6,7 @@ import { expectNoSeriousA11yViolations, expectVisibleFocus } from "./a11y-helper
 import { PHONE, signInReady, t } from "./code-projects-helpers";
 import {
   add,
+  atSmallScreens,
   button,
   expectApart,
   expectFocusOn,
@@ -185,80 +186,76 @@ test.describe("on a phone", () => {
     await check();
   });
 
-  const SCREENS = [
-    { width: 320, percent: 100 },
-    { width: 390, percent: 200 },
-    { width: 320, percent: 200 },
-  ] as const;
-
-  for (const { width, percent } of SCREENS) {
-    test(`a book: nothing cut nor scrolling sideways at ${width} px and ${percent} % text`, async ({
-      page,
-    }) => {
-      test.slow();
-      await signInReady(page);
-      const check = async (where: string) => {
+  test("a book: nothing cut nor scrolling sideways on small screens and with large text", async ({
+    page,
+  }) => {
+    test.slow();
+    await signInReady(page);
+    const check = (state: string) =>
+      atSmallScreens(page, state, async (where) => {
         await expectWhole(page, where);
         if ((await page.getByRole("dialog").count()) === 0) await expectApart(page, where);
-      };
+      });
 
-      await openWork(page, await seedBareBook(page, "Rétrospective cinématographique"));
-      await setScreen(page, width, percent);
-      await more(page).tap();
-      await expect(more(page)).toHaveCount(0);
-      await check("bare, « Autres… » unfolded");
+    await openWork(page, await seedBareBook(page, "Rétrospective cinématographique"));
+    await setScreen(page, 320, 200);
+    await more(page).tap();
+    await expect(more(page)).toHaveCount(0);
+    await check("bare, « Autres… » unfolded");
 
-      const { book, quote } = await seedFullBook(page, LONG_WORDS);
-      await openWork(page, book);
-      await setScreen(page, width, percent);
-      await expect(field(page, "loan")).toContainText("Alex");
-      await expect(field(page, `quote:${quote.id}`)).toBeVisible();
-      await check("full");
+    const { book, quote } = await seedFullBook(page, LONG_WORDS);
+    await openWork(page, book);
+    await setScreen(page, 320, 200);
+    await expect(field(page, "loan")).toContainText("Alex");
+    await expect(field(page, `quote:${quote.id}`)).toBeVisible();
+    await check("full");
 
-      const days = await openField(page, "finishedOn");
-      await expectWhole(page, "finish day sheet");
-      await days.getByTestId("date-sheet-other").tap();
-      await expectWhole(page, "another finish day");
-      await close(page).tap();
-      await status(page, "reading").tap();
-      await status(page, "read").tap();
-      await page.getByTestId("finish-date-other").tap();
-      await check("just « Lu », another day asked");
-      await openField(page, "title");
-      await check("title open");
-      await openField(page, "author");
-      await check("author open");
-      await openField(page, "notes");
-      await page.keyboard.type("Oh ! ");
-      await check("impressions open");
-      await leaveField(page, "ok");
-      await expect(toast(page)).toBeVisible();
-      await expectWhole(page, "toast");
-      for (const name of ["tags", "series", "mood", "pace", `quote:${quote.id}`]) {
-        await openField(page, name);
-        await check(`${name} open`);
-        await leaveField(page, "escape");
-      }
-      await openField(page, "recommendedBy");
-      await expectWhole(page, "recommender sheet");
-      await close(page).tap();
-      await openField(page, "loan");
-      await expect(page.getByTestId("loan-sheet-since")).toBeVisible();
-      await expectWhole(page, "loan sheet");
-    });
-  }
+    const days = await openField(page, "finishedOn");
+    await check("finish day sheet");
+    await days.getByTestId("date-sheet-other").tap();
+    await check("another finish day");
+    await close(page).tap();
+    await status(page, "reading").tap();
+    await status(page, "read").tap();
+    await page.getByTestId("finish-date-other").tap();
+    await check("just « Lu », another day asked");
+    await openField(page, "title");
+    await check("title open");
+    await openField(page, "author");
+    await check("author open");
+    await openField(page, "notes");
+    await page.keyboard.type("Oh ! ");
+    await check("impressions open");
+    await leaveField(page, "ok");
+    await expect(toast(page)).toBeVisible();
+    await check("toast");
+    for (const name of ["tags", "series", "mood", "pace", `quote:${quote.id}`]) {
+      await openField(page, name);
+      await check(`${name} open`);
+      await leaveField(page, "escape");
+    }
+    await openField(page, "recommendedBy");
+    await check("recommender sheet");
+    await close(page).tap();
+    await openField(page, "loan");
+    await expect(page.getByTestId("loan-sheet-since")).toBeVisible();
+    await check("loan sheet");
+  });
 
   test("« Bravo » whole in its card at 320 px and 200 % text", async ({ page }) => {
     await signInReady(page);
     const book = await seedBareBook(page, "Rétrospective cinématographique");
     await openWork(page, book);
     await setScreen(page, 320, 200);
+    await page.clock.install();
     await page
       .getByTestId("detail-status")
       .getByRole("tab", { name: t("status.read") })
       .tap();
-    // Once « Annuler » is gone.
-    await expect(celebration(page)).toContainText(book.title, { timeout: 10_000 });
+    // Once « Annuler » is gone, 5 s later.
+    await expect(toast(page)).toBeVisible();
+    await page.clock.fastForward(5_000);
+    await expect(celebration(page)).toContainText(book.title);
     await expectWhole(page, "celebration");
   });
 

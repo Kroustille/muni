@@ -27,6 +27,8 @@ import { buildItem, seedLocal } from "./today-helpers";
  */
 test.use({ viewport: { width: 390, height: 844 } });
 
+// Tests that wait for a toast to go install the page's clock: it runs as usual, and `fastForward`
+// skips the time the toast stays.
 const VISIBLE_MS = 4_000;
 const UNDO_MS = 5_000;
 
@@ -53,8 +55,11 @@ async function setDetailStatus(page: Page, label: string): Promise<void> {
   await expect(page.getByTestId("detail-status-chip")).toContainText(label.split(" ")[0]!);
   const undo = page.getByTestId("undo-toast");
   await expect(undo).toContainText(t("edit.saved.status"));
+  await page.clock.fastForward(UNDO_MS - 1_000);
+  await expect(undo).toBeVisible();
   await expect(toast(page)).toHaveCount(0);
-  await expect(undo).toHaveCount(0, { timeout: UNDO_MS + 2_000 });
+  await page.clock.fastForward(1_000);
+  await expect(undo).toHaveCount(0);
 }
 
 /** Proves nothing shows up for a while (a celebration would appear within a few ms). */
@@ -70,12 +75,12 @@ test("marking a book Lu from its detail: one calm toast, gone after 4 s, never r
   page,
 }) => {
   await signInReady(page);
+  await page.clock.install();
   await seedItems(page, [{ type: "book", title: "L'Anomalie", status: "to_read" }]);
   await openBook(page, "L'Anomalie");
 
   await setDetailStatus(page, selectors.statusRead);
   await expect(toast(page)).toHaveCount(1);
-  const shownAt = Date.now();
   await expect(page.getByRole("status").filter({ hasText: bookRead("L'Anomalie") })).toBeVisible();
   await expect(toast(page)).toHaveAttribute("data-state", "shown");
 
@@ -89,11 +94,13 @@ test("marking a book Lu from its detail: one calm toast, gone after 4 s, never r
   expect(toastBox.y + toastBox.height).toBeLessThanOrEqual(navBox.y);
 
   // (The « Premier livre lu » réalisation of 015 US5 follows it in the queue.)
-  await expect(toast(page).filter({ hasText: bookRead("L'Anomalie") })).toHaveCount(0, {
-    timeout: VISIBLE_MS + 2_000,
-  });
-  const visibleFor = Date.now() - shownAt;
-  expect(visibleFor).toBeGreaterThan(VISIBLE_MS - 1_000);
+  await page.clock.fastForward(VISIBLE_MS - 1_000);
+  await expect(toast(page).filter({ hasText: bookRead("L'Anomalie") })).toHaveAttribute(
+    "data-state",
+    "shown",
+  );
+  await page.clock.fastForward(1_000);
+  await expect(toast(page).filter({ hasText: bookRead("L'Anomalie") })).toHaveCount(0);
 
   await page.reload();
   await expect(itemTitle(page)).toHaveText("L'Anomalie");
@@ -176,6 +183,7 @@ test("a swipe celebrates once its undo toast is gone; Annuler means no celebrati
   page,
 }) => {
   await signInReady(page);
+  await page.clock.install();
   await seedItems(page, [
     { type: "book", title: "Dune", status: "reading" },
     { type: "book", title: "Chanson douce", status: "reading" },
@@ -189,14 +197,18 @@ test("a swipe celebrates once its undo toast is gone; Annuler means no celebrati
   await expect(toast(page)).toHaveCount(0);
   await page.getByRole("button", { name: t("action.cancel"), exact: true }).click();
   await expect(row(page, "Dune")).toBeVisible();
-  await expectNoCelebrationFor(page, UNDO_MS + 1_000);
+  // Longer than its toast would have stayed.
+  await page.clock.fastForward(UNDO_MS);
+  await expectNoCelebrationFor(page);
 
   await swipeRow(row(page, "Chanson douce"), "right");
   await expect(
     page.getByRole("status").filter({ hasText: "« Chanson douce » : Lu" }),
   ).toBeVisible();
+  await page.clock.fastForward(UNDO_MS - 1_000);
   await expect(toast(page)).toHaveCount(0);
-  await expect(toast(page)).toContainText(bookRead("Chanson douce"), { timeout: UNDO_MS + 2_000 });
+  await page.clock.fastForward(1_000);
+  await expect(toast(page)).toContainText(bookRead("Chanson douce"));
 });
 
 /**
@@ -242,11 +254,15 @@ async function expectWaitsForUndoThenShowsOnce(
 ): Promise<void> {
   const undo = page.getByRole("status").filter({ hasText: undoText });
   await expect(undo).toBeVisible();
-  await expect(undo).toHaveCount(0, { timeout: UNDO_MS + 2_000 });
+  await page.clock.fastForward(UNDO_MS - 1_000);
+  await expect(undo).toBeVisible();
+  await page.clock.fastForward(1_000);
+  await expect(undo).toHaveCount(0);
   const undoGoneAt = await page.evaluate(() => performance.now());
   const celebration = toast(page).filter({ hasText: celebrationText });
   await expect(celebration).toHaveAttribute("data-state", "shown");
-  await expect(celebration).toHaveCount(0, { timeout: VISIBLE_MS + 2_000 });
+  await page.clock.fastForward(VISIBLE_MS);
+  await expect(celebration).toHaveCount(0);
 
   const states = await toastStates(page);
   // Nothing at all while the undo toast owned the bottom of the screen…
@@ -262,6 +278,7 @@ test("a book swiped to Lu: the celebration waits for its undo toast without flas
   page,
 }) => {
   await signInReady(page);
+  await page.clock.install();
   await seedItems(page, [{ type: "book", title: "Le Lambeau", status: "reading" }]);
   await page.goto("/lists/books");
   await openListTab(page, "reading");
@@ -282,6 +299,7 @@ test("an idea marked réalisée: the celebration waits for its undo toast withou
     status: "open",
   });
   await seedLocal(page, { items: [idea] });
+  await page.clock.install();
   await page.goto(`/items/${idea.id}`);
   await expect(page.getByTestId("idea-realize")).toBeVisible();
   await recordToastStates(page);
@@ -307,6 +325,7 @@ async function openSecondDevice(browser: Browser, signedIn: Page): Promise<Page>
 
 test("a status received through sync never celebrates", async ({ page, browser }) => {
   await signInReady(page);
+  await page.clock.install();
   await addItem(page, "book", "Veiller sur elle");
   const other = await openSecondDevice(browser, page);
   await expect(async () => {
@@ -316,6 +335,7 @@ test("a status received through sync never celebrates", async ({ page, browser }
 
   // The other device finishes the book: a local action there, so it celebrates there.
   await openItem(other, "Veiller sur elle");
+  await other.clock.install();
   await setDetailStatus(other, selectors.statusRead);
   await expect(toast(other)).toContainText(bookRead("Veiller sur elle"));
 
@@ -332,6 +352,7 @@ test("a status received through sync never celebrates", async ({ page, browser }
 test("reduced motion: the toast fades without moving", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await signInReady(page);
+  await page.clock.install();
   await seedItems(page, [{ type: "book", title: "Le Consentement", status: "reading" }]);
   await openBook(page, "Le Consentement");
 
@@ -346,6 +367,7 @@ test("reduced motion: the toast fades without moving", async ({ page }) => {
 
 test("the book that reaches the year's reading goal says so", async ({ page }) => {
   await signInReady(page);
+  await page.clock.install();
   const year = new Date().getFullYear();
   await seedItems(page, [
     {

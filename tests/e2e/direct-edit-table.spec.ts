@@ -21,6 +21,9 @@ import {
  */
 test.use(PHONE);
 
+// Each test has its own account, and the whole file would last minutes in one worker.
+test.describe.configure({ mode: "parallel" });
+
 const toast = (page: Page) => page.getByTestId("undo-toast");
 /** `quote:{id}` stands for every field of that family. */
 const FAMILY = "{id}";
@@ -130,9 +133,12 @@ test("no page waits for a stage already built, and every « + » is a field", ()
 
 for (const row of builtPages) {
   test.describe(row.page, () => {
-    test("with everything filled: each field once, no « + », no « Modifier »", async ({ page }) => {
+    test("with everything filled: each field once, no « + », no « Modifier »; then each one opened, changed, undone", async ({
+      page,
+    }) => {
+      test.slow();
       const walk = await seeded(page, row);
-      const { path } = await walk.full(page);
+      const { path, id } = await walk.full(page);
       await openPage(page, walk, path);
       const expected = row.fields.map(({ field }) => field);
       await expect.poll(() => namesOf(page)).toEqual({ fields: expected, adds: [] });
@@ -141,41 +147,32 @@ for (const row of builtPages) {
       }
       await expect(page.getByTestId("edit-add-line")).toHaveCount(0);
       await expectNoForm(page);
-    });
 
-    test("with nothing filled: the « + » line, in order", async ({ page }) => {
-      const walk = await seeded(page, row);
-      const { path } = await walk.bare(page);
-      await openPage(page, walk, path);
-      const fold = row.adds.indexOf("|");
-      const first = fold === -1 ? row.adds : row.adds.slice(0, fold);
-      await expect.poll(() => namesOf(page)).toEqual({ fields: walk.always, adds: first });
-      if (fold !== -1) {
-        await page.getByTestId("edit-add-more").tap();
-        const adds = row.adds.filter((add) => add !== "|");
-        await expect.poll(() => namesOf(page)).toEqual({ fields: walk.always, adds });
-      }
-      await expectNoForm(page);
-    });
-
-    test("each field, filled: opened, changed, undone", async ({ page }) => {
-      test.slow();
-      const walk = await seeded(page, row);
-      const { path, id } = await walk.full(page);
-      await openPage(page, walk, path);
       for (const field of row.fields) {
         await test.step(field.field, () => walkField(page, walk, id, field));
       }
     });
 
-    test("each field, from its « + »: opened, filled, undone", async ({ page }) => {
+    test("with nothing filled: the « + » line, in order; then each field from its « + », filled, undone", async ({
+      page,
+    }) => {
       test.slow();
       const walk = await seeded(page, row);
       // Seeds the names to pick from, then the page without anything.
       await walk.full(page);
       const { path, id } = await walk.bare(page);
       await openPage(page, walk, path);
-      for (const add of row.adds.filter((name) => name !== "|")) {
+      const fold = row.adds.indexOf("|");
+      const first = fold === -1 ? row.adds : row.adds.slice(0, fold);
+      await expect.poll(() => namesOf(page)).toEqual({ fields: walk.always, adds: first });
+      const adds = row.adds.filter((add) => add !== "|");
+      if (fold !== -1) {
+        await page.getByTestId("edit-add-more").tap();
+        await expect.poll(() => namesOf(page)).toEqual({ fields: walk.always, adds });
+      }
+      await expectNoForm(page);
+
+      for (const add of adds) {
         const field = row.fields.find((one) => one.field === add)!;
         await test.step(add, async () => {
           await expect(box(page, add)).toHaveCount(0);

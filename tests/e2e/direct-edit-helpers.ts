@@ -66,8 +66,11 @@ export const fieldBox = (page: Page, field: string): Locator =>
 const addButton = (page: Page, field: string): Locator =>
   page.locator(`[data-testid="edit-add"][data-add="${field}"]`).filter({ visible: true });
 
-/** Two taps closer than this, on the same spot of the screen, are a double tap: it selects a word. */
-const DOUBLE_TAP_MS = 350;
+/**
+ * Two taps closer than 300 ms, on the same spot of the screen, are a double tap: it selects a word.
+ * With a margin: a loaded machine sends the first one late (seen at 373 ms).
+ */
+const DOUBLE_TAP_MS = 500;
 const lastTap = new WeakMap<Page, number>();
 
 /**

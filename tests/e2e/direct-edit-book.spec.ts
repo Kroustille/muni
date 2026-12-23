@@ -262,6 +262,7 @@ test.describe("on a phone", () => {
       readingDays: await buildReadingDays(book.id, [{ day: parisDateKey(-1), page: 212 }]),
     });
     await openWork(page, book);
+    await page.clock.install();
 
     await status(page, t("status.read")).tap();
     await expect(toast(page)).toContainText(t("edit.saved.status"));
@@ -282,7 +283,8 @@ test.describe("on a phone", () => {
     expect(await stored(page, book.id)).toMatchObject(before);
 
     // Longer than the toast would have held them.
-    const watch = Date.now() + UNDO_MS + 1_500;
+    await page.clock.fastForward(UNDO_MS);
+    const watch = Date.now() + 1_500;
     while (Date.now() < watch) {
       await expect(celebration(page)).toHaveCount(0);
       await page.waitForTimeout(250);
@@ -302,14 +304,17 @@ test.describe("on a phone", () => {
     await signInReady(page);
     const book = await seedBareBook(page, "La Peste");
     await openWork(page, book);
+    await page.clock.install();
 
     await status(page, t("status.read")).tap();
     await expect(toast(page)).toContainText(t("edit.saved.status"));
+    await page.clock.fastForward(UNDO_MS - 1_000);
+    await expect(undo(page)).toBeVisible();
     await expect(celebration(page)).toHaveCount(0);
     expect(await outboxIds(page, "achievements")).toEqual([]);
+    await page.clock.fastForward(1_000);
     await expect(celebration(page)).toContainText(
       t("celebration.bookRead").replace("{title}", "La Peste"),
-      { timeout: UNDO_MS + 3_000 },
     );
     await expect(undo(page)).toHaveCount(0);
     await expect

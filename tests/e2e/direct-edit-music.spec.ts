@@ -5,6 +5,7 @@ import { expectNoSeriousA11yViolations, expectVisibleFocus } from "./a11y-helper
 import { PHONE, signInReady, t } from "./code-projects-helpers";
 import {
   add,
+  atSmallScreens,
   button,
   expectApart,
   expectFocusOn,
@@ -336,43 +337,38 @@ test.describe("on a phone", () => {
     await check("an address that isn't one");
   });
 
-  for (const [width, percent] of [
-    [320, 100],
-    [390, 200],
-    [320, 200],
-  ] as const) {
-    test(`nothing cut nor scrolling sideways at ${width} px and ${percent} % text`, async ({
-      page,
-    }) => {
-      test.slow();
-      await signInReady(page);
-      const check = async (where: string) => {
+  test("nothing cut nor scrolling sideways on small screens and with large text", async ({
+    page,
+  }) => {
+    test.slow();
+    await signInReady(page);
+    const check = (state: string) =>
+      atSmallScreens(page, state, async (where) => {
         await expectWhole(page, where);
         if ((await page.getByRole("dialog").count()) === 0) await expectApart(page, where);
-      };
-      await openMusic(page, await seedBareTrack(page));
-      await setScreen(page, width, percent);
-      await more(page).tap();
-      await check("bare, « Autres… » unfolded");
-      await openMusic(page, (await seedFullArtist(page)).artist);
-      await setScreen(page, width, percent);
-      await check("artist");
+      });
+    await openMusic(page, await seedBareTrack(page));
+    await setScreen(page, 320, 200);
+    await more(page).tap();
+    await check("bare, « Autres… » unfolded");
+    await openMusic(page, (await seedFullArtist(page)).artist);
+    await setScreen(page, 320, 200);
+    await check("artist");
 
-      await openMusic(page, (await seedFullTrack(page, LONG_WORDS)).track);
-      await setScreen(page, width, percent);
-      await check("track");
-      for (const field of ["title", "artist", "notes", "album", "year", "spotify"]) {
-        await openField(page, field);
-        await check(`${field} open`);
-        await leaveField(page, "escape");
-        await expect(input(page)).toHaveCount(0);
-      }
-      await typeInField(page, "soundcloud", "rien");
-      await leaveField(page, "enter");
-      await expect(message(page)).toBeVisible();
-      await check("an address that isn't one");
-    });
-  }
+    await openMusic(page, (await seedFullTrack(page, LONG_WORDS)).track);
+    await setScreen(page, 320, 200);
+    await check("track");
+    for (const field of ["title", "artist", "notes", "album", "year", "spotify"]) {
+      await openField(page, field);
+      await check(`${field} open`);
+      await leaveField(page, "escape");
+      await expect(input(page)).toHaveCount(0);
+    }
+    await typeInField(page, "soundcloud", "rien");
+    await leaveField(page, "enter");
+    await expect(message(page)).toBeVisible();
+    await check("an address that isn't one");
+  });
 });
 
 test.describe("on a computer", () => {

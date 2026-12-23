@@ -5,6 +5,7 @@ import { expectNoSeriousA11yViolations } from "./a11y-helpers";
 import { PHONE, signInReady, t } from "./code-projects-helpers";
 import {
   add,
+  atSmallScreens,
   button,
   expectApart,
   expectFocusOn,
@@ -446,47 +447,42 @@ test("axe in light and dark, and 44 px targets, read and edited", async ({ page 
   await check("« Comment suivre »");
 });
 
-for (const { width, percent } of [
-  { width: 320, percent: 100 },
-  { width: 390, percent: 200 },
-  { width: 320, percent: 200 },
-]) {
-  test(`nothing cut nor scrolling sideways at ${width} px and ${percent} % text`, async ({
-    page,
-  }) => {
-    test.slow();
-    await signInReady(page);
-    const check = async (where: string) => {
+test("nothing cut nor scrolling sideways on small screens and with large text", async ({
+  page,
+}) => {
+  test.slow();
+  await signInReady(page);
+  const check = (state: string) =>
+    atSmallScreens(page, state, async (where) => {
       await expectWhole(page, where);
-      await expectApart(page, where);
-    };
-    await seedFinished(page);
-    await open(page, await seedBareGoal(page, { title: "Rétrospective cinématographique" }));
-    await setScreen(page, width, percent);
-    await expect(page.getByTestId("goal-counted-row")).toHaveCount(2);
-    await check("bare");
-    const goal = await seedFullGoal(page, {
-      title: "Relire les encyclopédies anticonstitutionnellement",
-      periodKind: "custom",
-      startDate: "2025-09-17",
-      endDate: "2026-09-24",
+      if ((await page.getByRole("dialog").count()) === 0) await expectApart(page, where);
     });
-    await open(page, goal);
-    await setScreen(page, width, percent);
-    await check("full");
-    await openField(page, "reflection");
-    await check("réflexion open");
-    await leaveField(page, "escape");
-    const period = await openField(page, "period");
-    await period.getByTestId("goal-end").fill("");
-    await period.getByTestId("goal-start").focus();
-    await expectWhole(page, "« Période », a date missing");
-    await close(page);
-    await expect(page.getByRole("dialog")).toHaveCount(0);
-    await openField(page, "follow");
-    await expectWhole(page, "« Comment suivre »");
+  await seedFinished(page);
+  await open(page, await seedBareGoal(page, { title: "Rétrospective cinématographique" }));
+  await setScreen(page, 320, 200);
+  await expect(page.getByTestId("goal-counted-row")).toHaveCount(2);
+  await check("bare");
+  const goal = await seedFullGoal(page, {
+    title: "Relire les encyclopédies anticonstitutionnellement",
+    periodKind: "custom",
+    startDate: "2025-09-17",
+    endDate: "2026-09-24",
   });
-}
+  await open(page, goal);
+  await setScreen(page, 320, 200);
+  await check("full");
+  await openField(page, "reflection");
+  await check("réflexion open");
+  await leaveField(page, "escape");
+  const period = await openField(page, "period");
+  await period.getByTestId("goal-end").fill("");
+  await period.getByTestId("goal-start").focus();
+  await check("« Période », a date missing");
+  await close(page);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await openField(page, "follow");
+  await check("« Comment suivre »");
+});
 
 test.describe("with the keyboard alone", () => {
   test.use({ viewport: { width: 1280, height: 800 }, isMobile: false, hasTouch: false });

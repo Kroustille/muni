@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 
 import { achievementToWire, type Achievement } from "../../src/domain/achievement";
 import { codeProgressToWire } from "../../src/domain/code-progress";
@@ -11,7 +11,7 @@ import { musicCompositionToWire } from "../../src/domain/music-composition";
 import { personToWire, type Person } from "../../src/domain/person";
 import { practiceExerciseToWire } from "../../src/domain/practice-exercise";
 import { souvenirToWire, type Souvenir } from "../../src/domain/souvenir";
-import { PHONE, signInReady, t } from "./code-projects-helpers";
+import { PHONE, signInReady as signInOnce, t } from "./code-projects-helpers";
 import {
   comeBack,
   killAndReopen,
@@ -40,6 +40,24 @@ import { buildItem, seedLocal } from "./today-helpers";
  * gives the exact text back.
  */
 test.use(PHONE);
+
+// Each test has its own account, and the whole file would last minutes in one worker.
+test.describe.configure({ mode: "parallel" });
+
+const signedIn = new WeakSet<BrowserContext>();
+/** One account for a whole test. Leaves the tab on the app's origin, without the app in it. */
+async function signInReady(page: Page): Promise<void> {
+  if (!signedIn.has(page.context())) await signInOnce(page);
+  signedIn.add(page.context());
+  await page.goto("/icon.svg");
+}
+
+/** `round` in a new tab of the same device, so that the last one's toast doesn't follow it. */
+async function inNewTab(page: Page, round: (tab: Page) => Promise<void>): Promise<void> {
+  const tab = await page.context().newPage();
+  await round(tab);
+  for (const open of page.context().pages()) if (open !== page) await open.close();
+}
 
 const COPY_PREFIX = "muni.unfinished:";
 /** 300 characters, without a space at the end: spaces around a text aren't kept. */
@@ -573,34 +591,40 @@ const EXITS: {
 ];
 
 for (const kept of KEPT) {
-  for (const { name, open = openPage, leave } of EXITS) {
-    test(`${kept.name}, ${name}: the words are saved, and « Annuler » is there`, async ({
-      page,
-    }) => {
-      const thing = await kept.start(page);
-      const { id, before, added } = thing;
+  test(`${kept.name}, left in four ways: the words are saved, and « Annuler » is there`, async ({
+    page,
+  }) => {
+    test.slow();
+    await signInReady(page);
+    for (const { name, open = openPage, leave } of EXITS) {
+      await test.step(name, () =>
+        inNewTab(page, async (tab) => {
+          const thing = await kept.start(tab);
+          const { id, before, added } = thing;
 
-      // Undone on the page reached.
-      await open(page, thing, kept);
-      const typed = await typeWords(page, before, added);
-      await leave(page, thing, kept);
-      await expect(toast(page).getByRole("button", { name: t("action.cancel") })).toBeVisible();
-      await expectStored(page, id, typed);
-      await undo(page);
-      await expectStored(page, id, before);
-      await expect(toast(page)).toHaveCount(0);
+          // Undone on the page reached.
+          await open(tab, thing, kept);
+          const typed = await typeWords(tab, before, added);
+          await leave(tab, thing, kept);
+          await expect(toast(tab).getByRole("button", { name: t("action.cancel") })).toBeVisible();
+          await expectStored(tab, id, typed);
+          await undo(tab);
+          await expectStored(tab, id, before);
+          await expect(toast(tab)).toHaveCount(0);
 
-      // Kept: the page reopened reads them, and nothing is left aside.
-      await open(page, thing, kept);
-      await typeWords(page, before, added);
-      await leave(page, thing, kept);
-      await expectStored(page, id, typed);
-      await openPage(page, thing);
-      await expect(words(page)).toContainText(typed);
-      await expect(offer(page)).toHaveCount(0);
-      expect(await copies(page)).toEqual([]);
-    });
-  }
+          // Kept: the page reopened reads them, and nothing is left aside.
+          await open(tab, thing, kept);
+          await typeWords(tab, before, added);
+          await leave(tab, thing, kept);
+          await expectStored(tab, id, typed);
+          await openPage(tab, thing);
+          await expect(words(tab)).toContainText(typed);
+          await expect(offer(tab)).toHaveCount(0);
+          expect(await copies(tab)).toEqual([]);
+        }),
+      );
+    }
+  });
 }
 
 test("offline, a link that loads the next page whole keeps the words and « Annuler »", async ({
@@ -641,87 +665,87 @@ test("offline, a link that loads the next page whole keeps the words and « Annu
 // ---------------------------------------------------------------------------------------------
 
 for (const kept of KEPT) {
-  test(`${kept.name}, in the background the words are saved and the field stays open`, async ({
-    page,
-  }) => {
-    const thing = await kept.start(page);
-    const { id, before, added } = thing;
-    await openPage(page, thing);
-    const typed = await typeWords(page, before, added);
+  test(`${kept.name}, the app left, or killed: no word is lost`, async ({ page: first }) => {
+    test.slow();
+    await signInReady(first);
+    await test.step("in the background the words are saved and the field stays open", () =>
+      inNewTab(first, async (page) => {
+        const thing = await kept.start(page);
+        const { id, before, added } = thing;
+        await openPage(page, thing);
+        const typed = await typeWords(page, before, added);
 
-    await sendToBackground(page);
-    await expectStored(page, id, typed);
-    await comeBack(page);
-    await expect(input(page)).toHaveValue(typed);
-    await expect(toast(page)).toHaveCount(0);
+        await sendToBackground(page);
+        await expectStored(page, id, typed);
+        await comeBack(page);
+        await expect(input(page)).toHaveValue(typed);
+        await expect(toast(page)).toHaveCount(0);
 
-    // The typing goes on; « Annuler » returns to the text from before all of it (FR-023).
-    await page.keyboard.type(" Fin.");
-    await leaveField(page, "ok");
-    await expectStored(page, id, `${typed} Fin.`);
-    await undo(page);
-    await expectStored(page, id, before);
-  });
+        // The typing goes on; « Annuler » returns to the text from before all of it (FR-023).
+        await page.keyboard.type(" Fin.");
+        await leaveField(page, "ok");
+        await expectStored(page, id, `${typed} Fin.`);
+        await undo(page);
+        await expectStored(page, id, before);
+      }));
 
-  test(`${kept.name}, killed in the background, then reopened: the words are in it`, async ({
-    page,
-  }) => {
-    const thing = await kept.start(page);
-    const { id, before, added } = thing;
-    await openPage(page, thing);
-    const typed = await typeWords(page, before, added);
-    await sendToBackground(page);
-    const next = await killAndReopen(page);
-    await expect(words(next)).toContainText(typed);
-    await expectStored(next, id, typed);
-    await expect(offer(next)).toHaveCount(0);
-  });
+    await test.step("killed in the background, then reopened: the words are in it", () =>
+      inNewTab(first, async (page) => {
+        const thing = await kept.start(page);
+        const { id, before, added } = thing;
+        await openPage(page, thing);
+        const typed = await typeWords(page, before, added);
+        await sendToBackground(page);
+        const next = await killAndReopen(page);
+        await expect(words(next)).toContainText(typed);
+        await expectStored(next, id, typed);
+        await expect(offer(next)).toHaveCount(0);
+      }));
 
-  test(`${kept.name}, killed while typing: the words are saved at the next opening, and can be undone`, async ({
-    page,
-  }) => {
-    const thing = await kept.start(page);
-    const { id, before, added } = thing;
-    await openPage(page, thing);
-    const typed = await typeWords(page, before, added);
-    // The copy is at most one second old (FR-024).
-    await expect.poll(() => copies(page), { timeout: 1_000 }).toEqual([typed]);
+    await test.step("killed while typing: the words are saved at the next opening, and can be undone", () =>
+      inNewTab(first, async (page) => {
+        const thing = await kept.start(page);
+        const { id, before, added } = thing;
+        await openPage(page, thing);
+        const typed = await typeWords(page, before, added);
+        // The copy is at most one second old (FR-024).
+        await expect.poll(() => copies(page), { timeout: 1_000 }).toEqual([typed]);
 
-    const next = await killAndReopen(page);
-    await expect(words(next)).toContainText(typed);
-    await expect(toast(next)).toContainText(t("edit.found.saved"));
-    await expectStored(next, id, typed);
-    await undo(next);
-    await expectStored(next, id, before);
-    expect(await copies(next)).toEqual([]);
-  });
+        const next = await killAndReopen(page);
+        await expect(words(next)).toContainText(typed);
+        await expect(toast(next)).toContainText(t("edit.found.saved"));
+        await expectStored(next, id, typed);
+        await undo(next);
+        await expectStored(next, id, before);
+        expect(await copies(next)).toEqual([]);
+      }));
 
-  test(`${kept.name}, killed after it changed elsewhere: the newer one stays, the words are offered`, async ({
-    page,
-  }) => {
-    const thing = await kept.start(page);
-    const { id, before, added } = thing;
-    await openPage(page, thing);
-    const typed = await typeWords(page, before, added);
-    await thing.writeElsewhere({ text: OTHER });
-    await expectStored(page, id, OTHER);
-    await expect.poll(() => copies(page)).toEqual([typed]);
+    await test.step("killed after it changed elsewhere: the newer one stays, the words are offered", () =>
+      inNewTab(first, async (page) => {
+        const thing = await kept.start(page);
+        const { id, before, added } = thing;
+        await openPage(page, thing);
+        const typed = await typeWords(page, before, added);
+        await thing.writeElsewhere({ text: OTHER });
+        await expectStored(page, id, OTHER);
+        await expect.poll(() => copies(page)).toEqual([typed]);
 
-    const next = await killAndReopen(page);
-    await expect(offer(next)).toContainText(t("edit.found"));
-    await expect(words(next)).toContainText(OTHER);
-    expect(await stored(next, id)).toBe(OTHER);
+        const next = await killAndReopen(page);
+        await expect(offer(next)).toContainText(t("edit.found"));
+        await expect(words(next)).toContainText(OTHER);
+        expect(await stored(next, id)).toBe(OTHER);
 
-    // Offered as long as nothing was decided.
-    await next.reload();
-    await offer(next).getByTestId("edit-found-resume").tap();
-    await expect(input(next)).toBeFocused();
-    await expect(input(next)).toHaveValue(typed);
-    expect(await stored(next, id)).toBe(OTHER);
-    await leaveField(next, "ok");
-    await expectStored(next, id, typed);
-    await undo(next);
-    await expectStored(next, id, OTHER);
+        // Offered as long as nothing was decided.
+        await next.reload();
+        await offer(next).getByTestId("edit-found-resume").tap();
+        await expect(input(next)).toBeFocused();
+        await expect(input(next)).toHaveValue(typed);
+        expect(await stored(next, id)).toBe(OTHER);
+        await leaveField(next, "ok");
+        await expectStored(next, id, typed);
+        await undo(next);
+        await expectStored(next, id, OTHER);
+      }));
   });
 }
 
@@ -730,77 +754,81 @@ for (const kept of KEPT) {
 // ---------------------------------------------------------------------------------------------
 
 for (const kept of KEPT) {
-  test(`${kept.name}, a sync that changes the text leaves the typed words alone, and « Annuler » brings it`, async ({
-    page,
+  test(`${kept.name}, changed or deleted on another device: the typed words stay`, async ({
+    page: first,
   }) => {
-    const thing = await kept.start(page);
-    const { id, before, added } = thing;
-    await openPage(page, thing);
+    test.slow();
+    await signInReady(first);
+    await test.step("a sync that changes the text leaves the typed words alone, and « Annuler » brings it", () =>
+      inNewTab(first, async (page) => {
+        const thing = await kept.start(page);
+        const { id, before, added } = thing;
+        await openPage(page, thing);
 
-    // Open and not touched yet: the field follows (FR-026).
-    await openField(page, (await words(page).getAttribute("data-field"))!);
-    const first = `${before} Lu sur l'ordinateur.`;
-    await thing.writeElsewhere({ text: first });
-    await expect(input(page)).toHaveValue(first);
+        // Open and not touched yet: the field follows (FR-026).
+        await openField(page, (await words(page).getAttribute("data-field"))!);
+        const first = `${before} Lu sur l'ordinateur.`;
+        await thing.writeElsewhere({ text: first });
+        await expect(input(page)).toHaveValue(first);
 
-    const typed = await typeWords(page, first, added);
-    await thing.writeElsewhere({ text: OTHER });
-    await expectStored(page, id, OTHER);
-    await expect(input(page)).toHaveValue(typed);
-    await expect(input(page)).toBeFocused();
+        const typed = await typeWords(page, first, added);
+        await thing.writeElsewhere({ text: OTHER });
+        await expectStored(page, id, OTHER);
+        await expect(input(page)).toHaveValue(typed);
+        await expect(input(page)).toBeFocused();
 
-    await leaveField(page, "ok");
-    await expect(toast(page)).toContainText(t("edit.elsewhere"));
-    await expectStored(page, id, typed);
-    await expect(words(page)).toContainText(typed);
-    await undo(page);
-    await expectStored(page, id, OTHER);
-    await expect(words(page)).toContainText(OTHER);
-  });
+        await leaveField(page, "ok");
+        await expect(toast(page)).toContainText(t("edit.elsewhere"));
+        await expectStored(page, id, typed);
+        await expect(words(page)).toContainText(typed);
+        await undo(page);
+        await expectStored(page, id, OTHER);
+        await expect(words(page)).toContainText(OTHER);
+      }));
 
-  test(`${kept.name}, deleted on another device while typing: « Restaurer » keeps the words`, async ({
-    page,
-  }) => {
-    const thing = await kept.start(page);
-    const { id, before, added } = thing;
-    await openPage(page, thing);
-    const typed = await typeWords(page, before, added);
-    await thing.writeElsewhere({ deletedAt: new Date().toISOString() });
-    await expect.poll(() => isDeleted(page, id)).toBe(true);
-    await expect(input(page)).toHaveValue(typed);
+    await test.step("deleted on another device while typing: « Restaurer » keeps the words", () =>
+      inNewTab(first, async (page) => {
+        const thing = await kept.start(page);
+        const { id, before, added } = thing;
+        await openPage(page, thing);
+        const typed = await typeWords(page, before, added);
+        await thing.writeElsewhere({ deletedAt: new Date().toISOString() });
+        await expect.poll(() => isDeleted(page, id)).toBe(true);
+        await expect(input(page)).toHaveValue(typed);
 
-    await leaveField(page, "ok");
-    await expect(page.getByTestId("edit-gone")).toBeVisible();
-    await page.getByTestId("edit-gone-restore").tap();
-    await expect.poll(() => isDeleted(page, id)).toBe(false);
-    await expectStored(page, id, typed);
-    await openPage(page, thing);
-    await expect(words(page)).toContainText(typed);
-  });
+        await leaveField(page, "ok");
+        await expect(page.getByTestId("edit-gone")).toBeVisible();
+        await page.getByTestId("edit-gone-restore").tap();
+        await expect.poll(() => isDeleted(page, id)).toBe(false);
+        await expectStored(page, id, typed);
+        await openPage(page, thing);
+        await expect(words(page)).toContainText(typed);
+      }));
 
-  if (kept.entry) continue;
-  test(`${kept.name}, deleted on another device, then left by going back: the page restores both`, async ({
-    page,
-  }) => {
-    const thing = await kept.start(page);
-    const { id, before, added } = thing;
-    await openFromList(page, thing, kept);
-    const typed = await typeWords(page, before, added);
-    await thing.writeElsewhere({ deletedAt: new Date().toISOString() });
-    await expect.poll(() => isDeleted(page, id)).toBe(true);
-    await goBackTo(page, kept);
-    await expect.poll(() => copies(page)).toEqual([typed]);
+    // A day has no page of its own to go back from.
+    if (kept.entry) return;
+    await test.step("deleted on another device, then left by going back: the page restores both", () =>
+      inNewTab(first, async (page) => {
+        const thing = await kept.start(page);
+        const { id, before, added } = thing;
+        await openFromList(page, thing, kept);
+        const typed = await typeWords(page, before, added);
+        await thing.writeElsewhere({ deletedAt: new Date().toISOString() });
+        await expect.poll(() => isDeleted(page, id)).toBe(true);
+        await goBackTo(page, kept);
+        await expect.poll(() => copies(page)).toEqual([typed]);
 
-    await page.goto(thing.path);
-    await page.getByTestId("edit-gone-restore").tap();
-    await expect(words(page)).toContainText(before.slice(0, 40));
-    // In the story, or offered under it.
-    if ((await stored(page, id)) !== typed) {
-      await offer(page).getByTestId("edit-found-resume").tap();
-      await expect(input(page)).toHaveValue(typed);
-      await leaveField(page, "ok");
-    }
-    await expectStored(page, id, typed);
+        await page.goto(thing.path);
+        await page.getByTestId("edit-gone-restore").tap();
+        await expect(words(page)).toContainText(before.slice(0, 40));
+        // In the story, or offered under it.
+        if ((await stored(page, id)) !== typed) {
+          await offer(page).getByTestId("edit-found-resume").tap();
+          await expect(input(page)).toHaveValue(typed);
+          await leaveField(page, "ok");
+        }
+        await expectStored(page, id, typed);
+      }));
   });
 }
 
