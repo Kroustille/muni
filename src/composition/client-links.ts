@@ -1,10 +1,6 @@
 import type { FitnessWorkoutUseCases } from "../application/fitness/workout";
 import { lastProgressOn } from "../application/code-projects/derived";
 import { ideasOfProject } from "../application/code-projects/project-days";
-import {
-  createProjectLinkActions,
-  type ProjectLinkActions,
-} from "../application/code-projects/project-link-actions";
 import type { CodeProgressUseCases } from "../application/code-projects/progress-use-cases";
 import type { CodeProjectUseCases } from "../application/code-projects/project-use-cases";
 import { createLinkSearch, type LinkSearch } from "../application/links/link-search";
@@ -39,8 +35,6 @@ export type ClientLinksBundle = {
   linkSearch: LinkSearch;
   /** null when no writer is wired: the UI then hides « Relier à… ». */
   souvenirLinkActions: SouvenirLinkActions | null;
-  /** Writes of the links a project owns (020); null without code projects. */
-  projectLinkActions: ProjectLinkActions | null;
 };
 
 /** Liés (016 US6): read side over the 015 souvenir store, the item store, plants and workouts. */
@@ -188,8 +182,5 @@ export function wireClientLinks(deps: {
     linkView,
     linkSearch,
     souvenirLinkActions: deps.souvenirLinkActions ?? null,
-    projectLinkActions: code
-      ? createProjectLinkActions({ projects: code.projects, items: deps.items })
-      : null,
   };
 }

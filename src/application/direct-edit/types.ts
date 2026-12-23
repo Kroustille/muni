@@ -1,22 +1,25 @@
 import type { BookQuotePatch } from "@/application/books/book-quotes";
 import type { ManualAchievementPatch } from "@/application/memories-growth/achievement-use-cases";
+import type { CodeProjectPatch } from "@/application/code-projects/project-use-cases";
 import type { GoalPatch } from "@/application/memories-growth/goal-use-cases";
 import type { SouvenirPatch } from "@/application/memories-growth/souvenir-use-cases";
 import type { MovieQuotePatch } from "@/application/movies/movie-quotes";
 import type { NamedEntityPatch } from "@/application/people-places/people-places-use-cases";
 import type { Achievement } from "@/domain/achievement";
 import type { BookQuote } from "@/domain/book-quote";
-import type { CodeProject, CodeProjectLink } from "@/domain/code-project";
+import type { CodeProject } from "@/domain/code-project";
 import type { Cookbook } from "@/domain/cookbook";
 import type { Goal } from "@/domain/goal";
 import type { Item, ItemPatch } from "@/domain/item";
 import type { MovieQuote } from "@/domain/movie-quote";
 import type { NamedEntity, NamedEntityKind } from "@/domain/named-entity";
+import type { ProjectDayPatch, ProjectDayRow } from "@/domain/project-day";
 import type { Souvenir } from "@/domain/souvenir";
 
 /**
  * What can be edited in its own page (028). Later stages add theirs. `recipe_source`: a recipe, by
  * its id, for its ouvrage and page. `cookbook`: the ouvrage itself, shared by all its recipes.
+ * `code_progress`: a project's day, by its `projectDayId`.
  */
 export type OwnerKind =
   | "souvenir"
@@ -27,6 +30,7 @@ export type OwnerKind =
   | "person"
   | "place"
   | "code_project"
+  | "code_progress"
   | "recipe_source"
   | "cookbook"
   | "goal"
@@ -63,10 +67,13 @@ export type FieldEdit =
       owner: { kind: NamedEntityKind; id: string };
       change: (current: NamedEntity) => NamedEntityPatch;
     }
-  /** Its links only, until the project's page is edited in place too (stage 5). */
   | {
       owner: { kind: "code_project"; id: string };
-      change: (current: CodeProject) => { links: readonly CodeProjectLink[] };
+      change: (current: CodeProject) => CodeProjectPatch;
+    }
+  | {
+      owner: { kind: "code_progress"; id: string };
+      change: (current: ProjectDayRow) => ProjectDayPatch;
     }
   | {
       owner: { kind: "recipe_source"; id: string };

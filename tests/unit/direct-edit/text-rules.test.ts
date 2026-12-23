@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { createCodeProgressUseCases } from "@/application/code-projects/progress-use-cases";
+import { createCodeProjectUseCases } from "@/application/code-projects/project-use-cases";
 import {
   readTyped,
   sameText,
@@ -21,6 +23,7 @@ import { newMovieQuote } from "@/domain/movie-quote";
 
 import { InMemoryItemRepository } from "../../helpers/in-memory-item-repository";
 import { memorySyncedStore } from "../../helpers/memory-synced-store";
+import { memoryCodeProjectStores } from "../code-projects/fixtures";
 
 const title: TextRules = { required: true, max: 10, lines: "one" };
 const story: TextRules = { required: false, max: 10, lines: "many" };
@@ -53,6 +56,18 @@ describe("the limits of the fields", () => {
   const createdAt = "2026-12-22T10:00:00.000Z";
   const now = () => Date.parse(createdAt);
 
+  const projectUseCases = () => {
+    const deps = {
+      stores: memoryCodeProjectStores(),
+      meta: new InMemoryItemRepository().meta,
+      idGenerator: { newId: () => ID },
+      now,
+    };
+    return {
+      projects: createCodeProjectUseCases(deps),
+      days: createCodeProgressUseCases(deps),
+    };
+  };
   const peoplePlaces = () =>
     createPeoplePlacesUseCases({
       stores: { persons: memorySyncedStore(), places: memorySyncedStore() },
@@ -110,7 +125,14 @@ describe("the limits of the fields", () => {
     },
     person: (field, value) => peoplePlaces().people.create({ name: "Léa", [field]: value }),
     place: (field, value) => peoplePlaces().places.create({ name: "Lyon", [field]: value }),
-    code_project: () => Promise.reject(new Error("no text yet")),
+    code_project: (field, value) => projectUseCases().projects.createProject({ name: value }),
+    async code_progress(field, value) {
+      const { projects, days } = projectUseCases();
+      const { id } = await projects.createProject({ name: "Carnet" });
+      const day = "2026-12-01";
+      await days.recordProgress(id, day);
+      return (await days.editDay(id, day, () => ({ [field]: value }))).after;
+    },
     recipe_source: () => Promise.reject(new Error("typed in a sheet")),
     cookbook: () => Promise.reject(new Error("typed in a sheet")),
     async goal(field, value) {

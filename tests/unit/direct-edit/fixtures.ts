@@ -2,6 +2,7 @@ import { createBookQuoteUseCases } from "@/application/books/book-quotes";
 import { createCookbookUseCases } from "@/application/cookbooks/cookbook-use-cases";
 import { createDirectEdits } from "@/application/direct-edit/direct-edits";
 import { createRemoveIfUnused } from "@/application/direct-edit/remove-if-unused";
+import { createCodeProgressUseCases } from "@/application/code-projects/progress-use-cases";
 import { createCodeProjectUseCases } from "@/application/code-projects/project-use-cases";
 import { createIdeaUseCases } from "@/application/ideas/idea-use-cases";
 import { createItemUseCases } from "@/application/items";
@@ -74,11 +75,12 @@ export function editWorld() {
     idGenerator,
     now,
   });
-  const projects = createCodeProjectUseCases({
-    stores: memoryCodeProjectStores(),
-    meta,
-    idGenerator,
-    now,
+  const projectStores = memoryCodeProjectStores();
+  const projectDeps = { stores: projectStores, meta, idGenerator, now, today: () => TODAY };
+  const projects = createCodeProjectUseCases(projectDeps);
+  const projectDays = createCodeProgressUseCases({
+    ...projectDeps,
+    ideas: { list: () => repository.query({ type: "idea" }) },
   });
   const goalStore = memorySyncedStore<Goal>();
   const goals = createGoalUseCases({
@@ -104,6 +106,7 @@ export function editWorld() {
     souvenirs,
     achievements: achievementUseCases,
     projects,
+    projectDays,
     cookbooks,
     people,
     places,
@@ -134,6 +137,8 @@ export function editWorld() {
     bookQuotes,
     movieQuotes,
     projects,
+    projectDays,
+    projectStores,
     cookbooks,
     cookbookRepository,
     people,

@@ -26,6 +26,7 @@ export type ClientCodeProjectsBundle = {
 
 const PROJECT_WRITES = [
   "createProject",
+  "editProject",
   "updateProject",
   "setProjectLinks",
   "archiveProject",
@@ -40,6 +41,7 @@ const PROGRESS_WRITES = [
   "removeProgress",
   "restoreProgress",
   "setNote",
+  "editDay",
 ] as const satisfies readonly (keyof CodeProgressUseCases)[];
 
 /** 020 Projets de code: IndexedDB stores, use cases and the `/api/sync/code-projects` engine. */
@@ -79,7 +81,10 @@ export function wireClientCodeProjects(deps: {
       deps.onLocalWrite,
     ),
     codeProgressUseCases: wrapUseCasesAfterLocalWrite(
-      createCodeProgressUseCases(useCaseDeps),
+      createCodeProgressUseCases({
+        ...useCaseDeps,
+        ideas: { list: () => deps.items.query({ type: "idea" }) },
+      }),
       PROGRESS_WRITES,
       deps.onLocalWrite,
     ),

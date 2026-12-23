@@ -26,6 +26,7 @@ export function wireClientDirectEdits(deps: {
   souvenirs: DirectEditsDeps["souvenirs"];
   achievements: DirectEditsDeps["achievements"];
   projects: DirectEditsDeps["projects"];
+  projectDays: DirectEditsDeps["projectDays"];
   bookQuotes: BookQuoteUseCases;
   movieQuotes: MovieQuoteUseCases;
   cookbooks: CookbookUseCases;
@@ -46,6 +47,7 @@ export function wireClientDirectEdits(deps: {
     souvenirs: deps.souvenirs,
     achievements: deps.achievements,
     projects: deps.projects,
+    projectDays: deps.projectDays,
     cookbooks: deps.cookbooks,
     people: deps.peoplePlaces.people,
     places: deps.peoplePlaces.places,

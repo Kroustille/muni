@@ -693,6 +693,10 @@ function buildClientContext(): Promise<ClientContext> {
       ideas: freeIdeaUseCases,
       projects: codeProjects.codeProjectUseCases,
       today: () => codeProjects.codeProgressUseCases.today(),
+      deletedIdeas: async () =>
+        (await repository.query({ type: "idea", includeDeleted: true })).filter(
+          (idea) => idea.deletedAt !== null,
+        ),
     });
     // 021's status actions (read view, resurfacing) on a project idea write its day and its rank
     // through the 024 use cases; a free idea keeps 021's plain status write.
@@ -799,7 +803,12 @@ function buildClientContext(): Promise<ClientContext> {
         ideas: ideaUseCases,
         souvenirs: memoriesGrowthSync.souvenirUseCases,
         achievements: achievements.achievementUseCases,
-        projects: codeProjects.codeProjectUseCases,
+        projects: {
+          ...codeProjects.codeProjectUseCases,
+          deleteProject: (id) => projectIdeaUseCases.deleteProjectWithIdeas(id),
+          restoreProject: (id) => projectIdeaUseCases.restoreDeletedProject(id),
+        },
+        projectDays: codeProjects.codeProgressUseCases,
         bookQuotes: bookQuoteUseCases,
         movieQuotes: movieQuoteUseCases,
         cookbooks: cookbookSync.cookbookUseCases,

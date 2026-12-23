@@ -28,7 +28,6 @@ vi.mock("@/components/links/use-linked", () => ({
   useLinked: () => ({
     groups: page.groups,
     actions: {},
-    projectActions: { setProjectItems() {} },
   }),
 }));
 vi.mock("@/components/links/link-picker", () => ({
@@ -332,17 +331,20 @@ describe("the card", () => {
     expect(html).toContain("Élément supprimé");
   });
 
-  it("without `direct`, « Terminé » saves the picks of a project, a gone item included", () => {
+  it("a project picks its souvenirs and its items, a gone one included, each saved at once", () => {
     const gone = entry("item", "gone", { direction: "outgoing", summary: null });
     page.groups = [
       { kind: "souvenir", entries: [entry("souvenir", "diner")] },
       { kind: "item", entries: [entry("item", "b1", { direction: "outgoing" }), gone] },
     ];
-    const html = render({ target: { kind: "code_project", id: "p1" }, itemType: undefined });
+    const html = render({
+      target: { kind: "code_project", id: "p1" },
+      itemType: undefined,
+      direct: true,
+    });
     expect(rows(html)).toBe(3);
-    expect(page.scoped).toBe(0);
-    expect(picker().live).toBeUndefined();
-    expect(picker().onDone).toBeDefined();
+    expect(picker().live).toBeDefined();
+    expect(picker().onDone).toBeUndefined();
     expect(picker().kinds).toEqual(["souvenir", "item"]);
     expect(names(picker().initialSelection)).toEqual(["diner", "b1", "gone"]);
   });

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import type { EntityRef, LinkedKind } from "@/application/links/link-view";
+import type { EntityRef } from "@/application/links/link-view";
 import type { ItemType } from "@/domain/item";
 import { applySouvenirSelection, toSouvenirLink } from "@/application/links/souvenir-link-actions";
 import { LinkPicker } from "./link-picker";
@@ -34,13 +34,13 @@ export function LinkedSection({ direct = false, itemType, ...props }: LinkedSect
   );
 }
 
-/** On a page not edited in place yet (a workout, a plant, a project): « Terminé » saves the picks. */
+/** On a page not edited in place yet (a workout, a plant): « Terminé » saves the picks. */
 function SheetLinkedSection({
   target,
   testId = "detail-linked",
   pickerTestId = "detail-link-picker",
 }: Omit<LinkedSectionProps, "direct" | "itemType">) {
-  const { groups, actions, projectActions = null } = useLinked(target);
+  const { groups, actions } = useLinked(target);
   const [pickerOpen, setPickerOpen] = useState(false);
   // Souvenirs can link to this kind: « Créer un souvenir » (015 sheet) and, with a writer, « Relier à… ».
   const canCreate = toSouvenirLink(target) !== null;
@@ -50,10 +50,6 @@ function SheetLinkedSection({
 
   // Souvenirs linking here are the picker's starting selection (links live on the souvenir).
   const linkedSouvenirs = linkedCandidates(groups, "souvenir", "incoming");
-  // 020: a project picks its items too. It owns these links: a gone item stays until removed here
-  // (spec US6 §4).
-  const setItems = target.kind === "code_project" ? projectActions?.setProjectItems : undefined;
-  const linkedItems = setItems ? linkedCandidates(groups, "item", "outgoing", true) : [];
 
   return (
     <LinkedCard
@@ -67,19 +63,16 @@ function SheetLinkedSection({
         <LinkPicker
           open={pickerOpen}
           onClose={() => setPickerOpen(false)}
-          kinds={setItems ? ["souvenir", "item"] : ["souvenir"]}
-          initialSelection={[...linkedSouvenirs, ...linkedItems]}
-          onDone={async (selection) => {
-            const idsOf = (kind: LinkedKind) =>
-              selection.filter(({ ref }) => ref.kind === kind).map(({ ref }) => ref.id);
-            await applySouvenirSelection(
+          kinds={["souvenir"]}
+          initialSelection={linkedSouvenirs}
+          onDone={(selection) =>
+            applySouvenirSelection(
               actions,
               target,
               linkedSouvenirs.map(({ ref }) => ref.id),
-              idsOf("souvenir"),
-            );
-            await setItems?.(target.id, idsOf("item"));
-          }}
+              selection.filter(({ ref }) => ref.kind === "souvenir").map(({ ref }) => ref.id),
+            )
+          }
         />
       ) : null}
     </LinkedCard>

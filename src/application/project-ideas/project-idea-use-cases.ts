@@ -98,6 +98,11 @@ export type ProjectIdeaUseCases = {
   /** Deletes the project, then each of its live ideas (FR-020). */
   deleteProjectWithIdeas(projectId: string): Promise<ProjectDeletion>;
   restoreProjectWithIdeas(token: ProjectDeletion): Promise<void>;
+  /**
+   * « Restaurer » (028): a project deleted on another device, with the ideas its deletion took:
+   * they were deleted right after it, and none deleted before comes back.
+   */
+  restoreDeletedProject(projectId: string): Promise<void>;
 };
 
 export type ProjectIdeaUseCasesDeps = {
@@ -107,6 +112,8 @@ export type ProjectIdeaUseCasesDeps = {
     CodeProjectUseCases,
     "getProject" | "listProjects" | "deleteProject" | "restoreProject"
   >;
+  /** The device's deleted ideas; without it, « Restaurer » brings the project back alone. */
+  deletedIdeas?: () => Promise<Item[]>;
   /** The device's calendar day (`YYYY-MM-DD`), as 020's progress uses. */
   today: () => string;
 };
@@ -313,6 +320,17 @@ export function createProjectIdeaUseCases(deps: ProjectIdeaUseCasesDeps): Projec
     async restoreProjectWithIdeas({ projectId, ideaIds }) {
       await projects.restoreProject(projectId);
       for (const id of ideaIds) await items.restoreItem(id);
+    },
+
+    async restoreDeletedProject(projectId) {
+      const deletedAt = (await projects.getProject(projectId, { includeDeleted: true }))?.deletedAt;
+      const deleted = (await deps.deletedIdeas?.()) ?? [];
+      await projects.restoreProject(projectId);
+      if (deletedAt == null) return;
+      for (const idea of deleted) {
+        if (idea.projectId !== projectId || idea.deletedAt === null) continue;
+        if (Date.parse(idea.deletedAt) >= Date.parse(deletedAt)) await items.restoreItem(idea.id);
+      }
     },
   };
 }

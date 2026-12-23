@@ -1,3 +1,5 @@
+import { CODE_PROGRESS_NOTE_MAX } from "@/domain/code-progress";
+import { CODE_PROJECT_NAME_MAX } from "@/domain/code-project";
 import { ITEM_TEXT_MAX_LENGTH, ITEM_TITLE_MAX_LENGTH } from "@/domain/item-limits";
 import { NAMED_ENTITY_NOTE_MAX } from "@/domain/named-entity";
 import { PERSON_NAME_MAX } from "@/domain/person";
@@ -45,7 +47,12 @@ export const TEXT_RULES: Readonly<Record<OwnerKind, Readonly<Record<string, Text
     name: { required: true, max: PLACE_NAME_MAX, lines: "one" },
     note: { required: false, max: NAMED_ENTITY_NOTE_MAX, lines: "many" },
   },
-  code_project: {},
+  code_project: {
+    name: { required: true, max: CODE_PROJECT_NAME_MAX, lines: "one" },
+  },
+  code_progress: {
+    note: { required: false, max: CODE_PROGRESS_NOTE_MAX, lines: "many" },
+  },
   recipe_source: {},
   cookbook: {},
   goal: {

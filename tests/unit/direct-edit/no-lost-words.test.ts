@@ -265,6 +265,7 @@ class Device {
       bookQuotes: unused,
       movieQuotes: unused,
       projects: unused,
+      projectDays: unused,
       cookbooks: unused,
       people: unused,
       places: unused,

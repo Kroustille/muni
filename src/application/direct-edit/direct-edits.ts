@@ -1,5 +1,4 @@
 import type { BookQuote } from "@/domain/book-quote";
-import type { CodeProject } from "@/domain/code-project";
 import type { Cookbook } from "@/domain/cookbook";
 import type { Goal } from "@/domain/goal";
 import { ideaFullText } from "@/domain/ideas/idea-text";
@@ -7,9 +6,11 @@ import type { Item } from "@/domain/item";
 import type { MovieQuote } from "@/domain/movie-quote";
 import type { Person } from "@/domain/person";
 import type { Place } from "@/domain/place";
+import { projectDayOf } from "@/domain/project-day";
 import { numberWithUnit } from "@/domain/shopping/item-quantity";
 
 import type { BookQuoteUseCases } from "../books/book-quotes";
+import type { CodeProgressUseCases } from "../code-projects/progress-use-cases";
 import type { CodeProjectUseCases } from "../code-projects/project-use-cases";
 import type { CookbookUseCases } from "../cookbooks/cookbook-use-cases";
 import type { IdeaUseCases } from "../ideas/idea-use-cases";
@@ -74,9 +75,14 @@ export type DirectEditsDeps = {
   >;
   bookQuotes: QuoteEdits<BookQuote, BookQuoteUseCases>;
   movieQuotes: QuoteEdits<MovieQuote, MovieQuoteUseCases>;
-  projects: Pick<
-    CodeProjectUseCases,
-    "getProject" | "setProjectLinks" | "deleteProject" | "restoreProject"
+  projects: Pick<CodeProjectUseCases, "getProject" | "editProject"> & {
+    /** With its ideas, both ways (024 FR-020). */
+    deleteProject(id: string): Promise<unknown>;
+    restoreProject(id: string): Promise<unknown>;
+  };
+  projectDays: Pick<
+    CodeProgressUseCases,
+    "getDay" | "editDay" | "removeProgress" | "recordProgress"
   >;
   cookbooks: Pick<CookbookUseCases, "getCookbook" | "upsertCookbook">;
   people: EntityEdits<Person>;
@@ -135,6 +141,41 @@ function entityEdits<T extends Person | Place>(entities: EntityEdits<T>): OwnerE
       const row = await entities.get(id, { includeDeleted: true });
       const merged = (row?.mergedIntoId ?? null) !== null;
       return merged ? entities.unmerge(id) : entities.restore(id);
+    },
+  };
+}
+
+/** A day of a project, named by its id: it may have no row yet. */
+function projectDayEdits({
+  projects,
+  projectDays,
+}: Pick<DirectEditsDeps, "projects" | "projectDays">): OwnerEdits {
+  const named = (id: string) => {
+    const day = projectDayOf(id);
+    if (day === null) throw new EditTargetGoneError();
+    return day;
+  };
+  return {
+    async get(id) {
+      const known = projectDayOf(id);
+      return known === null ? undefined : projectDays.getDay(known.projectId, known.day);
+    },
+    async edit(id, change, undoing) {
+      const { projectId, day } = named(id);
+      return projectDays.editDay(projectId, day, change, { undoing });
+    },
+    async remove(id) {
+      const { projectId, day } = named(id);
+      return projectDays.removeProgress(projectId, day);
+    },
+    // Its project may have gone with it.
+    async restore(id) {
+      const { projectId, day } = named(id);
+      const project = await projects.getProject(projectId, { includeDeleted: true });
+      if (project !== undefined && project.deletedAt !== null)
+        await projects.restoreProject(projectId);
+      if ((await projectDays.getDay(projectId, day))?.recorded !== true)
+        await projectDays.recordProgress(projectId, day);
     },
   };
 }
@@ -205,15 +246,11 @@ export function createDirectEdits(deps: DirectEditsDeps): DirectEdits {
     place: entityEdits(places),
     code_project: {
       get: (id) => projects.getProject(id, { includeDeleted: true }),
-      async edit(id, change) {
-        const before = await projects.getProject(id, { includeDeleted: true });
-        if (before === undefined) throw new EditTargetGoneError();
-        const { links } = change(before) as Pick<CodeProject, "links">;
-        return { before, after: await projects.setProjectLinks(id, links) };
-      },
+      edit: (id, change) => projects.editProject(id, change),
       remove: (id) => projects.deleteProject(id),
       restore: (id) => projects.restoreProject(id),
     },
+    code_progress: projectDayEdits(deps),
     recipe_source: {
       get: (id) => items.getItem(id),
       async edit(id, change) {

@@ -55,7 +55,16 @@ function setup(initialIdeas: Item[] = []) {
   const deps = { stores, meta: repository.meta, idGenerator, now, today: () => TODAY };
   const projects = createCodeProjectUseCases(deps);
   const progress = createCodeProgressUseCases(deps);
-  const useCases = createProjectIdeaUseCases({ items, ideas, projects, today: () => TODAY });
+  const useCases = createProjectIdeaUseCases({
+    items,
+    ideas,
+    projects,
+    deletedIdeas: async () =>
+      (await repository.query({ type: "idea", includeDeleted: true })).filter(
+        ({ deletedAt }) => deletedAt !== null,
+      ),
+    today: () => TODAY,
+  });
   return { repository, items, ideas, projects, progress, stores, useCases };
 }
 
@@ -410,6 +419,22 @@ describe("deleting a project with its ideas", () => {
       realizedOn: YESTERDAY,
     });
     expect((await items.getItem(alreadyDeleted.id))!.deletedAt).not.toBeNull();
+  });
+});
+
+describe("restoreDeletedProject (028 US4)", () => {
+  it("brings back a project and the ideas its deletion took, on whichever device", async () => {
+    const { useCases, items, projects } = setup();
+    const { first, second } = await addThree(useCases);
+    await items.deleteItem(second.id);
+    await useCases.deleteProjectWithIdeas(LIVE_PROJECT_ID);
+    await useCases.restoreDeletedProject(LIVE_PROJECT_ID);
+    expect(await projects.getProject(LIVE_PROJECT_ID)).toBeDefined();
+    expect((await items.getItem(first.id))!.deletedAt).toBeNull();
+    expect((await items.getItem(second.id))!.deletedAt).not.toBeNull();
+    // Already live: nothing more comes back.
+    await useCases.restoreDeletedProject(LIVE_PROJECT_ID);
+    expect((await items.getItem(second.id))!.deletedAt).not.toBeNull();
   });
 });
 

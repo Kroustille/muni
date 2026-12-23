@@ -40,21 +40,29 @@ export type ProjectHistory = {
 const newestFirst = (a: HistoryDay, b: HistoryDay) =>
   a.progressOn < b.progressOn ? 1 : a.progressOn > b.progressOn ? -1 : 0;
 
-/** `rows` and `ideas` are one project's. */
+/**
+ * `rows` and `ideas` are one project's. `kept`: days shown though they no longer count, because
+ * their note is being typed or holds words not saved (028 US4); one that counts again is itself.
+ */
 export function projectHistory(
   rows: readonly CodeProgress[],
   visible: number,
   ideas: readonly Item[] = [],
+  kept: readonly HistoryDay[] = [],
 ): ProjectHistory {
-  const live = [...projectDays(rows, ideas).values()]
-    .map(({ day, progress, ideas: realized }): HistoryDay => ({
+  const own = [...projectDays(rows, ideas).values()].map(
+    ({ day, progress, ideas: realized }): HistoryDay => ({
       id: progress?.id ?? `ideas:${day}`,
       progressOn: day,
       note: progress?.note ?? null,
       progress: progress ?? null,
       ideas: realized,
-    }))
-    .sort(newestFirst);
+    }),
+  );
+  const days = new Set(own.map(({ progressOn }) => progressOn));
+  const live = [...own, ...kept.filter(({ progressOn }) => !days.has(progressOn))].sort(
+    newestFirst,
+  );
   const shown = live.slice(0, Math.max(0, visible));
   const months: HistoryMonth[] = [];
   for (const row of shown) {
@@ -63,7 +71,7 @@ export function projectHistory(
     if (last?.month === month) last.days.push(row);
     else months.push({ month, days: [row] });
   }
-  return { months, shown: shown.length, total: live.length, hasMore: live.length > shown.length };
+  return { months, shown: shown.length, total: own.length, hasMore: live.length > shown.length };
 }
 
 export type ProgressSummary = { total: number; thisMonth: number };

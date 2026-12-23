@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  type HistoryDay,
   HISTORY_PAGE,
   dayLabelKind,
   progressSummary,
@@ -39,6 +40,30 @@ describe("projectHistory", () => {
     expect(first.months[0]?.days[0]?.progressOn).toBe(TODAY);
     const all = projectHistory(rows, 3 * HISTORY_PAGE);
     expect(all).toMatchObject({ shown: 130, hasMore: false });
+  });
+});
+
+describe("days kept on screen (028 US4)", () => {
+  it("stay at their place, uncounted, until they count again", async () => {
+    const [today, before] = await buildHistory(PROJECT_ID, ["2026-12-10", "2026-12-08"]);
+    const typed: HistoryDay = {
+      id: "typed",
+      progressOn: "2026-12-09",
+      note: "avant",
+      progress: null,
+      ideas: [],
+    };
+    const held = projectHistory([today!, before!], 60, [], [typed]);
+    expect(held.months[0]!.days.map((day) => day.progressOn)).toEqual([
+      "2026-12-10",
+      "2026-12-09",
+      "2026-12-08",
+    ]);
+    expect(held.total).toBe(2);
+    const back = await buildProgress({ progressOn: "2026-12-09", note: "après" });
+    const again = projectHistory([today!, back, before!], 60, [], [typed]);
+    expect(again.months[0]!.days.map(({ note }) => note)).toEqual([null, "après", null]);
+    expect(projectHistory([], 60, [], [typed])).toMatchObject({ total: 0, shown: 1 });
   });
 });
 
