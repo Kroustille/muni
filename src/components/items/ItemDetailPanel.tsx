@@ -38,7 +38,11 @@ export function ItemDetailPanel({ itemId, onUpdated, onDeleted }: ItemDetailPane
   }
 
   return (
-    <div className="max-h-[calc(100vh-8rem)] overflow-y-auto p-4">
+    <div
+      className="max-h-[calc(100vh-8rem)] overflow-y-auto p-4"
+      data-testid="item-page"
+      data-editing="form"
+    >
       <div className="mb-2 flex justify-end">
         <Link
           href={editHref}

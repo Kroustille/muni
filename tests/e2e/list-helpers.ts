@@ -1,4 +1,6 @@
 import { expect, type Locator, type Page } from "@playwright/test";
+import { recommendedByLabel } from "../../src/components/fields/labels";
+import type { BookMood, BookStatus, MovieStatus } from "../../src/domain/item";
 import fr from "../../src/i18n/fr.json";
 
 export const t = (key: keyof typeof fr): string => fr[key];
@@ -114,6 +116,20 @@ export const quickAdd = {
   status: (row: Locator, status: string) => row.getByTestId(`quick-add-status-${status}`),
 };
 
+/** The fiche, on its page or in the desktop split panel (028). */
+export const itemPage = (page: Page): Locator => page.getByTestId("item-page");
+
+/** « form »: read, then « Modifier » and « Enregistrer »; « direct »: each field in place (028). */
+export type ItemPageKind = "form" | "direct";
+
+/** Waits for the fiche, then says how it is edited. */
+export async function itemPageKind(page: Page): Promise<ItemPageKind> {
+  await expect(itemPage(page)).toBeVisible({ timeout: 15_000 });
+  const kind = await itemPage(page).getAttribute("data-editing");
+  if (kind !== "form" && kind !== "direct") throw new Error(`Unknown data-editing: ${kind}`);
+  return kind;
+}
+
 /**
  * Opens an item's full detail page (read view) from a list/search row; `edit` then
  * switches to the form. On desktop a plain click on a list row opens the side panel
@@ -130,7 +146,7 @@ export async function openItem(
   if (!href) throw new Error(`Row link for "${title}" has no href`);
   await page.goto(href);
   await expect(page).toHaveURL(/\/items\//);
-  await expect(page.getByTestId("detail-edit")).toBeVisible({ timeout: 15_000 });
+  await expect(itemPage(page)).toBeVisible({ timeout: 15_000 });
   if (options.edit) await editItem(page);
 }
 
@@ -149,6 +165,191 @@ export async function saveItem(page: Page): Promise<void> {
     .click();
   await expect(page.getByTestId("item-save-status")).toHaveText(t("item.saved"));
   await expect(page).not.toHaveURL(/[?&]edit=1/);
+}
+
+/**
+ * Someone, as « Conseillé par » and « Prêté à » take them: a name typed and left for the app to
+ * match or create (« léa » is Léa), a proposal picked, or « Nouvelle personne « … » ».
+ */
+export type PersonFieldEntry = string | { search: string; pick: string } | { create: string };
+
+/**
+ * What a spec sets or expects on a book's or a film's fiche, named after the page's `data-field`s
+ * (028 tasks, « Field names »). `""` is an empty text or nobody. Add a field when a spec needs it.
+ */
+export type ItemFieldValues = {
+  author?: string;
+  recommendedBy?: PersonFieldEntry;
+  notOwned?: boolean;
+  status?: BookStatus | MovieStatus;
+  /** The page reached. */
+  page?: number;
+  /** « Une autre date »: YYYY-MM-DD, on a finished work. */
+  finishedOn?: string;
+  notes?: string;
+  /** Added to the tags already there. */
+  tags?: string[];
+  series?: { name: string };
+  saga?: { name: string; order: number };
+  mood?: BookMood;
+  loan?: { to: PersonFieldEntry; since?: string };
+};
+
+/** Changes these fields of the open fiche and waits until they are saved, offline too. */
+export async function setItemFields(page: Page, values: ItemFieldValues): Promise<void> {
+  await itemFieldsOn[await itemPageKind(page)].set(page, values);
+}
+
+/** Checks what these fields of the open fiche hold; the page is left as it was found. */
+export async function expectItemFields(page: Page, values: ItemFieldValues): Promise<void> {
+  await itemFieldsOn[await itemPageKind(page)].expect(page, values);
+}
+
+type ItemFieldActions = Record<"set" | "expect", typeof setItemFields>;
+
+const itemFieldsOn: Record<ItemPageKind, ItemFieldActions> = {
+  form: { set: setFormFields, expect: expectFormFields },
+  // 028 T2860: open each field with its gesture (`openField`), type, leave, wait for its value.
+  direct: { set: noDirectFieldsYet, expect: noDirectFieldsYet },
+};
+
+async function noDirectFieldsYet(): Promise<void> {
+  throw new Error('setItemFields / expectItemFields: no data-editing="direct" branch yet (T2860)');
+}
+
+/** One field of the item form, by its exact label. */
+const formField = (page: Page, label: string): Locator =>
+  itemPage(page).getByLabel(label, { exact: true });
+
+const formTag = (page: Page, tag: string): Locator =>
+  itemPage(page).getByRole("button", { name: `${t("books.tags")}: ${tag}`, exact: true });
+
+/** The form's plain inputs among `values`: each label with its text. */
+function formTexts(values: ItemFieldValues): [label: string, text: string][] {
+  const texts: [string, string | undefined][] = [
+    [t("field.author"), values.author],
+    [t("books.pagesRead"), values.page?.toString()],
+    [t("field.notes"), values.notes],
+    [t("books.series.name"), values.series?.name],
+    [t("movies.franchise.name"), values.saga?.name],
+    [t("movies.franchise.order"), values.saga?.order.toString()],
+    [t("books.loan.since"), values.loan?.since],
+  ];
+  return texts.filter((entry): entry is [string, string] => entry[1] !== undefined);
+}
+
+/** The form's people fields among `values`: label, test id and who. */
+function formPeople(
+  values: ItemFieldValues,
+): { label: string; testId: string; who: PersonFieldEntry }[] {
+  const { recommendedBy, loan } = values;
+  return [
+    ...(recommendedBy === undefined
+      ? []
+      : [{ label: recommendedByLabel(), testId: "recommended-by", who: recommendedBy }]),
+    ...(loan === undefined
+      ? []
+      : [{ label: t("books.loan.to"), testId: "book-loaned-to", who: loan.to }]),
+  ];
+}
+
+/** Opens the form when the fiche is being read; true when this call opened it. */
+async function openForm(page: Page): Promise<boolean> {
+  const edit = page.getByTestId("detail-edit");
+  await expect(edit.or(page.getByTestId("detail-edit-bar"))).toBeVisible();
+  if (!(await edit.isVisible())) return false;
+  await editItem(page);
+  return true;
+}
+
+/** The form branch of `setItemFields`: « Modifier » unless already open, fill, « Enregistrer ». */
+async function setFormFields(page: Page, values: ItemFieldValues): Promise<void> {
+  await openForm(page);
+  // The status first: it shows or hides the page and the finish day.
+  if (values.status !== undefined) {
+    await formField(page, t("field.status")).selectOption({ label: t(`status.${values.status}`) });
+  }
+  if (values.finishedOn !== undefined) {
+    if (values.status !== undefined) {
+      // « Terminé quand ? » / « Vu quand ? » of a work just finished: Aujourd'hui by default.
+      await expect(page.getByTestId("finish-date-today")).toHaveAttribute("aria-pressed", "true");
+    }
+    await page.getByTestId("finish-date-other").click();
+    await page.getByTestId("finish-date-day").fill(values.finishedOn);
+  }
+  for (const [label, text] of formTexts(values)) await formField(page, label).fill(text);
+  for (const { label, testId, who } of formPeople(values)) {
+    await fillFormPerson(page, formField(page, label), testId, who);
+  }
+  for (const tag of values.tags ?? []) {
+    await formField(page, t("books.tags.add")).fill(tag);
+    await page.getByRole("button", { name: t("books.tags.add") }).click();
+    await expect(formTag(page, tag)).toBeVisible();
+  }
+  if (values.mood !== undefined) {
+    await formField(page, t("books.discovery.mood")).selectOption({
+      label: t(`books.mood.${values.mood}`),
+    });
+  }
+  if (values.notOwned !== undefined) {
+    const toggle = page.getByTestId("edit-not-owned");
+    if ((await toggle.getAttribute("aria-checked")) !== String(values.notOwned)) {
+      await toggle.click();
+    }
+    await expect(toggle).toHaveAttribute("aria-checked", String(values.notOwned));
+  }
+  await saveItem(page);
+}
+
+/** Types in a person field, then picks the proposal or « Nouvelle personne « … » » if asked. */
+async function fillFormPerson(
+  page: Page,
+  field: Locator,
+  testId: string,
+  who: PersonFieldEntry,
+): Promise<void> {
+  if (typeof who === "string") {
+    await field.fill(who);
+    return;
+  }
+  const name = "pick" in who ? who.pick : who.create;
+  await field.fill("pick" in who ? who.search : who.create);
+  if ("pick" in who) await page.getByRole("option", { name, exact: true }).click();
+  else await page.getByTestId(`${testId}-create`).click();
+  await expect(field).toHaveValue(name);
+  await expect(page.getByTestId(`${testId}-token`)).toBeVisible();
+}
+
+/** The form branch of `expectItemFields`; a form it opened closes again with « Annuler ». */
+async function expectFormFields(page: Page, values: ItemFieldValues): Promise<void> {
+  const openedHere = await openForm(page);
+  const expected = formTexts(values);
+  if (values.status !== undefined) expected.push([t("field.status"), values.status]);
+  if (values.mood !== undefined) expected.push([t("books.discovery.mood"), values.mood]);
+  for (const { label, who } of formPeople(values)) {
+    expected.push([label, typeof who === "string" ? who : "pick" in who ? who.pick : who.create]);
+  }
+  for (const [label, value] of expected) {
+    await expect(formField(page, label)).toBeVisible();
+    await expect(formField(page, label)).toHaveValue(value);
+  }
+  if (values.finishedOn !== undefined) {
+    await expect(page.getByTestId("finish-date-day")).toHaveValue(values.finishedOn);
+  }
+  for (const tag of values.tags ?? []) await expect(formTag(page, tag)).toBeVisible();
+  if (values.notOwned !== undefined) {
+    await expect(page.getByTestId("edit-not-owned")).toHaveAttribute(
+      "aria-checked",
+      String(values.notOwned),
+    );
+  }
+  if (!openedHere) return;
+  await page
+    .getByTestId("detail-edit-bar")
+    .getByRole("button", { name: t("action.cancel"), exact: true })
+    .click();
+  await expect(page).not.toHaveURL(/[?&]edit=1/);
+  await expect(page.getByTestId("detail-edit")).toBeVisible();
 }
 
 /** Mailpit search for one exact recipient (its `to:` filter alone also matches substrings). */
@@ -341,17 +542,26 @@ export async function readLocalItem(
 }
 
 /**
- * Adds an item by title, then follows « Compléter » to its full form (edit mode) to fill
- * the fields quick-add no longer asks for.
+ * « Compléter » on an added quick-add row: the sheet closes on the fiche, with its form open
+ * where the page still has one.
+ */
+export async function completeQuickAdd(page: Page, row: Locator): Promise<void> {
+  await quickAdd.complete(row).click();
+  await expect(page).toHaveURL(/\/items\/[^/?]+/);
+  await expect(quickAdd.sheet(page)).toHaveCount(0);
+  if ((await itemPageKind(page)) === "direct") return;
+  await expect(page).toHaveURL(/\/items\/[^/?]+\?edit=1/);
+  await expect(page.getByTestId("detail-edit-bar")).toBeVisible();
+}
+
+/**
+ * Adds an item by title, then follows « Compléter » to its fiche, ready to fill the fields
+ * quick-add no longer asks for.
  */
 export async function addItemAndComplete(page: Page, kind: ItemKind, title: string): Promise<void> {
   await openQuickAddType(page, kind);
   await fillQuickAdd(page, title);
-  const row = await tapQuickAddManualRow(page);
-  await quickAdd.complete(row).click();
-  await expect(page).toHaveURL(/\/items\/[^/?]+\?edit=1/);
-  await expect(quickAdd.sheet(page)).toHaveCount(0);
-  await expect(page.getByTestId("detail-edit-bar")).toBeVisible();
+  await completeQuickAdd(page, await tapQuickAddManualRow(page));
 }
 
 export async function openList(page: Page, type: ListRoute): Promise<void> {

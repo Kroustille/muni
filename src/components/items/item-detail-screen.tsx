@@ -149,7 +149,11 @@ export function ItemDetailScreen({ id }: { id: string }) {
   }
 
   return (
-    <main className="mx-auto w-full max-w-2xl px-4 pt-2 pb-8">
+    <main
+      className="mx-auto w-full max-w-2xl px-4 pt-2 pb-8"
+      data-testid="item-page"
+      data-editing="form"
+    >
       {/* Wraps at 200 % text on a narrow screen (021 T2153) instead of pushing « Modifier » off. */}
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
         {back !== null ? (
@@ -231,7 +235,11 @@ function ItemEditMode({
 
   return (
     <>
-      <main className="mx-auto w-full max-w-2xl px-4 pt-4 pb-6">
+      <main
+        className="mx-auto w-full max-w-2xl px-4 pt-4 pb-6"
+        data-testid="item-page"
+        data-editing="form"
+      >
         <h1 className="mb-4 text-xl break-words">{t("detail.editTitle", { title: item.title })}</h1>
         <ItemDetailForm
           key={item.id}
