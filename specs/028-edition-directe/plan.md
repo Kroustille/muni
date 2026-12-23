@@ -519,3 +519,12 @@ To be refined when each stage starts.
 - A finished workout keeps « Modifier » then « OK » for sets, exercises and date. Its title and « Note du jour » leave that mode.
 - The live workout has its own save queue: its title must go through it, not beside it.
 - The table then has no missing row, and 016's old edit rules are marked as gone.
+
+_Refined 2026-12-23:_
+
+- **Workout stores.** The queue only orders the writes of one screen, and each use case reads the row, then writes it, in two transactions: a title saved between the two is lost. Every write of a workout and of a séance goes through the store's `update`, computed on the row as it is now, in the transaction of its outbox row. The queue stays for the live sets and their debounce.
+- **« Note du jour »** is one field per exercise, named by the exercise (its `templateExerciseKey`, else its catalog id and rank), never by its place alone: the order can change on another device. It is written in the row as it is now, so a set corrected elsewhere stays. The page's own copy of the exercises follows, or « Modifier » then « OK » would write the old note back.
+- During « Modifier », the title and the notes are not open to a touch: one way of editing at a time. The title and the note leave that mode's form.
+- **Live workout.** Only the title changes: touched directly, « Renommer » goes. « Note du jour » keeps its sheet there, as 019 has it.
+- **Reading goal.** It lives in one `meta` value and never leaves the device. No goal means no row: the « + » line offers it, and « Annuler » of a first goal removes the row. Changing the number never celebrates by itself.
+- **Closing guard.** A unit test lists every « Modifier » and « Enregistrer » left in the detail pages, each with its reason (creating, recording something new, a finished workout): a new one fails the test.

@@ -320,7 +320,7 @@ The owner is writing an evening's story on the iPhone. A call comes, iOS closes 
 | **Séance (modèle)** | titre, order | an exercise's target and note, as today | none | none | nothing (it follows the shared patterns) |
 | **Entraînement terminé** | titre, « Note du jour » of each exercise | none | none | sets, exercises, date, behind « Modifier » then « OK » | « Renommer », the title in « Modifier » |
 | **Entraînement en cours** | titre, and all of 019 | as today | none | none | « Renommer » |
-| **Objectif de lecture** (`/books/insights`) | the year's number | none | none | statistics | « Enregistrer » |
+| **Objectif de lecture** (`/books/insights`) | the year's number | none | Objectif (none set yet) | statistics | « Enregistrer » |
 | **Progression d'un exercice de sport** | none | none | none | everything | nothing |
 
 *2026-12-23, as built (stage 2):* « + Auteur » shows only on a book without an author (one added by hand), first behind « Autres… ».
