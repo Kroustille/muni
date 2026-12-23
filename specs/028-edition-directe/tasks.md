@@ -577,7 +577,7 @@ export function useReleaseReminder(item: Item): { enabled: boolean; airDate: str
 export const isReminderSet: (prefs: { enabled: boolean; airDate: string | null }) => boolean;  // a switch and a day
 export function useHasEditions(item: Item): boolean | null;   // null: not a book, or not read yet
 // ItemQuotes gains: direct?: boolean
-// BookEditionsSection gains: direct?: boolean; pickerOpen?: boolean; onPickerClose?(): void
+// BookEditionsSection gains: pickerOpen?: boolean; onPickerClose?(): void (the in-page one is the only one since T2859)
 // LinkedSection gains: direct?: boolean
 
 // ---- work-page → work-swap ---------------------------------------------------------------------
