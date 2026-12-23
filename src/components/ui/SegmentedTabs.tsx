@@ -37,8 +37,11 @@ function useRevealSelected(track: RefObject<HTMLElement | null>, selector: strin
   }, [track, selector, key]);
 }
 
+/** « Lu » still makes a target of 44 px in a track that scrolls; the segment never cuts its label. */
+const LABEL = "min-w-5";
+
 function itemClasses(active: boolean): string {
-  return `flex min-h-11 min-w-11 flex-1 items-center justify-center rounded-[0.6rem] px-3 text-center text-sm font-semibold whitespace-nowrap transition-colors duration-150 ${
+  return `flex min-h-11 flex-1 items-center justify-center rounded-[0.6rem] px-3 text-center text-sm font-semibold whitespace-nowrap transition-colors duration-150 ${
     active ? "bg-encre text-carte" : "text-sourdine hover:text-encre"
   }`;
 }
@@ -75,7 +78,7 @@ export function SegmentedTabs({ items, label, testId }: SegmentedTabsProps) {
             className={itemClasses(active)}
             data-testid={itemTestId}
           >
-            {itemLabel}
+            <span className={LABEL}>{itemLabel}</span>
           </Link>
         );
       })}
@@ -133,7 +136,7 @@ export function SegmentedTabList<T extends string>({
             onClick={() => onChange(option.value)}
             data-testid={option.testId}
           >
-            {option.label}
+            <span className={LABEL}>{option.label}</span>
           </button>
         );
       })}

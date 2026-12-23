@@ -71,6 +71,12 @@ export async function expectWhole(page: Page, where: string, region = "main"): P
     for (const region of document.querySelectorAll(regions)) {
       for (const element of [region, ...region.querySelectorAll<HTMLElement>("*")]) {
         if (!element.checkVisibility({ visibilityProperty: true })) continue;
+        // Its words would cover its neighbour's.
+        if (element.matches("button, a") && element.scrollWidth > element.clientWidth + 1) {
+          const { overflowX, display } = getComputedStyle(element);
+          if (overflowX === "visible" && display !== "inline")
+            out.push(`« ${element.textContent?.trim().slice(0, 30)} » spills over its sides`);
+        }
         // A row that scrolls by itself (the picker's filters) shows its end on a swipe.
         if (element.closest(".overflow-x-auto") !== null) continue;
         // A generated cover has its own size: a long title is cut in it, and read beside it.
