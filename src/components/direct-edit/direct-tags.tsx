@@ -29,6 +29,9 @@ export type DirectTagsProps = {
   messages: { changed: string };
 };
 
+/** On several lines when it must: the corners of one line of 44 px, which leave the words whole. */
+const LONG_TAG = "max-w-full rounded-[1.375rem]! py-1.5";
+
 /** Pressing it keeps the focus, and the keyboard, in the field. */
 const keepFocus = (event: { preventDefault(): void }) => event.preventDefault();
 
@@ -145,7 +148,7 @@ export function DirectTags({
                 <li key={tag} className="max-w-full">
                   <button
                     type="button"
-                    className={filterChipClasses(true, "max-w-full pr-2")}
+                    className={filterChipClasses(true, `${LONG_TAG} pr-2`)}
                     aria-label={t("edit.tag.remove", { tag })}
                     data-testid="edit-tag-remove"
                     onMouseDown={keepFocus}
@@ -155,7 +158,9 @@ export function DirectTags({
                       void save((current) => withoutTag(current, tag));
                     }}
                   >
-                    <span className="truncate">{tag}</span>
+                    <span className="min-w-0 text-left [overflow-wrap:anywhere] hyphens-auto">
+                      {tag}
+                    </span>
                     <X className="size-4 shrink-0" strokeWidth={2} aria-hidden />
                   </button>
                 </li>
@@ -181,7 +186,7 @@ export function DirectTags({
                 <li key={tag} className="max-w-full">
                   <button
                     type="button"
-                    className={choiceChipClasses(false, "max-w-full")}
+                    className={choiceChipClasses(false, LONG_TAG)}
                     data-testid="edit-tag-suggestion"
                     onMouseDown={keepFocus}
                     onClick={() => {
@@ -189,7 +194,9 @@ export function DirectTags({
                       void add(tag);
                     }}
                   >
-                    <span className="truncate">{tag}</span>
+                    <span className="min-w-0 text-left [overflow-wrap:anywhere] hyphens-auto">
+                      {tag}
+                    </span>
                   </button>
                 </li>
               ))}
@@ -202,7 +209,7 @@ export function DirectTags({
             {tags.map((tag) => (
               <span
                 key={tag}
-                className="max-w-full truncate rounded-full bg-plume-pale px-3 py-1 text-sm font-semibold text-plume"
+                className="max-w-full rounded-2xl bg-plume-pale px-3 py-1 text-sm font-semibold text-plume [overflow-wrap:anywhere] hyphens-auto"
               >
                 {tag}
               </span>
