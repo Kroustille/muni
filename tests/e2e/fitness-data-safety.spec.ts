@@ -1,4 +1,5 @@
 import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
+import { leaveField, typeInField } from "./direct-edit-helpers";
 import { signIn } from "./list-helpers";
 import {
   addWorkoutExercise,
@@ -179,16 +180,15 @@ test("A2: a blank séance title shows a hint and is never saved or duplicated", 
   page.on("pageerror", (error) => pageErrors.push(error.message));
   await signIn(page);
   await createSession(page, "Haut du corps");
-  const title = page.getByTestId("fitness-session-title");
-  await title.fill("   ");
-  await expect(page.getByTestId("fitness-session-title-hint")).toBeVisible();
-  await expect(title).toHaveAttribute("aria-invalid", "true");
-  await title.blur();
-  await page.waitForTimeout(600);
+  await typeInField(page, "title", "   ");
+  await leaveField(page, "enter");
+  await expect(page.getByTestId("edit-message")).toHaveText(t("edit.titleBack"));
+  await expect(page.getByTestId("fitness-session-title")).toHaveText("Haut du corps");
   expect((await readLocalTemplates(page)).map((row) => row.title)).toEqual(["Haut du corps"]);
 
-  await title.fill("Bas du corps");
-  await expect(page.getByTestId("fitness-session-title-hint")).toHaveCount(0);
+  await typeInField(page, "title", "Bas du corps");
+  await leaveField(page, "enter");
+  await expect(page.getByTestId("edit-message")).toHaveCount(0);
   await expect
     .poll(async () => (await readLocalTemplates(page)).map((row) => row.title))
     .toEqual(["Bas du corps"]);
@@ -198,8 +198,8 @@ test("A2: a blank séance title shows a hint and is never saved or duplicated", 
 test("A2: leaving the séance page mid-edit keeps the title typed there", async ({ page }) => {
   await signIn(page);
   await createSession(page, "Mobilité");
-  await page.getByTestId("fitness-session-title").fill("Mobilité douce");
-  // Back at once, before the 400 ms autosave: leaving saves it.
+  await typeInField(page, "title", "Mobilité douce");
+  // Back with the title still open: leaving saves it.
   await page.goBack();
   await expect
     .poll(async () => (await readLocalTemplates(page)).map((row) => row.title))

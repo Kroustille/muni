@@ -16,11 +16,13 @@ import { createMusicCompositionUseCases } from "@/application/music-practice/com
 import { createCompositionSessionUseCases } from "@/application/music-practice/composition-session";
 import { createMovieQuoteUseCases } from "@/application/movies/movie-quotes";
 import { createPracticeExerciseUseCases } from "@/application/music-practice/exercise";
+import { createFitnessSessionTemplateUseCases } from "@/application/fitness/session-template";
 import { createPeoplePlacesUseCases } from "@/application/people-places/people-places-use-cases";
 import { createCultureUseCases } from "@/application/plants-garden/culture-use-cases";
 import { createPlantUseCases } from "@/application/plants-garden/plant-use-cases";
 import type { Achievement } from "@/domain/achievement";
 import type { DjSet } from "@/domain/dj-set";
+import type { FitnessSessionTemplate } from "@/domain/fitness/session-template";
 import type { Goal, GoalCheckin } from "@/domain/goal";
 import type { LearningPiece } from "@/domain/learning-piece";
 import type { MusicComposition } from "@/domain/music-composition";
@@ -145,6 +147,12 @@ export function editWorld() {
     idGenerator,
     now,
   });
+  const sessionTemplates = createFitnessSessionTemplateUseCases({
+    templates: memorySyncedStore<FitnessSessionTemplate>(),
+    meta,
+    idGenerator,
+    now,
+  });
   const cultures = createCultureUseCases({
     cultures: memorySyncedStore<VegetableCulture>(),
     milestones: {
@@ -189,6 +197,7 @@ export function editWorld() {
     plants,
     cultures,
     readingGoals,
+    sessionTemplates,
     removeIfUnused: createRemoveIfUnused({
       people,
       places,
@@ -230,6 +239,7 @@ export function editWorld() {
     plants,
     cultures,
     readingGoals,
+    sessionTemplates,
     bookQuoteRepository,
     achievements,
     achievementUseCases,

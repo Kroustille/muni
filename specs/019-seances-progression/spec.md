@@ -244,6 +244,7 @@ From a séance page, the owner taps **Planifier** and picks « Demain ». The ho
 - **FR-015**: Each template exercise row MUST carry a stable `key` (uuid). Rows without one MUST get it at their next edit.
 - **FR-016**: Starting a séance MUST create one set row per target set (one row when there is no target) and copy a **target snapshot** onto each logged exercise. The target value MUST NOT be written as performed reps (fixes audit A11).
 - **FR-017**: Séance edits MUST save on each change (the title debounced at 400 ms), with no batch « Enregistrer ». An invalid value MUST show an inline hint and never be saved. A failed save MUST never create duplicates (A2: landed before 019 in the old batch editor with the quick-fix branch; the séance page MUST keep the guarantee).
+  *Amended by 028, 2026-12-23: the title is a text edited where it is read. It is saved when it is left, whatever the way out, and kept if the app is killed; « Titre modifié » shows with « Annuler ». A blank one brings the old one back and says so; over 200 characters it says the limit and cuts nothing. The page follows the device: a change made elsewhere shows at once, and a séance deleted elsewhere offers « Restaurer », which also brings back the dates deleted with it.*
 
 **Logging (US3)**
 

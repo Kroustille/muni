@@ -20,7 +20,7 @@ export async function createSession(page: Page, title: string): Promise<string> 
   await page.getByTestId("fitness-new-session-title").fill(title);
   await page.getByTestId("fitness-new-session-create").click();
   await expect(page).toHaveURL(/\/fitness\/sessions\/[0-9a-f-]{36}$/);
-  await expect(page.getByTestId("fitness-session-title")).toHaveValue(title);
+  await expect(page.getByTestId("fitness-session-title")).toHaveText(title);
   return page.url().split("/").at(-1)!;
 }
 
@@ -315,6 +315,8 @@ export async function expectTouchFriendly(page: Page, scope: string): Promise<vo
         const own = control.getBoundingClientRect();
         if (own.width === 0 || own.height === 0 || style.visibility === "hidden") continue;
         if (control.closest(".sr-only") !== null) continue;
+        // « Modifier le titre » (028 FR-030) waits for the keyboard: a finger touches the words.
+        if (control.matches(".direct-edit-open:not(:focus-visible)")) continue;
         // A stretched link (`after:absolute after:inset-0`) is tapped on its whole row.
         const after = getComputedStyle(control, "::after");
         const stretched = after.position === "absolute" && after.content !== "none";

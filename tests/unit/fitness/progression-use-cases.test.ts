@@ -19,6 +19,7 @@ import {
   template,
   workoutLog,
 } from "./fixtures";
+import { updateStoredRow } from "../../helpers/memory-synced-store";
 
 /** T1952: Appliquer, Plus tard, the switches and « Garder … comme objectif ? » (FR-030 to FR-034). */
 
@@ -32,6 +33,8 @@ function memory<T extends { id: string; deletedAt: string | null }>(rows: T[] = 
       store.set(row.id, row);
       return row;
     },
+    update: async (id: string, change: (current: T) => T | null) =>
+      updateStoredRow(store, id, change),
   };
 }
 

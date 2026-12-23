@@ -66,12 +66,9 @@ const targetOnly = (target: ExerciseTarget & { exerciseId?: string }): ExerciseT
   return next;
 };
 
-/** The row a suggestion is about: by its key, or, for a row with none yet, by its exercise. */
-function rowIndexOf(rows: TemplateExercise[], key: string): number {
-  const byKey = rows.findIndex((row) => row.key === key);
-  if (byKey >= 0) return byKey;
-  return rows.findIndex((row, index) => row.key === undefined && legacyKey(row, index) === key);
-}
+/** The row a suggestion is about: by its key, or, for one that had none yet, by its exercise. */
+const rowIndexOf = (rows: TemplateExercise[], key: string): number =>
+  rows.findIndex((row, index) => row.key === key || legacyKey(row, index) === key);
 
 const legacyKey = (row: TemplateExercise, index: number) => `${row.exerciseId}#${index}`;
 
@@ -121,19 +118,22 @@ export function createFitnessProgressionUseCases(
     async applySuggestion(templateId, suggestion, options = {}) {
       const template = await deps.templates.getTemplate(templateId);
       if (template === undefined || template.deletedAt !== null) return undefined;
-      const index = rowIndexOf(template.templateExercises, suggestion.templateExerciseKey);
-      const previousRow = template.templateExercises[index];
-      if (previousRow === undefined) return undefined;
       const target = targetOnly(suggestion.to);
-      const saved = await deps.templates.editExerciseRows(templateId, (rows) =>
-        rows.map((row, i) => {
-          if (i !== index) return row;
-          const next = rowWithTarget({ ...row, exerciseId: suggestion.to.exerciseId }, target);
-          delete next.dismissedSuggestionKey;
-          return next;
-        }),
-      );
-      const key = saved.templateExercises[index]?.key ?? suggestion.templateExerciseKey;
+      // Found in the rows as they are when it is written: their order may have changed.
+      let previousRow: TemplateExercise | undefined;
+      await deps.templates.editExerciseRows(templateId, (rows) => {
+        const index = rowIndexOf(rows, suggestion.templateExerciseKey);
+        previousRow = rows[index];
+        if (previousRow === undefined) return rows;
+        const next = rowWithTarget(
+          { ...previousRow, exerciseId: suggestion.to.exerciseId },
+          target,
+        );
+        delete next.dismissedSuggestionKey;
+        return rows.map((row, i) => (i === index ? next : row));
+      });
+      if (previousRow === undefined) return undefined;
+      const key = previousRow.key ?? suggestion.templateExerciseKey;
       const applied: AppliedSuggestion = { templateId, templateExerciseKey: key, previousRow };
 
       const sameExercise = suggestion.to.exerciseId === suggestion.from.exerciseId;
@@ -174,15 +174,14 @@ export function createFitnessProgressionUseCases(
     },
 
     async dismissSuggestion(templateId, suggestion) {
-      const template = await deps.templates.getTemplate(templateId);
-      if (template === undefined) return;
-      const index = rowIndexOf(template.templateExercises, suggestion.templateExerciseKey);
-      if (index < 0) return;
-      await deps.templates.editExerciseRows(templateId, (rows) =>
-        rows.map((row, i) =>
+      if ((await deps.templates.getTemplate(templateId)) === undefined) return;
+      await deps.templates.editExerciseRows(templateId, (rows) => {
+        const index = rowIndexOf(rows, suggestion.templateExerciseKey);
+        if (index < 0) return rows;
+        return rows.map((row, i) =>
           i === index ? { ...row, dismissedSuggestionKey: suggestion.key } : row,
-        ),
-      );
+        );
+      });
     },
 
     setTargetFromWorkout: (workoutId) => deps.workouts.saveWorkoutAsTemplate(workoutId),

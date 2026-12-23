@@ -196,7 +196,8 @@ function TargetSheetBody({
     issues.has(issue) ? errorId(issue) : undefined;
 
   const close = () => {
-    if (issues.size === 0) onSave(next, draft.note.trim());
+    // A number that does not read keeps the target as it was, and doesn't take the note away.
+    if (!issues.has("note")) onSave(issues.size === 0 ? next : target, draft.note.trim());
     onClose();
   };
 

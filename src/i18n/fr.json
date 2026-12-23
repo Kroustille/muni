@@ -929,7 +929,7 @@
   "fitness.sessions.moveUp": "Monter",
   "fitness.sessions.moveDown": "Descendre",
   "fitness.sessions.back": "Tes séances",
-  "fitness.sessions.titleLabel": "Titre de la séance",
+  "fitness.sessions.titleTooLong": "Le titre peut compter 200 caractères au plus.",
   "fitness.sessions.titleBlank": "Donne un titre à ta séance",
   "fitness.sessions.addExercise": "Ajouter un exercice",
   "fitness.sessions.addTarget": "Ajouter un objectif",

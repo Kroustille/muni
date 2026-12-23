@@ -65,6 +65,7 @@ export type ClientFitnessBundle = {
 export const FITNESS_MUTATION_METHODS = [
   "createTemplate",
   "updateTemplate",
+  "editTemplate",
   "deleteTemplate",
   "restoreTemplate",
   "planifier",

@@ -32,6 +32,7 @@ const OWNER_KINDS: Readonly<Record<OwnerKind, true>> = {
   plant: true,
   culture: true,
   reading_goal: true,
+  session_template: true,
 };
 
 /** A stored copy may come from a newer build, which edits more things. */

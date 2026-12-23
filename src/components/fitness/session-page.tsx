@@ -12,26 +12,36 @@ import {
   X,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { DetailBackLink } from "@/components/DetailBackLink";
+import { DirectEditScope } from "@/components/direct-edit/direct-edit-scope";
+import { DirectText } from "@/components/direct-edit/direct-text";
+import { EditHint } from "@/components/direct-edit/edit-hint";
+import { GoneRestore } from "@/components/direct-edit/gone-restore";
+import { leaveOpenField } from "@/components/direct-edit/open-field";
+import { UnfinishedOffer } from "@/components/direct-edit/unfinished-offer";
+import { useLastLive } from "@/components/direct-edit/use-last-live";
 import { useUndoDelete } from "@/components/UndoToast";
 import { Button } from "@/components/ui/Button";
 import { IconButton } from "@/components/ui/IconButton";
+import { Toast } from "@/components/ui/Toast";
 import {
-  getFitnessProgressionUseCases,
   getFitnessScheduleUseCases,
   getFitnessSessionTemplateUseCases,
-  getFitnessWorkoutUseCases,
 } from "@/composition/client";
-import type { RowSuggestion } from "@/application/fitness/progression";
+import { TEXT_RULES } from "@/application/direct-edit/text-rules";
+import type { FieldEdit } from "@/application/direct-edit/types";
 import { rememberExerciseId } from "@/application/fitness/recent-exercises";
-import { isValidTemplateTitle } from "@/application/fitness/session-template";
+import {
+  templateRowIndex,
+  type FitnessSessionTemplateUseCases,
+  type SessionTemplatePatch,
+  type TemplateRowRef,
+} from "@/application/fitness/session-template";
 import type { ProgressionSuggestion } from "@/domain/fitness/progression-rules";
-import { localCalendarDate, resolveTodayScheduledSessions } from "@/application/fitness/today";
+import { localCalendarDate } from "@/application/fitness/today";
 import { sameTarget, targetOfRow, type ExerciseTarget } from "@/domain/fitness/exercise-target";
-import type { FitnessScheduledSession } from "@/domain/fitness/scheduled-session";
 import type { FitnessSessionTemplate, TemplateExercise } from "@/domain/fitness/session-template";
-import type { FitnessWorkoutLog } from "@/domain/fitness/workout-log";
 import { t } from "@/i18n";
 import { ActionsSheet, type SheetAction } from "./actions-sheet";
 import { useStartWorkout } from "./busy-sheet";
@@ -49,70 +59,9 @@ import {
 } from "./suggestion-card";
 import { TargetSheet } from "./target-sheet";
 import { useExerciseCatalogMap } from "./use-exercise-catalog";
+import { useSession, type SessionReading } from "./use-session";
 
-const TITLE_DEBOUNCE_MS = 400;
 const icon = (node: ReactNode) => node;
-
-/** The title, saved 400 ms after the last key and on leaving; a blank one is never saved. */
-function TitleField({ templateId, saved }: { templateId: string; saved: string }) {
-  const id = useId();
-  const [title, setTitle] = useState(saved);
-  const pending = useRef<string | null>(null);
-  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-
-  const flush = useCallback(() => {
-    clearTimeout(timer.current);
-    const next = pending.current;
-    pending.current = null;
-    if (next === null) return;
-    void getFitnessSessionTemplateUseCases().then((uc) =>
-      uc.updateTemplate(templateId, { title: next }),
-    );
-  }, [templateId]);
-
-  useEffect(() => flush, [flush]);
-
-  const blank = !isValidTemplateTitle(title);
-  return (
-    <div className="mt-1">
-      <label htmlFor={id} className="sr-only">
-        {t("fitness.sessions.titleLabel")}
-      </label>
-      <input
-        id={id}
-        value={title}
-        maxLength={200}
-        autoComplete="off"
-        enterKeyHint="done"
-        aria-invalid={blank || undefined}
-        aria-describedby={blank ? `${id}-hint` : undefined}
-        data-testid="fitness-session-title"
-        onChange={(event) => {
-          const next = event.target.value;
-          setTitle(next);
-          clearTimeout(timer.current);
-          if (!isValidTemplateTitle(next)) {
-            pending.current = null;
-            return;
-          }
-          pending.current = next.trim();
-          timer.current = setTimeout(flush, TITLE_DEBOUNCE_MS);
-        }}
-        onBlur={flush}
-        className="-mx-2 min-h-11 w-[calc(100%+1rem)] rounded-control border border-transparent bg-transparent px-2 py-1 font-display text-[1.625rem] leading-tight font-extrabold tracking-tight text-encre hover:border-trait focus:border-trait focus:bg-carte"
-      />
-      {blank ? (
-        <p
-          id={`${id}-hint`}
-          className="mt-1 text-sm text-sourdine"
-          data-testid="fitness-session-title-hint"
-        >
-          {t("fitness.sessions.titleBlank")}
-        </p>
-      ) : null}
-    </div>
-  );
-}
 
 function ExerciseRow({
   row,
@@ -138,7 +87,7 @@ function ExerciseRow({
         <button
           type="button"
           onClick={onOpen}
-          className="min-h-11 w-full rounded-control px-1 py-1 text-left hover:bg-carte"
+          className="min-h-11 w-full rounded-control px-1 py-1 text-left wrap-anywhere hover:bg-carte"
           data-testid="fitness-session-exercise-open"
         >
           <span className="block font-semibold text-encre">{name}</span>
@@ -170,172 +119,195 @@ function ExerciseRow({
   );
 }
 
-/** Séance page (019 ui-routes, FR-010 to FR-016, FR-061). */
+const LIST_HREF = "/fitness/sessions";
+const PAGE = "mx-auto max-w-lg p-4";
+
+/** An exercise with its key, which follows it when the order changes elsewhere. */
+const refOf = (row: TemplateExercise, index: number): TemplateRowRef => row.key ?? index;
+
+/** `change` may run twice: a pure function. */
+const sessionEdit = (id: string, patch: SessionTemplatePatch): FieldEdit => ({
+  owner: { kind: "session_template", id },
+  change: () => patch,
+});
+
+/**
+ * Séance page (019 ui-routes, FR-010 to FR-016, FR-061). Its title is edited where it is read
+ * (028); an exercise's target and note, in the sheet its row opens.
+ */
 export function SessionPage({ templateId }: { templateId: string }) {
+  return (
+    <DirectEditScope key={templateId} owner={{ kind: "session_template", id: templateId }}>
+      <SessionView templateId={templateId} />
+    </DirectEditScope>
+  );
+}
+
+function SessionView({ templateId }: { templateId: string }) {
+  const reading = useSession(templateId);
+  const { shown, removedHere, setRemovedHere } = useLastLive(reading?.template);
+
+  // Deleted here: the list is on its way, with « Annuler ».
+  if (reading === undefined || (shown === null && removedHere)) return <div className={PAGE} />;
+  if (shown === null) return <GoneSession id={templateId} exists={reading.template !== null} />;
+  return <LiveSession {...reading} template={shown} onRemoved={setRemovedHere} />;
+}
+
+function Back() {
+  return <DetailBackLink href={LIST_HREF} label={t("fitness.sessions.back")} />;
+}
+
+/** Deleted, or never there. */
+function GoneSession({ id, exists }: { id: string; exists: boolean }) {
+  return (
+    <div className={PAGE} data-testid="fitness-session-page">
+      <Back />
+      <div className="flex flex-col items-center gap-4 py-12 text-center">
+        <p role="status" className="text-sourdine" data-testid="fitness-session-gone">
+          {t(exists ? "edit.gone" : "fitness.sessions.notFound")}
+        </p>
+        {exists ? <GoneRestore owner={{ kind: "session_template", id }} /> : null}
+      </div>
+    </div>
+  );
+}
+
+/** The exercise whose sheet is open, as it was read when it opened. */
+type OpenTarget = { ref: TemplateRowRef; index: number; row: TemplateExercise };
+
+function LiveSession({
+  template,
+  inProgress,
+  planned,
+  suggestions,
+  onRemoved,
+}: SessionReading & {
+  template: FitnessSessionTemplate;
+  onRemoved(removed: boolean): void;
+}) {
+  const { id } = template;
   const router = useRouter();
   const catalog = useExerciseCatalogMap();
   const { showUndo } = useUndoDelete();
   const { start, sheet: busySheet } = useStartWorkout();
-  const [template, setTemplate] = useState<FitnessSessionTemplate | null | undefined>(undefined);
-  const [inProgress, setInProgress] = useState<FitnessWorkoutLog | undefined>();
-  const [planned, setPlanned] = useState<FitnessScheduledSession[]>([]);
   const [todayKey] = useState(() => localCalendarDate());
   const [menuOpen, setMenuOpen] = useState(false);
   const [planOpen, setPlanOpen] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
-  const [rowMenu, setRowMenu] = useState<number | null>(null);
-  const [targetRow, setTargetRow] = useState<number | null>(null);
-  const [suggestions, setSuggestions] = useState<RowSuggestion[]>([]);
+  const [rowMenu, setRowMenu] = useState<TemplateRowRef | null>(null);
+  const [target, setTarget] = useState<OpenTarget | null>(null);
   const [openSuggestion, setOpenSuggestion] = useState<ProgressionSuggestion | null>(null);
+  const [failed, setFailed] = useState(false);
 
-  const reload = useCallback(async () => {
-    const [templates, workouts, schedule, progression] = await Promise.all([
-      getFitnessSessionTemplateUseCases(),
-      getFitnessWorkoutUseCases(),
-      getFitnessScheduleUseCases(),
-      getFitnessProgressionUseCases(),
-    ]);
-    const [row, logs, scheduled, skips, found] = await Promise.all([
-      templates.getTemplate(templateId),
-      workouts.listWorkouts(),
-      schedule.listScheduled(),
-      workouts.listSkips(),
-      progression.suggestionsForTemplate(templateId),
-    ]);
-    setSuggestions(found);
-    setTemplate(row === undefined || row.deletedAt !== null ? null : row);
-    setInProgress(
-      logs.find(
-        (log) =>
-          log.status === "in_progress" &&
-          log.deletedAt === null &&
-          log.sessionTemplateId === templateId,
-      ),
-    );
-    // « Prochaines dates »: today's plan leaves once it was started, done or passed.
-    const today = localCalendarDate();
-    const settled = new Set(
-      resolveTodayScheduledSessions(scheduled, row === undefined ? [] : [row], logs, skips, today)
-        .filter((entry) => entry.status !== "todo")
-        .map((entry) => entry.scheduled.id),
-    );
-    setPlanned(
-      scheduled
-        .filter(
-          (entry) =>
-            entry.sessionTemplateId === templateId &&
-            entry.deletedAt === null &&
-            entry.calendarDate >= today &&
-            !settled.has(entry.id),
-        )
-        .sort((a, b) => a.calendarDate.localeCompare(b.calendarDate) || a.sortOrder - b.sortOrder),
-    );
-  }, [templateId]);
-
-  useEffect(() => {
-    void reload();
-  }, [reload]);
-
-  const remove = useDeleteSession(
-    () => router.push("/fitness/sessions"),
-    () => router.push(`/fitness/sessions/${templateId}`),
+  // The page follows its store: nothing to read again after a write.
+  const nothing = () => {};
+  const removeSession = useDeleteSession(
+    () => router.push(LIST_HREF),
+    () => router.push(`${LIST_HREF}/${id}`),
   );
-  const duplicate = useDuplicateSession(() => void reload());
-  const suggestionActions = useSuggestionActions({ onChange: () => void reload() });
-
-  if (template === undefined) return <div className="p-4" />;
-  if (template === null) {
-    return (
-      <div className="mx-auto max-w-lg p-4" data-testid="fitness-session-page">
-        <DetailBackLink href="/fitness/sessions" label={t("fitness.sessions.back")} />
-        <p className="mt-4 text-sourdine">{t("fitness.sessions.notFound")}</p>
-      </div>
-    );
-  }
+  const duplicate = useDuplicateSession(nothing);
+  const suggestionActions = useSuggestionActions({ onChange: nothing });
 
   const rows = template.templateExercises;
-  const withTemplates = async <T,>(
-    run: (uc: Awaited<ReturnType<typeof getFitnessSessionTemplateUseCases>>) => Promise<T>,
-  ) => {
-    const uc = await getFitnessSessionTemplateUseCases();
-    const result = await run(uc);
-    await reload();
-    return result;
+  const run = async (task: () => Promise<unknown>) => {
+    setFailed(false);
+    try {
+      await task();
+    } catch {
+      setFailed(true);
+    }
   };
+  const withTemplates = (task: (uc: FitnessSessionTemplateUseCases) => Promise<unknown>) =>
+    void run(async () => task(await getFitnessSessionTemplateUseCases()));
 
-  const removeRow = async (index: number) => {
-    const removed = await withTemplates((uc) => uc.removeExercise(template.id, index));
-    if (removed === undefined) return;
-    showUndo({
-      message: t("fitness.sessions.exerciseRemoved"),
-      actionLabel: t("action.undo"),
-      onUndo: () => withTemplates((uc) => uc.restoreExercise(template.id, removed)).then(() => {}),
-    });
-  };
-
-  const saveTarget = async (index: number, target: ExerciseTarget, note: string) => {
-    const row = rows[index];
-    if (row === undefined) return;
-    await withTemplates(async (uc) => {
-      if (!sameTarget(targetOfRow(row), target)) {
-        await uc.setExerciseTarget(template.id, index, target);
+  const remove = () =>
+    run(async () => {
+      onRemoved(true);
+      try {
+        await removeSession(id);
+      } catch (error) {
+        onRemoved(false);
+        throw error;
       }
-      if (note !== (row.notes ?? "").trim()) await uc.setExerciseNotes(template.id, index, note);
+    });
+
+  const removeRow = (ref: TemplateRowRef) =>
+    withTemplates(async (uc) => {
+      const removed = await uc.removeExercise(id, ref);
+      if (removed === undefined) return;
+      showUndo({
+        message: t("fitness.sessions.exerciseRemoved"),
+        actionLabel: t("action.undo"),
+        onUndo: async () => void (await uc.restoreExercise(id, removed)),
+      });
+    });
+
+  /** Only what was changed in the sheet: the rest may have changed elsewhere while it was open. */
+  const saveTarget = ({ ref, index, row }: OpenTarget, next: ExerciseTarget, note: string) => {
+    const newTarget = !sameTarget(targetOfRow(row), next);
+    const newNote = note !== (row.notes ?? "").trim();
+    if (!newTarget && !newNote) return;
+    withTemplates(async (uc) => {
+      // Removed elsewhere meanwhile: it comes back at its place, with the words.
+      if (templateRowIndex(rows, ref) < 0) await uc.restoreExercise(id, { index, row });
+      if (newTarget) await uc.setExerciseTarget(id, ref, next);
+      if (newNote) await uc.setExerciseNotes(id, ref, note);
     });
   };
 
-  const plan = async (calendarDate: string) => {
-    const uc = await getFitnessScheduleUseCases();
-    const entry = await uc.planifier({ sessionTemplateId: template.id, calendarDate });
-    await reload();
-    showUndo({
-      message: t("fitness.planned.added"),
-      actionLabel: t("action.cancel"),
-      onUndo: async () => {
-        await uc.unplanifier(entry.id);
-        await reload();
-      },
+  /** The title may still be open, or on its way to the device. */
+  const startNow = () =>
+    start(async (uc) => {
+      await leaveOpenField();
+      const now = await (await getFitnessSessionTemplateUseCases()).getTemplate(id);
+      return uc.startWorkoutFromTemplate(now ?? template);
     });
-  };
 
-  const unplan = async (id: string) => {
-    const uc = await getFitnessScheduleUseCases();
-    await uc.unplanifier(id);
-    await reload();
-    showUndo({
-      message: t("fitness.planned.removed"),
-      actionLabel: t("action.undo"),
-      onUndo: async () => {
-        await uc.restorePlanned(id);
-        await reload();
-      },
+  const plan = (calendarDate: string) =>
+    run(async () => {
+      const uc = await getFitnessScheduleUseCases();
+      const entry = await uc.planifier({ sessionTemplateId: id, calendarDate });
+      showUndo({
+        message: t("fitness.planned.added"),
+        actionLabel: t("action.cancel"),
+        onUndo: () => uc.unplanifier(entry.id),
+      });
     });
-  };
 
-  const menuRow = rowMenu === null ? undefined : rows[rowMenu];
+  const unplan = (plannedId: string) =>
+    run(async () => {
+      const uc = await getFitnessScheduleUseCases();
+      await uc.unplanifier(plannedId);
+      showUndo({
+        message: t("fitness.planned.removed"),
+        actionLabel: t("action.undo"),
+        onUndo: async () => void (await uc.restorePlanned(plannedId)),
+      });
+    });
+
+  const menuIndex = rowMenu === null ? -1 : templateRowIndex(rows, rowMenu);
+  const menuRow = rows[menuIndex];
   const rowActions: SheetAction[] =
     rowMenu === null || menuRow === undefined
       ? []
       : [
-          ...(rowMenu > 0
+          ...(menuIndex > 0
             ? [
                 {
                   label: t("fitness.sessions.moveUp"),
                   icon: icon(<ArrowUp className="size-5" strokeWidth={1.75} />),
                   testId: "fitness-session-exercise-up",
-                  onSelect: () =>
-                    void withTemplates((uc) => uc.moveExercise(template.id, rowMenu, -1)),
+                  onSelect: () => withTemplates((uc) => uc.moveExercise(id, rowMenu, -1)),
                 },
               ]
             : []),
-          ...(rowMenu < rows.length - 1
+          ...(menuIndex < rows.length - 1
             ? [
                 {
                   label: t("fitness.sessions.moveDown"),
                   icon: icon(<ArrowDown className="size-5" strokeWidth={1.75} />),
                   testId: "fitness-session-exercise-down",
-                  onSelect: () =>
-                    void withTemplates((uc) => uc.moveExercise(template.id, rowMenu, 1)),
+                  onSelect: () => withTemplates((uc) => uc.moveExercise(id, rowMenu, 1)),
                 },
               ]
             : []),
@@ -353,16 +325,14 @@ export function SessionPage({ templateId }: { templateId: string }) {
             icon: icon(<X className="size-5" strokeWidth={1.75} />),
             testId: "fitness-session-exercise-remove",
             quiet: true,
-            onSelect: () => void removeRow(rowMenu),
+            onSelect: () => removeRow(rowMenu),
           },
         ];
 
-  const targetEntryRow = targetRow === null ? undefined : rows[targetRow];
-
   return (
-    <div className="mx-auto max-w-lg p-4" data-testid="fitness-session-page">
+    <div className={PAGE} data-editing="direct" data-testid="fitness-session-page">
       <div className="flex items-center justify-between gap-2">
-        <DetailBackLink href="/fitness/sessions" label={t("fitness.sessions.back")} />
+        <Back />
         <IconButton
           label={t("fitness.sessions.menu")}
           icon={<Ellipsis className="size-5" strokeWidth={1.75} />}
@@ -370,12 +340,34 @@ export function SessionPage({ templateId }: { templateId: string }) {
           onClick={() => setMenuOpen(true)}
         />
       </div>
-      <TitleField key={template.id} templateId={template.id} saved={template.title} />
+      <header className="mt-1 mb-3 flex flex-col gap-1">
+        <DirectText
+          field="title"
+          name={t("edit.name.title")}
+          as="h1"
+          value={template.title}
+          rules={TEXT_RULES.session_template.title!}
+          className="text-2xl leading-[1.1] tracking-[-0.01em]"
+          frame={(words) => <div data-testid="fitness-session-title">{words}</div>}
+          edit={(value) => sessionEdit(id, { title: value ?? "" })}
+          messages={{
+            changed: t("edit.saved.title"),
+            tooLong: t("fitness.sessions.titleTooLong"),
+          }}
+        />
+        <UnfinishedOffer field="title" />
+        <EditHint />
+      </header>
 
       {rows.length === 0 ? (
         <p className="mt-4 text-sourdine">{t("fitness.sessions.noExercise")}</p>
       ) : (
-        <ul className="mt-3" data-testid="fitness-session-exercises">
+        <ul
+          className="mt-3"
+          data-field="exercises"
+          data-pattern="rows"
+          data-testid="fitness-session-exercises"
+        >
           {rows.map((row, index) => (
             <ExerciseRow
               key={row.key ?? `${row.exerciseId}-${index}`}
@@ -392,8 +384,8 @@ export function SessionPage({ templateId }: { templateId: string }) {
                   />
                 );
               })()}
-              onOpen={() => setTargetRow(index)}
-              onMenu={() => setRowMenu(index)}
+              onOpen={() => setTarget({ ref: refOf(row, index), index, row })}
+              onMenu={() => setRowMenu(refOf(row, index))}
             />
           ))}
         </ul>
@@ -451,7 +443,7 @@ export function SessionPage({ templateId }: { templateId: string }) {
             size="lg"
             disabled={rows.length === 0}
             data-testid="fitness-session-start"
-            onClick={() => void start((uc) => uc.startWorkoutFromTemplate(template))}
+            onClick={() => void startNow()}
           >
             {t("fitness.sessions.start")}
           </Button>
@@ -474,34 +466,34 @@ export function SessionPage({ templateId }: { templateId: string }) {
             label: t("fitness.sessions.duplicate"),
             icon: <Copy className="size-5" strokeWidth={1.75} />,
             testId: "fitness-session-action-duplicate",
-            onSelect: () => void duplicate(template.id),
+            onSelect: () => void run(() => duplicate(id)),
           },
           {
             label: t("fitness.sessions.delete"),
             icon: <Trash2 className="size-5" strokeWidth={1.75} />,
             testId: "fitness-session-action-delete",
             quiet: true,
-            onSelect: () => void remove(template.id),
+            onSelect: () => void remove(),
           },
         ]}
       />
       <ActionsSheet
-        open={rowMenu !== null}
+        open={menuRow !== undefined}
         title={menuRow === undefined ? "" : exerciseName(catalog, menuRow.exerciseId)}
         onClose={() => setRowMenu(null)}
         testId="fitness-session-exercise-actions"
         actions={rowActions}
       />
       <TargetSheet
-        open={targetEntryRow !== undefined}
-        title={targetEntryRow === undefined ? "" : exerciseName(catalog, targetEntryRow.exerciseId)}
-        entry={targetEntryRow === undefined ? undefined : catalog.get(targetEntryRow.exerciseId)}
-        target={targetEntryRow === undefined ? {} : targetOfRow(targetEntryRow)}
-        note={targetEntryRow?.notes ?? ""}
-        onSave={(target, note) => {
-          if (targetRow !== null) void saveTarget(targetRow, target, note);
+        open={target !== null}
+        title={target === null ? "" : exerciseName(catalog, target.row.exerciseId)}
+        entry={target === null ? undefined : catalog.get(target.row.exerciseId)}
+        target={target === null ? {} : targetOfRow(target.row)}
+        note={target?.row.notes ?? ""}
+        onSave={(next, note) => {
+          if (target !== null) saveTarget(target, next, note);
         }}
-        onClose={() => setTargetRow(null)}
+        onClose={() => setTarget(null)}
       />
       <SuggestionSheet
         open={openSuggestion !== null}
@@ -509,10 +501,10 @@ export function SessionPage({ templateId }: { templateId: string }) {
         sentence={openSuggestion === null ? "" : suggestionSentence(openSuggestion, catalog)}
         applyText={openSuggestion === null ? "" : applyLabel(openSuggestion)}
         onApply={() => {
-          if (openSuggestion !== null) void suggestionActions.apply(template.id, openSuggestion);
+          if (openSuggestion !== null) void run(() => suggestionActions.apply(id, openSuggestion));
         }}
         onLater={() => {
-          if (openSuggestion !== null) void suggestionActions.later(template.id, openSuggestion);
+          if (openSuggestion !== null) void run(() => suggestionActions.later(id, openSuggestion));
         }}
         onClose={() => setOpenSuggestion(null)}
       />
@@ -527,10 +519,15 @@ export function SessionPage({ templateId }: { templateId: string }) {
         onClose={() => setPickerOpen(false)}
         onSelect={(entry) => {
           rememberExerciseId(entry.id);
-          void withTemplates((uc) => uc.addExercise(template.id, entry.id));
+          withTemplates((uc) => uc.addExercise(id, entry.id));
         }}
       />
       {busySheet}
+      {failed ? (
+        <div role="alert">
+          <Toast message={t("edit.failed")} />
+        </div>
+      ) : null}
     </div>
   );
 }

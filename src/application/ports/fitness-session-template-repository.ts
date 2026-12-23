@@ -11,6 +11,11 @@ export interface FitnessSessionTemplateRepository {
     template: FitnessSessionTemplate,
     options?: { enqueue?: boolean },
   ): Promise<FitnessSessionTemplate>;
+  /** Reads and writes in one transaction, the outbox included, as `SyncedLocalStore.update`. */
+  update(
+    id: string,
+    change: (current: FitnessSessionTemplate) => FitnessSessionTemplate | null,
+  ): Promise<{ before: FitnessSessionTemplate; after: FitnessSessionTemplate } | undefined>;
   subscribe(listener: () => void): Unsubscribe;
   outbox(): Promise<string[]>;
   clearOutbox(ids: string[]): Promise<void>;

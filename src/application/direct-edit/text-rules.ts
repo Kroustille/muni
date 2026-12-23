@@ -1,6 +1,7 @@
 import { CODE_PROGRESS_NOTE_MAX } from "@/domain/code-progress";
 import { CODE_PROJECT_NAME_MAX } from "@/domain/code-project";
 import { DJ_SET_TITLE_MAX } from "@/domain/dj-set";
+import { SESSION_TEMPLATE_TITLE_MAX } from "@/domain/fitness/session-template";
 import { ITEM_TEXT_MAX_LENGTH, ITEM_TITLE_MAX_LENGTH } from "@/domain/item-limits";
 import { LEARNING_PIECE_TITLE_MAX } from "@/domain/learning-piece";
 import { COMPOSITION_LIMITS } from "@/domain/music-composition";
@@ -111,6 +112,9 @@ export const TEXT_RULES: Readonly<Record<OwnerKind, Readonly<Record<string, Text
   },
   // One number: nothing to keep after a crash.
   reading_goal: {},
+  session_template: {
+    title: { required: true, max: SESSION_TEMPLATE_TITLE_MAX, lines: "one" },
+  },
 };
 
 export function textRulesOf(kind: OwnerKind, field: string): TextRules | undefined {

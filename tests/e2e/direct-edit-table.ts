@@ -16,6 +16,7 @@ import {
   seedBarePlant,
   seedBareRecipe,
   seedBareSeries,
+  seedBareSession,
   seedBareShopping,
   seedBareSouvenir,
   seedBareTrack,
@@ -36,6 +37,7 @@ import {
   seedFullPlant,
   seedFullRecipe,
   seedFullSeries,
+  seedFullSession,
   seedFullShopping,
   seedFullSouvenir,
   seedFullTrack,
@@ -128,6 +130,13 @@ const number = (field: string, change?: Change): FieldRow => ({ field, pattern: 
 const person = (field: string, change?: Change): FieldRow => ({ field, pattern: "person", change });
 const link = (field: string, change?: Change): FieldRow => ({ field, pattern: "link", change });
 const lines = (field: string, change?: Change): FieldRow => ({ field, pattern: "lines", change });
+/** Rows that open their own sheet. */
+const rows = (field: string, change: Change, back: Change): FieldRow => ({
+  field,
+  pattern: "rows",
+  change,
+  back,
+});
 const tags = (field: string, change?: Change): FieldRow => ({ field, pattern: "tags", change });
 const pair = (field: string, change?: Change): FieldRow => ({ field, pattern: "pair", change });
 
@@ -551,6 +560,24 @@ const cultureWalk: Walk = {
   always: ["title"],
 };
 
+const sessionPath = ({ id }: { id: string }) => ({ path: `/fitness/sessions/${id}`, id });
+
+const sessionWalk: Walk = {
+  full: async (page) => sessionPath(await seedFullSession(page)),
+  bare: async (page) => sessionPath(await seedBareSession(page)),
+  ready: "[data-field=title]",
+  stored: storedIn("fitnessSessionTemplates"),
+  always: ["title"],
+};
+
+/** The note of an exercise, in the sheet of its target, which « OK » saves (019). */
+const exerciseNote = (note: string): Change => ({
+  async by(opened) {
+    await opened.getByTestId("fitness-target-note").fill(note);
+    await opened.getByTestId("fitness-target-done").tap();
+  },
+});
+
 const ONE_STAR = t("rating.stars_one").replace("{count}", "1");
 
 export const TABLE: readonly PageRow[] = [
@@ -880,8 +907,14 @@ export const TABLE: readonly PageRow[] = [
   {
     page: "Séance (modèle)",
     stage: 6,
-    fields: [line("title"), lines("exercises")],
+    // Nothing is typed in the list: an exercise opens its sheet, where it is put back as well.
+    fields: [
+      line("title", { type: "Dos et bras" }),
+      rows("exercises", exerciseNote("Lentement."), exerciseNote("Coudes rentrés.")),
+    ],
     adds: [],
+    built: true,
+    walk: sessionWalk,
   },
   {
     page: "Entraînement terminé",

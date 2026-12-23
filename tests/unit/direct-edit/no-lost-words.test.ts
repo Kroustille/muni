@@ -279,6 +279,7 @@ class Device {
       practiceExercises: unused,
       plants: unused,
       cultures: unused,
+      sessionTemplates: unused,
       souvenirs,
       removeIfUnused: async () => undefined,
       withoutCelebrations: (task) => task(),

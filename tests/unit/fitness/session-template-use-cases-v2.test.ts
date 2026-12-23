@@ -18,6 +18,7 @@ import {
   timedTemplateRow,
   uuid,
 } from "./fixtures";
+import { updateStoredRow } from "../../helpers/memory-synced-store";
 
 /** T1930: séance and planning use cases v2 (FR-001 to FR-003, FR-011 to FR-015). */
 
@@ -27,6 +28,7 @@ function memory<T extends { id: string; deletedAt: string | null }>(rows: T[] = 
     store,
     get: async (id: string) => store.get(id),
     list: async () => [...store.values()].filter((row) => row.deletedAt === null),
+    listAll: async () => [...store.values()],
     listForDate: async (date: string) =>
       [...store.values()].filter(
         (row) =>
@@ -37,6 +39,8 @@ function memory<T extends { id: string; deletedAt: string | null }>(rows: T[] = 
       store.set(row.id, row);
       return row;
     },
+    update: async (id: string, change: (current: T) => T | null) =>
+      updateStoredRow(store, id, change),
     subscribe: () => () => undefined,
     outbox: async () => [],
     clearOutbox: async () => undefined,
@@ -258,6 +262,21 @@ describe("delete a séance (FR-001, FR-002)", () => {
     expect(scheduled.store.get(today.id)!.deletedAt).toBeNull();
     expect(scheduled.store.get(nextWeek.id)!.deletedAt).toBeNull();
     expect(scheduled.store.get(today.id)!.fieldsUpdatedAt.deletedAt).toBeDefined();
+  });
+});
+
+describe("« Restaurer » on a séance deleted elsewhere (028)", () => {
+  it("brings back what was deleted with it, and nothing removed before", async () => {
+    const tpl = template();
+    const before = planned(tpl.id, "2026-12-11");
+    const nextWeek = planned(tpl.id, "2026-12-17");
+    const { uc, schedule, scheduled } = setup({ templates: [tpl], scheduled: [before, nextWeek] });
+    await schedule.unplanifier(before.id);
+    await uc.deleteTemplate(tpl.id);
+    expect(scheduled.store.get(nextWeek.id)!.deletedAt).not.toBeNull();
+    await uc.restoreTemplate(tpl.id);
+    expect(scheduled.store.get(nextWeek.id)!.deletedAt).toBeNull();
+    expect(scheduled.store.get(before.id)!.deletedAt).not.toBeNull();
   });
 });
 

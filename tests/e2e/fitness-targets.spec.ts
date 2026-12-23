@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { leaveField, typeInField } from "./direct-edit-helpers";
 import { signIn } from "./list-helpers";
 import {
   addSessionExercise,
@@ -78,9 +79,11 @@ test("an invalid range keeps the last target, and the title never duplicates a s
   await expect(summaries(page).first()).toHaveText(/^3 × 8–12/);
 
   // A blank title is never saved; typing a real one again keeps a single séance.
-  await page.getByTestId("fitness-session-title").fill(" ");
-  await expect(page.getByTestId("fitness-session-title-hint")).toBeVisible();
-  await page.getByTestId("fitness-session-title").fill("Dos et bras");
+  await typeInField(page, "title", " ");
+  await leaveField(page, "enter");
+  await expect(page.getByTestId("edit-message")).toHaveText(t("edit.titleBack"));
+  await typeInField(page, "title", "Dos et bras");
+  await leaveField(page, "enter");
   await expect
     .poll(async () => (await readLocalTemplates(page)).map((row) => row.title))
     .toEqual(["Dos et bras"]);

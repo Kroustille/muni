@@ -7,6 +7,8 @@ export type Unsubscribe = () => void;
 export interface FitnessScheduledSessionRepository {
   get(id: string): Promise<FitnessScheduledSession | undefined>;
   list(): Promise<FitnessScheduledSession[]>;
+  /** Deleted ones included. */
+  listAll(): Promise<FitnessScheduledSession[]>;
   listForDate(calendarDate: string): Promise<FitnessScheduledSession[]>;
   upsert(
     row: FitnessScheduledSession,

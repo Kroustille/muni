@@ -7,6 +7,7 @@ import type { CodeProject } from "../../src/domain/code-project";
 import { ideaTitleFromText } from "../../src/domain/ideas/idea-text";
 import type { BookQuote } from "../../src/domain/book-quote";
 import { newCookbook, type Cookbook } from "../../src/domain/cookbook";
+import type { FitnessSessionTemplate } from "../../src/domain/fitness/session-template";
 import { periodForPreset, type Goal } from "../../src/domain/goal";
 import type { DjSet } from "../../src/domain/dj-set";
 import type { Item, NewItemInput } from "../../src/domain/item";
@@ -49,13 +50,15 @@ export type FieldPattern =
   | "person"
   | "link"
   | "lines"
+  /** Rows of a page, each opening its own sheet (a séance's exercises). */
+  | "rows"
   | "tags"
   | "pair";
 
 /** Patterns whose words are typed in place. */
 const TYPED = new Set(["line", "text", "number", "link", "lines", "tags", "pair"]);
 /** Patterns whose choice is made in a small sheet. */
-const IN_A_SHEET = new Set(["date", "people", "person"]);
+const IN_A_SHEET = new Set(["date", "people", "person", "rows"]);
 /** Patterns whose value is itself a link: « Changer » edits it, « + Relier » a list of « Liés ». */
 const BEHIND_CHANGE = new Set(["people", "link"]);
 const CHANGES = "[data-testid=edit-change], [data-testid=souvenir-link-picker]";
@@ -138,6 +141,10 @@ export async function openField(page: Page, field: string): Promise<Locator> {
   if (pattern === "toggle") return box.first();
   if ((await box.and(page.locator("[data-open]")).count()) > 0) return opened(page, box);
   const target = BEHIND_CHANGE.has(pattern) ? box.locator(CHANGES) : box.getByTestId("edit-read");
+  if (pattern === "rows") {
+    await press(page, box.getByRole("button").first());
+    return opened(page, box);
+  }
   if (pattern === "choice" && (await target.count()) === 0) return box.first();
   // « Quantité » of a shopping line is always a field between − and + (025).
   if (pattern === "number" && (await target.count()) === 0) return box.locator("input");
@@ -995,3 +1002,43 @@ export async function expectReadingGoal(
   await expect(page.getByTestId("reading-goal-count")).toHaveText(`${finished}\u00a0/`, options);
   await expect(fieldBox(page, "target").getByTestId("edit-read")).toHaveText(read);
 }
+
+/** A séance of sport with a title, nothing else. */
+export async function seedBareSession(
+  page: Page,
+  more: Partial<FitnessSessionTemplate> = {},
+): Promise<FitnessSessionTemplate> {
+  const seance: FitnessSessionTemplate = {
+    id: randomUUID(),
+    title: "Haut du corps",
+    sortOrder: 0,
+    templateExercises: [],
+    deletedAt: null,
+    fieldsUpdatedAt: {},
+    ...more,
+  };
+  await seedLocal(page, { fitnessSessionTemplates: [seance] });
+  return seance;
+}
+
+/** The same with two exercises, the first one with a target and a note. */
+export const seedFullSession = (
+  page: Page,
+  more: Partial<FitnessSessionTemplate> = {},
+): Promise<FitnessSessionTemplate> =>
+  seedBareSession(page, {
+    templateExercises: [
+      {
+        exerciseId: "developpe-couche-barre",
+        key: randomUUID(),
+        defaultSetCount: 3,
+        targetReps: 8,
+        targetRepsMax: 12,
+        targetLoadKg: 60,
+        restSeconds: 120,
+        notes: "Coudes rentrés.",
+      },
+      { exerciseId: "pompes", key: randomUUID(), defaultSetCount: 3, targetReps: 15 },
+    ],
+    ...more,
+  });

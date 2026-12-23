@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { createFitnessSessionTemplateUseCases } from "@/application/fitness/session-template";
 import type { FitnessSessionTemplate } from "@/domain/fitness/session-template";
+import { updateStoredRow } from "../../helpers/memory-synced-store";
 
 function memoryTemplateRepo() {
   const store = new Map<string, FitnessSessionTemplate>();
@@ -16,6 +17,10 @@ function memoryTemplateRepo() {
       writes.push(template);
       return template;
     },
+    update: async (
+      id: string,
+      change: (current: FitnessSessionTemplate) => FitnessSessionTemplate | null,
+    ) => updateStoredRow(store, id, change),
     subscribe: () => () => undefined,
     outbox: () => Promise.resolve([]),
     clearOutbox: () => Promise.resolve(),

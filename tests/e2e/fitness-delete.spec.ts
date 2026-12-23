@@ -43,14 +43,14 @@ test("deletes a séance by swipe, from its menu and from its page, with undo", a
 
   // From the séance page: back to the list; undo brings the séance page back.
   await sessionRow(page, "Jambes").getByRole("link").click();
-  await expect(page.getByTestId("fitness-session-title")).toHaveValue("Jambes");
+  await expect(page.getByTestId("fitness-session-title")).toHaveText("Jambes");
   const sessionPage = page.url();
   await rowAction(page, page.getByTestId("fitness-session-menu"), "fitness-session-action-delete");
   await expect(page).toHaveURL(/\/fitness\/sessions$/);
   await expect(sessionRow(page, "Jambes")).toHaveCount(0);
   await undo(page).click();
   await expect(page).toHaveURL(sessionPage);
-  await expect(page.getByTestId("fitness-session-title")).toHaveValue("Jambes");
+  await expect(page.getByTestId("fitness-session-title")).toHaveText("Jambes");
   await expect
     .poll(async () =>
       (await readLocalTemplates(page)).map((row) => [row.title, row.deletedAt === null]),

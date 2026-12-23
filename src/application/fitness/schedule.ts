@@ -1,4 +1,7 @@
-import type { FitnessScheduledSessionRepository } from "@/application/ports/fitness-scheduled-session-repository";
+import type {
+  FitnessScheduledSessionRepository,
+  Unsubscribe,
+} from "@/application/ports/fitness-scheduled-session-repository";
 import type { FitnessSessionTemplateRepository } from "@/application/ports/fitness-session-template-repository";
 import type { MetaStore } from "@/application/ports/item-repository";
 import type { IdGenerator } from "@/application/ports/id-generator";
@@ -26,6 +29,8 @@ export type FitnessScheduleUseCases = {
   unplanifier(id: string): Promise<void>;
   /** Undo of `unplanifier` (FR-003): back, with a later stamp, so it syncs too. */
   restorePlanned(id: string): Promise<FitnessScheduledSession | undefined>;
+  /** Calls `listener` after each change of the device's planning, a pull included. */
+  subscribeScheduled(listener: () => void): Unsubscribe;
 };
 
 export function createFitnessScheduleUseCases(
@@ -78,5 +83,7 @@ export function createFitnessScheduleUseCases(
         fieldsUpdatedAt: { ...current.fieldsUpdatedAt, deletedAt: stamp },
       });
     },
+
+    subscribeScheduled: (listener) => deps.scheduled.subscribe(listener),
   };
 }

@@ -344,6 +344,8 @@ The owner is writing an evening's story on the iPhone. A call comes, iOS closes 
 
 *Amended 2026-12-23, as built (stage 6, plante and potager): « Emplacement » of a plant keeps its three chips on screen, so a tap changes it. On a culture, « Variété » and « Emplacement » are two labelled lines under the name, without « Rangement ». A « conseil de saison » is added to those the plant has at that moment.*
 
+*Amended 2026-12-23, as built (stage 6, séance): the title is the only text typed on the page. A tap on an exercise opens its target and note in their sheet, saved by « OK » or by closing it, without a toast, as in 019; its order stays in « ⋯ ». « Restaurer » on a séance deleted elsewhere brings back the dates deleted with it.*
+
 - **FR-041**: Pages MUST follow one order: header (title, author or date, « Conseillé par », chips, stars); quick actions of today; the owner's long texts and lines; « **Rangement** »; the « + » line; lists (citations, jours de lecture, épisodes, éditions, check-ins); « Liés »; « Résumé »; « **Informations** »; « Supprimer ». « Rangement » shows only filled settings, one line each, label then value: tags, série or saga, ambiance, rythme, prêt, ouvrage, rappel, liens. « Informations » holds catalog facts, and nothing in it reacts.
 
   *Amended 2026-12-23:* « J'ai lu aujourd'hui » is among the quick actions of a book until it is « Lu ». « Jours de lecture » stays on every book.

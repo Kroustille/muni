@@ -141,7 +141,7 @@ test("Planifier, Prévu, Passer and Retirer du planning draw the week (US6)", as
 
   // The séance page lists what is left: « Haut du corps » has nothing planned any more.
   await page.goto(`/fitness/sessions/${upper}`);
-  await expect(page.getByTestId("fitness-session-title")).toHaveValue("Haut du corps");
+  await expect(page.getByTestId("fitness-session-title")).toHaveText("Haut du corps");
   await expect(page.getByTestId("fitness-session-upcoming")).toHaveCount(0);
 });
 

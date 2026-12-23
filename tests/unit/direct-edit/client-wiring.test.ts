@@ -176,6 +176,34 @@ describe("direct edits in the app", () => {
     expect(client.getCelebrationQueue().current()).toBeNull();
   });
 
+  it("rename a séance through the screens' own store, queued for the next sync", async () => {
+    const client = await import("@/composition/client");
+    const [edits, sessions] = await Promise.all([
+      client.getDirectEdits(),
+      client.getFitnessSessionTemplateUseCases(),
+    ]);
+    const { id } = await sessions.createTemplate({ title: "Dos" });
+    await sessions.addExercise(id, "pompes");
+    const db = await (await import("idb")).openDB(client.MUNI_DB_NAME);
+    await db.clear("fitnessSessionTemplateOutbox");
+    const told = vi.fn();
+    sessions.subscribeTemplates(told);
+    const owner = { kind: "session_template" as const, id };
+    const applied = await edits.apply({ owner, change: () => ({ title: "Dos et bras" }) });
+    expect(await db.getAllKeys("fitnessSessionTemplateOutbox")).toEqual([id]);
+    db.close();
+    expect(await edits.textOf({ owner, field: "title" })).toEqual({
+      state: "live",
+      text: "Dos et bras",
+    });
+    await edits.undo(applied!.undo);
+    expect(await sessions.getTemplate(id)).toMatchObject({
+      title: "Dos",
+      templateExercises: [{ exerciseId: "pompes" }],
+    });
+    expect(told).toHaveBeenCalledTimes(2);
+  });
+
   it("end the hint of the first pages, for good", async () => {
     const client = await import("@/composition/client");
     const [edits, items] = await Promise.all([client.getDirectEdits(), client.getItemUseCases()]);

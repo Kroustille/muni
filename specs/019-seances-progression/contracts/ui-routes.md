@@ -41,6 +41,7 @@ From top to bottom. A block appears only when it has something to show.
 
 1. Top bar: « ← Tes séances » · « ⋯ » (`fitness-session-menu`: **Planifier**, **Dupliquer**, **Supprimer**).
 2. Title, editable in place (TextField at 16 px or more, saved debounced at 400 ms; a blank title shows « Donne un titre à ta séance » and keeps the last saved title).
+   *Amended by 028, 2026-12-23: an `h1` in plain text (`fitness-session-title`, `data-field="title"`) that a tap edits in place, saved when it is left, with « Annuler ». A blank title: « Il faut un titre : l'ancien est revenu. ». The hint `fitness-session-title-hint` and the 400 ms save are gone.*
 3. Exercise rows (`fitness-session-exercise-{key}`): name; target summary (« 3 × 8–12 · 60 kg · repos 2 min ») or the quiet link **Ajouter un objectif**; a « Progression possible » chip when a suggestion is pending; note in Newsreader italic. Tap → **Objectif** Sheet. « ⋯ » offers **Monter**, **Descendre**, **Voir la progression** and **Retirer**.
 4. **Ajouter un exercice** (quiet, plume) opens the existing `ExercisePicker`.
 5. « Prochaines dates » (when planned): « Demain » · « Retirer ».
@@ -60,6 +61,8 @@ From top to bottom. A block appears only when it has something to show.
 | Avancé › **Pas de charge** | external, bodyweight, assisted | kg, default from the equipment (« 2,5 kg (barre) ») |
 
 The sheet saves on close. Inline errors appear under the field: « La fourchette va du plus petit au plus grand », « Entre 1 et 20 séries ».
+
+*Amended by 028, 2026-12-23: a number that does not read keeps the target as it was, and no longer takes the note away when the sheet closes. Only what was changed in the sheet is written, on its exercise, even if the order changed elsewhere meanwhile; removed elsewhere, the exercise comes back at its place.*
 
 ## Workout (`/fitness/workout/[id]`, `data-testid="fitness-workout-editor"`)
 

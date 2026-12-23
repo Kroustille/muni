@@ -28,6 +28,7 @@ import type {
 } from "../music-practice/composition-session";
 import type { MovieQuoteUseCases } from "../movies/movie-quotes";
 import type { MusicCompositionUseCases } from "../music-practice/composition";
+import type { FitnessSessionTemplateUseCases } from "../fitness/session-template";
 import type { PracticeExerciseUseCases } from "../music-practice/exercise";
 import type { NamedEntityUseCases } from "../people-places/people-places-use-cases";
 import type { CultureUseCases } from "../plants-garden/culture-use-cases";
@@ -130,6 +131,10 @@ export type DirectEditsDeps = {
     "getCulture" | "editCulture" | "softDeleteCulture" | "restoreCulture"
   >;
   readingGoals: Pick<ReadingSettingsUseCases, "getAnnualGoal" | "editAnnualGoal">;
+  sessionTemplates: Pick<
+    FitnessSessionTemplateUseCases,
+    "getTemplate" | "editTemplate" | "deleteTemplate" | "restoreTemplate"
+  >;
   removeIfUnused(entity: "person" | "place", id: string): Promise<void>;
   /** Runs « Annuler »: it restores, it never celebrates (D8). */
   withoutCelebrations<T>(task: () => Promise<T>): Promise<T>;
@@ -265,6 +270,7 @@ export function createDirectEdits(deps: DirectEditsDeps): DirectEdits {
     practiceExercises,
     plants,
     cultures,
+    sessionTemplates,
   } = deps;
   const owners: Record<OwnerKind, OwnerEdits> = {
     souvenir: {
@@ -405,6 +411,12 @@ export function createDirectEdits(deps: DirectEditsDeps): DirectEdits {
       restore: (id) => cultures.restoreCulture(id),
     },
     reading_goal: readingGoalEdits(deps.readingGoals),
+    session_template: {
+      get: (id) => sessionTemplates.getTemplate(id),
+      edit: (id, change) => sessionTemplates.editTemplate(id, change),
+      remove: (id) => sessionTemplates.deleteTemplate(id),
+      restore: (id) => sessionTemplates.restoreTemplate(id),
+    },
   };
 
   async function isGone(owner: OwnerRef): Promise<boolean> {

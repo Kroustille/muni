@@ -5,7 +5,7 @@ import type {
 } from "@/application/ports/fitness-session-template-repository";
 import type { RemoteRowStore } from "@/application/ports/remote-row-store";
 import type { MuniDb } from "./db";
-import { resolveRemoteRow } from "./remote-row";
+import { localRowUpdate, resolveRemoteRow } from "./remote-row";
 
 export function createIndexedDbFitnessSessionTemplateRepository(
   db: MuniDb,
@@ -34,6 +34,8 @@ export function createIndexedDbFitnessSessionTemplateRepository(
       notify();
       return template;
     },
+
+    update: localRowUpdate<FitnessSessionTemplate>(db, "fitnessSessionTemplates", notify),
 
     subscribe(listener: () => void): Unsubscribe {
       listeners.add(listener);

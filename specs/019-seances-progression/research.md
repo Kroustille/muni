@@ -183,6 +183,7 @@ Decisions use the format **Decision** / **Rationale** / **Alternatives rejected*
 2. Committed edits go through a **serialized write queue per workout** (`createSerialWriter`), so a write never overwrites a newer local state, and errors surface as a quiet inline message, never as an unhandled rejection.
 3. Writes are coalesced: weight and reps commit on change, debounced at 300 ms per field, and immediately on ✓ or blur.
 4. Séance pages save each structural change at once and the title debounced at 400 ms. There is no batch « Enregistrer ».
+   *Amended by 028, 2026-12-23: the title is saved when it is left.*
 
 **Rationale**: The quick-fix branch already fixed A1, A2 and A16 in the current screens before 019. The 019 rewrite keeps those guarantees and adds ordering, so a late write can no longer overwrite newer typing. Debouncing also stops one outbox write and one sync trigger per keystroke.
 

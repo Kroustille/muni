@@ -36,6 +36,7 @@ export function wireClientDirectEdits(deps: {
   plants: DirectEditsDeps["plants"];
   cultures: DirectEditsDeps["cultures"];
   readingGoals: DirectEditsDeps["readingGoals"];
+  sessionTemplates: DirectEditsDeps["sessionTemplates"];
   goals: Omit<DirectEditsDeps["goals"], "getGoal">;
   djSets: DirectEditsDeps["djSets"];
   learningPieces: DirectEditsDeps["learningPieces"];
@@ -70,6 +71,7 @@ export function wireClientDirectEdits(deps: {
     plants: deps.plants,
     cultures: deps.cultures,
     readingGoals: deps.readingGoals,
+    sessionTemplates: deps.sessionTemplates,
     removeIfUnused: createRemoveIfUnused({
       people: deps.peoplePlaces.people,
       places: deps.peoplePlaces.places,

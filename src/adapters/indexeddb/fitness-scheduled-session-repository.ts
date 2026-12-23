@@ -22,6 +22,8 @@ export function createIndexedDbFitnessScheduledSessionRepository(
       return (await db.getAll("fitnessScheduledSessions")).filter((s) => s.deletedAt === null);
     },
 
+    listAll: () => db.getAll("fitnessScheduledSessions"),
+
     async listForDate(calendarDate) {
       const rows = await this.list();
       return rows

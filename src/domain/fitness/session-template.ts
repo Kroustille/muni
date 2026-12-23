@@ -4,6 +4,9 @@ import { loadKgSchema, progressionModeSchema, TARGET_LIMITS } from "./exercise-t
 import { mergeLwwWire } from "./merge-lww";
 import { knownFieldStamps } from "@/domain/wire-tolerance";
 
+/** Characters of a séance's title. */
+export const SESSION_TEMPLATE_TITLE_MAX = 200;
+
 const timestamp = z.iso.datetime({ offset: true });
 
 const templateExerciseShape = {
@@ -57,7 +60,7 @@ export type FitnessSessionTemplate = {
 
 const templateShape = {
   id: z.uuid(),
-  title: z.string().trim().min(1).max(200),
+  title: z.string().trim().min(1).max(SESSION_TEMPLATE_TITLE_MAX),
   sortOrder: z.number(),
   templateExercises: z.array(templateExerciseSchema),
   deletedAt: timestamp.nullable(),

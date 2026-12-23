@@ -113,6 +113,11 @@ describe("the limits of the fields", () => {
       const { id } = await useCases.createQuick({ title: "Arpèges" });
       return (await useCases.editExercise(id, () => ({ [field]: value }))).after;
     },
+    async session_template(field, value) {
+      const { sessionTemplates } = editWorld();
+      const { id } = await sessionTemplates.createTemplate({ title: "Dos" });
+      return (await sessionTemplates.editTemplate(id, () => ({ [field]: value }))).after;
+    },
     async item(field, value) {
       const useCases = createItemUseCases({
         repository: new InMemoryItemRepository(),

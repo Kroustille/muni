@@ -8,6 +8,7 @@ import type { LearningPiecePatch } from "@/application/music-practice/learning-p
 import type { MovieQuotePatch } from "@/application/movies/movie-quotes";
 import type { CompositionPatch } from "@/application/music-practice/composition";
 import type { EditedSession, SessionPatch } from "@/application/music-practice/composition-session";
+import type { SessionTemplatePatch } from "@/application/fitness/session-template";
 import type { PracticeExercisePatch } from "@/application/music-practice/exercise";
 import type { NamedEntityPatch } from "@/application/people-places/people-places-use-cases";
 import type { CulturePatch } from "@/application/plants-garden/culture-use-cases";
@@ -18,6 +19,7 @@ import type { BookQuote } from "@/domain/book-quote";
 import type { CodeProject } from "@/domain/code-project";
 import type { Cookbook } from "@/domain/cookbook";
 import type { DjSet } from "@/domain/dj-set";
+import type { FitnessSessionTemplate } from "@/domain/fitness/session-template";
 import type { Goal } from "@/domain/goal";
 import type { Item, ItemPatch } from "@/domain/item";
 import type { LearningPiece } from "@/domain/learning-piece";
@@ -57,7 +59,8 @@ export type OwnerKind =
   | "practice_exercise"
   | "plant"
   | "culture"
-  | "reading_goal";
+  | "reading_goal"
+  | "session_template";
 export type OwnerRef = { kind: OwnerKind; id: string };
 export type FieldRef = { owner: OwnerRef; field: string };
 
@@ -137,6 +140,11 @@ export type FieldEdit =
   | {
       owner: { kind: "reading_goal"; id: string };
       change: (current: AnnualGoalEdit) => Partial<AnnualGoalEdit>;
+    }
+  /** A séance of sport, as planned and started again. */
+  | {
+      owner: { kind: "session_template"; id: string };
+      change: (current: FitnessSessionTemplate) => SessionTemplatePatch;
     };
 
 export type UndoStep =

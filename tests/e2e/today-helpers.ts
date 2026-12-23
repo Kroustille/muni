@@ -70,6 +70,8 @@ type LocalStore =
   | "musicPracticeInstruments"
   | "musicPracticeLogs"
   | "fitnessWorkoutLogs"
+  | "fitnessSessionTemplates"
+  | "fitnessScheduledSessions"
   | "plants"
   | "plantCareEvents"
   | "vegetableCultures"
