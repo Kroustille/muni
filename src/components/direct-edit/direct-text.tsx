@@ -373,15 +373,18 @@ export function DirectText({
       ) : null}
 
       {open && lines === "many" ? (
-        <div className="flex justify-end">
+        <div
+          className="flex justify-end"
+          // Beside « OK » is nearly « OK »: the keyboard must not go while the field stays open.
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={() => leave("key")}
+        >
           <Button
             variant="quiet"
             size="sm"
             data-testid="edit-ok"
             // Tab leaves the text at once; the keyboard ends it with Échap.
             tabIndex={-1}
-            onMouseDown={(event) => event.preventDefault()}
-            onClick={() => leave("key")}
           >
             {t("edit.ok")}
           </Button>

@@ -163,6 +163,18 @@ test.describe("on a phone", () => {
     expect((await stored(page, idea.id)).notes).toBe(BANC);
   });
 
+  test("a finger just beside « OK » is « OK »", async ({ page }) => {
+    await signInReady(page);
+    const idea = await seedIdea(page, BANC);
+    await openIdea(page, idea);
+    await openField(page, "text");
+    await page.keyboard.type("Vite : ");
+    const { x, y, height } = (await page.getByTestId("edit-ok").boundingBox())!;
+    await page.touchscreen.tap(x - 40, y + height / 2);
+    await expect(input(page)).toHaveCount(0);
+    await expect.poll(async () => (await stored(page, idea.id)).notes).toContain("Vite : ");
+  });
+
   test("a state touched while the text is open saves both", async ({ page }) => {
     await signInReady(page);
     const idea = await seedIdea(page, BANC);
@@ -290,7 +302,7 @@ test.describe("on a phone", () => {
     await page.keyboard.type("Oh ! ");
     await expectWhole(page, "text open", "main article");
     await expectApart(page, "text open", "main article");
-    await leaveField(page, "escape");
+    await leaveField(page, "ok");
     await expect(toast(page)).toBeVisible();
     await expectWhole(page, "toast", "main article");
     await openField(page, "realizedOn");

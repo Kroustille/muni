@@ -133,6 +133,8 @@ export function PairWords({
       {open ? (
         <div
           className="flex flex-wrap items-center justify-between gap-x-2"
+          // Between « Supprimer » and « OK »: neither, and the keyboard stays.
+          onMouseDown={keepsKeyboard}
           onKeyDown={(event) => typed.onKeyDown(event, "many")}
         >
           {onRemove ? (
