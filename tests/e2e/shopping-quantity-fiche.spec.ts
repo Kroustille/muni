@@ -2,14 +2,15 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { shoppingQuantityPatch } from "../../src/domain/shopping/item-quantity";
 import type { QuantityUnit } from "../../src/domain/units";
-import { editItem, openItem, readLocalItem, saveItem, signIn, t } from "./list-helpers";
+import { leaveField, openField, typeInField } from "./direct-edit-helpers";
+import { openItem, readLocalItem, setItemFields, signIn, t } from "./list-helpers";
 import { row, seedItems } from "./list-row-helpers";
 
 /**
  * 025 US4 (T2537): the fiche corrects a quantity. − / + step by the unit and save at once,
  * offline, in one tap (SC-009); the number field takes « 3 », « 1,5 » or « 1.5 », and a cleared
  * field is the default; a unit chip keeps the number; an invalid number or a précision over 80
- * characters is refused calmly and the stored value kept; the edit form saves the same group.
+ * characters is refused calmly and the stored value kept; the three together are one group.
  */
 
 test.use({ viewport: { width: 390, height: 844 } });
@@ -35,7 +36,6 @@ const less = (page: Page) => page.getByTestId("detail-quantity-less");
 const more = (page: Page) => page.getByTestId("detail-quantity-more");
 const unitChip = (page: Page, unit: QuantityUnit) =>
   page.getByTestId(`detail-quantity-unit-${unit}`);
-const precision = (page: Page) => page.getByLabel(t("shopping.precision.label"), { exact: true });
 
 /** The local row's quantity group: the four fields and whether they share one stamp (D3). */
 async function storedQuantity(page: Page, title: string) {
@@ -193,15 +193,18 @@ test("FR-027: « Œufs » 7 shows the exact count with « 2 boîtes de 6 » unde
   await expect(page.getByTestId("detail-quantity-lots")).toHaveText("1 boîte de 6");
 });
 
-test("US4: the précision saves on blur; over 80 characters is refused calmly", async ({ page }) => {
+test("US4: the précision saves on leaving; over 80 characters is refused calmly", async ({
+  page,
+}) => {
   await signIn(page);
   await seedItems(page, [line("Pommes", 200, "kg")]);
   await openShoppingItem(page, "Pommes");
   await page.context().setOffline(true);
 
-  await expect(precision(page)).toHaveAttribute("placeholder", t("shopping.precision.placeholder"));
-  await precision(page).fill("  bio  ");
-  await precision(page).press("Tab");
+  const input = await openField(page, "quantityNote");
+  await expect(input).toHaveAttribute("placeholder", t("shopping.precision.placeholder"));
+  await input.fill("  bio  ");
+  await leaveField(page, "tab");
   await expect
     .poll(() => storedQuantity(page, "Pommes"))
     .toEqual({
@@ -212,31 +215,28 @@ test("US4: the précision saves on blur; over 80 characters is refused calmly", 
       oneStamp: true,
     });
 
-  await precision(page).fill("x".repeat(81));
-  await precision(page).press("Enter");
+  await typeInField(page, "quantityNote", "x".repeat(81));
+  await leaveField(page, "enter");
   await expect(page.getByText(t("shopping.precision.tooLong"))).toBeVisible();
   expect((await storedQuantity(page, "Pommes")).note).toBe("bio");
 
-  await precision(page).fill("");
-  await precision(page).press("Tab");
+  await typeInField(page, "quantityNote", "");
+  await leaveField(page, "tab");
   await expect(page.getByText(t("shopping.precision.tooLong"))).toHaveCount(0);
   await expect.poll(async () => (await storedQuantity(page, "Pommes")).note).toBe(null);
   // The number and unit are left as they were.
   expect(await storedQuantity(page, "Pommes")).toMatchObject({ hundredths: 200, unit: "kg" });
 });
 
-test("US4: the edit form saves number, unit and précision as one group", async ({ page }) => {
+test("US4: number, unit and précision, one after the other, are one group", async ({ page }) => {
   await signIn(page);
   await seedItems(page, [line("Farine", 50000, "g")]);
   await openShoppingItem(page, "Farine");
-  await editItem(page);
 
-  const form = page.getByTestId("shopping-form-quantity");
-  await expect(form.getByTestId("shopping-form-quantity-number")).toHaveValue("500");
-  await form.getByTestId("shopping-form-quantity-unit-kg").click();
-  await form.getByTestId("shopping-form-quantity-number").fill("1,5");
-  await page.getByLabel(t("shopping.precision.label"), { exact: true }).fill("T65");
-  await saveItem(page);
+  await expect(numberField(page)).toHaveValue("500");
+  await unitChip(page, "kg").click();
+  await typeNumber(page, "1,5");
+  await setItemFields(page, { quantityNote: "T65" });
 
   await expect
     .poll(() => storedQuantity(page, "Farine"))
@@ -249,5 +249,4 @@ test("US4: the edit form saves number, unit and précision as one group", async 
     });
   await expect(numberField(page)).toHaveValue("1,5");
   await expect(unitChip(page, "kg")).toHaveAttribute("aria-pressed", "true");
-  await expect(precision(page)).toHaveValue("T65");
 });

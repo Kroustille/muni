@@ -1,7 +1,15 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
 
 import { PHONE, openSecondDevice, signInReady } from "./code-projects-helpers";
-import { closeQuickAdd, openItem, openQuickAddType, quickAdd, t } from "./list-helpers";
+import {
+  closeQuickAdd,
+  expectItemFields,
+  openItem,
+  openQuickAddType,
+  quickAdd,
+  setItemFields,
+  t,
+} from "./list-helpers";
 import { row } from "./list-row-helpers";
 import { SYNC_WITHIN_MS } from "./project-ideas-page-helpers";
 
@@ -159,15 +167,13 @@ test("a unit change on one device and a merge on the other: the later write wins
   await openItem(page, "lait");
   const fiche = page.getByTestId("detail-quantity");
   await expect(fiche).toBeVisible();
-  const precision = page.getByLabel(t("shopping.precision.label"), { exact: true });
 
   // Round 1: the fiche writes first (cl, « entier »), the merge later. The merge wins whole:
   // 3 L and no précision, never « 3 cl » nor « 3 L · entier ».
   await page.context().setOffline(true);
   await other.context().setOffline(true);
   await page.getByTestId("detail-quantity-unit-cl").click();
-  await precision.fill("entier");
-  await precision.press("Tab");
+  await setItemFields(page, { quantityNote: "entier" });
   await expect
     .poll(async () => withoutDates(await localLines(page, "lait")))
     .toEqual([{ hundredths: 200, unit: "cl", note: "entier" }]);
@@ -182,7 +188,7 @@ test("a unit change on one device and a merge on the other: the later write wins
   await expectConverged([page, other], "lait", [{ hundredths: 300, unit: "l", note: null }]);
   await expect(page.getByTestId("detail-quantity-number")).toHaveValue("3");
   await expect(page.getByTestId("detail-quantity-unit-l")).toHaveAttribute("aria-pressed", "true");
-  await expect(precision).toHaveValue("");
+  await expectItemFields(page, { quantityNote: "" });
 
   // Round 2: the merge first (4 L), the fiche later (cl, « bio »). The fiche wins whole:
   // 3 cl · bio, never « 4 cl » nor « 4 L · bio ».
@@ -196,8 +202,7 @@ test("a unit change on one device and a merge on the other: the later write wins
   );
   await closeQuickAdd(other);
   await page.getByTestId("detail-quantity-unit-cl").click();
-  await precision.fill("bio");
-  await precision.press("Tab");
+  await setItemFields(page, { quantityNote: "bio" });
   await expect
     .poll(async () => withoutDates(await localLines(page, "lait")))
     .toEqual([{ hundredths: 300, unit: "cl", note: "bio" }]);
@@ -211,6 +216,6 @@ test("a unit change on one device and a merge on the other: the later write wins
   await expect(row(other, "lait")).toContainText("bio");
   await expect(page.getByTestId("detail-quantity-number")).toHaveValue("3");
   await expect(page.getByTestId("detail-quantity-unit-cl")).toHaveAttribute("aria-pressed", "true");
-  await expect(precision).toHaveValue("bio");
+  await expectItemFields(page, { quantityNote: "bio" });
   await other.context().close();
 });

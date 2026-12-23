@@ -79,6 +79,13 @@ async function walkField(page: Page, walk: Walk, id: string, row: FieldRow): Pro
     ? (await box(page, row.field).first().getAttribute("data-field"))!
     : row.field;
   await change(page, await openField(page, name), how);
+  if (row.back !== undefined) {
+    await expect.poll(() => walk.stored(page, id)).not.toEqual(before);
+    await expect(toast(page)).toHaveCount(0);
+    await change(page, await openField(page, name), row.back);
+    await expect.poll(() => walk.stored(page, id)).toEqual(before);
+    return;
+  }
   await expect(toast(page)).toBeVisible();
   expect(await walk.stored(page, id)).not.toEqual(before);
   await page.getByTestId("undo-toast-action").tap();

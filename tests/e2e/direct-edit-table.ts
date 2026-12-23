@@ -6,11 +6,13 @@ import {
   seedBareArtist,
   seedBareBook,
   seedBareSeries,
+  seedBareShopping,
   seedBareSouvenir,
   seedBareTrack,
   seedFullArtist,
   seedFullBook,
   seedFullSeries,
+  seedFullShopping,
   seedFullSouvenir,
   seedFullTrack,
   seedPerson,
@@ -24,7 +26,7 @@ import { t } from "./list-helpers";
  * 028 FR-040 as data (T2835): each page, its fields in the order of the page, the gesture of
  * each, and its « + » line. `direct-edit-table.spec.ts` walks the pages already built.
  *
- * When a stage builds a page: raise `STAGE_BUILT`, give the page its `walk`, and a `change` to
+ * When a stage builds a page: raise `STAGE_BUILT` (or mark the page `built`), give it its `walk`, and a `change` to
  * each of its fields. Names of the pages not built yet are the likely ones: the stage sets them.
  */
 export const STAGE_BUILT: number = 2;
@@ -46,7 +48,13 @@ export type Change =
   | { by: (opened: Locator, page: Page) => Promise<void> };
 
 /** `quote:{id}`: a family of fields, one for each citation; the walk takes the first. */
-export type FieldRow = { field: string; pattern: FieldPattern; change?: Change };
+export type FieldRow = {
+  field: string;
+  pattern: FieldPattern;
+  change?: Change;
+  /** No toast: this gesture on the same control puts the value back (FR-022). */
+  back?: Change;
+};
 
 export type Walk = {
   /** A thing with every field, and one with none: where each page is, once seeded. */
@@ -69,6 +77,8 @@ export type OtherState = {
 export type PageRow = {
   page: string;
   stage: 1 | 2 | 3 | 4 | 5 | 6;
+  /** Built before the other pages of its stage. */
+  built?: true;
   fields: readonly FieldRow[];
   /** The « + » line, in order; `|` marks where « Autres… » starts. */
   adds: readonly string[];
@@ -226,6 +236,31 @@ const trackWalk: Walk = {
   always: ["title", "artist", "status"],
 };
 
+const shoppingWalk: Walk = {
+  async full(page) {
+    return itemPath(await seedFullShopping(page));
+  },
+  async bare(page) {
+    return itemPath(await seedBareShopping(page));
+  },
+  ready: "[data-field=title]",
+  stored: storedWorks,
+  always: ["title", "quantity", "unit", "inBasket"],
+};
+
+/** « Quantité », typed between − and +. */
+const typedNumber = (text: string): Change => ({
+  async by(opened) {
+    await opened.fill(text);
+    await opened.press("Enter");
+  },
+});
+
+/** A chip of the units. */
+const unit = (value: string): Change => ({
+  by: (opened) => opened.getByTestId(`detail-quantity-unit-${value}`).tap(),
+});
+
 const ONE_STAR = t("rating.stars_one").replace("{count}", "1");
 
 export const TABLE: readonly PageRow[] = [
@@ -317,14 +352,16 @@ export const TABLE: readonly PageRow[] = [
   {
     page: "Courses",
     stage: 3,
+    built: true,
     fields: [
-      line("title"),
-      number("quantity"),
-      choice("unit"),
-      line("precision"),
-      toggle("inBasket"),
+      line("title", { type: "Pommes à cuire" }),
+      { ...number("quantity", typedNumber("3")), back: typedNumber("2") },
+      { ...choice("unit", unit("g")), back: unit("kg") },
+      line("quantityNote", { type: "les moins chères" }),
+      { ...toggle("inBasket", { tap: true }), back: { tap: true } },
     ],
-    adds: ["precision"],
+    adds: ["quantityNote"],
+    walk: shoppingWalk,
   },
   {
     page: "Artiste",
@@ -457,4 +494,5 @@ export const TABLE: readonly PageRow[] = [
 
 export const isBuilt = ({ stage, built = false }: PageRow): boolean =>
   built || stage <= STAGE_BUILT;
+
 export const builtPages = TABLE.filter(isBuilt);

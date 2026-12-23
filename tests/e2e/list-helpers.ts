@@ -195,6 +195,8 @@ export type ItemFieldValues = {
   /** « Autre jour… » behind the chip of the header: YYYY-MM-DD, on a finished work. */
   finishedOn?: string;
   notes?: string;
+  /** « Précision » of a shopping line. */
+  quantityNote?: string;
   /** Added to the tags already there. */
   tags?: string[];
   series?: { name: string };
@@ -253,7 +255,7 @@ export async function setItemFields(page: Page, values: ItemFieldValues): Promis
     await typeAndLeave(page, "page", [String(reached)]);
     await expectItemFields(page, { page: reached });
   }
-  for (const field of ["author", "notes"] as const) {
+  for (const field of ["author", "notes", "quantityNote"] as const) {
     const text = values[field];
     if (text === undefined) continue;
     await typeAndLeave(page, field, [text], field === "notes" ? "ok" : "enter");
@@ -383,6 +385,7 @@ export async function expectItemFields(page: Page, values: ItemFieldValues): Pro
   const texts: [field: string, text: string | undefined][] = [
     ["author", values.author],
     ["notes", values.notes],
+    ["quantityNote", values.quantityNote],
     ["series", values.series?.name],
     [
       "saga",

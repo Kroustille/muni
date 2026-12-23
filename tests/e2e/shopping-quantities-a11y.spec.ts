@@ -9,7 +9,6 @@ import {
 } from "./a11y-helpers";
 import {
   closeQuickAdd,
-  editItem,
   openItem,
   openQuickAddType,
   quickAdd,
@@ -20,7 +19,7 @@ import { row, rows, seedItems, startListSelection } from "./list-row-helpers";
 
 /**
  * 025 T2545: quantities for every reader. axe (WCAG 2.1 AA, light and dark) on the list with
- * quantities, a précision, eggs, the Panier and selection; the fiche's read view and form; quick
+ * quantities, a précision, eggs, the Panier and selection; the fiche; quick
  * add's « Courses » row with « Autre unité » open. The names and announcements a screen reader
  * gets, 44 px targets, a visible focus, and a 320 px screen at 200 % text.
  */
@@ -169,7 +168,7 @@ test("the shopping list: axe with quantities, précision, eggs, the Panier and s
   await expectNoSeriousA11yViolations(page, { themes: ["light"] });
 });
 
-test("the fiche: axe on the read view and the form; the control's names, announcement and error; 320 px at 200 %", async ({
+test("the fiche: axe; the control's names, announcement and error; 320 px at 200 %", async ({
   page,
 }) => {
   await signIn(page);
@@ -191,9 +190,6 @@ test("the fiche: axe on the read view and the form; the control's names, announc
   );
   await expect(control.getByRole("group", { name: t("shopping.unit.label") })).toBeVisible();
   await expect(page.getByTestId("detail-quantity-unit-l")).toHaveAttribute("aria-pressed", "true");
-  await expect(
-    page.getByRole("textbox", { name: t("shopping.precision.label"), exact: true }),
-  ).toBeVisible();
   await expectNoSeriousA11yViolations(page);
   await expectTargetsAtLeast44(page, { include: "[data-testid=detail-quantity]" });
   await expectVisibleFocus(page, { include: "[data-testid=detail-quantity]" });
@@ -227,19 +223,7 @@ test("the fiche: axe on the read view and the form; the control's names, announc
   await page.getByTestId("detail-quantity-number").press("Enter");
   await expect(error).toHaveCount(0);
 
-  // The edit form.
-  await editItem(page);
-  const form = page.getByTestId("shopping-form-quantity");
-  await expect(form).toBeVisible();
-  await expect(form.getByTestId("shopping-form-quantity-number")).toHaveAccessibleName(
-    t("shopping.quantity.label"),
-  );
-  await expectNoSeriousA11yViolations(page);
-  await expectTargetsAtLeast44(page, { include: "[data-testid=shopping-form-quantity]" });
-
   // 320 px at 200 %: − , the number and + stay on screen, the chips wrap.
-  await page.goto(page.url().replace(/[?&]edit=1/, ""));
-  await expect(control).toBeVisible();
   await largeTextAt320(page);
   await expectNoHorizontalScroll(page);
   for (const part of ["less", "number", "more", "unit-l", "other"]) {

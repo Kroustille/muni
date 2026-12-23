@@ -6,6 +6,7 @@ import type { Item, NewItemInput } from "../../src/domain/item";
 import type { MovieQuote } from "../../src/domain/movie-quote";
 import type { Person } from "../../src/domain/person";
 import type { Place } from "../../src/domain/place";
+import { shoppingQuantityPatch } from "../../src/domain/shopping/item-quantity";
 import type { Souvenir } from "../../src/domain/souvenir";
 import { buildBookQuote, buildItem, buildSouvenir, parisDateKey, seedLocal } from "./today-helpers";
 
@@ -95,6 +96,8 @@ export async function openField(page: Page, field: string): Promise<Locator> {
   if ((await box.and(page.locator("[data-open]")).count()) > 0) return opened(page, box);
   const target = box.getByTestId(BEHIND_CHANGE.has(pattern) ? "edit-change" : "edit-read");
   if (pattern === "choice" && (await target.count()) === 0) return box.first();
+  // « Quantité » of a shopping line is always a field between − and + (025).
+  if (pattern === "number" && (await target.count()) === 0) return box.locator("input");
   await press(page, target.first());
   return opened(page, box);
 }
@@ -490,4 +493,23 @@ export async function seedBareArtist(page: Page, name = "Kavinsky"): Promise<Ite
   const artist = buildItem({ type: "music_artist", title: name });
   await seedLocal(page, { items: [artist] });
   return artist;
+}
+
+/** A shopping line with a quantity, a unit and a précision. */
+export async function seedFullShopping(page: Page, more: WorkFields = {}): Promise<Item> {
+  const line = buildItem({
+    type: "shopping",
+    title: "Pommes",
+    ...shoppingQuantityPatch({ hundredths: 200, unit: "kg", note: "bio" }),
+    ...more,
+  });
+  await seedLocal(page, { items: [line] });
+  return line;
+}
+
+/** A name on the shopping list, nothing else. */
+export async function seedBareShopping(page: Page, title = "Éponges"): Promise<Item> {
+  const line = buildItem({ type: "shopping", title });
+  await seedLocal(page, { items: [line] });
+  return line;
 }

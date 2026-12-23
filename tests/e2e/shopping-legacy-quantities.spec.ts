@@ -4,7 +4,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { formatHlc } from "../../src/domain/clock";
 import { itemToWire, newItem, type Item } from "../../src/domain/item";
 import { shoppingQuantityPatch } from "../../src/domain/shopping/item-quantity";
-import { openItem, readLocalItem, signIn } from "./list-helpers";
+import { expectItemFields, openItem, readLocalItem, signIn } from "./list-helpers";
 import { row } from "./list-row-helpers";
 
 /**
@@ -83,7 +83,7 @@ test("US5-1: pre-025 texts read as number and unit, number and précision, or a 
   // The fiche reads them the same way; nothing is written until the owner changes something.
   await openItem(page, "Pâtes");
   await expect(page.getByTestId("detail-quantity-number")).toHaveValue("2");
-  await expect(page.getByLabel("Précision", { exact: true })).toHaveValue("paquets");
+  await expectItemFields(page, { quantityNote: "paquets" });
   const stored = await readLocalItem(page, "Pâtes");
   expect(stored).toMatchObject({ quantity: "2 paquets", quantityHundredths: null });
 });
