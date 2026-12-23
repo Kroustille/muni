@@ -14,6 +14,7 @@ import {
   type QuickAddSouvenirSummary,
 } from "@/application/quick-add/quick-add-query";
 import { previewShoppingAdd, type ShoppingAddPreview } from "@/application/shopping/shopping-add";
+import { isDirectItemType } from "@/components/items/direct-types";
 import { FEATURE_VISUAL, LIST_TYPE_VISUAL, type DomainId } from "@/components/list-type-visual";
 import { ideaTitleFromText } from "@/domain/ideas/idea-text";
 import type { Item, ItemType } from "@/domain/item";
@@ -261,7 +262,9 @@ export function statusAnnouncement(statusLabel: string): string {
   return t("quickAdd.announce.status", { status: statusLabel });
 }
 
-/** Where « Compléter » leads: the souvenir, or the item in edit mode (016 US6 `?edit=1`). */
+/** Where « Compléter » leads: the page, or its form (`?edit=1`) for the types that still have one. */
 export function completeHref(entry: AddedEntry): string {
-  return entry.target === "souvenir" ? `/souvenirs/${entry.id}` : `/items/${entry.id}?edit=1`;
+  if (entry.target === "souvenir") return `/souvenirs/${entry.id}`;
+  const page = `/items/${entry.id}`;
+  return isDirectItemType(entry.itemType) ? page : `${page}?edit=1`;
 }
