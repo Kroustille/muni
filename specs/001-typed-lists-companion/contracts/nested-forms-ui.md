@@ -4,6 +4,8 @@
 
 **Background (2026-10-28)**: Invalid **`<form>` inside `<form>`** breaks HTML semantics, confuses Enter-key submit, and causes unpredictable browser behavior (often the inner form never submits correctly).
 
+> **Amended by [028](../../028-edition-directe/spec.md), 2026-12-23.** `ItemDetailForm` is gone: an item page has no form at all. The rule stays for quick add and the catalog sheets.
+
 ## Observed bug (books add flow)
 
 | Location | Outer form | Inner form(s) |

@@ -23,6 +23,8 @@ Source of truth in code: `src/components/nav-config.ts` (`NAV_SLOTS`, `SETTINGS_
 
 > **Amended by [028](../../028-edition-directe/spec.md), 2026-12-23.** The bar is also hidden while a text is being edited where it is read (`/souvenirs/[id]` first): it comes back when the text is left, and its room at the end of the page is kept, so nothing jumps. The other pages keep « Hidden on: item edit mode » until their stage.
 
+> **Amended by [028](../../028-edition-directe/spec.md), 2026-12-23.** Stage 3: no item page has an edit mode left, so on `/items/[id]` the bar is hidden only while a text is typed or a sheet is open.
+
 ## Top-level destinations (SC-004: ≤ 2 taps from any main screen)
 
 | # | Destination | Route | Path (mobile) |
@@ -156,9 +158,17 @@ Top: **Ajouter** button (primary, `data-testid="sidebar-quick-add"`). Then the b
 > **Read mode** is their only mode, top to bottom: « ← {Livres|Films et séries} », without « Modifier »; cover, title, author · year, « Conseillé par », chips, stars; once, on the first pages, « Touche un texte pour le modifier. »; the quick actions (status, « Terminé quand ? » / « Vu quand ? » right after « Lu » / « Vu » only, « Je l'ai », page, « J'ai lu aujourd'hui » until « Lu », next episode); « Tes impressions »; **« Rangement »**, one line for each filled setting (tags, série or saga, ambiance, rythme, prêté à, rappel); the **« + » line** of the empty fields, four then « Autres… » (028 FR-040); citations; jours de lecture, épisodes, éditions; « Liés »; « Résumé »; « Informations », catalog facts only, nothing to touch; « Supprimer ». « Ajouter tes impressions » is « + Impressions » there, and tags, série and saga leave « Informations ».
 > **Edit mode** is gone for them: `?edit=1` opens the page and leaves the address, offline too. In the split panel, « Ouvrir la fiche » (`detail-open-page`) replaces « Modifier ». The other types keep both modes until stage 3.
 
+> **Amended by [028](../../028-edition-directe/spec.md), 2026-12-23.** Stage 3: every item type now, not books, films and series only. No item page has « Modifier », a form, a sticky bar or « Abandonner les modifications ? »; `?edit=1` opens the page and leaves the address; the split panel offers « Ouvrir la fiche ».
+> - **Recette**: cover, title, chip; « Fait aujourd'hui » actions; « Ingrédients », « Étapes », « Tes notes de cuisine », edited line by line; « Rangement » (ouvrage and page); the « + » line (Ingrédients · Étapes · Notes de cuisine · Ouvrage); « Liés »; « Supprimer ».
+> - **Courses**: name, chip; « Quantité » and its units; « Précision » (« + Précision » when empty); « Dans le panier »; « Supprimer ».
+> - **Artiste, morceau**: cover, title, the track's artist, « Conseillé par », chip, stars; status (morceau); « Tes impressions »; « Rangement » (album and année of a track, then the links: « Ouvrir », « Changer »); the « + » line, four then « Autres… »; « Liés »; « Supprimer ».
+> - **Idée**: see [021 ui-routes](../../021-idees/contracts/ui-routes.md).
+
 ## LinkPicker (« Relier à… ») — shared with 015 and 017
 
 Sheet with a search field « Chercher dans tout Muni » and kind chips (Tout · Livres · Films · Musique · Recettes · Souvenirs · Séances · Plantes; 017 adds Personnes · Lieux). Results grouped by kind; selected targets show as removable Chips at the top; « Terminé » applies. Which side stores the link is defined by 015 (souvenir side) and 017 (canonical owner table). On an item before 017, only souvenirs (and « Créer un souvenir ») are offered. Dangling targets render « Élément supprimé » (015 edge case).
+
+> **Amended by [028](../../028-edition-directe/spec.md), 2026-12-23.** On an item page, each pick is saved at once: no « Terminé » and no role chips (028 FR-019).
 
 ## Aujourd'hui (`/`)
 

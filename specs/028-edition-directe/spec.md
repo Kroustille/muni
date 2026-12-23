@@ -6,7 +6,7 @@
 
 **Created**: 2026-12-22
 
-**Status**: Stage 1 (souvenirs) live since 2026-12-23; stage 2 (books, films, series, citations) live since 2026-12-23. The owner locked seven product decisions on **2026-12-22** ([Clarifications](#clarifications)). The owner accepted the ten proposals of the former open points the same day ([Accepted proposals](#accepted-proposals)): they are locked too. The [plan](plan.md) and the [tasks](tasks.md) exist (**2026-12-22**).
+**Status**: Stage 1 (souvenirs) live since 2026-12-23; stage 2 (books, films, series, citations) live since 2026-12-23. The owner locked seven product decisions on **2026-12-22** ([Clarifications](#clarifications)). The owner accepted the ten proposals of the former open points the same day ([Accepted proposals](#accepted-proposals)): they are locked too. The [plan](plan.md) and the [tasks](tasks.md) exist (**2026-12-22**). Stage 3 (recipes, shopping lines, artists, tracks, ideas) was built on 2026-12-23: no item page has « Modifier » any more.
 
 No schema migration and no new synced data are expected. Unfinished texts are kept on the device only (FR-024); if they need an IndexedDB store, it takes the next version at merge time (**15** today; the code is at 14).
 
@@ -221,6 +221,7 @@ The owner is writing an evening's story on the iPhone. A call comes, iOS closes 
 | **Tags** | Chips | A tap on the row, or « + » | Chips with « × », and a field with suggestions | On each addition or removal; a tag half typed is added on leaving | The previous tags | None |
 
 - **FR-007**: Only one field MUST be open at a time on a page. Opening another leaves the first.
+  *Amended 2026-12-23, as built (stage 3): in the « Lines » pattern of FR-006, Return opens the next line on a step too, not only on an ingredient or a setlist line.*
 - **FR-008**: Opening and leaving a text MUST NOT move what surrounds it, beyond the lines the text itself gains or loses and the « OK » row.
 
 **Being discovered, without pencils**
@@ -325,6 +326,13 @@ The owner is writing an evening's story on the iPhone. A call comes, iOS closes 
 *2026-12-23, as built (stage 2):* « + Auteur » shows only on a book without an author (one added by hand), first behind « Autres… ».
 
 *Amended 2026-12-23 (accepted by the owner after stage 2):* « Terminé quand ? » (« Vu quand ? ») shows on the page only right after « Lu » (« Vu ») is touched there, with « Aujourd'hui » already applied. It stays while it is answered, folds behind the next sheet or when the next field opened closes, and doesn't come back. From then on, the status chip of the header is the field: « Lu le 21 déc. », or « Lu » without a known day, opens the « Date » sheet with « Je ne sais plus » after « Autre jour… ». On a work that isn't finished, the chip isn't touched.
+
+*Amended 2026-12-23, as built (stage 3): the item form is gone; every item page is edited where it is read.*
+
+- *Recette: the notes de cuisine read after the steps. Ingredients and steps are edited line by line, and Return on either opens the next line. A step can hold a line break, typed with Maj + Return on a keyboard; a phone's keyboard has no way to make one. Several lines pasted at once make several lines, undone together; a pasted ingredient's quantity is read from its start. « Ouvrage source » is one line of « Rangement » (title and page); author and ISBN show in its sheet only. An ouvrage created there, then undone, stays in the list: the server refuses a recipe naming a deleted one.*
+- *Courses: the précision is a text under its own small label, « + Précision » when there is none. « Quantité », the unit chips and « Dans le panier » show no toast.*
+- *Artiste, morceau: album and année are in « Rangement ». A track's artist is typed without suggestions of the known artists.*
+- *Idée: « Réalisée le … » of a project idea opens the small date sheet; « Changer de projet » opens the project picker. The state keeps its two buttons.*
 
 - **FR-041**: Pages MUST follow one order: header (title, author or date, « Conseillé par », chips, stars); quick actions of today; the owner's long texts and lines; « **Rangement** »; the « + » line; lists (citations, jours de lecture, épisodes, éditions, check-ins); « Liés »; « Résumé »; « **Informations** »; « Supprimer ». « Rangement » shows only filled settings, one line each, label then value: tags, série or saga, ambiance, rythme, prêt, ouvrage, rappel, liens. « Informations » holds catalog facts, and nothing in it reacts.
 
@@ -437,3 +445,5 @@ The former open points. The owner accepted them all on **2026-12-22** (« OK pou
 - Adding a book again from the catalog still replaces a title or an author corrected by hand, as today.
 - Réglages, « Partager la liste », quick add and the bulk actions of lists.
 - Showing the recovery check-in on a finished workout; a yearly goal for films.
+
+*Amended 2026-12-23, as built (stage 3): several lines pasted into the ingredients or the steps do make several lines.*

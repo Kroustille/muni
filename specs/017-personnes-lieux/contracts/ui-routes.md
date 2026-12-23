@@ -55,6 +55,8 @@ Same layout with a `MapPin` tile; groups « Souvenirs ici », « Liés », « R�
 
 > **Amended by [028](../../028-edition-directe/spec.md), 2026-12-23.** A book, a film, a series, an artist or a track has no edit mode: a person is picked in a small sheet (`person-sheet`: search, names, « Nouvelle personne « … » », « Retirer »). A pick is saved at once; typed text alone creates nobody. A loan's sheet then stays open on « Depuis le » and « Marquer comme rendu ». `PersonField` stays for quick add and for the forms of the other types.
 
+> **Amended by [028](../../028-edition-directe/spec.md), 2026-12-23.** The item forms are gone: `PersonField` is left to quick add.
+
 ## Quick add (016) addition — « Avec qui ? » (owner, 2026-12-13)
 
 - The Souvenir row still saves the title in one tap. Once added, the row shows « Avec qui ? » (`quick-add-with-whom-open`, quiet); it opens a person field (`quick-add-with-whom`) whose picks (or « Nouvelle personne « … » ») are linked to the souvenir at once and listed as chips under the row. Skipping it changes nothing.

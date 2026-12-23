@@ -587,6 +587,55 @@ export function WorkReadView(props: { item: Item; tagSuggestions: readonly strin
 export function isDirectItemType(type: ItemType): boolean;
 ```
 
+### Stage 3, as built (2026-12-23)
+
+_Amended by 028, 2026-12-23._ Where this differs from the signatures above, this is the code. `ItemDetailForm` and what served it are gone (T2877).
+
+```ts
+// src/application/direct-edit/types.ts
+export type OwnerKind = … | "idea" | "recipe_source" | "cookbook";
+export type IdeaText = { text: string };
+/** What it doesn't name stays. `pendingCookbookTitle` creates that ouvrage and takes it. */
+export type RecipeSourceChange = { cookbookId?: string | null; sourcePage?: string | null;
+  pendingCookbookTitle?: string };
+export type CookbookChange = Partial<Pick<Cookbook, "author" | "isbn">>;
+// FieldEdit gains:
+//   idea          (current: IdeaText) => IdeaText                text and title written together
+//   recipe_source (current: Item) => RecipeSourceChange         a recipe, by its id
+//   cookbook      (current: Cookbook) => CookbookChange         shared by all its recipes, never deleted
+// DirectEditsDeps gains `ideas` (editIdeaText), `cookbooks` (getCookbook, upsertCookbook) and
+// `items.updateRecipe`.
+
+// src/application/direct-edit/row-as-read.ts
+/** A stored row as its page shows it: a shopping line from before 025 keeps its quantity in one text. */
+export function rowAsRead<Row extends object>(kind: OwnerKind, row: Row): Row;
+
+// src/application/direct-edit/line-change.ts
+export type LineChange<T> = { at: number; was: T | null; next: T | null;
+  more?: readonly T[] };                              // several lines pasted at once
+
+// src/components/direct-edit/direct-lines.tsx: DirectLinesProps<T> gains
+//   on a column: returns?: "next" (a `many` column: Return opens the next line, Maj + Return breaks
+//   this one); readClass?: string
+refuse?(change: LineChange<T>): string | null;        // the list is too long
+readPasted?(line: string): readonly string[];         // a pasted line, as the texts of the columns
+lineName?(at: number): string;                        // « l'étape 2 », for the line's button
+divided?: boolean;                                    // a rule between lines (default true)
+// messages.several?(count: number): string
+
+// src/components/direct-edit/use-sheet-focus.ts
+/** Where the focus goes after a sheet, or a yes / no, that filled or emptied its field (FR-031). */
+export function useSheetFocus(field: string, filled: boolean): {
+  leaves(filled: boolean): void;                      // what the last choice leaves, before it is read back
+  closed(): void;
+};
+
+// src/components/items/direct-page.tsx: the one mounting point, every item type
+export type DirectPageProps = { item: Item; headingLevel: 1 | 2; onReload(): Promise<void>;
+  onDelete(): void };
+export function DirectPage(props: DirectPageProps): ReactNode;
+```
+
 ### E2E helpers
 
 ```ts

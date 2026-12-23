@@ -2,6 +2,8 @@
 
 **Applies to**: FR-007, US4.
 
+> **Amended by [028](../../028-edition-directe/spec.md), 2026-12-23.** No edit view apart, and no section of its own. The source is one line of « Rangement » on the recipe's page, « {ouvrage}, p. {page} », after the steps and the notes; touching it opens the sheet « Ouvrage source » ([cookbook-combobox-ui](cookbook-combobox-ui.md)). Author and ISBN are read and changed in that sheet only. Without an ouvrage, « + Ouvrage » is in the « + » line. An ouvrage not yet received reads `recipe.source.missingCookbook`.
+
 ## Visibility
 
 - Render section **only when** `item.type === "recipe"` **and** `item.cookbookId` is non-null after load.

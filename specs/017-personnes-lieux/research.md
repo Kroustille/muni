@@ -67,6 +67,8 @@ Format: **Decision** / **Rationale** / **Alternatives rejected**. Decisions shar
 
 *Amended by [028](../028-edition-directe/spec.md), 2026-12-23: books, films and series first: their picker has no role chips and no « Terminé ». Each role has its own line and sheet, so a role no longer moves from one person to another inside the picker.*
 
+*Amended by [028](../028-edition-directe/spec.md), 2026-12-23: stage 3: artists and tracks too. No item page's picker sets a role any more, so this decision no longer applies.*
+
 ---
 
 ## R7 — Migration of legacy text: client-side deterministic reconcile
