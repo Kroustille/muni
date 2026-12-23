@@ -73,7 +73,8 @@ test("Fil de vie: souvenirs and finished books in order, filter remembered, mont
   const firstBook = t("progression.achievement.rule.books_read_one");
   const firstSouvenir = t("progression.achievement.rule.souvenirs_added_one");
   await openTimeline(page);
-  await expect(entries(page)).toHaveCount(4);
+  // « Statut modifié · Annuler » came along: what the book earned shows once it is gone (028).
+  await expect(entries(page)).toHaveCount(4, { timeout: 10_000 });
   await expect(entries(page).nth(0)).toContainText(firstBook);
   await expect(entries(page).nth(1)).toContainText(firstSouvenir);
   await expect(entries(page).nth(0).getByTestId("timeline-entry-kind")).toHaveText(
