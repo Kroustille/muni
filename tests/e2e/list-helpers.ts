@@ -168,7 +168,7 @@ export async function saveItem(page: Page): Promise<void> {
 }
 
 /**
- * Someone, as « Conseillé par » and « Prêté à » take them: a name typed and left for the app to
+ * Someone, as the recommender and the loan take them: a name typed and left for the app to
  * match or create (« léa » is Léa), a proposal picked, or « Nouvelle personne « … » ».
  */
 export type PersonFieldEntry = string | { search: string; pick: string } | { create: string };
