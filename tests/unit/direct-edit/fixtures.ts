@@ -85,6 +85,8 @@ export function editWorld() {
     souvenirs,
     projects,
     cookbooks,
+    people,
+    places,
     bookQuotes: { ...bookQuotes, getQuote: (id) => bookQuoteRepository.get(id) },
     movieQuotes: { ...movieQuotes, getQuote: (id) => movieQuoteRepository.get(id) },
     removeIfUnused: createRemoveIfUnused({

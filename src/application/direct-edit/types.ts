@@ -1,11 +1,13 @@
 import type { BookQuotePatch } from "@/application/books/book-quotes";
 import type { SouvenirPatch } from "@/application/memories-growth/souvenir-use-cases";
 import type { MovieQuotePatch } from "@/application/movies/movie-quotes";
+import type { NamedEntityPatch } from "@/application/people-places/people-places-use-cases";
 import type { BookQuote } from "@/domain/book-quote";
 import type { CodeProject, CodeProjectLink } from "@/domain/code-project";
 import type { Cookbook } from "@/domain/cookbook";
 import type { Item, ItemPatch } from "@/domain/item";
 import type { MovieQuote } from "@/domain/movie-quote";
+import type { NamedEntity, NamedEntityKind } from "@/domain/named-entity";
 import type { Souvenir } from "@/domain/souvenir";
 
 /**
@@ -18,6 +20,8 @@ export type OwnerKind =
   | "idea"
   | "book_quote"
   | "movie_quote"
+  | "person"
+  | "place"
   | "code_project"
   | "recipe_source"
   | "cookbook";
@@ -48,6 +52,10 @@ export type FieldEdit =
   | {
       owner: { kind: "movie_quote"; id: string };
       change: (current: MovieQuote) => MovieQuotePatch;
+    }
+  | {
+      owner: { kind: NamedEntityKind; id: string };
+      change: (current: NamedEntity) => NamedEntityPatch;
     }
   /** Its links only, until the project's page is edited in place too (stage 5). */
   | {

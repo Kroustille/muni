@@ -16,6 +16,8 @@ const OWNER_KINDS: Readonly<Record<OwnerKind, true>> = {
   idea: true,
   book_quote: true,
   movie_quote: true,
+  person: true,
+  place: true,
   code_project: true,
   recipe_source: true,
   cookbook: true,

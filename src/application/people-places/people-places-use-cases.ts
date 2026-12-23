@@ -20,6 +20,11 @@ import { canonicalId } from "./resolve-merged";
 
 export type NamedEntityInput = { name: string; note?: string | null };
 
+/** What it doesn't name stays. */
+export type NamedEntityPatch = Partial<Pick<NamedEntity, "name" | "note">>;
+
+export type NamedEntityWrite<T extends NamedEntity> = { before: T; after: T };
+
 export type NamedEntityUseCases<T extends NamedEntity> = {
   /** Live entities, French order (`Intl.Collator("fr")`). */
   list(): Promise<T[]>;
@@ -34,6 +39,12 @@ export type NamedEntityUseCases<T extends NamedEntity> = {
   create(input: NamedEntityInput): Promise<T>;
   /** That name's live entity, else a new one (« Nouvelle personne « … » », typed text on save). */
   findOrCreate(name: string): Promise<T>;
+  /**
+   * Changes a live entity as it is now, in the transaction that queues it, and returns the row it
+   * replaced (028: « Annuler » puts it back). `change` may run twice and must not await: keep it a
+   * pure function. When nothing changed, nothing is written and `after` is `before`.
+   */
+  edit(id: string, change: (current: T) => NamedEntityPatch): Promise<NamedEntityWrite<T>>;
   rename(id: string, name: string): Promise<T>;
   setNote(id: string, note: string | null): Promise<T>;
   /** Soft delete; pair with `restore` for the undo toast. Links stay and show « supprimé ». */
@@ -64,46 +75,74 @@ export const compareByName = (a: { name: string }, b: { name: string }): number 
   COLLATOR.compare(a.name, b.name) || a.name.localeCompare(b.name, "fr");
 
 type Editable = "name" | "note" | "deletedAt" | "mergedIntoId";
+type EntityFields = Partial<Pick<NamedEntity, Editable>>;
+
+const changedFields = (current: NamedEntity, fields: EntityFields): Editable[] =>
+  (Object.keys(fields) as Editable[]).filter((field) => fields[field] !== current[field]);
+
+type Serialized = <R>(task: () => Promise<R>) => Promise<R>;
+
+/** One write at a time on this page: the stamps follow the order of the gestures. */
+function createQueue(): Serialized {
+  let queue: Promise<unknown> = Promise.resolve();
+  return (task) => {
+    const run = queue.then(task, task);
+    queue = run.catch(() => undefined);
+    return run;
+  };
+}
 
 function createEntityUseCases<T extends NamedEntity>(
   store: SyncedLocalStore<T>,
   model: { cleanName(raw: string): string; parse(row: unknown): T },
   stamp: () => Promise<string>,
+  serialized: Serialized,
   deps: Pick<PeoplePlacesUseCasesDeps, "idGenerator" | "now">,
 ): NamedEntityUseCases<T> {
   const live = async () =>
     (await store.list(true)).filter((row) => row.deletedAt === null).sort(compareByName);
 
-  async function requireRow(id: string): Promise<T> {
-    const row = await store.get(id);
-    if (row === undefined) throw new PeoplePlacesError("not_found");
-    return row;
-  }
-
-  async function requireLive(id: string): Promise<T> {
-    const row = await requireRow(id);
-    if (row.deletedAt !== null) throw new PeoplePlacesError("not_found");
-    return row;
-  }
-
   /** Writes only the fields whose value changed, each with a fresh HLC stamp. */
-  async function applyChanges(current: T, changes: Partial<Pick<T, Editable>>): Promise<T> {
-    const changed = (Object.keys(changes) as Editable[]).filter(
-      (field) => changes[field] !== current[field],
-    );
-    if (changed.length === 0) return current;
-    const fieldStamp = await stamp();
-    return store.upsert(
-      model.parse({
-        ...current,
-        ...Object.fromEntries(changed.map((field) => [field, changes[field]])),
-        fieldsUpdatedAt: {
-          ...current.fieldsUpdatedAt,
-          ...Object.fromEntries(changed.map((field) => [field, fieldStamp])),
-        },
-      }),
-    );
+  function withChanges(current: T, fields: EntityFields, fieldStamp: string): T | null {
+    const changed = changedFields(current, fields);
+    if (changed.length === 0) return null;
+    return model.parse({
+      ...current,
+      ...Object.fromEntries(changed.map((field) => [field, fields[field]])),
+      fieldsUpdatedAt: {
+        ...current.fieldsUpdatedAt,
+        ...Object.fromEntries(changed.map((field) => [field, fieldStamp])),
+      },
+    });
   }
+
+  /**
+   * Every write to an existing row, as `souvenir-use-cases.ts` does: the first read draws no stamp
+   * when nothing changes, then the store's transaction applies `fieldsOf` again to the row as it is
+   * then, so what a sync or another tab wrote meanwhile stays.
+   */
+  const write = (id: string, fieldsOf: (current: T) => EntityFields): Promise<NamedEntityWrite<T>> =>
+    serialized(async () => {
+      const seen = await store.get(id);
+      if (seen === undefined) throw new PeoplePlacesError("not_found");
+      if (changedFields(seen, fieldsOf(seen)).length === 0) return { before: seen, after: seen };
+      const fieldStamp = await stamp();
+      const written = await store.update(id, (current) =>
+        withChanges(current, fieldsOf(current), fieldStamp),
+      );
+      if (written === undefined) throw new PeoplePlacesError("not_found");
+      return written;
+    });
+
+  const edit: NamedEntityUseCases<T>["edit"] = (id, change) =>
+    write(id, (current) => {
+      if (current.deletedAt !== null) throw new PeoplePlacesError("not_found");
+      const { name, note } = change(current);
+      return {
+        ...(name === undefined ? {} : { name: model.cleanName(name) }),
+        ...(note === undefined ? {} : { note: cleanEntityNote(note) }),
+      };
+    });
 
   const findByName = async (name: string): Promise<T | undefined> => {
     const key = entityNameKey(name);
@@ -156,47 +195,33 @@ function createEntityUseCases<T extends NamedEntity>(
       return (await findByName(name)) ?? create({ name });
     },
 
-    async rename(id, name) {
-      return applyChanges(await requireLive(id), {
-        name: model.cleanName(name),
-      } as Partial<Pick<T, Editable>>);
-    },
+    edit,
 
-    async setNote(id, note) {
-      return applyChanges(await requireLive(id), {
-        note: cleanEntityNote(note),
-      } as Partial<Pick<T, Editable>>);
-    },
+    rename: async (id, name) => (await edit(id, () => ({ name }))).after,
+
+    setNote: async (id, note) => (await edit(id, () => ({ note }))).after,
 
     async remove(id) {
-      const current = await requireRow(id);
-      if (current.deletedAt !== null) return current;
-      return applyChanges(current, {
-        deletedAt: new Date(deps.now()).toISOString(),
-      } as Partial<Pick<T, Editable>>);
+      const deletedAt = new Date(deps.now()).toISOString();
+      const { after } = await write(id, (current) =>
+        current.deletedAt === null ? { deletedAt } : {},
+      );
+      return after;
     },
 
-    async restore(id) {
-      const current = await requireRow(id);
-      if (current.deletedAt === null) return current;
-      return applyChanges(current, { deletedAt: null } as Partial<Pick<T, Editable>>);
-    },
+    restore: async (id) => (await write(id, () => ({ deletedAt: null }))).after,
 
     async markMerged(id, intoId) {
       if (id === intoId) throw new PeoplePlacesError("merge_self");
-      const current = await requireRow(id);
-      return applyChanges(current, {
+      const mergedAt = new Date(deps.now()).toISOString();
+      const { after } = await write(id, (current) => ({
         mergedIntoId: intoId,
-        deletedAt: current.deletedAt ?? new Date(deps.now()).toISOString(),
-      } as Partial<Pick<T, Editable>>);
+        deletedAt: current.deletedAt ?? mergedAt,
+      }));
+      return after;
     },
 
-    async unmerge(id) {
-      return applyChanges(await requireRow(id), {
-        mergedIntoId: null,
-        deletedAt: null,
-      } as Partial<Pick<T, Editable>>);
-    },
+    unmerge: async (id) => (await write(id, () => ({ mergedIntoId: null, deletedAt: null }))).after,
 
     subscribe: (listener) => store.subscribe(listener),
   };
@@ -205,17 +230,20 @@ function createEntityUseCases<T extends NamedEntity>(
 export function createPeoplePlacesUseCases(deps: PeoplePlacesUseCasesDeps): PeoplePlacesUseCases {
   const hlc = createFitnessHlc(deps.meta, deps.idGenerator, deps.now);
   const stamp = () => hlc.nextFieldStamp();
+  const serialized = createQueue();
   return {
     people: createEntityUseCases<Person>(
       deps.stores.persons,
       { cleanName: cleanPersonName, parse: (row) => personSchema.parse(row) },
       stamp,
+      serialized,
       deps,
     ),
     places: createEntityUseCases<Place>(
       deps.stores.places,
       { cleanName: cleanPlaceName, parse: (row) => placeSchema.parse(row) },
       stamp,
+      serialized,
       deps,
     ),
   };

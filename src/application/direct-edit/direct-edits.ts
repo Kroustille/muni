@@ -4,6 +4,8 @@ import type { Cookbook } from "@/domain/cookbook";
 import { ideaFullText } from "@/domain/ideas/idea-text";
 import type { Item } from "@/domain/item";
 import type { MovieQuote } from "@/domain/movie-quote";
+import type { Person } from "@/domain/person";
+import type { Place } from "@/domain/place";
 import { numberWithUnit } from "@/domain/shopping/item-quantity";
 
 import type { BookQuoteUseCases } from "../books/book-quotes";
@@ -13,6 +15,7 @@ import type { IdeaUseCases } from "../ideas/idea-use-cases";
 import type { ItemUseCases } from "../items";
 import type { SouvenirUseCases } from "../memories-growth/souvenir-use-cases";
 import type { MovieQuoteUseCases } from "../movies/movie-quotes";
+import type { NamedEntityUseCases } from "../people-places/people-places-use-cases";
 import { derivedFinishDayPatch } from "../shared/finish-day";
 import { rowAsRead } from "./row-as-read";
 import { storedText } from "./text-rules";
@@ -48,6 +51,11 @@ type QuoteEdits<
   getQuote(id: string): Promise<Q | undefined>;
 };
 
+type EntityEdits<T extends Person | Place> = Pick<
+  NamedEntityUseCases<T>,
+  "get" | "edit" | "remove" | "restore" | "unmerge"
+>;
+
 export type DirectEditsDeps = {
   /** As the screens write them: each write schedules a sync, and « Lu » celebrates. */
   items: Pick<ItemUseCases, "getItem" | "editItem" | "updateRecipe" | "deleteItem" | "restoreItem">;
@@ -63,6 +71,8 @@ export type DirectEditsDeps = {
     "getProject" | "setProjectLinks" | "deleteProject" | "restoreProject"
   >;
   cookbooks: Pick<CookbookUseCases, "getCookbook" | "upsertCookbook">;
+  people: EntityEdits<Person>;
+  places: EntityEdits<Place>;
   removeIfUnused(entity: "person" | "place", id: string): Promise<void>;
   /** Runs « Annuler »: it restores, it never celebrates (D8). */
   withoutCelebrations<T>(task: () => Promise<T>): Promise<T>;
@@ -102,12 +112,27 @@ const ideaRow = (item: Item): Row & IdeaText => ({
   text: ideaFullText(item),
 });
 
+function entityEdits<T extends Person | Place>(entities: EntityEdits<T>): OwnerEdits {
+  return {
+    get: (id) => entities.get(id, { includeDeleted: true }),
+    edit: (id, change) => entities.edit(id, change as (current: Person | Place) => Values),
+    remove: (id) => entities.remove(id),
+    // Merged on another device while its words were typed: it comes back by itself, or it would
+    // only lead to the other one.
+    async restore(id) {
+      const row = await entities.get(id, { includeDeleted: true });
+      const merged = (row?.mergedIntoId ?? null) !== null;
+      return merged ? entities.unmerge(id) : entities.restore(id);
+    },
+  };
+}
+
 /** An ouvrage has no « Supprimer » (010). */
 const neverDeleted = () => Promise.reject(new Error("a cookbook is never deleted"));
 
 /** One door for every change made in a page (028): it returns what « Annuler » puts back. */
 export function createDirectEdits(deps: DirectEditsDeps): DirectEdits {
-  const { items, ideas, souvenirs, bookQuotes, movieQuotes, projects, cookbooks } = deps;
+  const { items, ideas, souvenirs, bookQuotes, movieQuotes, projects, cookbooks, people, places } = deps;
   const owners: Record<OwnerKind, OwnerEdits> = {
     souvenir: {
       get: (id) => souvenirs.getSouvenir(id, { includeDeleted: true }),
@@ -152,6 +177,8 @@ export function createDirectEdits(deps: DirectEditsDeps): DirectEdits {
       remove: (id) => movieQuotes.deleteQuote(id),
       restore: (id) => movieQuotes.restoreQuote(id),
     },
+    person: entityEdits(people),
+    place: entityEdits(places),
     code_project: {
       get: (id) => projects.getProject(id, { includeDeleted: true }),
       async edit(id, change) {

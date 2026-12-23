@@ -106,6 +106,65 @@ describe("people and places use cases (FR-001, FR-002, FR-014, FR-017)", () => {
     });
   });
 
+  it("edits what the row holds now, cleans it, and gives both sides of the write (028)", async () => {
+    const { useCases, persons } = setup();
+    const { people } = useCases;
+    const cam = await people.create({ name: "Cam" });
+    persons.queued.clear();
+    const { before, after } = await people.edit(cam.id, (current) => ({
+      name: ` ${current.name}ille   Durand `,
+    }));
+    expect(before).toEqual(cam);
+    expect(after).toMatchObject({ name: "Camille Durand", note: null });
+    expect(after.fieldsUpdatedAt).toEqual({
+      ...cam.fieldsUpdatedAt,
+      name: after.fieldsUpdatedAt.name,
+    });
+    expect(after.fieldsUpdatedAt.name).not.toBe(cam.fieldsUpdatedAt.name);
+    expect(await persons.outbox()).toEqual([cam.id]);
+
+    persons.queued.clear();
+    const same = await people.edit(cam.id, () => ({ name: "Camille  Durand", note: " " }));
+    expect(same.after).toBe(same.before);
+    expect(await persons.outbox()).toEqual([]);
+
+    await expect(people.edit(cam.id, () => ({ name: " " }))).rejects.toMatchObject({
+      code: "name_required",
+    });
+    await expect(people.edit(cam.id, () => ({ note: "x".repeat(2001) }))).rejects.toMatchObject({
+      code: "note_too_long",
+    });
+    await people.remove(cam.id);
+    await expect(people.edit(cam.id, () => ({ name: "Autre" }))).rejects.toMatchObject({
+      code: "not_found",
+    });
+  });
+
+  it("keeps what a sync wrote between the reading and the writing (028)", async () => {
+    const { useCases, persons } = setup();
+    const cam = await useCases.people.create({ name: "Cam" });
+    const { update } = persons;
+    persons.update = async (id, change) => {
+      persons.rows.set(id, { ...persons.rows.get(id)!, note: "Écrit ailleurs" });
+      return update(id, change);
+    };
+    await useCases.people.rename(cam.id, "Camille");
+    expect(await useCases.people.get(cam.id)).toMatchObject({
+      name: "Camille",
+      note: "Écrit ailleurs",
+    });
+    // Two gestures at once: both are kept.
+    persons.update = update;
+    await Promise.all([
+      useCases.people.edit(cam.id, () => ({ name: "Camille D." })),
+      useCases.people.edit(cam.id, () => ({ note: "Ma sœur" })),
+    ]);
+    expect(await useCases.people.get(cam.id)).toMatchObject({
+      name: "Camille D.",
+      note: "Ma sœur",
+    });
+  });
+
   it("resolves a reference through merges (the survivor), keeping tombstones", async () => {
     const { useCases, persons } = setup();
     const camille = await useCases.people.create({ name: "Camille" });

@@ -44,6 +44,8 @@ export function wireClientDirectEdits(deps: {
     souvenirs: deps.souvenirs,
     projects: deps.projects,
     cookbooks: deps.cookbooks,
+    people: deps.peoplePlaces.people,
+    places: deps.peoplePlaces.places,
     bookQuotes: { ...deps.bookQuotes, getQuote: (id) => bookQuotes.get(id) },
     movieQuotes: { ...deps.movieQuotes, getQuote: (id) => movieQuotes.get(id) },
     removeIfUnused: createRemoveIfUnused({

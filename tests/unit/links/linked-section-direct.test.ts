@@ -201,6 +201,67 @@ describe("what a pick writes", () => {
   });
 });
 
+describe("what a pick writes from a person's or a place's page (017)", () => {
+  it("links simply, takes every role away, and « Annuler » gives all of it back", async () => {
+    const { items, people, souvenirs, edits } = editWorld();
+    const lea = await people.create({ name: "Léa" });
+    const tom = await people.create({ name: "Tom" });
+    const lent = await items.createItem("book", "L'Anomalie", {
+      recommendedByPersonId: lea.id,
+      loanedToPersonId: lea.id,
+      loanedAt: "2026-12-20",
+      links: [{ kind: "person", id: tom.id }],
+    });
+    const film = await items.createItem("movie", "Playtime");
+    const dinner = await souvenirs.createSouvenir({ title: "Dîner" });
+    const show = vi.fn<(undo: UndoPlan) => void>();
+    const picks = createDirectLinkPicks({
+      target: { kind: "person", id: lea.id },
+      apply: async (edit) => (await edits.apply(edit))?.undo ?? null,
+      show,
+    });
+    const read = async () => [
+      await items.getItem(lent.id),
+      await items.getItem(film.id),
+      await souvenirs.getSouvenir(dinner.id),
+    ];
+    const link = { kind: "person" as const, id: lea.id };
+    picks.opened([candidate("item", lent.id)]);
+
+    // Someone who has a role there already isn't linked twice.
+    expect(
+      await edits.apply(linkEdit({ kind: "person", id: lea.id }, { kind: "item", id: lent.id }, true)),
+    ).toBeNull();
+
+    await picks.pick([candidate("item", lent.id), candidate("souvenir", dinner.id)], null);
+    await picks.pick([candidate("souvenir", dinner.id), candidate("item", film.id)], null);
+    expect(await read()).toMatchObject([
+      {
+        recommendedByPersonId: null,
+        loanedToPersonId: null,
+        loanedAt: null,
+        links: [{ kind: "person", id: tom.id }],
+      },
+      { links: [link] },
+      { links: [link] },
+    ]);
+
+    picks.closed();
+    expect(show).toHaveBeenCalledTimes(1);
+    await edits.undo(show.mock.calls[0]![0]);
+    expect(await read()).toMatchObject([
+      {
+        recommendedByPersonId: lea.id,
+        loanedToPersonId: lea.id,
+        loanedAt: "2026-12-20",
+        links: [{ kind: "person", id: tom.id }],
+      },
+      { links: null },
+      { links: [] },
+    ]);
+  });
+});
+
 describe("the card", () => {
   const render = (props: Partial<LinkedSectionProps> = {}) =>
     renderToStaticMarkup(

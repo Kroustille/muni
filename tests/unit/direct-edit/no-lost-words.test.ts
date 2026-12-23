@@ -266,6 +266,8 @@ class Device {
       movieQuotes: unused,
       projects: unused,
       cookbooks: unused,
+      people: unused,
+      places: unused,
       souvenirs,
       removeIfUnused: async () => undefined,
       withoutCelebrations: (task) => task(),

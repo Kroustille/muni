@@ -1,4 +1,7 @@
 import { ITEM_TEXT_MAX_LENGTH, ITEM_TITLE_MAX_LENGTH } from "@/domain/item-limits";
+import { NAMED_ENTITY_NOTE_MAX } from "@/domain/named-entity";
+import { PERSON_NAME_MAX } from "@/domain/person";
+import { PLACE_NAME_MAX } from "@/domain/place";
 import { PRECISION_MAX_LENGTH } from "@/domain/shopping/quantity";
 
 import type { OwnerKind } from "./types";
@@ -33,6 +36,14 @@ export const TEXT_RULES: Readonly<Record<OwnerKind, Readonly<Record<string, Text
   movie_quote: {
     text: { required: true, max: 4_000, lines: "many" },
     context: { required: false, max: 500, lines: "one" },
+  },
+  person: {
+    name: { required: true, max: PERSON_NAME_MAX, lines: "one" },
+    note: { required: false, max: NAMED_ENTITY_NOTE_MAX, lines: "many" },
+  },
+  place: {
+    name: { required: true, max: PLACE_NAME_MAX, lines: "one" },
+    note: { required: false, max: NAMED_ENTITY_NOTE_MAX, lines: "many" },
   },
   code_project: {},
   recipe_source: {},

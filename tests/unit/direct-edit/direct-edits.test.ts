@@ -227,6 +227,65 @@ describe("an idea's text (021 FR-014)", () => {
   });
 });
 
+describe.each(["person", "place"] as const)("a %s (017 FR-014)", (kind) => {
+  const useCases = () => (kind === "person" ? world.people : world.places);
+  const owner = (id: string) => ({ kind, id });
+
+  it("changes its name and its word, one at a time, and puts each back", async () => {
+    const { edits } = world;
+    const { id } = await useCases().create({ name: "Cam", note: "Ma sœur" });
+    const renamed = await edits.apply({
+      owner: owner(id),
+      change: () => ({ name: " Camille   Durand " }),
+    });
+    expect(renamed).toEqual({
+      before: { name: "Cam" },
+      undo: [{ kind: "fields", owner: owner(id), values: { name: "Cam" } }],
+    });
+    const emptied = await edits.apply({ owner: owner(id), change: () => ({ note: null }) });
+    expect(emptied!.before).toEqual({ note: "Ma sœur" });
+    expect(await useCases().get(id)).toMatchObject({ name: "Camille Durand", note: null });
+    await edits.undo(emptied!.undo);
+    await edits.undo(renamed!.undo);
+    expect(await useCases().get(id)).toMatchObject({ name: "Cam", note: "Ma sœur" });
+    expect(await edits.apply({ owner: owner(id), change: () => ({ name: " Cam " }) })).toBeNull();
+  });
+
+  it("takes a name someone else has, never an empty one", async () => {
+    const { edits } = world;
+    await useCases().create({ name: "Élodie" });
+    const { id } = await useCases().create({ name: "Lo" });
+    const taken = await edits.apply({ owner: owner(id), change: () => ({ name: "elodie" }) });
+    expect((await useCases().list()).map(({ name }) => name).sort()).toEqual(["elodie", "Élodie"]);
+    await edits.undo(taken!.undo);
+    expect(await useCases().get(id)).toMatchObject({ name: "Lo" });
+    await expect(
+      edits.apply({ owner: owner(id), change: () => ({ name: "  " }) }),
+    ).rejects.toMatchObject({ code: "name_required" });
+  });
+
+  it("is refused once deleted or merged; « Restaurer » brings it back by itself", async () => {
+    const { edits } = world;
+    const { id } = await useCases().create({ name: "Cam" });
+    const camille = await useCases().create({ name: "Camille" });
+    const rename = () => edits.apply({ owner: owner(id), change: () => ({ name: "Cam B." }) });
+
+    const plan = await edits.remove(owner(id));
+    await expect(rename()).rejects.toBeInstanceOf(EditTargetGoneError);
+    await edits.undo(plan);
+    expect(await edits.textOf({ owner: owner(id), field: "name" })).toEqual({
+      state: "live",
+      text: "Cam",
+    });
+
+    await useCases().markMerged(id, camille.id);
+    await expect(rename()).rejects.toBeInstanceOf(EditTargetGoneError);
+    await edits.undo([{ kind: "restore", owner: owner(id) }]);
+    expect(await useCases().get(id)).toMatchObject({ mergedIntoId: null, deletedAt: null });
+    expect(await rename()).not.toBeNull();
+  });
+});
+
 describe("« Annuler »", () => {
   it("puts status, page and finish day back together, and records no reading day", async () => {
     const { edits, items, readingDays, quiet } = world;

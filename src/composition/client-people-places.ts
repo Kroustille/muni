@@ -55,6 +55,7 @@ export type ClientPeoplePlacesBundle = {
 const ENTITY_WRITES = [
   "create",
   "findOrCreate",
+  "edit",
   "rename",
   "setNote",
   "remove",

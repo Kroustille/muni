@@ -5,7 +5,7 @@ import type { EntityRef, LinkedEntry, LinkedGroup } from "@/application/links/li
 import { diffSelection, toSouvenirLink } from "@/application/links/souvenir-link-actions";
 import type { CodeProject, CodeProjectLink } from "@/domain/code-project";
 import type { ItemEntityLink } from "@/domain/entity-link";
-import type { Item } from "@/domain/item";
+import type { Item, ItemPatch } from "@/domain/item";
 import type { Souvenir } from "@/domain/souvenir";
 
 import { linkedCandidates, projectSideOf } from "./linked-candidates";
@@ -63,10 +63,26 @@ export function pickable(
   return { selection, named };
 }
 
+/** From a person's or a place's page (017): linked simply, or let go of with every role held there. */
+function itemHolding(entity: ItemEntityLink, linked: boolean): (current: Item) => ItemPatch {
+  return ({ links, recommendedByPersonId, loanedToPersonId }) => {
+    const { id } = entity;
+    const recommends = entity.kind === "person" && recommendedByPersonId === id;
+    const borrows = entity.kind === "person" && loanedToPersonId === id;
+    if (linked && (recommends || borrows)) return {};
+    const next = withLink<ItemEntityLink>(links ?? [], entity, linked);
+    return {
+      links: next.length === 0 ? null : next,
+      ...(recommends ? { recommendedByPersonId: null } : {}),
+      ...(borrows ? { loanedToPersonId: null, loanedAt: null } : {}),
+    };
+  };
+}
+
 /** Links `ref` to `target`, or no longer: written on whichever of the two holds the link. */
 export function linkEdit(target: EntityRef, ref: EntityRef, linked: boolean): FieldEdit {
   if (ref.kind === "souvenir") {
-    const link = toSouvenirLink(target);
+    const link = isNamed(target) ? target : toSouvenirLink(target);
     if (link === null) throw new Error(`souvenirs cannot link to ${target.kind}`);
     return {
       owner: { kind: "souvenir", id: ref.id },
@@ -81,6 +97,10 @@ export function linkEdit(target: EntityRef, ref: EntityRef, linked: boolean): Fi
         return { links: next.length === 0 ? null : next };
       },
     };
+  }
+  if (isNamed(target) && ref.kind === "item") {
+    const entity = { kind: target.kind, id: target.id };
+    return { owner: { kind: "item", id: ref.id }, change: itemHolding(entity, linked) };
   }
   const [project, item] = target.kind === "code_project" ? [target, ref] : [ref, target];
   if (project.kind !== "code_project" || item.kind !== "item")

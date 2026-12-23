@@ -13,6 +13,7 @@ import type { OwnerKind } from "@/application/direct-edit/types";
 import { createIdeaUseCases } from "@/application/ideas/idea-use-cases";
 import { createItemUseCases } from "@/application/items";
 import { createSouvenirUseCases } from "@/application/memories-growth/souvenir-use-cases";
+import { createPeoplePlacesUseCases } from "@/application/people-places/people-places-use-cases";
 import { newBookQuote } from "@/domain/book-quote";
 import { newMovieQuote } from "@/domain/movie-quote";
 
@@ -49,6 +50,14 @@ describe("the limits of the fields", () => {
   const OWNER = "b1111111-2222-4333-8444-555555555555";
   const createdAt = "2026-12-22T10:00:00.000Z";
   const now = () => Date.parse(createdAt);
+
+  const peoplePlaces = () =>
+    createPeoplePlacesUseCases({
+      stores: { persons: memorySyncedStore(), places: memorySyncedStore() },
+      meta: new InMemoryItemRepository().meta,
+      idGenerator: { newId: () => ID },
+      now,
+    });
 
   /** Saves `value` in a field through its use case (its schema for a quote). */
   const saves: Record<OwnerKind, (field: string, value: string) => Promise<unknown>> = {
@@ -87,6 +96,8 @@ describe("the limits of the fields", () => {
     async movie_quote(field, value) {
       return newMovieQuote({ id: ID, movieItemId: OWNER, text: "Mots", createdAt, [field]: value });
     },
+    person: (field, value) => peoplePlaces().people.create({ name: "Léa", [field]: value }),
+    place: (field, value) => peoplePlaces().places.create({ name: "Lyon", [field]: value }),
     code_project: () => Promise.reject(new Error("no text yet")),
     recipe_source: () => Promise.reject(new Error("typed in a sheet")),
     cookbook: () => Promise.reject(new Error("typed in a sheet")),
