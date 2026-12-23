@@ -67,6 +67,31 @@ export type QuickAddItemPort = Pick<
 /** 025: « Ajouter aux courses » creates, merges or revives a line (FR-017–019). */
 export type QuickAddShoppingPort = Pick<ShoppingAddUseCases, "addShoppingProduct">;
 
+/**
+ * How long an add waits for the full record of a hit. The hit is enough to save: a slow catalog
+ * must never hold the add (X1), it only costs the details.
+ */
+export const DETAIL_PATIENCE_MS = 4000;
+
+/** `task`'s answer, or null when it fails or takes longer than the patience. */
+async function patiently<T>(task: (signal: AbortSignal) => Promise<T | null>): Promise<T | null> {
+  const controller = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const tooLong = new Promise<null>((resolve) => {
+    timer = setTimeout(() => {
+      resolve(null);
+      controller.abort();
+    }, DETAIL_PATIENCE_MS);
+  });
+  try {
+    return await Promise.race([task(controller.signal), tooLong]);
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export type QuickAddActionsDeps = {
   items: QuickAddItemPort;
   /** 025: the shopping add path; without it, every course is a new line. */
@@ -220,18 +245,13 @@ export function createQuickAddActions({
   }
 
   async function fullBookHit(hit: BookCatalogHit): Promise<BookCatalogHit> {
-    try {
-      return (await catalog.lookupIsbn(hit.isbn)) ?? hit;
-    } catch {
-      // The search hit is enough to save; details can be filled in later.
-      return hit;
-    }
+    return (await patiently((signal) => catalog.lookupIsbn(hit.isbn, signal))) ?? hit;
   }
 
   async function addCatalogHit(result: CatalogHit): Promise<AddedItem> {
     switch (result.kind) {
       case "book": {
-        const hit = await fullBookHit(result.hit);
+        const hit = result.full ? result.hit : await fullBookHit(result.hit);
         const item = await items.upsertBookFromCatalog({
           isbn: hit.isbn || result.hit.isbn,
           title: hit.title || result.hit.title,
@@ -246,7 +266,7 @@ export function createQuickAddActions({
         return toAdded(item);
       }
       case "movie": {
-        const detail = await catalog.movieDetail(result.hit.wikidataId).catch(() => null);
+        const detail = await patiently(() => catalog.movieDetail(result.hit.wikidataId));
         const hit = { ...result.hit, ...(detail ?? {}) };
         const item = await items.upsertMovieFromCatalog({
           imdbId: orNull(hit.imdbId),

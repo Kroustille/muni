@@ -397,6 +397,14 @@ describe("createCatalogSearch", () => {
     expect(lookupIsbn).toHaveBeenCalledWith("9782070612758", expect.any(AbortSignal));
     expect(catalog.searchBooks).not.toHaveBeenCalled();
     expect(result?.hits.book.map((h) => h.hit.title)).toEqual(["Le Petit Prince"]);
+    // The whole record is there: adding it asks the catalog nothing more.
+    expect(result?.hits.book[0]?.full).toBe(true);
+  });
+
+  it("leaves a title search hit to be completed when it is added", async () => {
+    const catalog = fakeCatalog({ searchBooks: vi.fn(async () => books(1)) });
+    const result = await createCatalogSearch(catalog).run("livre", "book");
+    expect(result?.hits.book[0]?.full).toBeUndefined();
   });
 
   it("returns an empty book group when the ISBN is unknown", async () => {

@@ -79,7 +79,8 @@ export type LocalMatch =
   { kind: "item"; item: Item } | { kind: "souvenir"; souvenir: QuickAddSouvenirSummary };
 
 export type CatalogHit =
-  | { kind: "book"; key: string; hit: BookCatalogHit }
+  /** `full`: the hit is already the ISBN record; adding it asks the catalog nothing more. */
+  | { kind: "book"; key: string; hit: BookCatalogHit; full?: true }
   | { kind: "movie"; key: string; hit: MovieSearchHit }
   | { kind: "music_artist"; key: string; hit: MusicArtistSearchHit }
   | { kind: "music_track"; key: string; hit: MusicTrackSearchHit };
@@ -415,6 +416,12 @@ function keyed(kind: CatalogKind, hits: readonly unknown[]): CatalogHit[] {
   return out;
 }
 
+/** A book found by its ISBN comes with its whole record: no second lookup when it is added. */
+function markFull(result: CatalogHit, query: string): CatalogHit {
+  if (result.kind !== "book" || detectIsbn(query) === null) return result;
+  return { ...result, full: true };
+}
+
 async function searchKind(
   catalog: QuickAddCatalogPort,
   kind: CatalogKind,
@@ -474,7 +481,9 @@ export function createCatalogSearch(catalog: QuickAddCatalogPort): CatalogSearch
         kinds.map(async (kind) => {
           try {
             const raw = await searchKind(catalog, kind, query, current.signal);
-            const limited = keyed(kind, raw).slice(0, catalogLimit(chip, kind));
+            const limited = keyed(kind, raw)
+              .slice(0, catalogLimit(chip, kind))
+              .map((result) => markFull(result, query));
             (hits as Record<CatalogKind, CatalogHit[]>)[kind] = limited;
           } catch {
             failed.push(kind);

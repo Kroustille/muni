@@ -197,13 +197,21 @@ test.describe("quick-add (016 US3)", () => {
     await expect(quickAdd.chip(page, "all")).toHaveAttribute("aria-pressed", "true");
   });
 
-  test("an ISBN typed in the field is looked up", async ({ page }) => {
+  test("an ISBN typed in the field is looked up once, then added without the network", async ({
+    page,
+  }) => {
     await mockCatalogs(page);
     await signIn(page);
     await locators.quickAddButton(page).click();
     await quickAdd.input(page).fill("978-2-246-83176-1");
     await expect(quickAdd.catalogRows(page, "book")).toHaveCount(1);
     await expect(quickAdd.catalogRows(page, "book")).toContainText("Jacaranda");
+
+    // From here the catalog never answers: the record found is enough to save the book.
+    await page.route("**/api/books/lookup*", () => {});
+    const row = quickAdd.catalogRows(page, "book").first();
+    await quickAddAddButton(row).click();
+    await expect(row).toHaveAttribute("data-state", "added", { timeout: 2000 });
   });
 });
 

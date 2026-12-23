@@ -1,8 +1,9 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createItemUseCases } from "@/application/items";
 import {
   createQuickAddActions,
+  DETAIL_PATIENCE_MS,
   QuickAddInputError,
   statusChoicesFor,
   type AddedItem,
@@ -93,6 +94,53 @@ describe("catalog adds", () => {
       hit: { isbn: "9782070612758", title: "Le Petit Prince", author: "Antoine de Saint-Exupéry" },
     });
     expect((await ctx.repository.get(added.id))?.author).toBe("Antoine de Saint-Exupéry");
+  });
+
+  it("saves a book found by its ISBN at once, without asking the catalog again", async () => {
+    const added = await ctx.actions.addCatalogHit({
+      kind: "book",
+      key: "book:9782246831761",
+      hit: { isbn: "9782246831761", title: "Jacaranda", author: "Gaël Faye", pageCount: 288 },
+      full: true,
+    });
+    expect(ctx.catalog.lookupIsbn).not.toHaveBeenCalled();
+    expect(await ctx.repository.get(added.id)).toMatchObject({
+      title: "Jacaranda",
+      pageCount: 288,
+    });
+  });
+
+  describe("a catalog that never answers", () => {
+    beforeEach(() => void vi.useFakeTimers());
+    afterEach(() => void vi.useRealTimers());
+
+    it("a book and a film are saved from the search hit after a few seconds", async () => {
+      const never = () => new Promise<never>(() => {});
+      let aborted: AbortSignal | undefined;
+      ctx = setup({
+        catalog: {
+          lookupIsbn: vi.fn((_isbn: string, signal?: AbortSignal) => {
+            aborted = signal;
+            return never();
+          }),
+          movieDetail: vi.fn(never),
+        },
+      });
+      const book = ctx.actions.addCatalogHit({
+        kind: "book",
+        key: "b",
+        hit: { isbn: "9782070612758", title: "Le Petit Prince" },
+      });
+      const film = ctx.actions.addCatalogHit({
+        kind: "movie",
+        key: "m",
+        hit: { wikidataId: "Q2", title: "Amélie", mediaKind: "film" },
+      });
+      await vi.advanceTimersByTimeAsync(DETAIL_PATIENCE_MS);
+      expect((await book).title).toBe("Le Petit Prince");
+      expect((await film).title).toBe("Amélie");
+      expect(aborted?.aborted).toBe(true);
+    });
   });
 
   it("does not duplicate a book already in the library (same ISBN)", async () => {
