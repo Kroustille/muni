@@ -1,6 +1,14 @@
 import { expect, test } from "@playwright/test";
 import fr from "../../src/i18n/fr.json";
-import { addItem, addItemAndComplete, editItem, openItem, saveItem, signIn } from "./list-helpers";
+import {
+  addItem,
+  addItemAndComplete,
+  expectItemFields,
+  itemPage,
+  openItem,
+  setItemFields,
+  signIn,
+} from "./list-helpers";
 
 test("a recipe marked « Cuisiné » on one device shows as cooked on the other", async ({
   browser,
@@ -18,7 +26,7 @@ test("a recipe marked « Cuisiné » on one device shows as cooked on the other"
   const pageB = await contextB.newPage();
   await expect(async () => {
     await pageB.goto(recipeUrl);
-    await expect(pageB.getByTestId("detail-edit")).toBeVisible({ timeout: 2_000 });
+    await expect(itemPage(pageB)).toBeVisible({ timeout: 2_000 });
   }).toPass({ timeout: 20_000 });
   await expect(pageB.getByText(cookedOn)).toHaveCount(0);
 
@@ -37,19 +45,13 @@ test("a recipe marked « Cuisiné » on one device shows as cooked on the other"
 test("cookbook author syncs after server round-trip", async ({ browser }) => {
   const pageA = await browser.newPage();
   await signIn(pageA);
-  // Quick-add takes the title; the cookbook source is set through « Compléter ».
+  // Quick-add takes the title; the cookbook source is set on the page, through « Compléter ».
   await addItemAndComplete(pageA, "recipe", "Sync Cake");
-  await pageA.getByText(fr["recipe.source.section"]).click();
-  await pageA.getByLabel(fr["recipe.source.cookbook"]).fill("Sync Book");
-  await pageA
-    .getByRole("option", { name: fr["recipe.source.create"].replace("{query}", "Sync Book") })
-    .click();
-  await pageA.getByLabel(fr["recipe.source.author"]).fill("Chef Sync");
-  await saveItem(pageA);
+  const source = { title: "Sync Book", author: "Chef Sync" };
+  await setItemFields(pageA, { source });
 
   await pageA.reload();
-  await editItem(pageA);
-  await expect(pageA.getByLabel(fr["recipe.source.author"])).toHaveValue("Chef Sync");
+  await expectItemFields(pageA, { source });
 
   // Second device for the same account: same session cookie, empty local data.
   const storageState = await pageA.context().storageState();
@@ -62,8 +64,8 @@ test("cookbook author syncs after server round-trip", async ({ browser }) => {
     await expect(pageB.getByRole("link", { name: "Sync Cake" })).toBeVisible({ timeout: 2_000 });
   }).toPass({ timeout: 20_000 });
 
-  await openItem(pageB, "Sync Cake", { edit: true });
-  await expect(pageB.getByLabel(fr["recipe.source.author"])).toHaveValue("Chef Sync");
+  await openItem(pageB, "Sync Cake");
+  await expectItemFields(pageB, { source });
 
   await contextB.close();
   await pageA.context().close();

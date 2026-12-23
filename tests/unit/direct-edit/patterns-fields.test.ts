@@ -16,6 +16,7 @@ import {
   numberText,
   openLine,
   lineField,
+  pastedLines,
   saidOf,
   splitParts,
   stepFrom,
@@ -353,9 +354,59 @@ describe("applyLineChange", () => {
     expect(applyLineChange(["farine"], { at: 1, was: "sel", next: null })).toEqual(["farine"]);
   });
 
+  it("puts several pasted lines at the place of one", () => {
+    const more = ["b", "c"];
+    expect(applyLineChange(lines, { at: 1, was: null, next: "a", more })).toEqual([
+      "farine",
+      "a",
+      "b",
+      "c",
+      "sel",
+      "eau",
+    ]);
+    expect(applyLineChange(lines, { at: 1, was: "sel", next: "a", more })).toEqual([
+      "farine",
+      "a",
+      "b",
+      "c",
+      "eau",
+    ]);
+  });
+
   it("leaves the list it was given alone", () => {
     applyLineChange(lines, { at: 0, was: "farine", next: null });
     expect(lines).toEqual(["farine", "sel", "eau"]);
+  });
+});
+
+describe("pastedLines", () => {
+  const read = (line: string) => ["", line];
+  const at = (texts: string[], column: number, from: number, to = from) => ({
+    texts,
+    column,
+    from,
+    to,
+  });
+
+  it("leaves one line to the field, spaces and empty lines aside", () => {
+    expect(pastedLines("farine", at(["", ""], 1, 0), read)).toBeNull();
+    expect(pastedLines("farine\n\n", at(["", ""], 1, 0), read)).toBeNull();
+  });
+
+  it("makes a line of each in an empty one", () => {
+    expect(pastedLines("farine\r\n\n  sel \n", at(["", ""], 0, 0), read)).toEqual([
+      ["", "farine"],
+      ["", "sel"],
+    ]);
+  });
+
+  it("goes on from the cursor in a line that has words, and gives the end to the last", () => {
+    expect(pastedLines("de blé\nsel\neau", at(["250 g", "farine tiède"], 1, 7), read)).toEqual([
+      ["250 g", "farine de blé"],
+      ["", "sel"],
+      ["", "eautiède"],
+    ]);
+    expect(pastedLines("a\nb", at(["mots"], 0, 0, 4), (line) => [line])).toEqual([["a"], ["b"]]);
   });
 });
 
@@ -402,6 +453,26 @@ describe("DirectLines", () => {
     expect(inputs(html)).toHaveLength(2);
     expect(html.indexOf("farine")).toBeLessThan(html.indexOf("<input"));
     expect(html.lastIndexOf("<input")).toBeLessThan(html.indexOf(">sel<"));
+  });
+
+  it("numbers its lines, names them short, and opens a long one in a text that wraps", () => {
+    const steps: DirectLinesProps<string> = {
+      field: "steps",
+      name: "les étapes",
+      lines: ["Mélanger", "Cuire"],
+      ordered: true,
+      columns: [{ name: "l'étape", text: (step) => step, lines: "many", returns: "next" }],
+      build: ([step = ""]) => step || null,
+      edit: () => EDIT,
+      lineName: (at) => `l'étape ${at + 1}`,
+      addLabel: "Ajouter une étape",
+      messages: { changed: "modifiée", added: "ajoutée", removed: "retirée" },
+    };
+    expect(render(DirectLines<string>, steps)).toMatch(/<ol.*Modifier l&#x27;étape 2/u);
+    scope.openField = "steps:1";
+    expect(inputs(render(DirectLines<string>, steps))[0]).toMatch(
+      /<textarea.*enterKeyHint="next"/u,
+    );
   });
 
   it("knows its open line from another list's", () => {

@@ -7,6 +7,7 @@ import type { ItemType } from "@/domain/item";
 const DIRECT_ITEM_TYPES: ReadonlySet<ItemType> = new Set([
   "book",
   "movie",
+  "recipe",
   "music_artist",
   "music_track",
   "shopping",

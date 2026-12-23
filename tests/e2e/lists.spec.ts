@@ -1,13 +1,13 @@
 import { expect, test } from "@playwright/test";
 import {
   addItem,
-  editItem,
+  expectItemFields,
   listPath,
   locators,
-  saveItem,
   openItem,
   openList,
   selectors,
+  setItemFields,
   signIn,
   t,
 } from "./list-helpers";
@@ -114,36 +114,20 @@ test("edits a recipe and persists ingredients and steps after reload", async ({ 
   await openList(page, "recipes");
   await openItem(page, title);
   await expect(page).toHaveURL(/\/items\/[^/?]+$/);
-  await editItem(page);
 
-  await page.getByLabel(selectors.fieldNotes).fill("Pour le goûter");
-  await page.getByRole("button", { name: selectors.addIngredient }).click();
-  const ingredientRows = page
-    .getByRole("group", { name: selectors.fieldIngredients })
-    .getByRole("listitem");
-  await ingredientRows.nth(0).getByLabel(t("field.quantity")).fill("250 g");
-  await ingredientRows.nth(0).getByLabel(t("field.name")).fill("farine");
-
-  const stepFields = page.getByRole("group", { name: selectors.fieldSteps }).getByRole("textbox");
-  if ((await stepFields.count()) === 0) {
-    await page.getByRole("button", { name: selectors.addStep }).click();
-  }
-  await stepFields.nth(0).fill("Mélanger la pâte");
-  await page.getByRole("button", { name: selectors.addStep }).click();
-  await stepFields.nth(1).fill("Cuire à la poêle");
-
-  await saveItem(page);
-  await expect(page.getByTestId("detail-impressions")).toContainText("Pour le goûter");
-  await expect(page.getByRole("main")).toContainText("farine");
-  await expect(page.getByRole("main")).toContainText("Cuire à la poêle");
+  const values = {
+    notes: "Pour le goûter",
+    ingredients: [
+      { quantity: "250 g", name: "farine" },
+      { quantity: "3", name: "œufs" },
+    ],
+    steps: ["Mélanger la pâte", "Cuire à la poêle"],
+  };
+  await setItemFields(page, values);
+  await expectItemFields(page, values);
 
   await page.reload();
-  await editItem(page);
-  await expect(page.getByLabel(selectors.fieldNotes)).toHaveValue("Pour le goûter");
-  await expect(ingredientRows.nth(0).getByLabel(t("field.quantity"))).toHaveValue("250 g");
-  await expect(ingredientRows.nth(0).getByLabel(t("field.name"))).toHaveValue("farine");
-  await expect(stepFields.nth(0)).toHaveValue("Mélanger la pâte");
-  await expect(stepFields.nth(1)).toHaveValue("Cuire à la poêle");
+  await expectItemFields(page, values);
 });
 
 test("deletes an item and restores it with Undo", async ({ page }) => {

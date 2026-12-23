@@ -11,6 +11,7 @@ import {
   leaveField,
   openField,
   seedFullBook,
+  seedFullRecipe,
   seedFullSouvenir,
   seedFullTrack,
   seedIdea,
@@ -22,8 +23,8 @@ import { buildItem, seedLocal } from "./today-helpers";
 
 /**
  * 028 US4 (T2834, T2863), SC-004: no way out of a text being typed loses a word. Each test types
- * 300 characters after a souvenir's story, a book's impressions or an idea, key by key, then leaves in one
- * way. What the owner reads on the page and what the device stores are both checked, and « Annuler »
+ * 300 characters after a souvenir's story, a book's impressions, a recipe's notes or an idea, key by key,
+ * then leaves in one way. What the owner reads on the page and what the device stores are both checked, and « Annuler »
  * gives the exact text back.
  */
 test.use(PHONE);
@@ -202,7 +203,13 @@ const IDEA: Kept = {
   },
 };
 
-const KEPT = [SOUVENIR, BOOK, TRACK, IDEA];
+// Seeded on this device only: the server refuses a recipe whose ouvrage it doesn't know.
+const RECIPE = keptItem("a recipe", "/lists/recipes", async (page, more) => {
+  const alone = { cookbookId: null, sourcePage: null } as const;
+  return (await seedFullRecipe(page, { ...alone, ...more })).recipe;
+});
+
+const KEPT = [SOUVENIR, BOOK, RECIPE, TRACK, IDEA];
 
 const row = async (page: Page, id: string): Promise<Souvenir | Item | undefined> =>
   (await storedRow<Souvenir>(page, "souvenirs", id)) ?? (await storedRow<Item>(page, "items", id));

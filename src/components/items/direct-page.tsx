@@ -7,6 +7,7 @@ import type { Item } from "@/domain/item";
 import { IdeaPage } from "./idea-detail";
 import { MusicReadView } from "./music-read-view";
 import { ShoppingReadView } from "./shopping-read-view";
+import { RecipeReadView } from "./recipe-read-view";
 import { useTagSuggestions } from "./use-item";
 import { WorkReadView } from "./work-read-view";
 
@@ -32,6 +33,8 @@ export function DirectPage(props: DirectPageProps): ReactNode {
       return <MusicReadView {...props} />;
     case "shopping":
       return <ShoppingReadView {...props} />;
+    case "recipe":
+      return <RecipeReadView {...props} />;
     default:
       return null;
   }

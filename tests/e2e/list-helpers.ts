@@ -212,6 +212,11 @@ export type ItemFieldValues = {
   /** Where to listen to an artist or a track. */
   spotify?: string;
   soundcloud?: string;
+  /** Of a recipe: added after those already there. */
+  ingredients?: { quantity: string; name: string }[];
+  steps?: string[];
+  /** Of a recipe: an ouvrage of the list or a new one; `""` takes it away. */
+  source?: { title: string; page?: string; author?: string; isbn?: string };
 };
 
 const MUSIC_FIELDS = ["artist", "album", "year"] as const;
@@ -297,6 +302,83 @@ export async function setItemFields(page: Page, values: ItemFieldValues): Promis
     }
     await expectItemFields(page, { notOwned });
   }
+  const { ingredients, steps, source } = values;
+  if (ingredients !== undefined) {
+    await addDirectLines(
+      page,
+      "ingredients",
+      ingredients.map(({ quantity, name }) => [quantity, name]),
+    );
+  }
+  if (steps !== undefined)
+    await addDirectLines(
+      page,
+      "steps",
+      steps.map((step) => [step]),
+    );
+  if (source !== undefined) await setDirectSource(page, source);
+}
+
+/** Each line typed below the last one: Return saves it and opens the next, empty at the end. */
+async function addDirectLines(page: Page, field: string, lines: string[][]): Promise<void> {
+  const box = fieldBox(page, field);
+  const count = await box.getByTestId("edit-read").count();
+  if (count === 0) await openField(page, field);
+  else await box.getByTestId("edit-add-row").click();
+  const inputs = box.getByTestId("edit-input");
+  for (const [index, texts] of lines.entries()) {
+    await expect(box.getByTestId("edit-read")).toHaveCount(count + index);
+    for (const [column, text] of texts.entries()) await inputs.nth(column).fill(text);
+    await inputs.last().press("Enter");
+  }
+  await expect(box.getByTestId("edit-read")).toHaveCount(count + lines.length);
+  await inputs.first().press("Escape");
+  await expect(inputs).toHaveCount(0);
+}
+
+/** « Ouvrage source »: the ouvrage, then its page, and what all its recipes share. */
+async function setDirectSource(
+  page: Page,
+  source: NonNullable<ItemFieldValues["source"]>,
+): Promise<void> {
+  const sheet = await openField(page, "source");
+  if (source.title === "") {
+    await sheet.getByTestId("recipe-source-remove").click();
+    await expect(sheet).toHaveCount(0);
+    return;
+  }
+  const chosen = sheet.getByTestId("recipe-source-chosen");
+  if ((await chosen.count()) === 0 || (await chosen.textContent()) !== source.title) {
+    await sheet.getByTestId("recipe-source-search").fill(source.title);
+    const known = sheet
+      .getByTestId("recipe-source-option")
+      .filter({ has: page.getByText(source.title, { exact: true }) });
+    await known.or(sheet.getByTestId("recipe-source-create")).first().click();
+    await expect(chosen).toHaveText(source.title);
+  }
+  for (const part of ["page", "author", "isbn"] as const) {
+    if (source[part] !== undefined)
+      await sheet.getByTestId(`recipe-source-${part}`).fill(source[part]);
+  }
+  await sheet.getByRole("button", { name: t("action.close"), exact: true }).click();
+  await expect(sheet).toHaveCount(0);
+}
+
+/** What the sheet « Ouvrage source » reads, opened then closed as it is. */
+async function expectDirectSource(
+  page: Page,
+  source: NonNullable<ItemFieldValues["source"]>,
+): Promise<void> {
+  if (source.title === "") return expect(fieldBox(page, "source")).toHaveCount(0);
+  await expect(readField(page, "source")).toContainText(source.title);
+  const sheet = await openField(page, "source");
+  await expect(sheet.getByTestId("recipe-source-chosen")).toHaveText(source.title);
+  for (const part of ["page", "author", "isbn"] as const) {
+    if (source[part] !== undefined)
+      await expect(sheet.getByTestId(`recipe-source-${part}`)).toHaveValue(source[part]);
+  }
+  await sheet.getByRole("button", { name: t("action.close"), exact: true }).click();
+  await expect(sheet).toHaveCount(0);
 }
 
 const statusTab = (page: Page, status: NonNullable<ItemFieldValues["status"]>): Locator =>
@@ -430,6 +512,14 @@ export async function expectItemFields(page: Page, values: ItemFieldValues): Pro
   if (notOwned !== undefined) {
     await expect(page.getByTestId("detail-not-owned")).toHaveCount(Number(notOwned));
   }
+  const { ingredients, steps, source } = values;
+  if (ingredients !== undefined) {
+    await expect(readField(page, "ingredients")).toHaveText(
+      ingredients.map(({ quantity, name }) => `${quantity}${name}`),
+    );
+  }
+  if (steps !== undefined) await expect(readField(page, "steps")).toHaveText(steps);
+  if (source !== undefined) await expectDirectSource(page, source);
 }
 
 /** Mailpit search for one exact recipient (its `to:` filter alone also matches substrings). */

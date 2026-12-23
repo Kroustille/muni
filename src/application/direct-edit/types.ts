@@ -3,15 +3,38 @@ import type { SouvenirPatch } from "@/application/memories-growth/souvenir-use-c
 import type { MovieQuotePatch } from "@/application/movies/movie-quotes";
 import type { BookQuote } from "@/domain/book-quote";
 import type { CodeProject, CodeProjectLink } from "@/domain/code-project";
+import type { Cookbook } from "@/domain/cookbook";
 import type { Item, ItemPatch } from "@/domain/item";
 import type { MovieQuote } from "@/domain/movie-quote";
 import type { Souvenir } from "@/domain/souvenir";
 
-/** What can be edited in its own page (028). Later stages add theirs. */
+/**
+ * What can be edited in its own page (028). Later stages add theirs. `recipe_source`: a recipe, by
+ * its id, for its ouvrage and page. `cookbook`: the ouvrage itself, shared by all its recipes.
+ */
 export type OwnerKind =
-  "souvenir" | "item" | "idea" | "book_quote" | "movie_quote" | "code_project";
+  | "souvenir"
+  | "item"
+  | "idea"
+  | "book_quote"
+  | "movie_quote"
+  | "code_project"
+  | "recipe_source"
+  | "cookbook";
 export type OwnerRef = { kind: OwnerKind; id: string };
 export type FieldRef = { owner: OwnerRef; field: string };
+
+/**
+ * What it doesn't name stays. `pendingCookbookTitle` creates that ouvrage and takes it. « Annuler »
+ * leaves the new ouvrage among the others: the server refuses a recipe naming a deleted one, so
+ * another device that already used it would lose its changes.
+ */
+export type RecipeSourceChange = {
+  cookbookId?: string | null;
+  sourcePage?: string | null;
+  pendingCookbookTitle?: string;
+};
+export type CookbookChange = Partial<Pick<Cookbook, "author" | "isbn">>;
 
 export type IdeaText = { text: string };
 
@@ -30,7 +53,12 @@ export type FieldEdit =
   | {
       owner: { kind: "code_project"; id: string };
       change: (current: CodeProject) => { links: readonly CodeProjectLink[] };
-    };
+    }
+  | {
+      owner: { kind: "recipe_source"; id: string };
+      change: (current: Item) => RecipeSourceChange;
+    }
+  | { owner: { kind: "cookbook"; id: string }; change: (current: Cookbook) => CookbookChange };
 
 export type UndoStep =
   | { kind: "fields"; owner: OwnerRef; values: Readonly<Record<string, unknown>> }

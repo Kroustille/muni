@@ -88,6 +88,8 @@ describe("the limits of the fields", () => {
       return newMovieQuote({ id: ID, movieItemId: OWNER, text: "Mots", createdAt, [field]: value });
     },
     code_project: () => Promise.reject(new Error("no text yet")),
+    recipe_source: () => Promise.reject(new Error("typed in a sheet")),
+    cookbook: () => Promise.reject(new Error("typed in a sheet")),
   };
 
   const fields = (Object.keys(TEXT_RULES) as OwnerKind[]).flatMap((kind) =>

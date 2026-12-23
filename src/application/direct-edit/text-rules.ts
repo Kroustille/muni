@@ -35,6 +35,8 @@ export const TEXT_RULES: Readonly<Record<OwnerKind, Readonly<Record<string, Text
     context: { required: false, max: 500, lines: "one" },
   },
   code_project: {},
+  recipe_source: {},
+  cookbook: {},
 };
 
 export function textRulesOf(kind: OwnerKind, field: string): TextRules | undefined {

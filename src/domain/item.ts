@@ -101,6 +101,9 @@ export function defaultStatus(type: ItemType): ItemStatus | null {
   return (STATUSES[type][0] as ItemStatus | undefined) ?? null;
 }
 
+/** « p. 42–44 »: where a recipe is in its ouvrage. */
+export const RECIPE_SOURCE_PAGE_MAX = 100;
+
 export type Ingredient = { quantity: string; name: string };
 
 export type Item = {
@@ -359,7 +362,7 @@ const itemShape = {
       if (trimmed === "") return null;
       return trimmed;
     })
-    .pipe(z.union([z.null(), z.string().max(100)])),
+    .pipe(z.union([z.null(), z.string().max(RECIPE_SOURCE_PAGE_MAX)])),
   cookedDates: cookedDatesSchema.nullable(),
   // Items stored on a device before « Je ne sais plus » existed have no key: false.
   finishDateUnknown: z.boolean().default(false),

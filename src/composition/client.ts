@@ -809,6 +809,7 @@ function buildClientContext(): Promise<ClientContext> {
         projects: codeProjects.codeProjectUseCases,
         bookQuotes: bookQuoteUseCases,
         movieQuotes: movieQuoteUseCases,
+        cookbooks: cookbookSync.cookbookUseCases,
         peoplePlaces: peoplePlaces.peoplePlacesUseCases,
         stores: memoriesGrowthSync.memoriesGrowthStores,
         withoutCelebrations: runAsUndo,

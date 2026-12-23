@@ -1,4 +1,5 @@
 import { createBookQuoteUseCases } from "@/application/books/book-quotes";
+import { createCookbookUseCases } from "@/application/cookbooks/cookbook-use-cases";
 import { createDirectEdits } from "@/application/direct-edit/direct-edits";
 import { createRemoveIfUnused } from "@/application/direct-edit/remove-if-unused";
 import { createCodeProjectUseCases } from "@/application/code-projects/project-use-cases";
@@ -15,6 +16,7 @@ import type { Souvenir } from "@/domain/souvenir";
 import { InMemoryBookQuoteRepository } from "../../helpers/in-memory-book-quote-repository";
 import { InMemoryItemRepository } from "../../helpers/in-memory-item-repository";
 import { InMemoryMovieQuoteRepository } from "../../helpers/in-memory-movie-quote-repository";
+import { createMemoryCookbookRepository } from "../../helpers/memory-cookbook-repository";
 import { memorySyncedStore } from "../../helpers/memory-synced-store";
 import { memoryCodeProjectStores } from "../code-projects/fixtures";
 import { memoryReadingDayStore } from "../reading-days/fixtures";
@@ -38,7 +40,20 @@ export function editWorld() {
   const souvenirStore = memorySyncedStore<Souvenir>();
   const achievements = memorySyncedStore<Achievement>();
 
-  const items = createItemUseCases({ repository, idGenerator, now, recordsReadingDays: true });
+  const cookbookRepository = createMemoryCookbookRepository();
+  const cookbooks = createCookbookUseCases({
+    repository: cookbookRepository,
+    meta,
+    idGenerator,
+    now,
+  });
+  const items = createItemUseCases({
+    repository,
+    idGenerator,
+    now,
+    cookbooks,
+    recordsReadingDays: true,
+  });
   const ideas = createIdeaUseCases({ items });
   const souvenirs = createSouvenirUseCases({ souvenirs: souvenirStore, meta, idGenerator, now });
   const quoteDeps = { items: repository, idGenerator, now };
@@ -69,6 +84,7 @@ export function editWorld() {
     ideas,
     souvenirs,
     projects,
+    cookbooks,
     bookQuotes: { ...bookQuotes, getQuote: (id) => bookQuoteRepository.get(id) },
     movieQuotes: { ...movieQuotes, getQuote: (id) => movieQuoteRepository.get(id) },
     removeIfUnused: createRemoveIfUnused({
@@ -95,6 +111,8 @@ export function editWorld() {
     bookQuotes,
     movieQuotes,
     projects,
+    cookbooks,
+    cookbookRepository,
     people,
     places,
     readingDays,

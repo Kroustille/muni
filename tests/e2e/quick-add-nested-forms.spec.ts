@@ -4,6 +4,7 @@ import {
   fillQuickAdd,
   openQuickAdd,
   quickAdd,
+  setItemFields,
   signIn,
   t,
 } from "./list-helpers";
@@ -32,9 +33,10 @@ test.describe("quick-add nested forms guardrail", () => {
     await assertNoNestedForms(page);
   });
 
-  test("recipe ingredients are added through « Compléter » in the item form", async ({ page }) => {
+  test("recipe ingredients are added through « Compléter » on the page", async ({ page }) => {
     await signIn(page);
     await addItemAndComplete(page, "recipe", "Crêpes");
+    await setItemFields(page, { ingredients: [{ quantity: "250 g", name: "farine" }] });
     await expect(page.getByRole("button", { name: t("action.addIngredient") })).toBeVisible();
     await assertNoNestedForms(page);
   });

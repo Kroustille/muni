@@ -4,6 +4,7 @@ import { expect, type Locator, type Page } from "@playwright/test";
 import type { CodeProject } from "../../src/domain/code-project";
 import { ideaTitleFromText } from "../../src/domain/ideas/idea-text";
 import type { BookQuote } from "../../src/domain/book-quote";
+import { newCookbook, type Cookbook } from "../../src/domain/cookbook";
 import type { Item, NewItemInput } from "../../src/domain/item";
 import type { MovieQuote } from "../../src/domain/movie-quote";
 import type { Person } from "../../src/domain/person";
@@ -79,7 +80,9 @@ async function opened(page: Page, box: Locator): Promise<Locator> {
     return sheet.last();
   }
   if (!TYPED.has(pattern)) return open.first();
-  const input = open.getByTestId("edit-input").first();
+  const inputs = open.getByTestId("edit-input");
+  // A line opens where it was touched: on its quantity or on its name.
+  const input = pattern === "lines" ? inputs.and(page.locator(":focus")) : inputs.first();
   await expect(input).toBeFocused();
   return input;
 }
@@ -565,4 +568,50 @@ export async function seedFullIdea(page: Page): Promise<{ idea: Item; project: C
     realizedOn: parisDateKey(-3),
   });
   return { idea, project };
+}
+
+/** An ouvrage of recipes, as this device stores it. */
+export async function seedCookbook(
+  page: Page,
+  title: string,
+  more: { author?: string; isbn?: string } = {},
+): Promise<Cookbook> {
+  const createdAt = new Date().toISOString();
+  const cookbook = newCookbook({ id: randomUUID(), title, createdAt, ...more });
+  await seedLocal(page, { cookbooks: [cookbook] });
+  return cookbook;
+}
+
+/**
+ * A recipe with every field of FR-040; open `/items/{id}` to see it. Never cooked: a day already
+ * there earns « Première recette cuisinée », whose toast can land under the next tap.
+ */
+export async function seedFullRecipe(
+  page: Page,
+  more: WorkFields = {},
+): Promise<{ recipe: Item; cookbook: Cookbook }> {
+  const cookbook = await seedCookbook(page, "Grand Livre", { author: "Paul Bocuse" });
+  const recipe = buildItem({
+    type: "recipe",
+    title: "Crêpes",
+    ingredients: [
+      { quantity: "250 g", name: "farine" },
+      { quantity: "3", name: "œufs" },
+      { quantity: "", name: "sel" },
+    ],
+    steps: ["Mélanger la farine et les œufs.", "Laisser reposer une heure.", "Cuire à la poêle."],
+    notes: "Encore meilleures le lendemain.",
+    cookbookId: cookbook.id,
+    sourcePage: "42",
+    ...more,
+  });
+  await seedLocal(page, { items: [recipe] });
+  return { recipe, cookbook };
+}
+
+/** A recipe with a title, nothing else. */
+export async function seedBareRecipe(page: Page, title = "Gratin"): Promise<Item> {
+  const recipe = buildItem({ type: "recipe", title });
+  await seedLocal(page, { items: [recipe] });
+  return recipe;
 }

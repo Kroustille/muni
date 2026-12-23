@@ -2,6 +2,10 @@ import { z } from "zod";
 
 import { compareHlc } from "./clock";
 
+export const COOKBOOK_TITLE_MAX = 500;
+export const COOKBOOK_AUTHOR_MAX = 200;
+export const COOKBOOK_ISBN_MAX = 32;
+
 const timestamp = z.iso.datetime({ offset: true });
 
 export type Cookbook = {
@@ -26,9 +30,9 @@ const nullableTrimmed = (max: number) =>
 
 const cookbookShape = {
   id: z.uuid(),
-  title: z.string().trim().min(1).max(500),
-  author: nullableTrimmed(200),
-  isbn: nullableTrimmed(32),
+  title: z.string().trim().min(1).max(COOKBOOK_TITLE_MAX),
+  author: nullableTrimmed(COOKBOOK_AUTHOR_MAX),
+  isbn: nullableTrimmed(COOKBOOK_ISBN_MAX),
   createdAt: timestamp,
   deletedAt: timestamp.nullable(),
   fieldsUpdatedAt: z.record(z.string(), z.string()),
@@ -160,7 +164,12 @@ export function wireToCookbook(wire: CookbookWire): Cookbook {
   }) as Cookbook;
 }
 
-const MERGED_COOKBOOK_FIELDS = ["title", "author", "isbn", "deleted_at"] as const satisfies readonly (keyof CookbookWire)[];
+const MERGED_COOKBOOK_FIELDS = [
+  "title",
+  "author",
+  "isbn",
+  "deleted_at",
+] as const satisfies readonly (keyof CookbookWire)[];
 
 function compareValues(a: unknown, b: unknown): number {
   const x = JSON.stringify(a);

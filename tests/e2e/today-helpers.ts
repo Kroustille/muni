@@ -79,7 +79,9 @@ type LocalStore =
   | "readingDays"
   // 028: who and where a full souvenir or book points to (direct-edit-helpers.ts).
   | "persons"
-  | "places";
+  | "places"
+  // 028: the ouvrage of a full recipe.
+  | "cookbooks";
 
 /** A book and a day, as the owner sees them. */
 export type StoredDay = { day: string; page: number | null };

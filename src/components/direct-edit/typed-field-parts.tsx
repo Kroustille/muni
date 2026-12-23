@@ -16,7 +16,7 @@ import { movedAway, opensOnClick } from "./direct-text-logic";
 import { wordsSelected } from "./read-words";
 import type { TypedField } from "./use-typed-field";
 
-type Point = { x: number; y: number };
+export type Point = { x: number; y: number };
 
 /** Opens on a tap, where it fell; scrolling, selecting and links stay as they are. */
 export function useGround(onOpen: (at: Point, target: EventTarget) => void) {
@@ -53,11 +53,12 @@ export function ReadGround({
   className = "",
   children,
 }: {
-  onOpen(): void;
+  /** Where it was touched, for a field that puts the cursor there. */
+  onOpen(at: Point, target: EventTarget): void;
   className?: string;
   children: ReactNode;
 }) {
-  const ground = useGround(() => onOpen());
+  const ground = useGround(onOpen);
   return (
     <div
       className={`direct-edit-ground flex min-h-11 flex-wrap items-center ${className}`}

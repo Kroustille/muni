@@ -5,6 +5,7 @@ import {
   addItem,
   closeQuickAdd,
   fillQuickAdd,
+  itemTitle,
   openItem,
   openQuickAdd,
   quickAdd,
@@ -229,7 +230,7 @@ test.describe("covers in the app", () => {
     await expect(row.locator("img")).toHaveCount(0);
     await expect(row.locator("span[aria-hidden]").filter({ hasText: title }).first()).toBeVisible();
     await openItem(page, title);
-    await expect(page.getByTestId("detail-title")).toHaveText(title);
+    await expect(itemTitle(page)).toHaveText(title);
     await expect(page.locator("main img")).toHaveCount(0);
     expect(covers).toEqual([]);
   });

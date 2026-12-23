@@ -10,6 +10,40 @@ export function splitParts(text: string, count: number): string[] {
   return Array.from({ length: count }, (_, index) => parts[index] ?? "");
 }
 
+/** Several lines pasted in one: never typed either. */
+const BETWEEN_LINES = "\u001e";
+
+export const joinLines = (lines: readonly string[]): string => lines.join(BETWEEN_LINES);
+export const splitLines = (text: string): string[] => text.split(BETWEEN_LINES);
+
+/**
+ * The lines a paste makes in a list, each as its texts; null for one line, pasted as anywhere.
+ * `typed`: the open line, with its selection. In a line that has words, the first pasted line goes
+ * on from the cursor and the last one takes the words after it, as in a text.
+ */
+export function pastedLines(
+  pasted: string,
+  typed: { texts: readonly string[]; column: number; from: number; to: number },
+  read: (line: string) => readonly string[],
+): string[][] | null {
+  const lines = pasted
+    .split(/[\r\n]+/u)
+    .map((line) => line.trim())
+    .filter((line) => line !== "");
+  if (lines.length < 2) return null;
+  const { texts, column, from, to } = typed;
+  if (allBlank(texts)) return lines.map((line) => [...read(line)]);
+  const [first = "", ...others] = lines;
+  const words = texts[column] ?? "";
+  const start = texts.map((text, index) =>
+    index === column ? words.slice(0, from) + first : text,
+  );
+  const rest = others.map((line) => [...read(line)]);
+  const last = rest[rest.length - 1]!;
+  last[column] = (last[column] ?? "") + words.slice(to);
+  return [start, ...rest];
+}
+
 export const allBlank = (parts: readonly string[]): boolean =>
   parts.every((part) => part.trim() === "");
 

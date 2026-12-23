@@ -8,6 +8,7 @@ import {
   type DirectEditsDeps,
 } from "../application/direct-edit/direct-edits";
 import { createRemoveIfUnused } from "../application/direct-edit/remove-if-unused";
+import type { CookbookUseCases } from "../application/cookbooks/cookbook-use-cases";
 import type { MovieQuoteUseCases } from "../application/movies/movie-quotes";
 import type { PeoplePlacesUseCases } from "../application/people-places/people-places-use-cases";
 import type { ItemRepository } from "../application/ports/item-repository";
@@ -26,6 +27,7 @@ export function wireClientDirectEdits(deps: {
   projects: DirectEditsDeps["projects"];
   bookQuotes: BookQuoteUseCases;
   movieQuotes: MovieQuoteUseCases;
+  cookbooks: CookbookUseCases;
   peoplePlaces: PeoplePlacesUseCases;
   stores: Pick<MemoriesGrowthLocalStores, "souvenirs" | "achievements">;
   /** Runs « Annuler »: it celebrates nothing, and takes back a goal it had reached. */
@@ -41,6 +43,7 @@ export function wireClientDirectEdits(deps: {
     ideas: deps.ideas,
     souvenirs: deps.souvenirs,
     projects: deps.projects,
+    cookbooks: deps.cookbooks,
     bookQuotes: { ...deps.bookQuotes, getQuote: (id) => bookQuotes.get(id) },
     movieQuotes: { ...deps.movieQuotes, getQuote: (id) => movieQuotes.get(id) },
     removeIfUnused: createRemoveIfUnused({

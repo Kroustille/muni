@@ -1,5 +1,6 @@
 import type { BookQuote } from "@/domain/book-quote";
 import type { CodeProject } from "@/domain/code-project";
+import type { Cookbook } from "@/domain/cookbook";
 import { ideaFullText } from "@/domain/ideas/idea-text";
 import type { Item } from "@/domain/item";
 import type { MovieQuote } from "@/domain/movie-quote";
@@ -7,6 +8,7 @@ import { numberWithUnit } from "@/domain/shopping/item-quantity";
 
 import type { BookQuoteUseCases } from "../books/book-quotes";
 import type { CodeProjectUseCases } from "../code-projects/project-use-cases";
+import type { CookbookUseCases } from "../cookbooks/cookbook-use-cases";
 import type { IdeaUseCases } from "../ideas/idea-use-cases";
 import type { ItemUseCases } from "../items";
 import type { SouvenirUseCases } from "../memories-growth/souvenir-use-cases";
@@ -17,11 +19,13 @@ import { storedText } from "./text-rules";
 import {
   EditTargetGoneError,
   type AppliedEdit,
+  type CookbookChange,
   type FieldEdit,
   type FieldRef,
   type IdeaText,
   type OwnerKind,
   type OwnerRef,
+  type RecipeSourceChange,
   type UndoPlan,
   type UndoStep,
 } from "./types";
@@ -46,7 +50,7 @@ type QuoteEdits<
 
 export type DirectEditsDeps = {
   /** As the screens write them: each write schedules a sync, and « Lu » celebrates. */
-  items: Pick<ItemUseCases, "getItem" | "editItem" | "deleteItem" | "restoreItem">;
+  items: Pick<ItemUseCases, "getItem" | "editItem" | "updateRecipe" | "deleteItem" | "restoreItem">;
   ideas: Pick<IdeaUseCases, "editIdeaText">;
   souvenirs: Pick<
     SouvenirUseCases,
@@ -58,6 +62,7 @@ export type DirectEditsDeps = {
     CodeProjectUseCases,
     "getProject" | "setProjectLinks" | "deleteProject" | "restoreProject"
   >;
+  cookbooks: Pick<CookbookUseCases, "getCookbook" | "upsertCookbook">;
   removeIfUnused(entity: "person" | "place", id: string): Promise<void>;
   /** Runs « Annuler »: it restores, it never celebrates (D8). */
   withoutCelebrations<T>(task: () => Promise<T>): Promise<T>;
@@ -65,14 +70,11 @@ export type DirectEditsDeps = {
 
 type Row = { deletedAt: string | null };
 type Values = Readonly<Record<string, unknown>>;
+type Written = { before: Row; after: Row };
 type OwnerEdits = {
   /** Deleted ones included. */
   get(id: string): Promise<Row | undefined>;
-  edit(
-    id: string,
-    change: (current: Row) => Values,
-    undoing: boolean,
-  ): Promise<{ before: Row; after: Row }>;
+  edit(id: string, change: (current: Row) => Values, undoing: boolean): Promise<Written>;
   remove(id: string): Promise<unknown>;
   restore(id: string): Promise<unknown>;
 };
@@ -100,9 +102,12 @@ const ideaRow = (item: Item): Row & IdeaText => ({
   text: ideaFullText(item),
 });
 
+/** An ouvrage has no « Supprimer » (010). */
+const neverDeleted = () => Promise.reject(new Error("a cookbook is never deleted"));
+
 /** One door for every change made in a page (028): it returns what « Annuler » puts back. */
 export function createDirectEdits(deps: DirectEditsDeps): DirectEdits {
-  const { items, ideas, souvenirs, bookQuotes, movieQuotes, projects } = deps;
+  const { items, ideas, souvenirs, bookQuotes, movieQuotes, projects, cookbooks } = deps;
   const owners: Record<OwnerKind, OwnerEdits> = {
     souvenir: {
       get: (id) => souvenirs.getSouvenir(id, { includeDeleted: true }),
@@ -158,6 +163,36 @@ export function createDirectEdits(deps: DirectEditsDeps): DirectEdits {
       remove: (id) => projects.deleteProject(id),
       restore: (id) => projects.restoreProject(id),
     },
+    recipe_source: {
+      get: (id) => items.getItem(id),
+      async edit(id, change) {
+        const before = await items.getItem(id);
+        if (before === undefined) throw new EditTargetGoneError();
+        const { cookbookId, sourcePage } = before;
+        const source = { cookbookId, sourcePage, ...(change(before) as RecipeSourceChange) };
+        return { before, after: await items.updateRecipe(id, {}, source) };
+      },
+      remove: (id) => items.deleteItem(id),
+      restore: (id) => items.restoreItem(id),
+    },
+    cookbook: {
+      get: (id) => cookbooks.getCookbook(id),
+      async edit(id, change) {
+        const before = await cookbooks.getCookbook(id);
+        if (before === undefined) throw new EditTargetGoneError();
+        const wanted = Object.entries(change(before) as CookbookChange).filter(
+          ([field, value]) => value !== before[field as keyof Cookbook],
+        );
+        if (wanted.length === 0) return { before, after: before };
+        const changed = Object.fromEntries(wanted) as CookbookChange;
+        return {
+          before,
+          after: await cookbooks.upsertCookbook({ id, title: before.title, ...changed }),
+        };
+      },
+      remove: neverDeleted,
+      restore: neverDeleted,
+    },
   };
 
   async function isGone(owner: OwnerRef): Promise<boolean> {
@@ -169,7 +204,7 @@ export function createDirectEdits(deps: DirectEditsDeps): DirectEdits {
     owner: OwnerRef,
     change: (current: Row) => Values,
     undoing: boolean,
-  ): Promise<{ before: Row; after: Row }> {
+  ): Promise<Written> {
     try {
       return await owners[owner.kind].edit(
         owner.id,

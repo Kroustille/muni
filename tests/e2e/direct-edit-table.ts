@@ -5,6 +5,7 @@ import {
   REMINDER_DAY,
   seedBareArtist,
   seedBareBook,
+  seedBareRecipe,
   seedBareSeries,
   seedBareShopping,
   seedBareSouvenir,
@@ -13,7 +14,9 @@ import {
   seedFullIdea,
   seedIdea,
   seedProject,
+  seedCookbook,
   seedFullBook,
+  seedFullRecipe,
   seedFullSeries,
   seedFullShopping,
   seedFullSouvenir,
@@ -98,7 +101,7 @@ const toggle = (field: string, change?: Change): FieldRow => ({ field, pattern: 
 const number = (field: string, change?: Change): FieldRow => ({ field, pattern: "number", change });
 const person = (field: string, change?: Change): FieldRow => ({ field, pattern: "person", change });
 const link = (field: string, change?: Change): FieldRow => ({ field, pattern: "link", change });
-const lines = (field: string): FieldRow => ({ field, pattern: "lines" });
+const lines = (field: string, change?: Change): FieldRow => ({ field, pattern: "lines", change });
 const tags = (field: string, change?: Change): FieldRow => ({ field, pattern: "tags", change });
 const pair = (field: string, change?: Change): FieldRow => ({ field, pattern: "pair", change });
 
@@ -109,6 +112,7 @@ export const KNOWN = {
   otherPerson: "Alex",
   book: "Vol de nuit",
   project: "Carnet",
+  cookbook: "Desserts faciles",
 } as const;
 
 /** A status, a star, « Je ne sais plus » in the sheet of a finish day: one tap by its name. */
@@ -276,6 +280,39 @@ const ideaWalk: Walk = {
   always: ["text", "status"],
 };
 
+/** Its ouvrages too: the author and the ISBN are theirs. */
+const recipeWalk: Walk = {
+  async full(page) {
+    await seedCookbook(page, KNOWN.cookbook);
+    return itemPath((await seedFullRecipe(page)).recipe);
+  },
+  async bare(page) {
+    return itemPath(await seedBareRecipe(page));
+  },
+  ready: "[data-field=title]",
+  async stored(page) {
+    const rows = [
+      ...(await readStore(page, "items", "rows")),
+      ...(await readStore(page, "cookbooks", "rows")),
+    ] as Record<string, unknown>[];
+    return Object.fromEntries(
+      rows.map(({ fieldsUpdatedAt: _stamps, ...values }) => [String(values.id), values]),
+    );
+  },
+  always: ["title"],
+};
+
+/** The sheet stays open on the page of the ouvrage. */
+const anotherCookbook: Change = {
+  async by(opened, page) {
+    const option = opened.getByTestId("recipe-source-option").filter({ hasText: KNOWN.cookbook });
+    await option.tap();
+    await expect(option).toHaveAttribute("aria-pressed", "true");
+    await opened.getByTestId("recipe-source-page").fill("7");
+    await page.keyboard.press("Escape");
+  },
+};
+
 const ONE_STAR = t("rating.stars_one").replace("{count}", "1");
 
 export const TABLE: readonly PageRow[] = [
@@ -361,8 +398,16 @@ export const TABLE: readonly PageRow[] = [
   {
     page: "Recette",
     stage: 3,
-    fields: [line("title"), lines("ingredients"), lines("steps"), text("notes"), pair("source")],
+    fields: [
+      line("title", { type: "Crêpes fines" }),
+      lines("ingredients", { type: "farine de sarrasin" }),
+      lines("steps", { type: "Tout mélanger." }),
+      text("notes", { type: "À refaire." }),
+      person("source", anotherCookbook),
+    ],
     adds: ["ingredients", "steps", "notes", "source"],
+    walk: recipeWalk,
+    built: true,
   },
   {
     page: "Courses",
