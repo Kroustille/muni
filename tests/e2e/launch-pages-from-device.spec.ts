@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { createProject } from "./code-projects-helpers";
+import { itemTitle } from "./list-helpers";
 import { row } from "./list-row-helpers";
 import {
   buildIdOf,
@@ -117,7 +118,7 @@ test("a query still asks the network; a page never stored waits for it, a stored
 
   // A page with a dynamic segment, opened once online: the worker keeps a copy of this build.
   await page.goto(`/items/${stored.id}`);
-  await expect(page.getByTestId("detail-title")).toHaveText(stored.title);
+  await expect(itemTitle(page)).toHaveText(stored.title);
   await page.waitForFunction(async () => (await caches.match(location.href)) !== undefined);
 
   const { match, seen } = seenBy(pageTraffic(baseURL));
@@ -125,7 +126,7 @@ test("a query still asks the network; a page never stored waits for it, a stored
   try {
     // Asked of the network first, then answered from the copy while the network never answers.
     await page.goto(`/items/${stored.id}`);
-    await expect(page.getByTestId("detail-title")).toHaveText(stored.title);
+    await expect(itemTitle(page)).toHaveText(stored.title);
     expect(seen.filter((r) => r.document).map((r) => r.path)).toEqual([`/items/${stored.id}`]);
   } finally {
     await held.release();
@@ -138,7 +139,7 @@ test("a query still asks the network; a page never stored waits for it, a stored
   try {
     const started = Date.now();
     await page.goto(`/items/${never.id}`, { timeout: 15_000 });
-    await expect(page.getByTestId("detail-title")).toHaveText(never.title);
+    await expect(itemTitle(page)).toHaveText(never.title);
     expect(Date.now() - started).toBeGreaterThanOrEqual(holdMs);
 
     // A stored page has no query, but for the Fil de vie's period (027, below): any other query
@@ -161,7 +162,7 @@ test("offline, a cold launch and the four tabs open from the device", async ({ p
   await signInWithWorker(page);
   const [kept] = await seedBooks(page, ["Veiller sur elle"]);
   await page.goto(`/items/${kept.id}`);
-  await expect(page.getByTestId("detail-title")).toHaveText(kept.title);
+  await expect(itemTitle(page)).toHaveText(kept.title);
   await page.waitForFunction(async () => (await caches.match(location.href)) !== undefined);
   await page.goto("/");
   await expect(page.getByTestId("today-greeting")).toBeVisible();
@@ -181,7 +182,7 @@ test("offline, a cold launch and the four tabs open from the device", async ({ p
       await expect(tab.shown(launched)).toBeVisible();
     }
     await launched.goto(`/items/${kept.id}`);
-    await expect(launched.getByTestId("detail-title")).toHaveText(kept.title);
+    await expect(itemTitle(launched)).toHaveText(kept.title);
     await launched.close();
   } finally {
     await context.setOffline(false);

@@ -23,7 +23,7 @@ test.describe("books discovery filters", () => {
     // Quick-add takes the title; tag and mood are filled in through « Compléter ».
     await addItemAndComplete(page, "book", tagged);
     await setItemFields(page, { tags: ["disc-tag"], mood: "joyeux" });
-    await expect(page.getByTestId("detail-information")).toContainText(t("books.mood.joyeux"));
+    await expect(page.getByTestId("edit-settings")).toContainText(t("books.mood.joyeux"));
     await openList(page, "books");
     await addItem(page, "book", other);
     await expect(locators.itemLink(page, tagged)).toBeVisible({ timeout: 15_000 });

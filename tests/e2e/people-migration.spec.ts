@@ -17,7 +17,7 @@ import { openListTab, rows } from "./list-row-helpers";
 /**
  * 017 US2 (T1726): the recommender and « Prêté à » text written before 017 becomes people on
  * the first start: one person per name (case and accents ignored), the loan day kept, nothing
- * written twice; the person field then proposes and creates people.
+ * written twice; the person sheet then proposes and creates people.
  */
 
 test.use({ serviceWorkers: "block" });
@@ -90,7 +90,7 @@ test("legacy recommenders and borrowers become people once, then the field propo
   await page.goto("/people");
   await expect(personRows(page)).toHaveCount(3);
 
-  // The person field: « Cam » proposes Camille; picking her replaces Papa.
+  // The person's sheet: « Cam » proposes Camille; picking her replaces Papa.
   await openList(page, "books");
   await openItem(page, "Le Petit Prince");
   await expect(page.getByTestId("detail-recommended-by")).toHaveText(recommenderLabel("Papa"));
@@ -104,11 +104,11 @@ test("legacy recommenders and borrowers become people once, then the field propo
   await setItemFields(page, { recommendedBy: { create: "Margot" } });
   await expect(page.getByTestId("detail-recommended-by")).toHaveText(recommenderLabel("Margot"));
 
-  // Text typed without picking is resolved on save: « léa » is Léa, not a new person.
+  // Typed in lower case, « léa » is Léa, not a new person.
   await openList(page, "books");
   await openItem(page, "Veiller sur elle");
   await setItemFields(page, { loan: { to: "léa" } });
-  await expect(page.getByTestId("detail-information")).toContainText("Léa");
+  await expect(page.getByTestId("edit-settings")).toContainText("Léa");
 
   await page.goto("/people");
   await expect(page.getByTestId("person-count")).toHaveText("4 personnes");

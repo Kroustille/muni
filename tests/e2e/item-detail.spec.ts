@@ -2,22 +2,23 @@ import { expect, test, type Page } from "@playwright/test";
 
 import {
   addItem,
-  editItem,
+  expectItemFields,
+  itemTitle,
   locators,
   openItem,
   openList,
   ratingStarName,
-  saveItem,
   selectors,
   setItemFields,
   signIn,
   t,
 } from "./list-helpers";
+import { leaveField, openField, typeInField } from "./direct-edit-helpers";
 import { closePicker } from "./people-places-helpers";
 
 /**
- * 016 US6 (T1669): the item detail reads before it edits. Single-field writes happen in read
- * mode; « Modifier » opens `?edit=1`; Liés shows 015 souvenirs both ways.
+ * 016 US6 (T1669): the item detail reads before it edits, and a book is edited where it is read
+ * (028); Liés shows 015 souvenirs both ways.
  */
 
 const hero = (page: Page) => page.getByTestId("detail-hero");
@@ -83,10 +84,10 @@ test.describe("item detail at 390×844", () => {
     await expect(page.getByTestId("detail-impressions")).toContainText("2 h du matin");
 
     await page.reload();
-    await expect(page.getByTestId("detail-title")).toHaveText(title);
+    await expect(itemTitle(page)).toHaveText(title);
     for (const part of [
       hero(page).locator(":scope > span").first(),
-      page.getByTestId("detail-title"),
+      itemTitle(page),
       statusChip(page),
       page.getByTestId("detail-stars"),
     ]) {
@@ -126,73 +127,38 @@ test.describe("item detail at 390×844", () => {
     await expect(statusChip(page)).toContainText(selectors.statusReading);
     const stepper = page.getByTestId("detail-pages");
     await stepper.getByRole("button", { name: t("detail.pages.more") }).click();
-    await expect(stepper.getByLabel(t("books.pagesRead"))).toHaveValue("1");
-    await stepper.getByLabel(t("books.pagesRead")).fill("212");
-    await stepper.getByLabel(t("books.pagesRead")).press("Enter");
-    await expect(statusChip(page)).toContainText("p. 212");
+    await expectItemFields(page, { page: 1 });
+    await setItemFields(page, { page: 212 });
     await context.setOffline(false);
 
     await page.reload();
     await expect(statusChip(page)).toContainText("p. 212");
-    await expect(page).not.toHaveURL(/[?&]edit=1/);
   });
 
-  test("Modifier opens ?edit=1 without the bottom bar; Enregistrer returns to read mode", async ({
+  test("a text being typed hides the bottom bar; leaving it saves it, untouched it writes nothing", async ({
     page,
   }) => {
     await signInReady(page);
     const title = "Yoga";
     await addItem(page, "book", title);
     await openBook(page, title);
-    await expect(page.locator("[data-testid=nav-quick-add]:visible")).toHaveCount(1);
+    const bar = page.locator("[data-testid=nav-quick-add]:visible");
+    await expect(bar).toHaveCount(1);
 
-    await editItem(page);
+    // Nothing changed: nothing to say.
+    await openField(page, "title");
     await expect(page.getByRole("heading", { level: 1 })).toContainText(title);
-    await expect(page.locator("[data-testid=nav-quick-add]")).toHaveCount(0);
-    await page.getByLabel(t("field.author")).fill("Emmanuel Carrère");
-    await saveItem(page);
+    await expect(bar).toHaveCount(0);
+    await leaveField(page, "escape");
+    await expect(bar).toHaveCount(1);
+    await expect(page.getByTestId("undo-toast")).toHaveCount(0);
 
-    await expect(page.getByTestId("detail-edit")).toBeVisible();
+    await typeInField(page, "author", "Emmanuel Carrère");
+    await expect(bar).toHaveCount(0);
+    await leaveField(page, "enter");
     await expect(hero(page)).toContainText("Emmanuel Carrère");
-    await expect(page.locator("[data-testid=nav-quick-add]:visible")).toHaveCount(1);
-  });
-
-  test("leaving unsaved edits asks « Abandonner les modifications ? »", async ({ page }) => {
-    await signInReady(page);
-    const title = "Les Années";
-    await addItem(page, "book", title);
-    await openBook(page, title);
-
-    // Nothing changed: Annuler leaves straight away.
-    await editItem(page);
-    await page
-      .getByTestId("detail-edit-bar")
-      .getByRole("button", { name: t("action.cancel") })
-      .click();
-    await expect(page).not.toHaveURL(/[?&]edit=1/);
-    await expect(page.getByTestId("detail-discard-sheet")).toHaveCount(0);
-
-    await editItem(page);
-    await page.getByLabel(t("field.author")).fill("Annie Ernaux");
-    await page
-      .getByTestId("detail-edit-bar")
-      .getByRole("button", { name: t("action.cancel") })
-      .click();
-    const guard = page.getByTestId("detail-discard-sheet");
-    await expect(guard).toBeVisible();
-    await expect(guard).toContainText(t("detail.discard.title"));
-    await guard.getByRole("button", { name: t("detail.discard.keep") }).click();
-    await expect(guard).toHaveCount(0);
-    await expect(page.getByLabel(t("field.author"))).toHaveValue("Annie Ernaux");
-
-    // Browser back asks too, and keeps the edit entry in the history.
-    await page.goBack();
-    await expect(guard).toBeVisible();
-    await expect(page).toHaveURL(/[?&]edit=1/);
-    await guard.getByRole("button", { name: t("detail.discard.confirm"), exact: true }).click();
-    await expect(page).not.toHaveURL(/[?&]edit=1/);
-    await expect(page.getByTestId("detail-edit")).toBeVisible();
-    await expect(hero(page)).not.toContainText("Annie Ernaux");
+    await expect(page.getByTestId("undo-toast")).toContainText(t("edit.added.author"));
+    await expect(bar).toHaveCount(1);
   });
 
   test("Supprimer at the bottom is quiet and undoable", async ({ page }) => {
@@ -246,8 +212,7 @@ test.describe("item detail Liés", () => {
       .filter({ hasText: "Club de lecture" });
     await result.click();
     await expect(result).toHaveAttribute("aria-pressed", "true");
-    await picker(page).getByTestId("link-picker-done").click();
-    await expect(picker(page)).toHaveCount(0);
+    await closePicker(page);
 
     const club = linked(page).getByTestId("linked-row").filter({ hasText: "Club de lecture" });
     await expect(club).toContainText("On a parlé de la fin");
@@ -259,7 +224,7 @@ test.describe("item detail Liés", () => {
     await picker(page)
       .getByRole("button", { name: t("links.picker.remove").replace("{title}", "Club de lecture") })
       .click();
-    await picker(page).getByTestId("link-picker-done").click();
+    await closePicker(page);
     await expect(linked(page).getByTestId("linked-row")).toHaveText([/Week-end à Biarritz/]);
   });
 

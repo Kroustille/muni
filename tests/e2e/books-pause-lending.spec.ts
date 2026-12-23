@@ -1,8 +1,8 @@
 import { expect, test } from "@playwright/test";
 
+import { openField } from "./direct-edit-helpers";
 import {
   addItem,
-  editItem,
   expectItemFields,
   openItem,
   openList,
@@ -28,15 +28,17 @@ test.describe("book pause and lending", () => {
     await expect(page.getByTestId("detail-status-chip")).toContainText(
       t("detail.status.withPage").replace("{status}", t("status.paused")).replace("{page}", "120"),
     );
-    await expect(page.getByTestId("detail-information")).toContainText("Alex");
+    await expect(page.getByTestId("edit-settings")).toContainText("Alex");
 
     await page.reload();
     await expectItemFields(page, { status: "paused", page: 120, loan: { to: "Alex" } });
 
-    // « Marquer comme rendu » is a button of the form, saved at once (028 T2861 moves it).
-    await editItem(page);
-    await page.getByRole("button", { name: t("books.loan.return") }).click();
-    await expect(page.getByRole("button", { name: t("books.loan.return") })).toHaveCount(0);
+    // « Marquer comme rendu » is under the borrower's name, saved at once.
+    const sheet = await openField(page, "loan");
+    await expect(sheet).toContainText("Alex");
+    await sheet.getByRole("button", { name: t("books.loan.return") }).click();
+    await expect(sheet).toHaveCount(0);
+    await expect(page.getByTestId("undo-toast")).toContainText(t("edit.removed.loan"));
     await expectItemFields(page, { loan: { to: "" } });
     await page.reload();
     await expectItemFields(page, { loan: { to: "" } });

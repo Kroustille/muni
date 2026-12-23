@@ -4,18 +4,19 @@ import {
   addItem,
   closeQuickAdd,
   fillQuickAdd,
+  itemTitle,
   locators,
   openItem,
   openList,
   openQuickAddType,
   quickAdd,
   readLocalItem,
-  saveItem,
   selectors,
   signIn,
   t,
   tapQuickAddManualRow,
 } from "./list-helpers";
+import { fieldBox, leaveField, openField } from "./direct-edit-helpers";
 import { openListTab, row, seedItems, swipeRow } from "./list-row-helpers";
 import { buildItem, seedLocal } from "./today-helpers";
 
@@ -43,10 +44,17 @@ async function openBook(page: Page, title: string): Promise<void> {
   await openItem(page, title);
 }
 
-/** Read-mode status tabs of the detail page (016 US6). */
+/**
+ * The status tabs of the fiche. Its « Annuler » comes first (028 FR-018): what the change earned
+ * shows once that toast is gone.
+ */
 async function setDetailStatus(page: Page, label: string): Promise<void> {
   await page.getByTestId("detail-status").getByRole("tab", { name: label }).click();
   await expect(page.getByTestId("detail-status-chip")).toContainText(label.split(" ")[0]!);
+  const undo = page.getByTestId("undo-toast");
+  await expect(undo).toContainText(t("edit.saved.status"));
+  await expect(toast(page)).toHaveCount(0);
+  await expect(undo).toHaveCount(0, { timeout: UNDO_MS + 2_000 });
 }
 
 /** Proves nothing shows up for a while (a celebration would appear within a few ms). */
@@ -88,7 +96,7 @@ test("marking a book Lu from its detail: one calm toast, gone after 4 s, never r
   expect(visibleFor).toBeGreaterThan(VISIBLE_MS - 1_000);
 
   await page.reload();
-  await expect(page.getByTestId("detail-title")).toHaveText("L'Anomalie");
+  await expect(itemTitle(page)).toHaveText("L'Anomalie");
   await expectNoCelebrationFor(page);
 
   // Same session: un-marking and marking again does not celebrate twice.
@@ -112,20 +120,20 @@ test("quick-add status choice: the toast waits for the sheet, then a tap opens t
   await expect(toast(page)).toContainText(bookRead("Jacaranda"));
   await toast(page).getByRole("link").click();
   await expect(page).toHaveURL(/\/items\/[^/?]+$/);
-  await expect(page.getByTestId("detail-title")).toHaveText("Jacaranda");
+  await expect(itemTitle(page)).toHaveText("Jacaranda");
   await expect(toast(page).filter({ hasText: bookRead("Jacaranda") })).toHaveCount(0);
 });
 
 /**
- * A screen with its own bottom bar (edit mode: Annuler / Enregistrer) hides the tab bar; the
- * toast must then rise above that bar. Over « Enregistrer », the toast took the click, and a
- * pointer resting there paused it for good (CI flake of movies-recommendations, 2026-12-10).
+ * A text open on the fiche hides the tab bar. The toast must neither cover its words nor its
+ * « OK », which a pointer resting on the toast would also keep there for good (CI flake of
+ * movies-recommendations, 2026-12-10, on the form of the time).
  */
 for (const viewport of [
   { width: 1280, height: 720 },
   { width: 390, height: 844 },
 ]) {
-  test(`edit mode at ${viewport.width} px: the toast rises above the bar, never over Enregistrer`, async ({
+  test(`a text open at ${viewport.width} px: the toast covers neither its words nor OK`, async ({
     page,
   }) => {
     await page.setViewportSize(viewport);
@@ -135,32 +143,32 @@ for (const viewport of [
     const added = await tapQuickAddManualRow(page);
     await quickAdd.status(added, "watched").click();
     await expect(quickAdd.status(added, "watched")).toHaveAttribute("aria-selected", "true");
-    // « Compléter » closes the sheet: the waiting « film vu » toast shows over the edit page.
+    // « Compléter » closes the sheet: the waiting « film vu » toast shows over the fiche.
     await quickAdd.complete(added).click();
-    const bar = page.getByTestId("detail-edit-bar");
-    await expect(bar).toBeVisible();
     await expect(toast(page)).toContainText(
       t("celebration.filmWatched").replace("{title}", "Paterson"),
     );
+    const input = await openField(page, "notes");
+    await page.keyboard.type("Un bus, un carnet.");
     await expect(toast(page)).toHaveAttribute("data-state", "shown");
     await toast(page).evaluate((el) =>
       Promise.all(el.getAnimations().map((animation) => animation.finished)),
     );
 
-    const toastBox = (await toast(page).boundingBox())!;
-    const barBox = (await bar.boundingBox())!;
-    expect(toastBox.y + toastBox.height).toBeLessThanOrEqual(barBox.y);
-    // Where a click on « Enregistrer » lands is the button itself, not the toast.
-    const save = bar.getByRole("button", { name: selectors.actionSave, exact: true });
-    const saveTakesItsClick = await save.evaluate((button) => {
-      const box = button.getBoundingClientRect();
-      const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
-      return hit !== null && button.contains(hit);
-    });
-    expect(saveTakesItsClick).toBe(true);
+    // Where a tap on the words or on « OK » lands is there, not the toast.
+    const ok = fieldBox(page, "notes").getByTestId("edit-ok");
+    for (const target of [input, ok]) {
+      const takesItsTap = await target.evaluate((element) => {
+        const box = element.getBoundingClientRect();
+        const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+        return hit !== null && element.contains(hit);
+      });
+      expect(takesItsTap).toBe(true);
+    }
     await expect(toast(page)).toHaveAttribute("data-state", "shown");
 
-    await saveItem(page);
+    await leaveField(page, "ok");
+    await expect(page.getByTestId("detail-impressions")).toContainText("Un bus, un carnet.");
   });
 }
 

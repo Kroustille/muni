@@ -742,7 +742,10 @@ export async function completeQuickAdd(page: Page, row: Locator): Promise<void> 
   await quickAdd.complete(row).click();
   await expect(page).toHaveURL(/\/items\/[^/?]+/);
   await expect(quickAdd.sheet(page)).toHaveCount(0);
-  if ((await itemPageKind(page)) === "direct") return;
+  if ((await itemPageKind(page)) === "direct") {
+    await expect(page).not.toHaveURL(/[?&]edit=/);
+    return;
+  }
   await expect(page).toHaveURL(/\/items\/[^/?]+\?edit=1/);
   await expect(page.getByTestId("detail-edit-bar")).toBeVisible();
 }

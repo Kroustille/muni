@@ -1,9 +1,8 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
 
-import { recommendedByLabel, recommenderLabel } from "../../src/components/fields/labels";
+import { recommenderLabel } from "../../src/components/fields/labels";
 import {
   closeQuickAdd,
-  editItem,
   expectItemFields,
   fillQuickAdd,
   openItem,
@@ -17,6 +16,7 @@ import {
   tapQuickAddManualRow,
 } from "./list-helpers";
 import { expectNoSeriousA11yViolations } from "./a11y-helpers";
+import { fieldNames } from "./direct-edit-helpers";
 import { openListTab, openRowActions, row, rows, seedItems, swipeRow } from "./list-row-helpers";
 
 /** 018 Livres envies, the MVP: the mention, the recommender, the « Pas chez moi » tab, « Je l'ai ». */
@@ -130,17 +130,13 @@ test("a recommended book is noted « Pas encore chez moi » with who recommended
   await expect(page.getByTestId("detail-recommended-by")).toHaveText(recommenderLabel("Camille"));
   await expectNoSeriousA11yViolations(page);
 
-  // Edit form: the recommender sits in « L'essentiel »; the switch on a « Lu » book keeps « Lu ».
-  await editItem(page);
-  const essentials = page.getByRole("region", { name: t("detail.section.essentials") });
-  await expect(essentials.getByLabel(recommendedByLabel(), { exact: true })).toHaveValue("Camille");
-  await expect(essentials.getByTestId("edit-not-owned")).toHaveAttribute("aria-checked", "true");
-  await expectNoSeriousA11yViolations(page, { include: "main" });
-  await expect(
-    page
-      .getByRole("region", { name: t("detail.section.shelving") })
-      .getByLabel(recommendedByLabel(), { exact: true }),
-  ).toHaveCount(0);
+  // Both are touched where they are read, and once only; « + Pas encore chez moi » keeps « Lu ».
+  await expectItemFields(page, { recommendedBy: "Camille", notOwned: true });
+  const { fields, adds } = await fieldNames(page);
+  for (const field of ["recommendedBy", "notOwned"]) {
+    expect(fields.filter((name) => name === field)).toHaveLength(1);
+    expect(adds).not.toContain(field);
+  }
 
   await openBooks(page);
   await openListTab(page, "read");
@@ -237,7 +233,7 @@ test("« Pas chez moi » lists the books to get, and « Je l'ai » takes one out
   await expect(row(page, "Dune")).toBeVisible();
   await context.setOffline(false);
 
-  // Detail « Je l'ai » (the tap itself offline): the chip leaves, « Lu » stays.
+  // The fiche's « Je l'ai » (the tap itself offline): the chip leaves, « Lu » stays.
   await openItem(page, "Le Mage du Kremlin");
   await context.setOffline(true);
   await page.getByTestId("detail-got-it").click();

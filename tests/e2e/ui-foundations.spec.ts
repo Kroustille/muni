@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { quickAdd, signIn, t } from "./list-helpers";
+import { itemTitle, quickAdd, signIn, t } from "./list-helpers";
 import { openListTab, row, swipeRow } from "./list-row-helpers";
 import { seedLocal, todayFixtures, waitForTodayReady } from "./today-helpers";
 
@@ -172,7 +172,7 @@ test("at 200 % text, rows grow instead of clipping and the book page still fits"
 
   await page.goto(`/items/${fixtures.reading.id}`);
   await page.addStyleTag({ content: LARGE_TEXT });
-  await expect(page.getByTestId("detail-title")).toHaveText("Veiller sur elle");
+  await expect(itemTitle(page)).toHaveText("Veiller sur elle");
   expect(await clippedText(page.locator("main"))).toEqual([]);
   expect(await pageWidth(page)).toBeLessThanOrEqual(390);
 });

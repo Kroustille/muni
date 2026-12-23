@@ -2,7 +2,7 @@ import { expect, test, type Browser, type Page } from "@playwright/test";
 
 import type { ReadingDayWire } from "../../src/domain/reading-day";
 import { PHONE, openSecondDevice, signInReady, undoToast } from "./code-projects-helpers";
-import { t } from "./list-helpers";
+import { expectItemFields, setItemFields, t } from "./list-helpers";
 import { litDays, pushBooks, seedBook, SYNC_WITHIN_MS } from "./reading-days-seed";
 import { parisDateKey, storedDays, type StoredDay } from "./today-helpers";
 
@@ -19,8 +19,6 @@ const DUNE = "Dune";
 const TODAY = parisDateKey();
 const YESTERDAY = parisDateKey(-1);
 
-const pageField = (page: Page) =>
-  page.getByTestId("detail-pages").getByLabel(t("books.pagesRead"), { exact: true });
 const dayRow = (page: Page, day: string) =>
   page.locator(`[data-testid=reading-day][data-day="${day}"]`);
 
@@ -127,30 +125,29 @@ test("removed on one, recorded on the other: the later gesture wins, both ways",
     await dayRow(device, TODAY).getByTestId("reading-day-remove").tap();
     await expect(dayRow(device, TODAY)).toHaveCount(0);
   };
-  const reach = async (device: Page, reached: string) => {
-    await pageField(device).fill(reached);
-    await pageField(device).press("Enter");
+  const reach = async (device: Page, reached: number) => {
+    await setItemFields(device, { page: reached });
     await expect(dayRow(device, TODAY)).toContainText(
-      t("detail.quotes.pageShort").replace("{page}", reached),
+      t("detail.quotes.pageShort").replace("{page}", String(reached)),
     );
   };
 
   // Removed here first, a new page there later: the evening counts.
   await setOffline([page, other], true);
   await remove(page);
-  await reach(other, "120");
+  await reach(other, 120);
   await setOffline([page, other], false);
   await expectConverged([page, other], id, [{ day: TODAY, page: 120 }]);
   await expect(page.getByTestId("read-today")).toHaveAttribute("aria-pressed", "true");
 
   // A new page there first, removed here later: it does not, and the book keeps the new page.
   await setOffline([page, other], true);
-  await reach(other, "140");
+  await reach(other, 140);
   await remove(page);
   await setOffline([page, other], false);
   await expectConverged([page, other], id, []);
   for (const device of [page, other]) {
-    await expect(pageField(device)).toHaveValue("140");
+    await expectItemFields(device, { page: 140 });
     await expect(device.getByTestId("read-today")).toHaveAttribute("aria-pressed", "false");
   }
   await other.context().close();

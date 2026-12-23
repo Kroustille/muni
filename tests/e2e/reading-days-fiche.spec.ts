@@ -1,7 +1,9 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { formatMonthYearFr, formatWeekdayDateFr } from "../../src/i18n/format";
-import { setItemFields, signIn, t } from "./list-helpers";
+import type { Item } from "../../src/domain/item";
+import { fieldBox, leaveField, openField, storedRow, typeInField } from "./direct-edit-helpers";
+import { signIn, t } from "./list-helpers";
 import { openListTab, row, swipeRow } from "./list-row-helpers";
 import {
   buildItem,
@@ -29,7 +31,19 @@ const fill = (key: Parameters<typeof t>[0], values: Record<string, string>) =>
 
 const readButton = (page: Page): Locator => page.getByTestId("read-today");
 const pages = (page: Page): Locator => page.getByTestId("detail-pages");
-const pageField = (page: Page): Locator => pages(page).getByLabel(t("books.pagesRead"));
+const PAGE_COUNT = 640;
+const step = (page: Page, way: "less" | "more"): Locator =>
+  pages(page).getByRole("button", { name: t(`detail.pages.${way}`) });
+/** « p. 212 sur 640 », as the fiche reads it. */
+const expectPage = (page: Page, reached: number) =>
+  expect(fieldBox(page, "page").getByTestId("edit-read")).toHaveText(
+    fill("detail.pages.progress", { page: String(reached), total: String(PAGE_COUNT) }),
+  );
+/** Types a page in place of the one read, then Return. */
+async function typePage(page: Page, reached: string): Promise<void> {
+  await typeInField(page, "page", reached);
+  await leaveField(page, "enter");
+}
 const statusTab = (page: Page, key: Parameters<typeof t>[0]): Locator =>
   page.getByTestId("detail-status").getByRole("tab", { name: t(key), exact: true });
 const toast = (page: Page): Locator =>
@@ -85,7 +99,7 @@ async function openFiche(page: Page, input: BookInput, days: StoredDay[] = []): 
     type: "book",
     title: DUNE,
     author: "Frank Herbert",
-    pageCount: 640,
+    pageCount: PAGE_COUNT,
     createdAt: `${parisDateKey(-60)}T10:00:00.000Z`,
     ...input,
   });
@@ -110,45 +124,61 @@ test.describe("« J'ai lu aujourd'hui » in the fiche (US1)", () => {
     await expectMarked(page, false);
 
     for (let reached = 1; reached <= 10; reached += 1) {
-      await pages(page)
-        .getByRole("button", { name: t("detail.pages.more") })
-        .tap();
-      await expect(pageField(page)).toHaveValue(String(reached));
+      await step(page, "more").tap();
+      await expectPage(page, reached);
     }
     await expectMarked(page, true);
     await expect(toast(page)).toHaveCount(0);
     await expect(dayRows(page)).toHaveCount(1);
     await expect.poll(() => storedDays(page, id)).toEqual([{ day: TODAY, page: 10 }]);
 
-    await pages(page)
-      .getByRole("button", { name: t("detail.pages.less") })
-      .tap();
+    await step(page, "less").tap();
     await expect.poll(() => storedDays(page, id)).toEqual([{ day: TODAY, page: 9 }]);
   });
 
-  test("a typed page and the edit form record today, silently", async ({ page }) => {
+  test("a typed page records today, silently", async ({ page }) => {
     const id = await openFiche(page, { status: "paused", pagesRead: 180 });
 
-    await pageField(page).fill("212");
-    await pageField(page).press("Enter");
+    await typePage(page, "212");
     await expectMarked(page, true);
     await expect(toast(page)).toHaveCount(0);
     await expect.poll(() => storedDays(page, id)).toEqual([{ day: TODAY, page: 212 }]);
     // A page is not the button: « En pause » stays.
     expect(await storedBook(page, id)).toEqual({ status: "paused", pagesRead: 212 });
+  });
 
-    await removeButton(page, TODAY).tap();
-    await expectMarked(page, false);
-    await setItemFields(page, { page: 230 });
-    await expectMarked(page, true);
-    await expect.poll(() => storedDays(page, id)).toEqual([{ day: TODAY, page: 230 }]);
+  test("− and + stop at the ends; a page above the total is refused, the previous one is back", async ({
+    page,
+  }) => {
+    const id = await openFiche(page, { status: "reading", pagesRead: 1 });
+    await typePage(page, String(PAGE_COUNT + 1));
+    await expect(fieldBox(page, "page").getByTestId("edit-message")).toHaveText(
+      fill("readingDays.sheet.tooHigh", { total: String(PAGE_COUNT) }),
+    );
+    await expectPage(page, 1);
+    expect(await storedBook(page, id)).toEqual({ status: "reading", pagesRead: 1 });
+    expect(await storedDays(page, id)).toEqual([]);
+
+    await step(page, "less").tap();
+    await expectPage(page, 0);
+    await expect(step(page, "less")).toBeDisabled();
+    // Typed, then + at once: it goes on from the page just typed.
+    await typeInField(page, "page", String(PAGE_COUNT - 1));
+    await step(page, "more").tap();
+    await expectPage(page, PAGE_COUNT);
+    await expect(step(page, "more")).toBeDisabled();
+    await expect
+      .poll(() => storedBook(page, id))
+      .toEqual({ status: "reading", pagesRead: PAGE_COUNT });
+    await expect.poll(() => storedDays(page, id)).toEqual([{ day: TODAY, page: PAGE_COUNT }]);
+    await expect(toast(page)).toHaveCount(0);
   });
 
   test("the button pressed right after typing a page notes it, and opens nothing", async ({
     page,
   }) => {
     const id = await openFiche(page, { status: "reading", pagesRead: 180 });
-    await pageField(page).fill("212");
+    await typeInField(page, "page", "212");
 
     // The field saves on the press itself: the button is already marked when the finger lifts.
     await readButton(page).hover();
@@ -166,10 +196,11 @@ test.describe("« J'ai lu aujourd'hui » in the fiche (US1)", () => {
   test("leaving the empty page field records nothing", async ({ page }) => {
     const id = await openFiche(page, { status: "reading" });
     for (const typed of [null, "", "0"]) {
-      await pageField(page).focus();
-      if (typed !== null) await pageField(page).fill(typed);
-      await pageField(page).blur();
-      await expect(pageField(page)).toHaveValue("0");
+      const input = await openField(page, "page");
+      if (typed !== null) await input.fill(typed);
+      await leaveField(page, "tap");
+      await expect(input).toHaveCount(0);
+      await expectPage(page, 0);
     }
     await expectMarked(page, false);
     expect(await storedBook(page, id)).toEqual({ status: "reading", pagesRead: null });
@@ -178,8 +209,8 @@ test.describe("« J'ai lu aujourd'hui » in the fiche (US1)", () => {
 
   test("emptying the page field clears the page and records nothing", async ({ page }) => {
     const id = await openFiche(page, { status: "reading", pagesRead: 180 });
-    await pageField(page).fill("");
-    await pageField(page).blur();
+    await typeInField(page, "page", "");
+    await leaveField(page, "tap");
     await expect.poll(() => storedBook(page, id)).toEqual({ status: "reading", pagesRead: null });
     await expectMarked(page, false);
     expect(await storedDays(page, id)).toEqual([]);
@@ -216,6 +247,32 @@ test.describe("« J'ai lu aujourd'hui » in the fiche (US1)", () => {
     await expect(statusTab(page, "status.read")).toHaveAttribute("aria-selected", "true");
     await expect.poll(() => storedDays(page, id)).toEqual([{ day: TODAY, page: null }]);
     await expect(dayRow(page, finishedOn)).toContainText(t("readingDays.finished"));
+  });
+
+  test("« Lu » in the fiche, then « Annuler »: status, page and finish day are back, nothing is celebrated", async ({
+    page,
+  }) => {
+    const id = await openFiche(page, { status: "reading", pagesRead: 212 });
+    const stored = async () => {
+      const book = await storedRow<Item>(page, "items", id);
+      return [book?.status, book?.pagesRead, book?.finishedOn, book?.finishDateUnknown];
+    };
+    const before = await stored();
+    await statusTab(page, "status.read").tap();
+    await expect(toast(page)).toContainText(t("edit.saved.status"));
+    await expect(dayRow(page, TODAY)).toContainText(t("readingDays.finished"));
+    expect(await stored()).toEqual(["read", null, TODAY, false]);
+
+    await undo(page);
+    await expect(statusTab(page, "status.reading")).toHaveAttribute("aria-selected", "true");
+    await expectPage(page, 212);
+    expect(await stored()).toEqual(before);
+    await expectMarked(page, false);
+    expect(await storedDays(page, id)).toEqual([]);
+    // Neither the book nor a « Premier livre lu » waits behind the toast that has just gone.
+    await expect(toast(page)).toHaveCount(0);
+    await page.waitForTimeout(1_500);
+    await expect(page.getByTestId("celebration-toast")).toHaveCount(0);
   });
 
   test("« Lu » from the list, then « Annuler », puts the page back and records nothing", async ({
@@ -302,8 +359,7 @@ test.describe("« Jours de lecture » (US2)", () => {
     page,
   }) => {
     const id = await openFiche(page, { status: "reading", pagesRead: 180 });
-    await pageField(page).fill("212");
-    await pageField(page).press("Enter");
+    await typePage(page, "212");
     await expect(dayRow(page, TODAY)).toContainText(
       `${formatWeekdayDateFr(TODAY)} · ${fill("detail.quotes.pageShort", { page: "212" })}`,
     );
@@ -314,7 +370,7 @@ test.describe("« Jours de lecture » (US2)", () => {
     await expect(dayRows(page)).toHaveCount(0);
     await expect(toast(page)).toContainText(t("readingDays.toast.removed"));
     await expectMarked(page, false);
-    await expect(pageField(page)).toHaveValue("212");
+    await expectPage(page, 212);
     expect(await storedBook(page, id)).toEqual({ status: "reading", pagesRead: 212 });
 
     await undo(page);
@@ -344,7 +400,10 @@ test.describe("« Jours de lecture » (US2)", () => {
 
     const finishedOn = parisDateKey(-5);
     await page.getByTestId("finish-date-other").tap();
+    // Saved when the day is left, never while the wheels of an iPhone turn (028).
     await page.getByTestId("finish-date-day").fill(finishedOn);
+    await expect(dayRow(page, TODAY)).toBeVisible();
+    await page.getByTestId("finish-date-day").press("Enter");
     await expect(dayRow(page, finishedOn)).toContainText(t("readingDays.finished"));
     await expect(dayRow(page, TODAY)).toHaveCount(0);
     await expectMarked(page, false);

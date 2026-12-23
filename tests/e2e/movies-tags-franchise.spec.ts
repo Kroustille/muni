@@ -20,7 +20,7 @@ test.describe("movies tags and franchise filters", () => {
 
     await openItem(page, title);
     await setItemFields(page, { tags: ["ciné-tag"], saga: { name: "Ma saga", order: 2 } });
-    await expect(page.getByTestId("detail-information")).toContainText("Ma saga · n° 2");
+    await expect(page.getByTestId("edit-settings")).toContainText("Ma saga · n° 2");
     await page.reload();
     await expectItemFields(page, { saga: { name: "Ma saga", order: 2 } });
   });

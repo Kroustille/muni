@@ -2,14 +2,15 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { recommendedByLabel } from "../../src/components/fields/labels";
 import { expectNoSeriousA11yViolations } from "./a11y-helpers";
-import { addItem, editItem, openItem, openList, saveItem, signIn, t } from "./list-helpers";
+import { openField } from "./direct-edit-helpers";
+import { addItem, expectItemFields, openItem, openList, signIn, t } from "./list-helpers";
 import { addSouvenirPerson, addSouvenirPlace } from "./people-places-helpers";
 
 /**
  * 017 T1745: Personnes and Lieux pass axe (WCAG 2.1 AA, serious and critical) in light and dark
  * on a phone: the lists with « Doublon possible », a person's and a place's page, the merge
- * sheets. The person field is a keyboard combobox; chip remove buttons say whom they remove;
- * the merge confirmation takes the focus.
+ * sheets. The sheet that names a person works by keyboard; chip remove buttons say whom they
+ * remove; the merge confirmation takes the focus.
  */
 test.use({ viewport: { width: 390, height: 844 }, serviceWorkers: "block" });
 
@@ -23,7 +24,7 @@ async function addPerson(page: Page, name: string): Promise<void> {
   await expect(page.getByTestId("person-name-title")).toHaveText(name);
 }
 
-test("people and places screens pass axe; the person field and merge work by keyboard", async ({
+test("people and places screens pass axe; the person sheet and merge work by keyboard", async ({
   page,
 }) => {
   test.slow();
@@ -42,25 +43,34 @@ test("people and places screens pass axe; the person field and merge work by key
   await sheet(page).getByTestId("souvenir-submit").click();
   await expect(sheet(page)).toHaveCount(0);
 
-  // The person field: a combobox, driven by the keyboard.
+  // Who recommended a book, by keyboard: names at once, a search, then the focus back on the page.
   await openList(page, "books");
   await addItem(page, "book", "Vendanges tardives");
   await openItem(page, "Vendanges tardives");
-  await editItem(page);
-  const field = page.getByRole("combobox", { name: recommendedByLabel() });
-  await field.fill("cam");
-  await expect(field).toHaveAttribute("aria-expanded", "true");
-  await expect(page.getByRole("listbox", { name: t("people.field.matches") })).toBeVisible();
-  await field.press("ArrowDown");
-  await expect(field).toHaveAttribute("aria-activedescendant", /option-0$/);
-  await expect(page.getByRole("option", { name: "Camille", exact: true })).toHaveAttribute(
-    "aria-selected",
+  await page.locator("[data-add=recommendedBy]").focus();
+  await page.keyboard.press("Enter");
+  const names = page.getByRole("dialog", { name: recommendedByLabel() });
+  await expect(names.getByRole("list", { name: t("edit.person.names") })).toContainText("Camille");
+  await expectNoSeriousA11yViolations(page, { include: "[data-testid=person-sheet]" });
+  await page.keyboard.press("Tab");
+  await expect(names.getByRole("searchbox", { name: t("edit.person.search") })).toBeFocused();
+  await page.keyboard.type("cam");
+  await expect(names.getByTestId("person-sheet-create")).toBeVisible();
+  await page.keyboard.press("Tab");
+  await expect(names.getByRole("button", { name: "Camille" }).first()).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(names).toHaveCount(0);
+  await expectItemFields(page, { recommendedBy: "Camille" });
+  const change = page.locator("[data-field=recommendedBy]").getByTestId("edit-open");
+  await expect(change).toBeFocused();
+  await expect(change).toHaveAccessibleName(/Camille/u);
+  await openField(page, "recommendedBy");
+  await expect(names.getByRole("button", { name: "Camille" })).toHaveAttribute(
+    "aria-pressed",
     "true",
   );
-  await field.press("Enter");
-  await expect(field).toHaveValue("Camille");
-  await expect(field).toHaveAttribute("aria-expanded", "false");
-  await saveItem(page);
+  await page.keyboard.press("Escape");
+  await expect(names).toHaveCount(0);
 
   // A person's page with a note, then a place's page.
   await page.goto("/people");

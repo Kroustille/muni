@@ -5,7 +5,7 @@ import {
   expectTargetsAtLeast44,
   expectVisibleFocus,
 } from "./a11y-helpers";
-import { quickAdd, signIn } from "./list-helpers";
+import { itemTitle, quickAdd, signIn } from "./list-helpers";
 import {
   buildSouvenir,
   parisDateKey,
@@ -116,7 +116,7 @@ const SCREENS: Screen[] = [
     name: "fiche d'un livre",
     open: async (page, fixtures) => {
       await page.goto(`/items/${fixtures.reading.id}`);
-      await expect(page.getByTestId("detail-title")).toHaveText("Veiller sur elle");
+      await expect(itemTitle(page)).toHaveText("Veiller sur elle");
     },
   },
   {

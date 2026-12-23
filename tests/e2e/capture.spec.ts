@@ -48,7 +48,7 @@ test("adds one item of each type by title and shows it in its list", async ({ pa
   }
 });
 
-test("title-only quick add leaves optional text fields empty on the item form", async ({
+test("title-only quick add leaves optional text fields empty on the fiche", async ({
   page,
 }) => {
   await signIn(page);
@@ -63,7 +63,7 @@ test("a whitespace-only title offers nothing to add", async ({ page }) => {
   await expect(quickAdd.rows(page)).toHaveCount(0);
 });
 
-test('suggests past "recommended by" names on the item form', async ({ page }) => {
+test('suggests past "recommended by" names on the fiche', async ({ page }) => {
   await signIn(page);
   const name = "Marie Dupont";
   await addItemAndComplete(page, "book", "Dune");

@@ -8,7 +8,9 @@ import {
   openList,
   quickAdd,
   quickAddAddButton,
+  setItemFields,
 } from "./list-helpers";
+import { closePicker } from "./people-places-helpers";
 
 /**
  * 017 US1 (T1720, T1748): people in souvenirs and items. A person is created from the picker in
@@ -96,27 +98,26 @@ test.describe("Personnes in souvenirs and items (017 US1)", () => {
       /Pique-nique à Gerland/,
     ]);
 
-    // A book Camille recommended, linked from the book with « T'a conseillé ».
+    // A book Camille recommended: said on its own line, read in « Liés » (028 FR-019).
     await openList(page, "books");
     await addItem(page, "book", "Les Furtifs");
     await openItem(page, "Les Furtifs");
-    await page.getByTestId("detail-linked").getByTestId("detail-link-picker").click();
-    await picker(page).getByTestId("link-picker-kind-person").click();
-    await picker(page).getByRole("searchbox").fill("cam");
-    await picker(page).getByTestId("link-picker-result").filter({ hasText: "Camille" }).click();
-    await picker(page).getByTestId("link-role-recommended_by").click();
-    await expect(picker(page).getByTestId("link-role-recommended_by")).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
-    await picker(page).getByTestId("link-picker-done").click();
-    await expect(picker(page)).toHaveCount(0);
+    await setItemFields(page, { recommendedBy: { search: "cam", pick: "Camille" } });
     const bookRow = page
       .getByTestId("detail-linked")
       .getByTestId("linked-row")
       .filter({ hasText: "Camille" });
     await expect(bookRow).toContainText(t("links.role.recommended_by"));
     await expect(bookRow).toHaveAttribute("href", camilleUrl);
+    // « Relier à… » links simply: no role to choose there, and Camille has hers already.
+    await page.getByTestId("detail-linked").getByTestId("detail-link-picker").click();
+    await picker(page).getByTestId("link-picker-kind-person").click();
+    await expect(picker(page).getByRole("searchbox")).toBeVisible();
+    await expect(picker(page).locator("[data-testid^=link-role]")).toHaveCount(0);
+    await expect(
+      picker(page).getByTestId("link-picker-result").filter({ hasText: "Camille" }),
+    ).toHaveCount(0);
+    await closePicker(page);
 
     // From Camille's page: « Relier à… » › the birthday souvenir.
     await page.goto(camilleUrl);
