@@ -46,11 +46,13 @@ export function HeroCover({
   type,
   title,
   src,
+  className = "",
 }: {
   type: ItemType;
   title: string;
   /** `itemCoverSrc(item)`; null keeps the placeholder. */
   src: string | null;
+  className?: string;
 }) {
   const visual = LIST_TYPE_VISUAL[type];
   const Icon = visual.icon;
@@ -58,7 +60,7 @@ export function HeroCover({
     return (
       <span
         aria-hidden
-        className="row-span-2 flex size-[92px] items-center justify-center rounded-card @max-[12rem]:row-span-1"
+        className={`row-span-2 flex size-[92px] items-center justify-center rounded-card @max-[12rem]:row-span-1 ${className}`}
         style={{ backgroundColor: visual.accentSoft, color: visual.accentColor }}
       >
         <Icon className="size-10" strokeWidth={1.5} />
@@ -71,7 +73,7 @@ export function HeroCover({
       domain={visual.domain}
       src={src}
       size="m"
-      className="row-span-2 shadow-carte @max-[20rem]:row-span-1"
+      className={`row-span-2 shadow-carte @max-[20rem]:row-span-1 ${className}`}
     />
   );
 }

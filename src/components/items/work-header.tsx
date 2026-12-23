@@ -55,7 +55,10 @@ export function WorkHeader({
 
   return (
     <ItemHero
-      cover={<HeroCover type={item.type} title={title} src={itemCoverSrc(item)} />}
+      cover={
+        // At the top: its fields to touch make the column beside it taller than the cover.
+        <HeroCover type={item.type} title={title} src={itemCoverSrc(item)} className="self-start" />
+      }
       stars={
         ratingApplies(item) ? (
           <HeroStars
