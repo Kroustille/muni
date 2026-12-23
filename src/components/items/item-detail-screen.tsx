@@ -11,14 +11,14 @@ import { useUndoDelete } from "@/components/UndoToast";
 import { Button } from "@/components/ui/Button";
 import { t } from "@/i18n";
 import { detailBackTarget } from "./detail-back-target";
+import { DirectPage } from "./direct-page";
 import { isDirectItemType } from "./direct-types";
 import { DiscardSheet } from "./discard-sheet";
 import { IdeaEditMode, IdeaReadView } from "./idea-detail";
 import { ItemDetailForm } from "./ItemDetailForm";
 import { ItemGone } from "./item-gone";
 import { ItemReadView } from "./item-read-view";
-import { useItem, useTagSuggestions } from "./use-item";
-import { WorkReadView } from "./work-read-view";
+import { useItem } from "./use-item";
 
 type Mode = "read" | "edit";
 
@@ -124,16 +124,15 @@ function ListBackLink({ type }: { type: ItemType }) {
 function DirectItemPage({ item, reload }: { item: Item; reload(): Promise<void> }) {
   const { deleteWithUndo } = useUndoDelete();
   const router = useRouter();
-  const tagSuggestions = useTagSuggestions(item);
   useWithoutEditParameter();
   return (
     <main className={PAGE} data-testid="item-page" data-editing="direct">
       <div className="mb-2">
         <ListBackLink type={item.type} />
       </div>
-      <WorkReadView
+      <DirectPage
         item={item}
-        tagSuggestions={tagSuggestions}
+        headingLevel={1}
         onReload={reload}
         onDelete={() => {
           const { href } = libraryEntryForItemType(item.type);

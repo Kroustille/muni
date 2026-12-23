@@ -261,7 +261,7 @@ Agent **work-e2e** (rebases on `work-swap` once T2857 is committed):
 
 ## Phase 6: Stage 3 — Recette, courses, artiste, morceau, idée (coarse)
 
-_Refine when the stage starts._ Design: [plan § Stage 3 — Recette, courses, artiste, morceau, idée](plan.md#stage-3--recette-courses-artiste-morceau-idée).
+_Refined 2026-12-23._ `src/components/items/direct-page.tsx` is the one mounting point: a type moves by adding its case there and its entry in `direct-types.ts`. So **each page agent swaps its own type** on its branch, with its older specs, its table rows, its words and accessibility cases, and T2869 needs no push of its own. Agents: **recipe-page** (T2872, `recipe_source` of T2871), **shopping-page** (T2873), **music-page** (T2870, T2874), **idea-page** (T2875, `idea` of T2871); each does its part of T2869. All four go in **one** `integrate-branch.sh` call (T2876), then T2877 and T2878. Design: [plan § Stage 3 — Recette, courses, artiste, morceau, idée](plan.md#stage-3--recette-courses-artiste-morceau-idée).
 
 - [ ] T2869 [S3] Teach `setItemFields()` the fields of recipes, courses, music and ideas on today's form, and move `lists`, `recipe-source`, `recipe-source-sync`, `quick-add-nested-forms`, `shopping-quantity-fiche`, `shopping-quantities-a11y`, `ideas-list`, `ideas-a11y`. Alone on `main`, green.
 - [ ] T2870 [S3] Write the failing tests of the stage's defects: artist and track, clearing impressions, links, album, year or stars does nothing; an invalid link fails in silence. The recipe's shared ouvrage is already fixed (4909760): keep its test.

@@ -6,12 +6,12 @@ import { useIdeaProject } from "@/components/ideas/use-idea-project";
 import { useUndoDelete } from "@/components/UndoToast";
 import { buttonClasses } from "@/components/ui/button-styles";
 import { t } from "@/i18n";
+import { DirectPage } from "./direct-page";
 import { isDirectItemType } from "./direct-types";
 import { IdeaReadView } from "./idea-detail";
 import { ItemGone } from "./item-gone";
 import { ItemReadView } from "./item-read-view";
-import { useItem, useTagSuggestions } from "./use-item";
-import { WorkReadView } from "./work-read-view";
+import { useItem } from "./use-item";
 
 const PANEL = "max-h-[calc(100vh-8rem)] overflow-y-auto p-4";
 
@@ -31,7 +31,6 @@ export function ItemDetailPanel({ itemId, onUpdated, onDeleted }: ItemDetailPane
   const { item, deleted, deletedMeanwhile, save, reload } = useItem(itemId, onUpdated);
   const router = useRouter();
   const ideaProject = useIdeaProject(item?.projectId ?? null, item?.type === "idea");
-  const tagSuggestions = useTagSuggestions(item);
   const pageHref = `/items/${itemId}`;
   const editHref = `${pageHref}?edit=1`;
 
@@ -58,13 +57,7 @@ export function ItemDetailPanel({ itemId, onUpdated, onDeleted }: ItemDetailPane
     return (
       <div className={PANEL} data-testid="item-page" data-editing="direct">
         <PanelLink href={pageHref} label={t("edit.openPage")} testId="detail-open-page" />
-        <WorkReadView
-          item={item}
-          tagSuggestions={tagSuggestions}
-          headingLevel={2}
-          onReload={reload}
-          onDelete={remove}
-        />
+        <DirectPage item={item} headingLevel={2} onReload={reload} onDelete={remove} />
       </div>
     );
   }
