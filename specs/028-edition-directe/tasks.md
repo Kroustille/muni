@@ -271,7 +271,7 @@ _Refined 2026-12-23._ `src/components/items/direct-page.tsx` is the one mounting
 - [x] T2874 [P] [S3] Artist and track pages: their fields, links with `DirectLink`, « Conseillé par ».
 - [x] T2875 [P] [S3] Idea page: one text and its title together, never empty; project and realised day as today.
 - [x] T2876 [S3] Swap the five types in one push, with their table rows, words and accessibility tests.
-- [ ] T2877 [S3] Delete `ItemDetailForm`, `item-detail-shared`, `item-read-view`, `DiscardSheet`, `IdeaEditMode`, the sticky bar, `beforeunload`, the roles of `LinkPicker`, `editItem` and `saveItem`.
+- [x] T2877 [S3] Delete `ItemDetailForm`, `item-detail-shared`, `item-read-view`, `DiscardSheet`, `IdeaEditMode`, the sticky bar, `beforeunload`, the roles of `LinkPicker`, `editItem` and `saveItem`.
 - [ ] T2878 [S3] Amendments (016 FR-032 to FR-034 completed, 017 roles on music, 021, 025 FR-025, and the contracts of 004 and 010), screenshots, rollout check with its owner half.
 
 ---
