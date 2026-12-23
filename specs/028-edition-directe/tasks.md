@@ -186,11 +186,11 @@ Agent **edit-checks** (tests only; writes against the interfaces, then rebases o
 
 Agent **e2e-helpers**:
 
-- [ ] T2842 [S2] Prepare `tests/e2e/list-helpers.ts` for both kinds of page ([plan § The e2e helpers for old and new pages at once](plan.md#the-e2e-helpers-for-old-and-new-pages-at-once)):
+- [x] T2842 [S2] Prepare `tests/e2e/list-helpers.ts` for both kinds of page ([plan § The e2e helpers for old and new pages at once](plan.md#the-e2e-helpers-for-old-and-new-pages-at-once)):
   - `data-testid="item-page"` and `data-editing="form"` on the root of `src/components/items/item-detail-screen.tsx` and `src/components/items/ItemDetailPanel.tsx`;
   - `openItem()` waits for `item-page` instead of `detail-edit`; `addItemAndComplete()` waits for either kind;
   - `setItemFields()` and `expectItemFields()`, with their `form` branch.
-- [ ] T2843 [S2] Move the 21 specs that fill the book or film form to these helpers, **with the pages unchanged and every spec green**: `books-discovery-filters`, `books-pause-lending`, `books-reading-heatmap`, `books-recommendations`, `books-tags-series`, `books-wishlist`, `capture`, `celebrations`, `global-search-metadata`, `item-detail`, `movies-discovery-filters`, `movies-recommendations`, `movies-status-pause`, `movies-tags-franchise`, `movies-watch-heatmap`, `people-migration`, `people-places-a11y`, `people-places-privacy`, `reading-days-fiche`, `search`, `sync`. `safe-area` and `sync-status` look for `detail-back` instead of `detail-edit`. Steps that test the form itself stay as they are until T2861. Depends on T2842. **Integrate it alone, and wait for a green full CI.**
+- [x] T2843 [S2] Move the 21 specs that fill the book or film form to these helpers, **with the pages unchanged and every spec green**: `books-discovery-filters`, `books-pause-lending`, `books-reading-heatmap`, `books-recommendations`, `books-tags-series`, `books-wishlist`, `capture`, `celebrations`, `global-search-metadata`, `item-detail`, `movies-discovery-filters`, `movies-recommendations`, `movies-status-pause`, `movies-tags-franchise`, `movies-watch-heatmap`, `people-migration`, `people-places-a11y`, `people-places-privacy`, `reading-days-fiche`, `search`, `sync`. `safe-area` and `sync-status` look for `detail-back` instead of `detail-edit`. Steps that test the form itself stay as they are until T2861. Depends on T2842. **Integrate it alone, and wait for a green full CI.**
 
 Agent **work-rules**:
 
