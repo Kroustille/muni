@@ -250,9 +250,9 @@ Agent **work-e2e** (rebases on `work-swap` once T2857 is committed):
 
 ### Wave 8: checks, docs, rollout
 
-- [ ] T2865 [P] [S2] Extend `direct-edit-a11y` and `direct-edit-perf` with a full book, a bare book, « Autres… » open, the loan sheet, a citation open; the split panel at 768 px and 1280 px. Fix what they reveal.
+- [x] T2865 [P] [S2] Extend `direct-edit-a11y` and `direct-edit-perf` with a full book, a bare book, « Autres… » open, the loan sheet, a citation open; the split panel at 768 px and 1280 px. Fix what they reveal.
 - [x] T2866 [P] [S2] Add the dated notes of stage 2: `specs/016-refonte-aube/spec.md` (FR-032, FR-033, FR-034, US6 scenarios 3 and 4: books and films first), `specs/016-refonte-aube/contracts/ui-routes.md` (Read mode, Edit mode); `specs/017-personnes-lieux/` (FR-007, research R6, LinkPicker additions, Person field); `specs/018-livres-envies/` (FR-002, FR-005, FR-008, Book edit form); `specs/026-jours-de-lecture/spec.md` (US1 scenario 4, Interpretation); `docs/design-specification.md` § 9. Also the contracts that mention the edit form and that the spec's table doesn't list: `specs/002-books-library/contracts/book-library-ui.md`, `specs/003-films-tv-library/contracts/movie-library-ui.md`.
-- [ ] T2867 [S2] Take and review screenshots (mobile light, mobile dark, desktop with the panel): the full book, the bare book, a film, a series, « Rangement », « Autres… », the loan sheet, a citation open; 320 px and 200 % text.
+- [x] T2867 [S2] Take and review screenshots (mobile light, mobile dark, desktop with the panel): the full book, the bare book, a film, a series, « Rangement », « Autres… », the loan sheet, a citation open; 320 px and 200 % text.
 - [ ] T2868 [S2] Do the rollout check after the deploy:
   - **Server half**: as in T2841, plus the `perf` numbers.
   - **Owner half**: a real book's title and impressions, in one touch; « Lu » by mistake, then « Annuler »; a loan; « J'ai lu aujourd'hui » while the page is typed; an old `?edit=1` bookmark; the panel on the computer; VoiceOver on a book.
