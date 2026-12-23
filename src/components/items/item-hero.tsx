@@ -27,12 +27,12 @@ export function ItemHero({
   return (
     <section className="@container">
       <div
-        className="grid grid-cols-[92px_minmax(0,1fr)] grid-rows-[1fr_auto] items-end gap-x-3 @max-[12rem]:grid-cols-1"
+        className="grid grid-cols-[92px_minmax(0,1fr)] grid-rows-[1fr_auto] items-end gap-x-3 @max-[14rem]:grid-cols-1"
         data-testid="detail-hero"
       >
         {cover}
-        {/* Under the cover when large text would cut the title's words beside it. */}
-        <div className="flex min-w-0 flex-col items-start gap-1.5 @max-[12rem]:mt-3">
+        {/* Under the cover when large text, or the narrow panel at 768 px, would cut the title's words. */}
+        <div className="flex min-w-0 flex-col items-start gap-1.5 @max-[14rem]:mt-3">
           {children}
         </div>
         {stars}
@@ -60,7 +60,7 @@ export function HeroCover({
     return (
       <span
         aria-hidden
-        className={`row-span-2 flex size-[92px] items-center justify-center rounded-card @max-[12rem]:row-span-1 ${className}`}
+        className={`row-span-2 flex size-[92px] items-center justify-center rounded-card @max-[14rem]:row-span-1 ${className}`}
         style={{ backgroundColor: visual.accentSoft, color: visual.accentColor }}
       >
         <Icon className="size-10" strokeWidth={1.5} />
