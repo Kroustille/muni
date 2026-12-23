@@ -1,17 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useUndoDelete } from "@/components/UndoToast";
 import { buttonClasses } from "@/components/ui/button-styles";
 import { t } from "@/i18n";
 import { DirectPage } from "./direct-page";
-import { isDirectItemType } from "./direct-types";
 import { ItemGone } from "./item-gone";
-import { ItemReadView } from "./item-read-view";
 import { useItem } from "./use-item";
-
-const PANEL = "max-h-[calc(100vh-8rem)] overflow-y-auto p-4";
 
 export type ItemDetailPanelProps = {
   itemId: string;
@@ -20,16 +15,10 @@ export type ItemDetailPanelProps = {
   onDeleted?: () => void;
 };
 
-/**
- * Desktop list + detail split. A type edited in place is edited here as on its page (028 FR-038); for the
- * other types, « Modifier » opens the page in edit mode.
- */
+/** Desktop list + detail split: an item is edited here as on its page (028 FR-038). */
 export function ItemDetailPanel({ itemId, onUpdated, onDeleted }: ItemDetailPanelProps) {
   const { deleteWithUndo } = useUndoDelete();
-  const { item, deleted, deletedMeanwhile, save, reload } = useItem(itemId, onUpdated);
-  const router = useRouter();
-  const pageHref = `/items/${itemId}`;
-  const editHref = `${pageHref}?edit=1`;
+  const { item, deleted, deletedMeanwhile, reload } = useItem(itemId, onUpdated);
 
   if (item === undefined) {
     return (
@@ -41,7 +30,7 @@ export function ItemDetailPanel({ itemId, onUpdated, onDeleted }: ItemDetailPane
 
   if (item === null) {
     const notFound = <p className="p-4 text-sm text-sourdine">{t("item.notFound")}</p>;
-    return deleted !== null && isDirectItemType(deleted.type) ? (
+    return deleted !== null ? (
       <ItemGone
         key={itemId}
         item={deleted}
@@ -53,43 +42,27 @@ export function ItemDetailPanel({ itemId, onUpdated, onDeleted }: ItemDetailPane
     );
   }
 
-  const remove = () => void deleteWithUndo(item.id).then(() => onDeleted?.());
-
-  if (isDirectItemType(item.type)) {
-    return (
-      <div className={PANEL} data-testid="item-page" data-editing="direct">
-        <PanelLink href={pageHref} label={t("edit.openPage")} testId="detail-open-page" />
-        <DirectPage item={item} headingLevel={2} onReload={reload} onDelete={remove} />
-      </div>
-    );
-  }
-
   return (
-    <div className={PANEL} data-testid="item-page" data-editing="form">
-      <PanelLink href={editHref} label={t("action.edit")} testId="detail-edit" />
-      <ItemReadView
-        key={item.id}
+    <div
+      className="max-h-[calc(100vh-8rem)] overflow-y-auto p-4"
+      data-testid="item-page"
+      data-editing="direct"
+    >
+      <div className="mb-2 flex justify-end">
+        <Link
+          href={`/items/${itemId}`}
+          className={buttonClasses({ variant: "quiet", size: "sm" })}
+          data-testid="detail-open-page"
+        >
+          {t("edit.openPage")}
+        </Link>
+      </div>
+      <DirectPage
         item={item}
         headingLevel={2}
-        onSave={save}
-        onReload={() => void reload()}
-        onEdit={() => router.push(editHref)}
-        onDelete={remove}
+        onReload={reload}
+        onDelete={() => void deleteWithUndo(item.id).then(() => onDeleted?.())}
       />
-    </div>
-  );
-}
-
-function PanelLink({ href, label, testId }: { href: string; label: string; testId: string }) {
-  return (
-    <div className="mb-2 flex justify-end">
-      <Link
-        href={href}
-        className={buttonClasses({ variant: "quiet", size: "sm" })}
-        data-testid={testId}
-      >
-        {label}
-      </Link>
     </div>
   );
 }

@@ -13,8 +13,3 @@ export function recommendedByLabel(): string {
 export function recommenderLabel(name: string): string {
   return t("list.meta.recommendedBy", { name });
 }
-
-/** Label of the step field at `index` (0-based): "Étape 1", "Étape 2"… */
-export function recipeStepLabel(index: number): string {
-  return t("field.stepNumber", { number: index + 1 });
-}

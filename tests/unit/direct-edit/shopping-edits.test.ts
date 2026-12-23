@@ -13,8 +13,6 @@ import type { FieldEdit } from "@/application/direct-edit/types";
 import type { UnfinishedTexts } from "@/application/direct-edit/unfinished-texts";
 import { itemEdit } from "@/application/direct-edit/work-edits";
 import type { UnfinishedText } from "@/application/ports/unfinished-text-store";
-import { itemToShoppingValues, shoppingValuesToPatch } from "@/components/items/item-detail-shared";
-import type { ShoppingFieldValues } from "@/components/fields/shopping-fields";
 import { SHOPPING_QUANTITY_FIELDS, type Item } from "@/domain/item";
 import { shoppingQuantityOf, shoppingQuantityPatch } from "@/domain/shopping/item-quantity";
 import type { ShoppingQuantity } from "@/domain/shopping/quantity";
@@ -68,67 +66,65 @@ async function expectOneNewStamp(before: Item): Promise<void> {
   expect(stamps[0]).not.toBe(before.fieldsUpdatedAt.quantityHundredths);
 }
 
-describe("the row the form stored (SC-010)", () => {
+describe("the row it stores (SC-010)", () => {
+  type Stored = Partial<
+    Pick<Item, "title" | "quantityHundredths" | "quantityUnit" | "quantityNote" | "quantity">
+  >;
   const cases: {
     name: string;
     from: ShoppingQuantity | null;
-    typed: Partial<ShoppingFieldValues>;
     direct(id: string): FieldEdit | { error: string };
+    stored: Stored;
   }[] = [
     {
       name: "the name",
       from: q(200, "l"),
-      typed: { title: " Lait 2 L " },
       direct: (id) => itemEdit(id, () => ({ title: "Lait 2 L" })),
+      stored: { title: "Lait 2 L" },
     },
     {
       name: "the number",
       from: q(200, "l", "bio"),
-      typed: { amount: "1,5" },
       direct: (id) => quantityNumberEdit(id, "1,5"),
+      stored: { quantityHundredths: 150, quantity: "1,5\u00a0L · bio" },
     },
     {
       name: "the number emptied",
       from: q(200, "l", "bio"),
-      typed: { amount: "1", unit: "piece" },
       direct: (id) => quantityNumberEdit(id, " "),
+      stored: { quantityHundredths: null, quantityUnit: null, quantity: "1 · bio" },
     },
     {
       name: "the unit",
       from: q(200, "l", "bio"),
-      typed: { unit: "cl" },
       direct: (id) => quantityUnitEdit(id, "cl"),
+      stored: { quantityUnit: "cl", quantity: "2\u00a0cl · bio" },
     },
     {
       name: "a first unit",
       from: null,
-      typed: { unit: "l" },
       direct: (id) => quantityUnitEdit(id, "l"),
+      stored: { quantityHundredths: 100, quantityUnit: "l", quantity: "1\u00a0L" },
     },
     {
       name: "a first précision",
       from: null,
-      typed: { note: " bio " },
       direct: (id) => precisionEdit(id, "bio"),
+      stored: { quantityNote: "bio", quantity: "1 · bio" },
     },
     {
       name: "the précision taken away",
       from: q(200, "l", "bio"),
-      typed: { note: "" },
       direct: (id) => precisionEdit(id, null),
+      stored: { quantityNote: null, quantity: "2\u00a0L" },
     },
   ];
 
-  it.each(cases)("$name", async ({ from, typed, direct }) => {
-    const byForm = await line("Lait", from);
-    const byHand = await line("Lait", from);
-    await world.items.updateItem(
-      byForm.id,
-      shoppingValuesToPatch({ ...itemToShoppingValues(byForm), ...typed }),
-    );
-    await apply(direct(byHand.id));
-    const same = ({ id: _id, createdAt: _at, fieldsUpdatedAt: _stamps, ...row }: Item) => row;
-    expect(same(await read(byHand.id))).toEqual(same(await read(byForm.id)));
+  it.each(cases)("$name", async ({ from, direct, stored }) => {
+    const lait = await line("Lait", from);
+    await apply(direct(lait.id));
+    const row = ({ fieldsUpdatedAt: _stamps, ...values }: Item) => values;
+    expect(row(await read(lait.id))).toEqual({ ...row(lait), ...stored });
   });
 });
 

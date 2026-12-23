@@ -1,16 +1,14 @@
-import { normalizePagesReadForStatus } from "@/application/books/book-pause-lending";
 import { coverPathFor } from "@/application/covers/cover-path";
 import { allowedMovieStatuses } from "@/application/movies/movie-status-rules";
 import { finishDayOf } from "@/application/shared/finish-day";
-import { statusesFor, type Item, type ItemPatch, type ItemStatus } from "@/domain/item";
-import { finishDateForStatus, recordedFinishDate } from "@/domain/item-finish";
-import { recommendedByLabel, recommenderLabel } from "@/components/fields/labels";
+import { statusesFor, type Item, type ItemStatus } from "@/domain/item";
+import { recordedFinishDate } from "@/domain/item-finish";
 import type { DomainId } from "@/components/list-type-visual";
 import { LIST_TYPE_VISUAL } from "@/components/list-type-visual";
 import { formatCalendarDateFr } from "@/i18n/format";
 import { t, type MessageKey } from "@/i18n";
 
-/** Pure helpers behind the item read view (016 US6, FR-032/FR-033). */
+/** Pure helpers behind an item's page (016 US6, FR-032/FR-033). */
 
 export type ReadContext = { todayKey: string; timeZone: string };
 
@@ -23,22 +21,11 @@ export function itemCoverSrc(item: Item): string | null {
   return coverPathFor(item, "m");
 }
 
-/** « Hervé Le Tellier · 2020 », « Justine Triet · 2023 », « Daft Punk · Discovery · 2001 ». */
-export function creatorLine(item: Item): string | null {
-  const parts: (string | number | null)[] = (() => {
-    switch (item.type) {
-      case "book":
-        return [item.author, item.publicationYear];
-      case "movie":
-        return [item.director, item.releaseYear];
-      case "music_track":
-        return [item.artist, item.album, item.releaseYear];
-      // 025: a shopping item's quantity has its own control right below the hero.
-      default:
-        return [];
-    }
-  })();
-  const present = parts.filter((part) => part !== null && String(part).trim() !== "");
+/** « Justine Triet · 2023 »: who made a film or a series, and when. */
+export function filmMakerLine(film: Pick<Item, "director" | "releaseYear">): string | null {
+  const present = [film.director, film.releaseYear].filter(
+    (part) => part !== null && String(part).trim() !== "",
+  );
   return present.length === 0 ? null : present.join(" · ");
 }
 
@@ -105,7 +92,7 @@ export function statusChipLabel(item: Item, ctx: ReadContext): string | null {
 
 export type StatusOption = { value: ItemStatus; label: string };
 
-/** Choices of the read-mode status SegmentedTabs; empty when the type has no status. */
+/** Choices of `StatusTabs`; empty when the type has no status. */
 export function quickStatusOptions(item: Item): StatusOption[] {
   const values: readonly string[] =
     item.type === "movie" ? allowedMovieStatuses(item.mediaKind) : statusesFor(item.type);
@@ -113,22 +100,6 @@ export function quickStatusOptions(item: Item): StatusOption[] {
     value: value as ItemStatus,
     label: statusLabel(value as ItemStatus),
   }));
-}
-
-/**
- * Single-field status write from read mode, with the same side effects as the edit form: Lu / Vu
- * is dated today (« Terminé quand ? » then offers another day), any other status clears it.
- */
-export function statusChangePatch(item: Item, status: ItemStatus, todayKey: string): ItemPatch {
-  const finish = finishDateForStatus(item.type, status, todayKey);
-  if (item.type === "book") {
-    return {
-      status,
-      pagesRead: normalizePagesReadForStatus(status as never, item.pagesRead),
-      ...finish,
-    };
-  }
-  return { status, ...finish };
 }
 
 /** Stars are shown (and editable) once the work is finished, or always for artists. */
@@ -280,60 +251,7 @@ const loanRow = (item: Item, ctx: ReadContext) =>
       : null,
   );
 
-/** The one list of the pages that don't have « Rangement » yet, in its usual order. */
-const JOINED_ORDER = [
-  "publisher",
-  "pageCount",
-  "isbn",
-  "genres",
-  "series",
-  "loan",
-  "mediaKind",
-  "cast",
-  "saga",
-  "catalogRating",
-  "imdb",
-  "source",
-  "tags",
-  "mood",
-  "pace",
-  "recommendedBy",
-];
-
-/** Informations block of today's page: catalog facts and settings together (028: until stage 3). */
-export function informationRows(
-  item: Item,
-  ctx: ReadContext,
-  extra: { cookbookTitle?: string | null } = {},
-): InformationRow[] {
-  const rows = [...catalogRows(item), ...settingRows(item, ctx, extra)];
-  // Books show the recommender in the hero (018); other types keep it here.
-  const recommender = item.recommendedBy?.trim() ?? "";
-  if (item.type !== "book" && recommender !== "") {
-    rows.push({ key: "recommendedBy", label: recommendedByLabel(), value: recommender });
-  }
-  return rows.sort((a, b) => JOINED_ORDER.indexOf(a.key) - JOINED_ORDER.indexOf(b.key));
-}
-
-/** « Conseillé par Camille » under the author line of a book's hero (018); null otherwise. */
-export function heroRecommenderLine(item: Item): string | null {
-  if (item.type !== "book") return null;
-  const name = item.recommendedBy?.trim() ?? "";
-  return name === "" ? null : recommenderLabel(name);
-}
-
 /** The neutral « Pas encore chez moi » chip next to the status chip. */
 export function showsNotOwnedChip(item: Item): boolean {
   return item.notOwned === true;
-}
-
-/** Heading of the user's own words: « Tes notes de cuisine » for recipes, else « Tes impressions ». */
-export function impressionsKeys(item: Pick<Item, "type">): {
-  title: MessageKey;
-  add: MessageKey;
-} | null {
-  if (item.type === "shopping") return null;
-  return item.type === "recipe"
-    ? { title: "detail.cookingNotes", add: "detail.addCookingNotes" }
-    : { title: "detail.impressions", add: "detail.addImpressions" };
 }

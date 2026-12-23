@@ -84,6 +84,13 @@ describe("RecipeReadView", () => {
     expect(html).not.toMatch(/<input|<textarea/u);
   });
 
+  it("names each step by its number, in the singular", () => {
+    expect(all(render(FULL), /Modifier (l&#x27;étape \d+)/gu)).toEqual([
+      "l&#x27;étape 1",
+      "l&#x27;étape 2",
+    ]);
+  });
+
   it("offers what is empty on the « + » line, and no empty card", () => {
     const html = render(recipe());
     expect(fields(html)).toEqual(["title"]);

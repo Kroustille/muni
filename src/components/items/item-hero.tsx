@@ -78,18 +78,9 @@ export function HeroCover({
   );
 }
 
-/** The look of the title, for a page that edits it in place too. */
+/** The look of the title, edited in place. */
 export const HERO_TITLE_CLASS =
   "max-w-full font-display text-[1.5rem] leading-[1.1] font-extrabold tracking-[-0.01em] break-words";
-
-export function HeroTitle({ level, children }: { level: 1 | 2; children: ReactNode }) {
-  const Heading = level === 1 ? "h1" : "h2";
-  return (
-    <Heading className={HERO_TITLE_CLASS} data-testid="detail-title">
-      {children}
-    </Heading>
-  );
-}
 
 /** « Hervé Le Tellier · 2020 ». */
 export function HeroCreator({ children }: { children: ReactNode }) {

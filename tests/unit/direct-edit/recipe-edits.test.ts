@@ -162,6 +162,27 @@ describe("the ouvrage of a recipe", () => {
     expect(await storedBook(other.id)).toMatchObject({ author: "Marie" });
   });
 
+  it("keeps an author changed elsewhere while the sheet was open (4909760)", async () => {
+    // What the sheet showed when it opened: « Bocuse ».
+    await world.cookbooks.upsertCookbook({ id: book.id, title: book.title, author: "Paul Bocuse" });
+    await world.edits.apply(sourcePageEdit(recipe.id, "12"));
+    await world.edits.apply(cookbookEdit(book.id, "isbn", "978-2"));
+    expect(await storedBook()).toMatchObject({ author: "Paul Bocuse", isbn: "978-2" });
+  });
+
+  it("gives a new ouvrage the author and ISBN typed after it, and leaves the first one", async () => {
+    await world.edits.apply(createCookbookEdit(recipe.id, "Desserts"));
+    const { cookbookId } = await stored();
+    await world.edits.apply(cookbookEdit(cookbookId!, "author", " Chef "));
+    await world.edits.apply(cookbookEdit(cookbookId!, "isbn", "123"));
+    expect(await storedBook(cookbookId!)).toMatchObject({
+      title: "Desserts",
+      author: "Chef",
+      isbn: "123",
+    });
+    expect(await storedBook()).toEqual(book);
+  });
+
   it("refuses a recipe or an ouvrage that is gone", async () => {
     await world.items.deleteItem(recipe.id);
     const page = world.edits.apply(sourcePageEdit(recipe.id, "12"));

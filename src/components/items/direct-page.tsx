@@ -20,7 +20,7 @@ export type DirectPageProps = {
   onDelete(): void;
 };
 
-/** What is edited where it is read (028), by type: one of `isDirectItemType`. */
+/** An item's page by type, each edited where it is read (028). */
 export function DirectPage(props: DirectPageProps): ReactNode {
   switch (props.item.type) {
     case "book":
@@ -35,8 +35,6 @@ export function DirectPage(props: DirectPageProps): ReactNode {
       return <ShoppingReadView {...props} />;
     case "recipe":
       return <RecipeReadView {...props} />;
-    default:
-      return null;
   }
 }
 

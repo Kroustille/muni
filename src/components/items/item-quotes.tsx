@@ -5,7 +5,7 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { getBookQuoteUseCases, getMovieQuoteUseCases } from "@/composition/client";
 import type { Item } from "@/domain/item";
 import { getOpenField, useAnyFieldOpen } from "@/components/direct-edit/open-field";
-import { MultilineField } from "@/components/fields";
+import { MultilineField } from "@/components/fields/multiline-field";
 import { domainColor } from "@/components/list-type-visual";
 import { Button } from "@/components/ui/Button";
 import { IconButton } from "@/components/ui/IconButton";

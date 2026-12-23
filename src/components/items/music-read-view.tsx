@@ -15,7 +15,7 @@ import { SettingsLine, SettingsSection } from "@/components/direct-edit/settings
 import { UnfinishedOffer } from "@/components/direct-edit/unfinished-offer";
 import { recommendedByLabel } from "@/components/fields/labels";
 import { LinkedSection } from "@/components/links/linked-section";
-import { OpenMusicLink } from "@/components/music/external-link-actions";
+import { OpenMusicLink } from "@/components/music/open-music-link";
 import { usePersonNames } from "@/components/people-places/use-person-names";
 import type { Item } from "@/domain/item";
 import { localCalendarDate } from "@/domain/music-practice-dates";

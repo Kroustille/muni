@@ -3,9 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   catalogRows,
   clampPagesRead,
-  creatorLine,
-  impressionsKeys,
-  informationRows,
+  filmMakerLine,
   itemCoverSrc,
   pagesReadPatch,
   pagesStepperApplies,
@@ -13,7 +11,6 @@ import {
   ratingApplies,
   settingRows,
   shortMonthYear,
-  statusChangePatch,
   statusChipLabel,
 } from "@/components/items/item-read-model";
 import { newItem, type Item, type NewItemInput } from "@/domain/item";
@@ -35,23 +32,13 @@ function make(
   };
 }
 
-describe("creatorLine", () => {
-  it("joins creator and year, skipping blanks", () => {
-    expect(
-      creatorLine(make({ type: "book", author: "Hervé Le Tellier", publicationYear: 2020 })),
-    ).toBe("Hervé Le Tellier · 2020");
-    expect(creatorLine(make({ type: "book" }))).toBeNull();
-    expect(creatorLine(make({ type: "movie", director: "Justine Triet", releaseYear: 2023 }))).toBe(
+describe("filmMakerLine", () => {
+  it("joins who made it and the year, skipping blanks", () => {
+    expect(filmMakerLine({ director: "Justine Triet", releaseYear: 2023 })).toBe(
       "Justine Triet · 2023",
     );
-    expect(
-      creatorLine(
-        make({ type: "music_track", artist: "Daft Punk", album: "Discovery", releaseYear: 2001 }),
-      ),
-    ).toBe("Daft Punk · Discovery · 2001");
-    // 025: the quantity has its own control right below the hero.
-    expect(creatorLine(make({ type: "shopping", quantity: "200 g" }))).toBeNull();
-    expect(creatorLine(make({ type: "recipe" }))).toBeNull();
+    expect(filmMakerLine({ director: " ", releaseYear: 2023 })).toBe("2023");
+    expect(filmMakerLine({ director: null, releaseYear: null })).toBeNull();
   });
 });
 
@@ -135,49 +122,6 @@ describe("quick status", () => {
     expect(quickStatusOptions(make({ type: "recipe" }))).toEqual([]);
   });
 
-  it("keeps pages only while reading and dates a watched film", () => {
-    const book = make({ type: "book", status: "reading", pagesRead: 40 });
-    expect(statusChangePatch(book, "paused", CTX.todayKey)).toEqual({
-      status: "paused",
-      pagesRead: 40,
-      finishedOn: null,
-      finishDateUnknown: false,
-    });
-    expect(statusChangePatch(book, "read", CTX.todayKey)).toEqual({
-      status: "read",
-      pagesRead: null,
-      finishedOn: "2026-12-09",
-      finishDateUnknown: false,
-    });
-    expect(
-      statusChangePatch(
-        { ...book, status: "read", finishedOn: "2019-03-12" },
-        "reading",
-        CTX.todayKey,
-      ),
-    ).toEqual({ status: "reading", pagesRead: 40, finishedOn: null, finishDateUnknown: false });
-    const film = make({ type: "movie", mediaKind: "film", status: "to_watch" });
-    expect(statusChangePatch(film, "watched", CTX.todayKey)).toEqual({
-      status: "watched",
-      watchedAt: "2026-12-09",
-      finishDateUnknown: false,
-    });
-    expect(statusChangePatch(film, "paused", CTX.todayKey)).toEqual({
-      status: "paused",
-      watchedAt: null,
-      finishDateUnknown: false,
-    });
-    expect(
-      statusChangePatch(
-        make({ type: "music_track", artist: "Daft Punk" }),
-        "listened",
-        CTX.todayKey,
-      ),
-    ).toEqual({
-      status: "listened",
-    });
-  });
-
   it("knows when stars and the pages stepper apply", () => {
     expect(ratingApplies(make({ type: "book", status: "read" }))).toBe(true);
     expect(ratingApplies(make({ type: "book", status: "reading" }))).toBe(false);
@@ -212,59 +156,6 @@ describe("pagesReadPatch (026 FR-003)", () => {
 
   it("clears the page of an emptied field, which is no reading", () => {
     expect(pagesReadPatch(book(212), null)).toEqual({ pagesRead: null });
-  });
-});
-
-describe("informationRows", () => {
-  it("lists book facts not already in the hero", () => {
-    const book = make({
-      type: "book",
-      publisher: "Gallimard",
-      pageCount: 336,
-      genres: ["Roman", "Science-fiction"],
-      seriesName: "Cycle",
-      seriesPosition: 2,
-      tags: ["prix"],
-      mood: "intense",
-      pace: "rapide",
-      recommendedBy: "Camille",
-      loanedTo: "Alex",
-      loanedAt: "2026-03-10",
-    });
-    expect(informationRows(book, CTX).map((r) => [r.label, r.value])).toEqual([
-      ["Éditeur", "Gallimard"],
-      ["Nombre de pages", "336"],
-      ["Genres", "Roman, Science-fiction"],
-      ["Série", "Cycle · tome 2"],
-      ["Prêté à", "Alex, depuis le 10 mars"],
-      ["Tags", "prix"],
-      ["Ambiance", "Intense"],
-      ["Rythme", "Rapide"],
-    ]);
-  });
-
-  it("lists film facts and the recipe source", () => {
-    const film = make({
-      type: "movie",
-      mediaKind: "film",
-      franchiseName: "Ma saga",
-      franchiseOrder: 2,
-      cast: ["Sandra Hüller"],
-    });
-    expect(informationRows(film, CTX).map((r) => r.value)).toEqual([
-      "Film",
-      "Sandra Hüller",
-      "Ma saga · n° 2",
-    ]);
-    const recipe = make({
-      type: "recipe",
-      cookbookId: "00000000-0000-4000-8000-0000000000cb",
-      sourcePage: "42",
-    });
-    expect(
-      informationRows(recipe, CTX, { cookbookTitle: "Grand Livre" }).map((r) => r.value),
-    ).toEqual(["Grand Livre, p. 42"]);
-    expect(informationRows(make({ type: "shopping" }), CTX)).toEqual([]);
   });
 });
 
@@ -308,18 +199,6 @@ describe("catalogRows and settingRows (028 FR-041)", () => {
     });
     expect(keys(catalogRows(film))).toEqual(["mediaKind", "cast", "catalogRating", "imdb"]);
     expect(keys(settingRows(film, CTX))).toEqual(["tags", "saga", "mood", "pace"]);
-    // Today's page: both joined, the saga between the cast and the catalog's rating.
-    expect(keys(informationRows(film, CTX))).toEqual([
-      "mediaKind",
-      "cast",
-      "saga",
-      "catalogRating",
-      "imdb",
-      "tags",
-      "mood",
-      "pace",
-      "recommendedBy",
-    ]);
   });
 
   it("has nothing for a bare book, and an ouvrage for a recipe", () => {
@@ -338,11 +217,5 @@ describe("misc", () => {
     const src = itemCoverSrc(make({ type: "book" }, { isbn: "9782072895098" }));
     expect(src).toMatch(/^\/api\/covers\/book\?/);
     expect(src).toContain("size=m");
-  });
-
-  it("names the user's own words per type", () => {
-    expect(impressionsKeys({ type: "recipe" })?.title).toBe("detail.cookingNotes");
-    expect(impressionsKeys({ type: "book" })?.title).toBe("detail.impressions");
-    expect(impressionsKeys({ type: "shopping" })).toBeNull();
   });
 });

@@ -1,10 +1,8 @@
 "use client";
 
-import { Plus } from "lucide-react";
 import { useId, useState, type ReactNode } from "react";
 
 import { MovieStreamingSection } from "@/components/movies/movie-streaming-section";
-import { ExternalLinkActions } from "@/components/music/external-link-actions";
 import { Button } from "@/components/ui/Button";
 import { cardClasses } from "@/components/ui/Card";
 import { t } from "@/i18n";
@@ -37,7 +35,7 @@ export function TitledCard({
   );
 }
 
-/** « Tes impressions » around the owner's words, read here or edited in place. */
+/** « Tes impressions » around the owner's words, edited in place. */
 export function ImpressionsSection({ title, children }: { title: string; children: ReactNode }) {
   const titleId = useId();
   return (
@@ -51,42 +49,6 @@ export function ImpressionsSection({ title, children }: { title: string; childre
       </h2>
       {children}
     </section>
-  );
-}
-
-/** The owner's words as read, or « Ajouter tes impressions » while there are none. */
-export function Impressions({
-  title,
-  addLabel,
-  notes,
-  color,
-  onAdd,
-}: {
-  title: string;
-  addLabel: string;
-  notes: string | null;
-  /** Of the rule on the left. */
-  color: string;
-  onAdd: () => void;
-}) {
-  const words = notes?.trim() ?? "";
-  if (words === "") {
-    return (
-      <Button variant="quiet" size="sm" className="-ml-3 self-start" onClick={() => onAdd()}>
-        <Plus className="size-4" strokeWidth={2} aria-hidden />
-        {addLabel}
-      </Button>
-    );
-  }
-  return (
-    <ImpressionsSection title={title}>
-      <p
-        className="border-l-3 py-0.5 pl-3 font-voice text-[1.0625rem] leading-[1.45] whitespace-pre-wrap"
-        style={{ borderColor: color }}
-      >
-        {words}
-      </p>
-    </ImpressionsSection>
   );
 }
 
@@ -118,24 +80,18 @@ export function Synopsis({ text }: { text: string }) {
   );
 }
 
-/** « Informations »: rows that don't react, then where to listen or watch. Nothing when empty. */
+/** « Informations »: rows that don't react, then where to watch. Nothing when empty. */
 export function Informations({
   rows,
-  spotifyUrl = null,
-  soundcloudUrl = null,
   imdbId = null,
 }: {
-  /** `catalogRows(item)`, or `informationRows(…)` on a page without « Rangement ». */
+  /** `catalogRows(item)`. */
   rows: InformationRow[];
-  /** Of an artist or a track. */
-  spotifyUrl?: string | null;
-  soundcloudUrl?: string | null;
   /** Of a film or a series: where to watch it. */
   imdbId?: string | null;
 }) {
-  const hasLinks = Boolean(spotifyUrl?.trim() || soundcloudUrl?.trim());
   const streaming = Boolean(imdbId?.trim());
-  if (rows.length === 0 && !hasLinks && !streaming) return null;
+  if (rows.length === 0 && !streaming) return null;
 
   return (
     <TitledCard title={t("detail.information")} testId="detail-information">
@@ -151,9 +107,6 @@ export function Informations({
             ))}
           </dl>
         </div>
-      ) : null}
-      {hasLinks ? (
-        <ExternalLinkActions spotifyUrl={spotifyUrl} soundcloudUrl={soundcloudUrl} />
       ) : null}
       {streaming ? <MovieStreamingSection imdbId={imdbId} /> : null}
     </TitledCard>

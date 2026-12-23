@@ -21,7 +21,7 @@ import {
   ItemHero,
 } from "./item-hero";
 import {
-  creatorLine,
+  filmMakerLine,
   itemCoverSrc,
   itemDomain,
   ratingApplies,
@@ -140,7 +140,7 @@ export function RecommendedBy({ item, onOpen }: { item: Item; onOpen(): void }) 
 
 /** « Justine Triet · 2023 »: the catalog says it, nothing to touch. */
 function FilmMaker({ item }: { item: Item }) {
-  const line = creatorLine(item);
+  const line = filmMakerLine(item);
   return line === null ? null : <HeroCreator>{line}</HeroCreator>;
 }
 

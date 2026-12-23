@@ -5,7 +5,7 @@ import { collectLibraryTags } from "@/application/books/book-library-filters";
 import { collectLibraryTags as collectMovieLibraryTags } from "@/application/movies/movie-library-filters";
 import { getItemUseCases } from "@/composition/client";
 import { useAnyFieldOpen } from "@/components/direct-edit/open-field";
-import type { Item, ItemPatch } from "@/domain/item";
+import type { Item } from "@/domain/item";
 import { useUndoDelete } from "@/components/UndoToast";
 
 export type ItemState = {
@@ -18,9 +18,7 @@ export type ItemState = {
   deleted: Item | null;
   /** It was on screen, and was deleted since. */
   deletedMeanwhile: boolean;
-  /** Single-field or full patch; resolves with the stored item and refreshes the view. */
-  save: (patch: ItemPatch) => Promise<Item>;
-  /** Re-reads the item (after writes made by sub-sections such as editions or recipes). */
+  /** Re-reads the item (after a field, an edition or « Cuisiné » is written). */
   reload: () => Promise<void>;
 };
 
@@ -64,18 +62,6 @@ export function useItem(id: string | null, onUpdated?: () => void): ItemState {
     };
   }, [read]);
 
-  const save = useCallback(
-    async (patch: ItemPatch) => {
-      if (id === null) throw new Error("no item");
-      const useCases = await getItemUseCases();
-      const updated = await useCases.updateItem(id, patch);
-      if (shownId.current === id) setFound({ id, row: updated, live: true });
-      onUpdated?.();
-      return updated;
-    },
-    [id, onUpdated],
-  );
-
   const reload = useCallback(async () => {
     const next = await read();
     if (shownId.current === next.id) setFound(next);
@@ -89,7 +75,6 @@ export function useItem(id: string | null, onUpdated?: () => void): ItemState {
     item: found === undefined ? undefined : live,
     deleted: found === undefined || found.live ? null : found.row,
     deletedMeanwhile: seen !== null,
-    save,
     reload,
   };
 }
