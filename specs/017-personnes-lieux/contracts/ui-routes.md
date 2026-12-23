@@ -47,13 +47,13 @@ Same layout with a `MapPin` tile; groups « Souvenirs ici », « Liés », « R�
 - Selected people/places appear as removable entity Chips (`plume` swatch) at the top of the sheet.
 - On an **item** (not shopping, not ideas), selecting a person reveals role chips: « Lien simple » (default) · « T'a conseillé » · « Prêté à » (books) (`link-role-{linked|recommended_by|loaned_to}`); a role is held by one person at a time, so choosing « T'a conseillé » for Camille when Léa holds it moves Léa back to « Lien simple » in the sheet, visibly (research R6, refreshed 2026-12-13).
 
-> **Amended by [028](../../028-edition-directe/spec.md), 2026-12-23.** On a book's, a film's or a series' page, the picker has no role chips and no « Terminé »: each pick is saved at once, every way of closing keeps them, and one toast with « Annuler » undoes the whole sheet. A person who already holds a role there is not offered, and only a simple link can be removed from « Liés ». Artists and tracks keep the role chips until stage 3.
+> **Amended by [028](../../028-edition-directe/spec.md), 2026-12-23.** On a book's, a film's or a series' page, the picker has no role chips and no « Terminé »: each pick is saved at once, every way of closing keeps them, and one toast with « Annuler » undoes the whole sheet. A person who already holds a role there is not offered, and only a simple link can be removed from « Liés ». Artists and tracks followed the same day (stage 3).
 
 ## Person field (edit mode)
 
 « Conseillé par » and « Prêté à » become `PersonField` comboboxes (`role="combobox"`, listbox of matches, last option « Nouvelle personne « … » »); the chosen person shows as a token in the field (initials, name, a remove button « Retirer {nom} »), and the input keeps the name as its value (research R17). Text typed without picking is resolved on save (same name → that person, else a new one). « Prêté à » keeps the date field (« depuis le »), defaulting to today when a person is set. 018's `RecommenderField` wraps it (the swap point, 018 FR-010), so quick add's « Conseillé par… » under a book just added uses it too; `src/components/RecommendedByInput.tsx` and the `loanedTo` text field go.
 
-> **Amended by [028](../../028-edition-directe/spec.md), 2026-12-23.** A book, a film or a series has no edit mode: a person is picked in a small sheet (`person-sheet`: search, names, « Nouvelle personne « … » », « Retirer »). A pick is saved at once; typed text alone creates nobody. A loan's sheet then stays open on « Depuis le » and « Marquer comme rendu ». `PersonField` stays for quick add and for the forms of the other types.
+> **Amended by [028](../../028-edition-directe/spec.md), 2026-12-23.** A book, a film, a series, an artist or a track has no edit mode: a person is picked in a small sheet (`person-sheet`: search, names, « Nouvelle personne « … » », « Retirer »). A pick is saved at once; typed text alone creates nobody. A loan's sheet then stays open on « Depuis le » and « Marquer comme rendu ». `PersonField` stays for quick add and for the forms of the other types.
 
 ## Quick add (016) addition — « Avec qui ? » (owner, 2026-12-13)
 
@@ -62,7 +62,7 @@ Same layout with a `MapPin` tile; groups « Souvenirs ici », « Liés », « R�
 ## Item read view (016) additions
 
 - Liés rows: « Camille · T'a conseillé », « Léa · Prêté depuis le 8 nov. », « Strasbourg » (simple links carry no label).
-  *Amended by [028](../../028-edition-directe/spec.md), 2026-12-23: not on a book's, a film's or a series' page, whose « Liés » leaves out the two roles.*
+  *Amended by [028](../../028-edition-directe/spec.md), 2026-12-23: not on a book's, a film's, a series', an artist's or a track's page, whose « Liés » leaves out the two roles.*
 - Livres list indicator « Prêté » becomes meta « Prêté à Léa ».
 - Filtres sheet: « Conseillé par » person chips (people who recommended at least one item of this type).
 - The hero line « Conseillé par Camille » (018) and row meta use the person's name through `recommenderLabel()`.

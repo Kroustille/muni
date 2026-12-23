@@ -21,7 +21,13 @@ function openUrl(url: string): void {
 export function OpenMusicLink({ url, label }: { url: string | null; label: string }) {
   if (safeExternalUrl(url) === null) return null;
   return (
-    <Button variant="secondary" size="sm" aria-label={label} onClick={() => openUrl(url!)}>
+    <Button
+      variant="quiet"
+      size="sm"
+      className="-ml-3"
+      aria-label={label}
+      onClick={() => openUrl(url!)}
+    >
       <ExternalLink className="size-4" strokeWidth={1.75} aria-hidden />
       {t("music.external.open")}
     </Button>

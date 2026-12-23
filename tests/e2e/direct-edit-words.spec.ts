@@ -11,6 +11,7 @@ import {
   openField,
   seedFullBook,
   seedFullSouvenir,
+  seedFullTrack,
   seedPerson,
   sendToBackground,
   storedRow,
@@ -105,24 +106,25 @@ const SOUVENIR: Kept = {
   },
 };
 
-const BOOK: Kept = {
-  name: "a book",
-  list: "/lists/books",
+/** An item linked to Noé, alone on its line, in the tab its list opens on. */
+const keptItem = (
+  name: string,
+  list: string,
+  seed: (page: Page, more: Partial<Pick<Item, "notes" | "links">>) => Promise<Item>,
+): Kept => ({
+  name,
+  list,
   async start(page, text) {
     await signInReady(page);
-    // Being read, and without another edition: alone on its line, in the tab the list opens on.
     const person = await seedPerson(page, "Noé");
-    const { book } = await seedFullBook(page, {
-      status: "reading",
-      finishedOn: null,
-      workId: null,
+    const item = await seed(page, {
       links: [{ kind: "person", id: person.id }],
       ...(text ? { notes: text } : {}),
     });
     return {
-      id: book.id,
-      path: `/items/${book.id}`,
-      before: book.notes ?? "",
+      id: item.id,
+      path: `/items/${item.id}`,
+      before: item.notes ?? "",
       person: { path: `/people/${person.id}`, name: person.name },
       writeElsewhere: (change) =>
         push(
@@ -132,7 +134,7 @@ const BOOK: Kept = {
             items: [
               {
                 ...itemToWire({
-                  ...book,
+                  ...item,
                   ...("text" in change ? { notes: change.text } : change),
                 }),
                 fields_updated_at,
@@ -144,9 +146,21 @@ const BOOK: Kept = {
         ),
     };
   },
-};
+});
 
-const KEPT = [SOUVENIR, BOOK];
+// Being read, and without another edition.
+const BOOK = keptItem("a book", "/lists/books", async (page, more) => {
+  const reading = { status: "reading", finishedOn: null, workId: null } as const;
+  return (await seedFullBook(page, { ...reading, ...more })).book;
+});
+
+const TRACK = keptItem(
+  "a track",
+  "/music/tracks",
+  async (page, more) => (await seedFullTrack(page, { status: "to_listen", ...more })).track,
+);
+
+const KEPT = [SOUVENIR, BOOK, TRACK];
 
 const row = async (page: Page, id: string): Promise<Souvenir | Item | undefined> =>
   (await storedRow<Souvenir>(page, "souvenirs", id)) ?? (await storedRow<Item>(page, "items", id));

@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page } from "@playwright/test";
-import type { BookMood, BookStatus, MovieStatus } from "../../src/domain/item";
+import type { BookMood, BookStatus, MovieStatus, MusicTrackStatus } from "../../src/domain/item";
 import { formatCalendarDateFr } from "../../src/i18n/format";
 import fr from "../../src/i18n/fr.json";
 import { fieldBox, leaveField, openField, typeInField } from "./direct-edit-helpers";
@@ -189,7 +189,7 @@ export type ItemFieldValues = {
   author?: string;
   recommendedBy?: PersonFieldEntry;
   notOwned?: boolean;
-  status?: BookStatus | MovieStatus;
+  status?: BookStatus | MovieStatus | MusicTrackStatus;
   /** The page reached. */
   page?: number;
   /** « Autre jour… » behind the chip of the header: YYYY-MM-DD, on a finished work. */
@@ -201,7 +201,17 @@ export type ItemFieldValues = {
   saga?: { name: string; order: number };
   mood?: BookMood;
   loan?: { to: PersonFieldEntry; since?: string };
+  /** Of a track. */
+  artist?: string;
+  album?: string;
+  year?: string;
+  /** Where to listen to an artist or a track. */
+  spotify?: string;
+  soundcloud?: string;
 };
+
+const MUSIC_FIELDS = ["artist", "album", "year"] as const;
+const MUSIC_LINKS = ["spotify", "soundcloud"] as const;
 
 /** A book or a film: read and edited in the same place. */
 const expectDirectPage = (page: Page) =>
@@ -249,6 +259,12 @@ export async function setItemFields(page: Page, values: ItemFieldValues): Promis
     await typeAndLeave(page, field, [text], field === "notes" ? "ok" : "enter");
     await expectItemFields(page, { [field]: text });
   }
+  for (const field of [...MUSIC_FIELDS, ...MUSIC_LINKS]) {
+    const text = values[field];
+    if (text === undefined) continue;
+    await typeAndLeave(page, field, [text]);
+    await expectItemFields(page, { [field]: text });
+  }
   if (series !== undefined) await typeAndLeave(page, "series", [series.name]);
   if (saga !== undefined) await typeAndLeave(page, "saga", [saga.name, String(saga.order)]);
   await expectItemFields(page, { series, saga });
@@ -275,7 +291,7 @@ export async function setItemFields(page: Page, values: ItemFieldValues): Promis
   }
 }
 
-const statusTab = (page: Page, status: BookStatus | MovieStatus): Locator =>
+const statusTab = (page: Page, status: NonNullable<ItemFieldValues["status"]>): Locator =>
   page.getByTestId("detail-status").getByRole("tab", { name: t(`status.${status}`), exact: true });
 
 /** Types in the one or two inputs of a field, then leaves it; it closes once it is saved. */
@@ -373,10 +389,16 @@ export async function expectItemFields(page: Page, values: ItemFieldValues): Pro
       saga && t("detail.saga").replace("{name}", saga.name).replace("{order}", String(saga.order)),
     ],
     ["mood", mood && t(`books.mood.${mood}`)],
+    ...MUSIC_FIELDS.map((field): [string, string | undefined] => [field, values[field]]),
   ];
   for (const [field, text] of texts) {
     if (text === "") await expect(fieldBox(page, field)).toHaveCount(0);
     else if (text !== undefined) await expect(readField(page, field)).toHaveText(text);
+  }
+  // The page reads « Ouvrir », not the address.
+  for (const field of MUSIC_LINKS) {
+    const url = values[field];
+    if (url !== undefined) await expect(fieldBox(page, field)).toHaveCount(url === "" ? 0 : 1);
   }
   for (const [field, who] of [
     ["recommendedBy", recommendedBy],

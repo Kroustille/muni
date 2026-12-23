@@ -9,11 +9,11 @@ type Theme = "light" | "dark";
 /**
  * Runs axe on the current page in each theme and fails on any serious or critical violation.
  * Minor and moderate ones are left to review. `include` narrows the scan to one region (a sheet,
- * a card) when the rest of the page is covered by another spec.
+ * a card) when the rest of the page is covered by another spec; `exclude` leaves one out.
  */
 export async function expectNoSeriousA11yViolations(
   page: Page,
-  options: { themes?: readonly Theme[]; include?: string } = {},
+  options: { themes?: readonly Theme[]; include?: string; exclude?: string } = {},
 ): Promise<void> {
   // A theme switch starts `transition-colors` fades: scanned mid-fade, a dark card can still
   // carry its light background under already-light text. Final colours only.
@@ -24,6 +24,7 @@ export async function expectNoSeriousA11yViolations(
     await page.emulateMedia({ colorScheme: theme });
     let builder = new AxeBuilder({ page }).withTags(WCAG_TAGS);
     if (options.include !== undefined) builder = builder.include(options.include);
+    if (options.exclude !== undefined) builder = builder.exclude(options.exclude);
     const { violations } = await builder.analyze();
     const blocking = violations
       .filter((violation) => violation.impact === "serious" || violation.impact === "critical")

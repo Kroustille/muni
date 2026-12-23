@@ -331,6 +331,7 @@ The owner is writing an evening's story on the iPhone. A call comes, iOS closes 
   *Amended 2026-12-23:* « J'ai lu aujourd'hui » is among the quick actions of a book until it is « Lu ». « Jours de lecture » stays on every book.
 
   *Amended 2026-12-23: « Liés » leaves out who recommended or borrowed the item (FR-019); « Lier à une édition… » is a quiet button, like « Relier à… »; an open citation of a book shows « p. » before its page number.*
+  *Amended 2026-12-23 (stage 3): a track's album and année are lines of « Rangement », before the links. A link reads « Ouvrir », which opens Spotify or SoundCloud, then « Changer ».*
 - **FR-042**: Entries inside a page (citation, project day, setlist line) MUST be edited where they are, by touching them; « Supprimer » or « Retirer ce jour » shows under the entry while it is open. A **session** of a composition has too many fields for that: it keeps its sheet, where each field is saved when changed, as an exercise's target already is (019). « Début » and « Durée » are one group.
 
 **Rollout**

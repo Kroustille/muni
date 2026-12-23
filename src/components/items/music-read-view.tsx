@@ -232,6 +232,9 @@ const LINKS = [
 
 const blank = (text: string | null) => (text?.trim() ?? "") === "";
 
+/** The ring of the open field stays clear of its label, above it. */
+const OPEN_LINE = "has-data-open:pt-1.5";
+
 /** « Rangement »: a track's album and year, then where to listen. */
 function MusicSettings({ item }: { item: Item }) {
   const { openField } = useDirectEdit();
@@ -243,26 +246,31 @@ function MusicSettings({ item }: { item: Item }) {
       <SettingsSection>
         {track && shows("album", blank(album)) ? (
           <SettingsLine field="album" label={t("field.album")}>
-            <DirectText
-              field="album"
-              name={t("edit.name.album")}
-              value={album}
-              rules={TEXT_RULES.item.album!}
-              className="text-base leading-snug"
-              placeholder={t("field.album")}
-              edit={(value) => itemEdit(id, () => ({ album: value }))}
-              messages={{
-                changed: t("edit.saved.album"),
-                added: t("edit.added.album"),
-                removed: t("edit.removed.album"),
-                tooLong: t("validation.textTooLong"),
-              }}
-            />
+            <div className={OPEN_LINE}>
+              <DirectText
+                field="album"
+                name={t("edit.name.album")}
+                value={album}
+                rules={TEXT_RULES.item.album!}
+                className="text-base leading-snug"
+                placeholder={t("field.album")}
+                edit={(value) => itemEdit(id, () => ({ album: value }))}
+                messages={{
+                  changed: t("edit.saved.album"),
+                  added: t("edit.added.album"),
+                  removed: t("edit.removed.album"),
+                  tooLong: t("validation.textTooLong"),
+                }}
+              />
+            </div>
           </SettingsLine>
         ) : null}
         {track && shows("year", releaseYear === null) ? (
           <SettingsLine field="year" label={t("field.releaseYear")}>
-            <ReleaseYear item={item} />
+            {/* The weight of the other values. */}
+            <div className={`${OPEN_LINE} [&_*]:font-normal`}>
+              <ReleaseYear item={item} />
+            </div>
           </SettingsLine>
         ) : null}
         {LINKS.map(({ field, key, label, name, opens }) => {
