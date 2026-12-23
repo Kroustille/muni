@@ -125,12 +125,16 @@ export function ShareSheet({
 
   const client = () => getWishlistShareClient();
 
+  const focusFirst = useRef(false);
   function focusFirstField() {
-    requestAnimationFrame(() => {
-      const first = bodyRef.current?.querySelector(FIRST_FIELD);
-      if (first instanceof HTMLElement) first.focus();
-    });
+    focusFirst.current = true;
   }
+  // Once the new view is there: a frame later could still be the old one, about to go.
+  useEffect(() => {
+    if (!focusFirst.current) return;
+    focusFirst.current = false;
+    bodyRef.current?.querySelector<HTMLElement>(FIRST_FIELD)?.focus();
+  }, [view]);
 
   function showCopied() {
     clearTimeout(copiedTimer.current);

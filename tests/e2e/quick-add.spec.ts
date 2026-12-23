@@ -147,6 +147,8 @@ test.describe("quick-add (016 US3)", () => {
     context,
   }) => {
     await signIn(page);
+    // The app itself must have arrived before the network goes.
+    await expect(locators.quickAddButton(page)).toBeVisible();
     await context.setOffline(true);
     await locators.quickAddButton(page).click();
     await quickAdd.input(page).fill("Hypérion");
