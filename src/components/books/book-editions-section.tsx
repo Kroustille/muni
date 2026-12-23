@@ -3,12 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
-import {
-  canUnlinkWorkId,
-  collectWorkLinkPatches,
-  patchForWorkUnlink,
-  workSiblings,
-} from "@/application/books/work-grouping";
+import { canUnlinkWorkId, workSiblings } from "@/application/books/work-grouping";
 import type { DirectEdits } from "@/application/direct-edit/direct-edits";
 import type { UndoPlan } from "@/application/direct-edit/types";
 import { linkEditions, unlinkEdition } from "@/application/direct-edit/work-edits";
@@ -27,33 +22,9 @@ type Book = Item & { type: "book" };
 export type BookEditionsSectionProps = {
   item: Book;
   onChanged?: () => void;
-  /**
-   * On a page edited in place (028), inside `DirectEditScope`: nothing shows without another
-   * edition but the picker, which « + Autre édition » opens, and each change can be undone.
-   */
-  direct?: boolean;
   pickerOpen?: boolean;
   onPickerClose?(): void;
 };
-
-export function BookEditionsSection({
-  direct = false,
-  pickerOpen = false,
-  onPickerClose,
-  item,
-  onChanged,
-}: BookEditionsSectionProps) {
-  return direct ? (
-    <DirectEditions
-      item={item}
-      onChanged={onChanged}
-      pickerOpen={pickerOpen}
-      onPickerClose={onPickerClose}
-    />
-  ) : (
-    <FormEditions item={item} onChanged={onChanged} />
-  );
-}
 
 function editionCountLabel(count: number): string {
   return t("books.editions.count", { count });
@@ -97,14 +68,17 @@ export function useHasEditions(item: Item): boolean | null {
   return workSiblings(books, item as Book).length > 0;
 }
 
-function DirectEditions({
+/**
+ * The other editions of a book, on its page edited in place (028), inside `DirectEditScope`:
+ * nothing shows without one but the picker, which « + Autre édition » opens, and each change can be
+ * undone.
+ */
+export function BookEditionsSection({
   item,
   onChanged,
-  pickerOpen,
+  pickerOpen = false,
   onPickerClose,
-}: Pick<BookEditionsSectionProps, "item" | "onChanged" | "onPickerClose"> & {
-  pickerOpen: boolean;
-}): ReactNode {
+}: BookEditionsSectionProps): ReactNode {
   const { show } = useDirectEdit();
   const { books, refresh } = useLiveBooks(item);
   const [picking, setPicking] = useState(false);
@@ -152,10 +126,8 @@ function DirectEditions({
     <>
       {siblings.length > 0 ? (
         <EditionsCard
-          direct
           item={item}
           siblings={siblings}
-          busy={false}
           onLink={() => setPicking(true)}
           onUnlink={() => void change("unlink", (edits, all) => unlinkEdition(edits, all, item.id))}
         >
@@ -167,7 +139,6 @@ function DirectEditions({
         onClose={closePicker}
         library={library}
         item={item}
-        busy={false}
         onPick={(targetId) =>
           void change("link", (edits, all) =>
             linkEditions(edits, all, item.id, targetId, crypto.randomUUID()),
@@ -188,91 +159,15 @@ function SaveFailed() {
   );
 }
 
-/** In the edit form of the item page. */
-function FormEditions({ item, onChanged }: Pick<BookEditionsSectionProps, "item" | "onChanged">) {
-  const [library, setLibrary] = useState<Item[]>([]);
-  const [pickerOpen, setPickerOpen] = useState(false);
-  const [busy, setBusy] = useState(false);
-
-  const refreshLibrary = useCallback(async () => {
-    const useCases = await getItemUseCases();
-    const books = await useCases.listItems("book");
-    setLibrary(books);
-  }, []);
-
-  useEffect(() => {
-    void refreshLibrary();
-  }, [refreshLibrary, item.id, item.workId]);
-
-  const siblings = useMemo(() => workSiblings(library, item), [library, item]);
-
-  const linkTo = useCallback(
-    async (targetId: string) => {
-      setBusy(true);
-      try {
-        const useCases = await getItemUseCases();
-        const books = await useCases.listItems("book");
-        const patches = collectWorkLinkPatches(books, item.id, targetId, crypto.randomUUID());
-        for (const { id, patch } of patches) {
-          await useCases.updateItem(id, patch);
-        }
-        setPickerOpen(false);
-        await refreshLibrary();
-        onChanged?.();
-      } finally {
-        setBusy(false);
-      }
-    },
-    [item.id, onChanged, refreshLibrary],
-  );
-
-  const unlink = useCallback(async () => {
-    const patch = patchForWorkUnlink(library, item);
-    if (!patch) return;
-    setBusy(true);
-    try {
-      const useCases = await getItemUseCases();
-      await useCases.updateItem(item.id, patch);
-      await refreshLibrary();
-      onChanged?.();
-    } finally {
-      setBusy(false);
-    }
-  }, [item, library, onChanged, refreshLibrary]);
-
-  return (
-    <EditionsCard
-      item={item}
-      siblings={siblings}
-      busy={busy}
-      onLink={() => setPickerOpen(true)}
-      onUnlink={() => void unlink()}
-    >
-      <EditionPicker
-        open={pickerOpen}
-        onClose={() => setPickerOpen(false)}
-        library={library}
-        item={item}
-        busy={busy}
-        onPick={(targetId) => void linkTo(targetId)}
-      />
-    </EditionsCard>
-  );
-}
-
 function EditionsCard({
-  direct = false,
   item,
   siblings,
-  busy,
   onLink,
   onUnlink,
   children,
 }: {
-  direct?: boolean;
   item: Book;
   siblings: readonly Book[];
-  busy: boolean;
   onLink(): void;
   onUnlink(): void;
   children?: ReactNode;
@@ -282,8 +177,8 @@ function EditionsCard({
   return (
     <section
       className={cardClasses({ className: "flex flex-col gap-3" })}
-      data-field={direct ? "edition" : undefined}
-      data-pattern={direct ? "people" : undefined}
+      data-field="edition"
+      data-pattern="people"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-base">{t("books.editions.other")}</h2>
@@ -311,17 +206,11 @@ function EditionsCard({
       ) : null}
 
       <div className="flex flex-wrap gap-2">
-        <Button
-          type="button"
-          variant="secondary"
-          disabled={busy}
-          onClick={onLink}
-          data-testid={direct ? "edit-change" : undefined}
-        >
+        <Button type="button" variant="secondary" onClick={onLink} data-testid="edit-change">
           {t("books.editions.link")}
         </Button>
         {showUnlink ? (
-          <Button type="button" variant="secondary" disabled={busy} onClick={onUnlink}>
+          <Button type="button" variant="secondary" onClick={onUnlink}>
             {t("books.editions.unlink")}
           </Button>
         ) : null}
@@ -337,7 +226,6 @@ type EditionPickerProps = {
   onClose(): void;
   library: readonly Item[];
   item: Book;
-  busy: boolean;
   onPick(targetId: string): void;
   children?: ReactNode;
 };
@@ -347,7 +235,7 @@ function EditionPicker(props: EditionPickerProps) {
   return props.open ? <OpenEditionPicker {...props} /> : null;
 }
 
-function OpenEditionPicker({ onClose, library, item, busy, onPick, children }: EditionPickerProps) {
+function OpenEditionPicker({ onClose, library, item, onPick, children }: EditionPickerProps) {
   const [query, setQuery] = useState("");
   const candidates = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -375,7 +263,6 @@ function OpenEditionPicker({ onClose, library, item, busy, onPick, children }: E
                 <button
                   type="button"
                   className="min-h-11 w-full rounded-control border border-trait px-3 py-2 text-left text-sm hover:bg-brume"
-                  disabled={busy}
                   onClick={() => onPick(candidate.id)}
                 >
                   <span className="font-medium">{candidate.title}</span>

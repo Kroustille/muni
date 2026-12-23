@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { validateLoanPair, loanReturnPatch } from "@/application/books/book-pause-lending";
+import { loanReturnPatch } from "@/application/books/book-pause-lending";
 import { ITEM_LINKS_MAX } from "@/domain/entity-link";
 import {
   itemToWire,
@@ -82,9 +82,6 @@ describe("item role fields and links (FR-005, FR-006)", () => {
 
 describe("the loan pair (002) with a person", () => {
   it("a loan date needs a person or the legacy text", () => {
-    expect(validateLoanPair(null, "2026-11-08")).not.toBeNull();
-    expect(validateLoanPair("Léa", "2026-11-08")).toBeNull();
-    expect(validateLoanPair(null, "2026-11-08", PERSON)).toBeNull();
     expect(
       buildItem({ type: "book", loanedToPersonId: PERSON, loanedAt: "2026-11-08" }),
     ).toMatchObject({

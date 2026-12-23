@@ -274,7 +274,12 @@ test.describe("on a phone", () => {
     await undoing(page, t("edit.saved.status"));
     await expect(status(page, t("status.reading"))).toHaveAttribute("aria-selected", "true");
     await expect(page.getByTestId("detail-pages")).toBeVisible();
-    const before = { status: "reading", pagesRead: 212, finishedOn: null, finishDateUnknown: false };
+    const before = {
+      status: "reading",
+      pagesRead: 212,
+      finishedOn: null,
+      finishDateUnknown: false,
+    };
     expect(await stored(page, book.id)).toMatchObject(before);
 
     // Longer than the toast would have held them.
@@ -403,7 +408,7 @@ test.describe("on a phone", () => {
     expect(await works()).toEqual([null, null]);
   });
 
-  test("a film: its « + », « Conseillé par » and « Vu »", async ({ page }) => {
+  test("a film: its « + », who recommended it and « Vu »", async ({ page }) => {
     await signInReady(page);
     const lea = await seedPerson(page, "Léa");
     const film = buildItem({

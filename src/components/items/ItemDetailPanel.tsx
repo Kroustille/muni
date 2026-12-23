@@ -46,12 +46,7 @@ export function ItemDetailPanel({ itemId, onUpdated, onDeleted }: ItemDetailPane
   if (item === null) {
     const notFound = <p className="p-4 text-sm text-sourdine">{t("item.notFound")}</p>;
     return deleted !== null && isDirectItemType(deleted.type) ? (
-      <ItemGone
-        key={itemId}
-        id={itemId}
-        deletedMeanwhile={deletedMeanwhile}
-        otherwise={notFound}
-      />
+      <ItemGone key={itemId} id={itemId} deletedMeanwhile={deletedMeanwhile} otherwise={notFound} />
     ) : (
       notFound
     );

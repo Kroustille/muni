@@ -14,20 +14,6 @@ import {
   ShoppingFields,
   type ShoppingFieldValues,
 } from "@/components/fields";
-import {
-  BookDetailSections,
-  emptyBookDiscoveryFieldValues,
-  itemToBookDiscoveryValues,
-} from "@/components/items/BookDetailSections";
-import { MovieDetailSections } from "@/components/items/MovieDetailSections";
-import {
-  type MovieDiscoveryFieldValues,
-  emptyMovieDiscoveryFieldValues,
-  itemToMovieDiscoveryValues,
-  movieDiscoveryValuesToPatch,
-} from "@/components/movies/movie-discovery-fields";
-import { bookDiscoveryValuesToPatch } from "@/components/books/book-discovery-fields";
-import type { BookDiscoveryFieldValues } from "@/components/books/book-discovery-fields";
 import { t } from "@/i18n";
 import { FormSection } from "./form-section";
 import {
@@ -43,11 +29,10 @@ import {
   getItemUseCases,
   getPeoplePlacesUseCases,
 } from "@/composition/client";
-import { localCalendarDate } from "@/domain/music-practice-dates";
 
 export type ItemDetailFormProps = {
   item: Item;
-  /** Writes a patch; used by Enregistrer and by immediate sub-actions (loan return). */
+  /** Writes the patch of Enregistrer. */
   onSave: (patch: ItemPatch) => Promise<Item>;
   /** Enregistrer succeeded with the stored item. */
   onSaved?: (item: Item) => void;
@@ -55,27 +40,9 @@ export type ItemDetailFormProps = {
   onDirtyChange?: (dirty: boolean) => void;
   /** id of the <form>, so the sticky edit bar can submit it from outside. */
   formId?: string;
-  onLibraryChange?: () => void;
-  tagSuggestions?: readonly string[];
 };
 
-type Draft = {
-  values: FieldValues;
-  bookDiscovery: BookDiscoveryFieldValues;
-  movieDiscovery: MovieDiscoveryFieldValues;
-};
-
-function draftFromItem(item: Item): Draft {
-  return {
-    values: valuesFromItem(item),
-    bookDiscovery:
-      item.type === "book" ? itemToBookDiscoveryValues(item) : emptyBookDiscoveryFieldValues(),
-    movieDiscovery:
-      item.type === "movie" ? itemToMovieDiscoveryValues(item) : emptyMovieDiscoveryFieldValues(),
-  };
-}
-
-const serialize = (draft: Draft): string => JSON.stringify(draft);
+const serialize = (values: FieldValues): string => JSON.stringify(values);
 
 /** Edit mode body (016 US6): every field of the item, grouped under section labels. */
 export function ItemDetailForm({
@@ -84,32 +51,20 @@ export function ItemDetailForm({
   onSaved,
   onDirtyChange,
   formId,
-  onLibraryChange,
-  tagSuggestions,
 }: ItemDetailFormProps) {
-  const [draft, setDraft] = useState<Draft>(() => draftFromItem(item));
-  const baseline = useRef(serialize(draft));
+  const [values, setValues] = useState<FieldValues>(() => valuesFromItem(item));
+  const baseline = useRef(serialize(values));
   const [titleError, setTitleError] = useState<string | undefined>();
-  const [pagesReadError, setPagesReadError] = useState<string | undefined>();
-  const [loanError, setLoanError] = useState<string | undefined>();
   const [artistError, setArtistError] = useState<string | undefined>();
   const [precisionError, setPrecisionError] = useState<string | undefined>();
   /** A text over the 50 000-character cap: said here rather than failing on write or sync. */
   const [textError, setTextError] = useState<string | undefined>();
   const textErrorRef = useRef<HTMLParagraphElement>(null);
   const [saving, setSaving] = useState(false);
-  const { values } = draft;
-
-  const setValues = useCallback((next: FieldValues | ((current: FieldValues) => FieldValues)) => {
-    setDraft((current) => ({
-      ...current,
-      values: typeof next === "function" ? next(current.values) : next,
-    }));
-  }, []);
 
   useEffect(() => {
-    onDirtyChange?.(serialize(draft) !== baseline.current);
-  }, [draft, onDirtyChange]);
+    onDirtyChange?.(serialize(values) !== baseline.current);
+  }, [values, onDirtyChange]);
 
   useEffect(() => {
     // The form may be scrolled far below its top, where the message shows.
@@ -122,13 +77,11 @@ export function ItemDetailForm({
     void getCookbookUseCases().then(async (useCases) => {
       const cookbook = await useCases.getCookbook(item.cookbookId!);
       if (cancelled || cookbook === undefined) return;
-      const fill = (current: Draft): Draft => ({
-        ...current,
-        values: withStoredCookbook(current.values as RecipeFieldValues, cookbook),
-      });
+      const fill = (current: FieldValues): FieldValues =>
+        withStoredCookbook(current as RecipeFieldValues, cookbook);
       // Filling in the stored cookbook is not an edit; what was typed meanwhile still is.
-      baseline.current = serialize(fill(JSON.parse(baseline.current) as Draft));
-      setDraft(fill);
+      baseline.current = serialize(fill(JSON.parse(baseline.current) as FieldValues));
+      setValues(fill);
     });
     return () => {
       cancelled = true;
@@ -138,27 +91,13 @@ export function ItemDetailForm({
   const save = useCallback(async () => {
     const errors = validateFieldValues(item, values);
     setTitleError(errors.titleError);
-    setPagesReadError(errors.pagesReadError);
-    setLoanError(errors.loanError);
     setArtistError(errors.artistError);
     setPrecisionError(errors.precisionError);
-    if (
-      errors.titleError ||
-      errors.artistError ||
-      errors.pagesReadError ||
-      errors.loanError ||
-      errors.precisionError
-    ) {
-      return;
-    }
+    if (errors.titleError || errors.artistError || errors.precisionError) return;
     const recipeValues = item.type === "recipe" ? (values as RecipeFieldValues) : null;
     const patch: ItemPatch = recipeValues
       ? recipeValuesToPatch(recipeValues)
-      : {
-          ...patchFromValues(item, values),
-          ...(item.type === "book" ? bookDiscoveryValuesToPatch(draft.bookDiscovery) : {}),
-          ...(item.type === "movie" ? movieDiscoveryValuesToPatch(draft.movieDiscovery) : {}),
-        };
+      : patchFromValues(item, values);
     const lengthIssue = itemLengthIssue(patch);
     if (lengthIssue === "title") setTitleError(t("validation.titleTooLong"));
     setTextError(lengthIssue === "text" ? t("validation.textTooLong") : undefined);
@@ -174,21 +113,18 @@ export function ItemDetailForm({
           recipeSourcePayloadFromValues(recipeValues),
         );
       } else {
-        // 017: « Conseillé par » / « Prêté à » typed text finds or creates its person.
+        // 017: « Conseillé par » typed text finds or creates its person.
         const { people } = await getPeoplePlacesUseCases();
-        Object.assign(
-          patch,
-          await peoplePatchFromValues(item, values, people, localCalendarDate()),
-        );
+        Object.assign(patch, await peoplePatchFromValues(item, values, people));
         updated = await onSave(patch);
       }
-      baseline.current = serialize(draft);
+      baseline.current = serialize(values);
       onDirtyChange?.(false);
       onSaved?.(updated);
     } finally {
       setSaving(false);
     }
-  }, [item, onSave, onSaved, onDirtyChange, values, draft]);
+  }, [item, onSave, onSaved, onDirtyChange, values]);
 
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
@@ -222,44 +158,6 @@ export function ItemDetailForm({
             precisionError={precisionError}
           />
         </FormSection>
-      ) : null}
-      {item.type === "book" ? (
-        <BookDetailSections
-          item={item as Item & { type: "book" }}
-          values={values}
-          discoveryValues={draft.bookDiscovery}
-          onValuesChange={setValues}
-          onDiscoveryChange={(bookDiscovery) =>
-            setDraft((current) => ({ ...current, bookDiscovery }))
-          }
-          onSave={onSave}
-          onLibraryChange={onLibraryChange}
-          onLoanReturned={(next) => {
-            baseline.current = serialize({ ...draft, values: next });
-            setValues(next);
-          }}
-          tagSuggestions={tagSuggestions}
-          titleError={titleError}
-          pagesReadError={pagesReadError}
-          loanError={loanError}
-          onClearTitleError={clearTitle}
-          onClearPagesReadError={() => setPagesReadError(undefined)}
-          onClearLoanError={() => setLoanError(undefined)}
-        />
-      ) : null}
-      {item.type === "movie" ? (
-        <MovieDetailSections
-          movieItem={item as Item & { type: "movie" }}
-          values={values}
-          discoveryValues={draft.movieDiscovery}
-          onValuesChange={setValues}
-          onDiscoveryChange={(movieDiscovery) =>
-            setDraft((current) => ({ ...current, movieDiscovery }))
-          }
-          tagSuggestions={tagSuggestions}
-          titleError={titleError}
-          onClearTitleError={clearTitle}
-        />
       ) : null}
       {item.type === "recipe" ? (
         <FormSection title={t("detail.section.recipe")}>

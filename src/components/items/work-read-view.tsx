@@ -168,7 +168,6 @@ function WorkPage({
       {type === "book" ? (
         <BookEditionsSection
           item={{ ...item, type }}
-          direct
           pickerOpen={sheet === "edition"}
           onPickerClose={closeSheet}
           onChanged={() => void onReload()}

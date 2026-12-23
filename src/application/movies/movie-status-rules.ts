@@ -11,11 +11,3 @@ export function isMovieStatusAllowed(item: Pick<Item, "mediaKind" | "status">): 
   if (item.status === null) return true;
   return allowedMovieStatuses(item.mediaKind).includes(item.status);
 }
-
-export function defaultWatchedAtForStatus(
-  status: ItemStatus | null | undefined,
-  today: string,
-): string | null {
-  if (status === "watched") return today;
-  return null;
-}
