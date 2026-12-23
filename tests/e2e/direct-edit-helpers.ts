@@ -48,10 +48,21 @@ export const fieldBox = (page: Page, field: string): Locator =>
 const addButton = (page: Page, field: string): Locator =>
   page.locator(`[data-testid="edit-add"][data-add="${field}"]`).filter({ visible: true });
 
-/** A finger on a phone, the mouse on a computer. */
+/** Two taps closer than this, on the same spot of the screen, are a double tap: it selects a word. */
+const DOUBLE_TAP_MS = 350;
+const lastTap = new WeakMap<Page, number>();
+
+/**
+ * A finger on a phone, the mouse on a computer. Playwright can scroll the next field to where the
+ * last one was and tap it 200 ms later, which no finger does: it waits, or a word is selected and
+ * the field stays closed, as it should.
+ */
 async function press(page: Page, target: Locator): Promise<void> {
-  if (await page.evaluate(() => navigator.maxTouchPoints > 0)) await target.tap();
-  else await target.click();
+  if (!(await page.evaluate(() => navigator.maxTouchPoints > 0))) return target.click();
+  const wait = DOUBLE_TAP_MS - (Date.now() - (lastTap.get(page) ?? 0));
+  if (wait > 0) await page.waitForTimeout(wait);
+  await target.tap();
+  lastTap.set(page, Date.now());
 }
 
 /** What a gesture opened: the sheet, the text field, or the box holding the choices. */
