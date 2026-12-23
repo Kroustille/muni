@@ -21,8 +21,22 @@ import {
 test.use(PHONE);
 
 const toast = (page: Page) => page.getByTestId("undo-toast");
+/** `quote:{id}` stands for every field of that family. */
+const FAMILY = "{id}";
 const box = (page: Page, field: string) =>
-  page.locator(`[data-field="${field}"][data-pattern]`).filter({ visible: true });
+  page
+    .locator(
+      field.endsWith(FAMILY)
+        ? `[data-field^="${field.slice(0, -FAMILY.length)}"][data-pattern]`
+        : `[data-field="${field}"][data-pattern]`,
+    )
+    .filter({ visible: true });
+
+/** What the page offers, with the names of the table. */
+async function namesOf(page: Page): ReturnType<typeof fieldNames> {
+  const { fields, adds } = await fieldNames(page);
+  return { fields: fields.map((name) => name.replace(/^quote:.+$/u, `quote:${FAMILY}`)), adds };
+}
 
 async function openPage(page: Page, walk: Walk, path: string): Promise<void> {
   await page.goto(path);
@@ -47,6 +61,8 @@ async function change(page: Page, opened: Locator, how: Change): Promise<void> {
   } else if ("pick" in how) {
     await opened.getByTestId("link-picker-result").filter({ hasText: how.pick }).tap();
     await page.keyboard.press("Escape");
+  } else if ("by" in how) {
+    await how.by(opened, page);
   } else {
     await opened.tap();
   }
@@ -58,12 +74,29 @@ async function walkField(page: Page, walk: Walk, id: string, row: FieldRow): Pro
   const how = row.change;
   if (how === undefined) throw new Error(`« ${row.field} » is built: give it its \`change\``);
   const before = await walk.stored(page, id);
-  await change(page, await openField(page, row.field), how);
+  const name = row.field.endsWith(FAMILY)
+    ? (await box(page, row.field).first().getAttribute("data-field"))!
+    : row.field;
+  await change(page, await openField(page, name), how);
   await expect(toast(page)).toBeVisible();
   expect(await walk.stored(page, id)).not.toEqual(before);
   await page.getByTestId("undo-toast-action").tap();
   await expect.poll(() => walk.stored(page, id)).toEqual(before);
   await expect(toast(page)).toHaveCount(0);
+}
+
+/** A page is undone by the same buttons, or by typing the first one again: no toast (FR-022). */
+async function walkNumber(page: Page, walk: Walk, id: string, row: FieldRow): Promise<void> {
+  if (row.change === undefined || !("type" in row.change))
+    throw new Error(`« ${row.field} »: type`);
+  const before = await walk.stored(page, id);
+  const input = await openField(page, row.field);
+  const was = await input.inputValue();
+  await change(page, input, row.change);
+  await expect.poll(() => walk.stored(page, id)).not.toEqual(before);
+  await expect(toast(page)).toHaveCount(0);
+  await change(page, await openField(page, row.field), { type: was });
+  await expect.poll(() => walk.stored(page, id)).toEqual(before);
 }
 
 /** One way to edit: the page itself. */
@@ -75,11 +108,12 @@ async function expectNoForm(page: Page): Promise<void> {
 }
 
 test("no page waits for a stage already built, and every « + » is a field", () => {
-  for (const { page, stage, walk, fields, adds } of TABLE) {
+  for (const { page, stage, walk, fields, adds, other } of TABLE) {
     const built = stage <= STAGE_BUILT;
     expect(walk !== undefined, `${page}: \`walk\``).toBe(built);
     const names = fields.map(({ field }) => field);
     expect(new Set(names).size, `${page}: a field in two places`).toBe(names.length);
+    for (const { field } of other?.fields ?? []) expect(names, page).not.toContain(field);
     expect(names, page).toEqual(expect.arrayContaining(adds.filter((add) => add !== "|")));
   }
   expect(STAGE_BUILT).toBeLessThanOrEqual(LAST_STAGE);
@@ -92,7 +126,7 @@ for (const row of builtPages) {
       const { path } = await walk.full(page);
       await openPage(page, walk, path);
       const expected = row.fields.map(({ field }) => field);
-      await expect.poll(() => fieldNames(page)).toEqual({ fields: expected, adds: [] });
+      await expect.poll(() => namesOf(page)).toEqual({ fields: expected, adds: [] });
       for (const { field, pattern } of row.fields) {
         await expect(box(page, field), field).toHaveAttribute("data-pattern", pattern);
       }
@@ -106,11 +140,11 @@ for (const row of builtPages) {
       await openPage(page, walk, path);
       const fold = row.adds.indexOf("|");
       const first = fold === -1 ? row.adds : row.adds.slice(0, fold);
-      await expect.poll(() => fieldNames(page)).toEqual({ fields: walk.always, adds: first });
+      await expect.poll(() => namesOf(page)).toEqual({ fields: walk.always, adds: first });
       if (fold !== -1) {
         await page.getByTestId("edit-add-more").tap();
         const adds = row.adds.filter((add) => add !== "|");
-        await expect.poll(() => fieldNames(page)).toEqual({ fields: walk.always, adds });
+        await expect.poll(() => namesOf(page)).toEqual({ fields: walk.always, adds });
       }
       await expectNoForm(page);
     });
@@ -138,9 +172,23 @@ for (const row of builtPages) {
           await expect(box(page, add)).toHaveCount(0);
           await walkField(page, walk, id, field);
           // Emptied again: its « + » is back, and only it.
-          await expect.poll(async () => (await fieldNames(page)).fields).toEqual([...walk.always]);
+          await expect.poll(async () => (await namesOf(page)).fields).toEqual([...walk.always]);
         });
       }
     });
+
+    if (row.other !== undefined) {
+      const { seed, fields } = row.other;
+      test("the fields of its other state: once, opened, changed back", async ({ page }) => {
+        const walk = await seeded(page, row);
+        const { path, id } = await seed(page);
+        await openPage(page, walk, path);
+        for (const field of fields) {
+          await expect(box(page, field.field)).toHaveCount(1);
+          await expect(box(page, field.field)).toHaveAttribute("data-pattern", field.pattern);
+          await walkNumber(page, walk, id, field);
+        }
+      });
+    }
   });
 }

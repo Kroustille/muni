@@ -3,6 +3,7 @@ import { expect, type Locator, type Page } from "@playwright/test";
 
 import type { BookQuote } from "../../src/domain/book-quote";
 import type { Item, NewItemInput } from "../../src/domain/item";
+import type { MovieQuote } from "../../src/domain/movie-quote";
 import type { Person } from "../../src/domain/person";
 import type { Place } from "../../src/domain/place";
 import type { Souvenir } from "../../src/domain/souvenir";
@@ -172,7 +173,7 @@ export function fieldNames(page: Page): Promise<{ fields: string[]; adds: string
 }
 
 /** What a store of this device holds: `keys` alone, or its rows. */
-function readStore(page: Page, store: string, what: "keys" | "rows"): Promise<unknown[]> {
+export function readStore(page: Page, store: string, what: "keys" | "rows"): Promise<unknown[]> {
   return page.evaluate(
     async ({ name, keys }) => {
       const db = await new Promise<IDBDatabase>((resolve, reject) => {
@@ -308,7 +309,7 @@ export async function seedBareSouvenir(page: Page, title = "Balade au lac"): Pro
   return souvenir;
 }
 
-type BookFields = Partial<Omit<NewItemInput, "id" | "type">>;
+type WorkFields = Partial<Omit<NewItemInput, "id" | "type">>;
 
 /**
  * A finished book with every setting of FR-040, a citation, another edition, and what a catalog
@@ -317,7 +318,7 @@ type BookFields = Partial<Omit<NewItemInput, "id" | "type">>;
  */
 export async function seedFullBook(
   page: Page,
-  more: BookFields = {},
+  more: WorkFields = {},
 ): Promise<{
   book: Item;
   edition: Item;
@@ -369,4 +370,59 @@ export async function seedBareBook(page: Page, title = "Jacaranda"): Promise<Ite
   const book = buildItem({ type: "book", title });
   await seedLocal(page, { items: [book] });
   return book;
+}
+
+/** Far enough to be ahead of any run. */
+export const REMINDER_DAY = "2030-01-15";
+
+/**
+ * A series « Vu » with every setting of FR-040: a citation, and a reminder, which lives on this
+ * device and needs the browser's leave to notify. Open `/items/{id}` with a page load to see it.
+ */
+export async function seedFullSeries(
+  page: Page,
+  more: WorkFields = {},
+): Promise<{ series: Item; quote: MovieQuote; recommender: Person }> {
+  await page.context().grantPermissions(["notifications"], { origin: new URL(page.url()).origin });
+  const recommender = named("Camille");
+  const series = buildItem({
+    type: "movie",
+    title: "Dix pour cent",
+    mediaKind: "series",
+    releaseYear: 2015,
+    status: "watched",
+    watchedAt: parisDateKey(-2),
+    rating: 4,
+    notes: "On les quitte à regret.",
+    tags: ["drôle"],
+    franchiseName: "L'agence",
+    franchiseOrder: 1,
+    mood: "joyeux",
+    pace: "rapide",
+    recommendedByPersonId: recommender.id,
+    cast: ["Camille Cottin"],
+    ...more,
+  });
+  const quote: MovieQuote = {
+    id: randomUUID(),
+    movieItemId: series.id,
+    text: "On n'est pas une famille, on est une agence.",
+    context: "Au bureau",
+    createdAt: new Date().toISOString(),
+    deletedAt: null,
+    fieldsUpdatedAt: {},
+  };
+  await seedLocal(page, { persons: [recommender], items: [series], movieQuotes: [quote] });
+  await page.evaluate(
+    ([key, airDate]) => localStorage.setItem(key!, JSON.stringify({ enabled: true, airDate })),
+    [`muni:movie-release-reminder:${series.id}`, REMINDER_DAY],
+  );
+  return { series, quote, recommender };
+}
+
+/** A series with a title, « À voir », nothing else. */
+export async function seedBareSeries(page: Page, title = "Le Bureau des légendes"): Promise<Item> {
+  const series = buildItem({ type: "movie", title, mediaKind: "series" });
+  await seedLocal(page, { items: [series] });
+  return series;
 }

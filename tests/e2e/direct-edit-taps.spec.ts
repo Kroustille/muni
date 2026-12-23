@@ -9,15 +9,15 @@ import {
   seedFullBook,
   seedFullSouvenir,
   seedPerson,
+  sendToBackground,
   storedRow,
 } from "./direct-edit-helpers";
-import { selectors } from "./list-helpers";
 import { parisDateKey } from "./today-helpers";
 
 /**
  * 028 SC-001 (T2801): how many taps one change takes, keyboard excluded, on a phone. `today` is
- * what the page took before, `direct` what it must take once the page is edited in place: the
- * souvenir's is (T2833), the book's still checks `today` until its swap (T2862).
+ * what the page took before, `direct` what it takes now that the page is edited in place: the
+ * souvenir's since T2833, the book's since T2862.
  */
 const TAPS = {
   souvenirTitle: { today: 2, direct: 1 },
@@ -25,7 +25,7 @@ const TAPS = {
   souvenirPerson: { today: 3, direct: 2 },
   souvenirYesterday: { today: 4, direct: 2 },
   bookTitle: { today: 3, direct: 1 },
-  /** `direct`: the first time, through « Autres… »; then 2. */
+  /** `direct`: through « Autres… » while the book has none; then 2 to change it. */
   bookAmbiance: { today: 4, direct: 3 },
   bookLoan: { today: 4, direct: 2 },
   bookImpressions: { today: 3, direct: 1 },
@@ -44,14 +44,6 @@ function finger() {
       await target.tap();
       count += 1;
     },
-    /**
-     * One tap in the phone's own picker (the day of a date field, the line of a list). A test
-     * can't touch it, so the value is set instead.
-     */
-    async pick(choose: () => Promise<unknown>): Promise<void> {
-      await choose();
-      count += 1;
-    },
   };
 }
 
@@ -62,18 +54,18 @@ async function openSouvenir(page: Page, souvenir: Souvenir): Promise<void> {
 
 async function openBook(page: Page, book: Item): Promise<void> {
   await page.goto(`/items/${book.id}`);
-  await expect(page.getByTestId("detail-title")).toHaveText(book.title);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(book.title);
 }
+
+/** What a finger touches to open a field that is filled. */
+const read = (page: Page, field: string) =>
+  page.locator(`[data-field="${field}"]`).getByTestId("edit-read");
+const add = (page: Page, field: string) => page.locator(`[data-add="${field}"]`);
 
 const storedSouvenir = (page: Page, id: string) => storedRow<Souvenir>(page, "souvenirs", id);
 const storedBook = (page: Page, id: string) => storedRow<Item>(page, "items", id);
 
 test.describe("a souvenir", () => {
-  /** What a finger touches to open a field that is filled. */
-  const read = (page: Page, field: string) =>
-    page.locator(`[data-field="${field}"]`).getByTestId("edit-read");
-  const add = (page: Page, field: string) => page.locator(`[data-add="${field}"]`);
-
   test("its title", async ({ page }) => {
     await signInReady(page);
     const { souvenir } = await seedFullSouvenir(page);
@@ -139,51 +131,43 @@ test.describe("a souvenir", () => {
 });
 
 test.describe("a book", () => {
-  const form = (page: Page) => page.getByRole("main").locator("form");
-  const save = (page: Page) =>
-    page
-      .getByTestId("detail-edit-bar")
-      .getByRole("button", { name: selectors.actionSave, exact: true });
-  const expectSaved = async (page: Page) => {
-    await expect(page.getByTestId("item-save-status")).toHaveText(t("item.saved"));
-    await expect(page.getByTestId("detail-edit-bar")).toHaveCount(0);
-  };
-
   test("its title", async ({ page }) => {
     await signInReady(page);
     const { book } = await seedFullBook(page);
     await openBook(page, book);
 
     const hand = finger();
-    await hand.tap(page.getByTestId("detail-edit"));
-    const title = form(page).getByLabel(t("field.title"), { exact: true });
-    await expect(title).toBeVisible();
-    // The form opens without a cursor: the title needs its own tap.
-    await expect(title).not.toBeFocused();
-    await hand.tap(title);
-    await title.fill("L'Anomalie, relu");
-    await hand.tap(save(page));
+    await hand.tap(read(page, "title"));
+    await expect(page.getByTestId("edit-input")).toBeFocused();
+    await page.keyboard.press("ControlOrMeta+a");
+    await page.keyboard.type("L'Anomalie, relu");
+    await page.keyboard.press("Enter");
 
-    await expectSaved(page);
-    await expect(page.getByTestId("detail-title")).toHaveText("L'Anomalie, relu");
-    expect(hand.taps).toBe(TAPS.bookTitle.today);
+    await expect(page.getByTestId("undo-toast")).toContainText(t("edit.saved.title"));
+    expect((await storedBook(page, book.id))?.title).toBe("L'Anomalie, relu");
+    expect(hand.taps).toBe(TAPS.bookTitle.direct);
   });
 
-  test("its ambiance", async ({ page }) => {
+  test("its ambiance, then another one", async ({ page }) => {
     await signInReady(page);
     const book = await seedBareBook(page);
     await openBook(page, book);
+    const mood = (key: "sombre" | "apaisant") =>
+      page.getByRole("button", { name: t(`books.mood.${key}`), exact: true });
 
     const hand = finger();
-    await hand.tap(page.getByTestId("detail-edit"));
-    const mood = form(page).getByLabel(t("books.discovery.mood"));
-    await hand.tap(mood);
-    await hand.pick(() => mood.selectOption({ label: t("books.mood.sombre") }));
-    await hand.tap(save(page));
-
-    await expectSaved(page);
+    await hand.tap(page.getByTestId("edit-add-more"));
+    await hand.tap(add(page, "mood"));
+    await hand.tap(mood("sombre"));
+    await expect(read(page, "mood")).toHaveText(t("books.mood.sombre"));
     expect((await storedBook(page, book.id))?.mood).toBe("sombre");
-    expect(hand.taps).toBe(TAPS.bookAmbiance.today);
+    expect(hand.taps).toBe(TAPS.bookAmbiance.direct);
+
+    const again = finger();
+    await again.tap(read(page, "mood"));
+    await again.tap(mood("apaisant"));
+    await expect(read(page, "mood")).toHaveText(t("books.mood.apaisant"));
+    expect(again.taps).toBe(TAPS.bookAmbiance.direct - 1);
   });
 
   test("lent to someone known", async ({ page }) => {
@@ -193,20 +177,18 @@ test.describe("a book", () => {
     await openBook(page, book);
 
     const hand = finger();
-    await hand.tap(page.getByTestId("detail-edit"));
-    const borrower = form(page).getByTestId("book-loaned-to");
-    await hand.tap(borrower);
-    // Nobody is proposed until a letter is typed.
-    await expect(page.getByTestId("book-loaned-to-option")).toHaveCount(0);
-    await page.keyboard.type("Cam");
-    await hand.tap(page.getByTestId("book-loaned-to-option").filter({ hasText: person.name }));
-    await hand.tap(save(page));
+    await hand.tap(add(page, "loan"));
+    // Names at once: nothing to type.
+    await hand.tap(page.getByTestId("person-sheet-option").filter({ hasText: person.name }));
 
-    await expectSaved(page);
-    const stored = await storedBook(page, book.id);
-    expect(stored?.loanedToPersonId).toBe(person.id);
-    expect(stored?.loanedAt).not.toBeNull();
-    expect(hand.taps).toBe(TAPS.bookLoan.today);
+    // Saved already, from today: closing the sheet, in any way, only shows it.
+    await expect
+      .poll(async () => {
+        const stored = await storedBook(page, book.id);
+        return [stored?.loanedToPersonId, stored?.loanedAt];
+      })
+      .toEqual([person.id, parisDateKey()]);
+    expect(hand.taps).toBe(TAPS.bookLoan.direct);
   });
 
   test("the first impressions", async ({ page }) => {
@@ -215,17 +197,15 @@ test.describe("a book", () => {
     await openBook(page, book);
 
     const hand = finger();
-    await hand.tap(page.getByRole("button", { name: t("detail.addImpressions") }));
-    const notes = form(page).getByLabel(t("field.notes"));
-    await expect(notes).toBeVisible();
-    // « Ajouter tes impressions » opens the whole form, not the text.
-    await expect(notes).not.toBeFocused();
-    await hand.tap(notes);
-    await notes.fill("Je l'ai commencé dans le train.");
-    await hand.tap(save(page));
+    await hand.tap(add(page, "notes"));
+    await expect(page.getByTestId("edit-input")).toBeFocused();
+    await page.keyboard.type("Je l'ai commencé dans le train.");
+    // Leaving in any way saves, the app put away included: no tap to finish.
+    await sendToBackground(page);
 
-    await expectSaved(page);
-    await expect(page.getByTestId("detail-impressions")).toContainText("dans le train");
-    expect(hand.taps).toBe(TAPS.bookImpressions.today);
+    await expect
+      .poll(async () => (await storedBook(page, book.id))?.notes)
+      .toBe("Je l'ai commencé dans le train.");
+    expect(hand.taps).toBe(TAPS.bookImpressions.direct);
   });
 });

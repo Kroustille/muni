@@ -1,13 +1,21 @@
-import type { Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 
 import {
+  leaveField,
+  readStore,
+  REMINDER_DAY,
+  seedBareBook,
+  seedBareSeries,
   seedBareSouvenir,
+  seedFullBook,
+  seedFullSeries,
   seedFullSouvenir,
   seedPerson,
   seedPlace,
   storedRow,
   type FieldPattern,
 } from "./direct-edit-helpers";
+import { t } from "./list-helpers";
 
 /**
  * 028 FR-040 as data (T2835): each page, its fields in the order of the page, the gesture of
@@ -16,7 +24,7 @@ import {
  * When a stage builds a page: raise `STAGE_BUILT`, give the page its `walk`, and a `change` to
  * each of its fields. Names of the pages not built yet are the likely ones: the stage sets them.
  */
-export const STAGE_BUILT: number = 1;
+export const STAGE_BUILT: number = 2;
 export const LAST_STAGE = 6;
 
 /** How the walk changes a field once it is open. */
@@ -30,8 +38,11 @@ export type Change =
   /** A name of the shared picker. */
   | { pick: string }
   /** The tap itself changes it. */
-  | { tap: true };
+  | { tap: true }
+  /** A gesture of its own, on what the opening gave. */
+  | { by: (opened: Locator, page: Page) => Promise<void> };
 
+/** `quote:{id}`: a family of fields, one for each citation; the walk takes the first. */
 export type FieldRow = { field: string; pattern: FieldPattern; change?: Change };
 
 export type Walk = {
@@ -46,6 +57,12 @@ export type Walk = {
   always: readonly string[];
 };
 
+/** What a page shows in another state only: a book being read has a page, and no stars. */
+export type OtherState = {
+  seed(page: Page): Promise<{ path: string; id: string }>;
+  fields: readonly FieldRow[];
+};
+
 export type PageRow = {
   page: string;
   stage: 1 | 2 | 3 | 4 | 5 | 6;
@@ -53,6 +70,7 @@ export type PageRow = {
   /** The « + » line, in order; `|` marks where « Autres… » starts. */
   adds: readonly string[];
   walk?: Walk;
+  other?: OtherState;
 };
 
 const line = (field: string, change?: Change): FieldRow => ({ field, pattern: "line", change });
@@ -61,15 +79,53 @@ const choice = (field: string, change?: Change): FieldRow => ({ field, pattern: 
 const date = (field: string, change?: Change): FieldRow => ({ field, pattern: "date", change });
 const people = (field: string, change?: Change): FieldRow => ({ field, pattern: "people", change });
 const toggle = (field: string, change?: Change): FieldRow => ({ field, pattern: "toggle", change });
-const number = (field: string): FieldRow => ({ field, pattern: "number" });
-const person = (field: string): FieldRow => ({ field, pattern: "person" });
+const number = (field: string, change?: Change): FieldRow => ({ field, pattern: "number", change });
+const person = (field: string, change?: Change): FieldRow => ({ field, pattern: "person", change });
 const link = (field: string): FieldRow => ({ field, pattern: "link" });
 const lines = (field: string): FieldRow => ({ field, pattern: "lines" });
-const tags = (field: string): FieldRow => ({ field, pattern: "tags" });
-const pair = (field: string): FieldRow => ({ field, pattern: "pair" });
+const tags = (field: string, change?: Change): FieldRow => ({ field, pattern: "tags", change });
+const pair = (field: string, change?: Change): FieldRow => ({ field, pattern: "pair", change });
 
-/** Someone and somewhere the picker can offer, besides those already on the souvenir. */
-export const KNOWN = { person: "Camille", place: "Annecy" } as const;
+/** What the pickers can offer, besides what the full page already holds. */
+export const KNOWN = {
+  person: "Camille",
+  place: "Annecy",
+  otherPerson: "Alex",
+  book: "Vol de nuit",
+} as const;
+
+/** A status, a star, a chip of « Terminé quand ? »: always on screen, one tap by its name. */
+const press = (role: "tab" | "radio" | "button", name: string): Change => ({
+  by: (opened) => opened.getByRole(role, { name, exact: true }).tap(),
+});
+
+/** A name of the small sheet, which closes on it; the loan's stays open on its day. */
+const name = (who: string, sheet: "closes" | "stays" = "closes"): Change => ({
+  async by(opened, page) {
+    const option = opened.getByTestId("person-sheet-option").filter({ hasText: who });
+    await option.tap();
+    if (sheet === "closes") return;
+    await expect(option).toHaveAttribute("aria-pressed", "true");
+    await page.keyboard.press("Escape");
+  },
+});
+
+const anotherEdition: Change = {
+  by: (opened) => opened.getByRole("button", { name: KNOWN.book }).tap(),
+};
+
+/** « Date de diffusion », another day than the one it has. */
+const anotherAirDate: Change = {
+  async by(opened, page) {
+    await opened.getByTestId("reminder-sheet-date").tap();
+    await page.getByTestId("date-sheet-other").tap();
+    await page.getByTestId("date-sheet-input").fill(REMINDER_DAY.replace("2030", "2029"));
+    await leaveField(page, "enter");
+    await expect(page.getByTestId("date-sheet")).toHaveCount(0);
+    await expect(opened.getByTestId("reminder-sheet-on")).toHaveAttribute("aria-checked", "true");
+    await page.keyboard.press("Escape");
+  },
+};
 
 const souvenirWalk: Walk = {
   async full(page) {
@@ -92,6 +148,53 @@ const souvenirWalk: Walk = {
   always: ["favourite", "date", "title"],
 };
 
+/** Every book, film and citation of the device, and its reminders: an edition writes two books. */
+async function storedWorks(page: Page): Promise<Record<string, unknown>> {
+  const works: Record<string, unknown> = {};
+  for (const store of ["items", "bookQuotes", "movieQuotes"]) {
+    const rows = (await readStore(page, store, "rows")) as Record<string, unknown>[];
+    for (const { fieldsUpdatedAt: _stamps, ...values } of rows) works[String(values.id)] = values;
+  }
+  const reminders = await page.evaluate(() =>
+    Object.entries({ ...localStorage })
+      .filter(([key]) => key.startsWith("muni:movie-release-reminder:"))
+      .map(([key, value]) => [key, JSON.parse(value as string) as { enabled: boolean }] as const)
+      // Turned off is the same as never set.
+      .filter(([, { enabled }]) => enabled),
+  );
+  return { ...works, ...Object.fromEntries(reminders) };
+}
+
+const itemPath = ({ id }: { id: string }) => ({ path: `/items/${id}`, id });
+
+const bookWalk: Walk = {
+  async full(page) {
+    await seedBareBook(page, KNOWN.book);
+    return itemPath((await seedFullBook(page)).book);
+  },
+  async bare(page) {
+    return itemPath(await seedBareBook(page));
+  },
+  ready: "[data-field=title]",
+  stored: storedWorks,
+  always: ["title", "status"],
+};
+
+const seriesWalk: Walk = {
+  async full(page) {
+    await seedPerson(page, KNOWN.otherPerson);
+    return itemPath((await seedFullSeries(page)).series);
+  },
+  async bare(page) {
+    return itemPath(await seedBareSeries(page));
+  },
+  ready: "[data-field=title]",
+  stored: storedWorks,
+  always: ["title", "status"],
+};
+
+const ONE_STAR = t("rating.stars_one").replace("{count}", "1");
+
 export const TABLE: readonly PageRow[] = [
   {
     page: "Souvenir",
@@ -112,54 +215,65 @@ export const TABLE: readonly PageRow[] = [
     page: "Livre",
     stage: 2,
     fields: [
-      line("title"),
-      line("author"),
-      person("recommendedBy"),
-      toggle("notOwned"),
-      choice("status"),
-      choice("stars"),
-      number("page"),
-      date("finishedOn"),
-      text("notes"),
-      tags("tags"),
-      pair("series"),
-      choice("mood"),
-      choice("pace"),
-      person("loan"),
-      pair("quote:{id}"),
-      people("edition"),
+      line("title", { type: "L'Anomalie, relu" }),
+      line("author", { type: "H. Le Tellier" }),
+      person("recommendedBy", name(KNOWN.otherPerson)),
+      choice("stars", press("radio", ONE_STAR)),
+      choice("status", press("tab", t("status.reading"))),
+      // Its three answers stay on the page: a choice, not the sheet of a date.
+      choice("finishedOn", press("button", t("finishDate.unknown"))),
+      toggle("notOwned", { tap: true }),
+      text("notes", { type: "Relu d'une traite." }),
+      tags("tags", { type: "train" }),
+      pair("series", { type: "Les Doubles" }),
+      choice("mood", { choose: "apaisant" }),
+      choice("pace", { choose: "lent" }),
+      person("loan", name(KNOWN.person, "stays")),
+      pair("quote:{id}", { type: "Rien n'est jamais certain." }),
+      people("edition", anotherEdition),
     ],
+    // « author » isn't in FR-040: a book added by hand can lack one, and nothing else adds it.
     adds: [
       "notes",
       "recommendedBy",
       "tags",
       "loan",
       "|",
+      "author",
       "mood",
       "pace",
       "series",
       "notOwned",
       "edition",
     ],
+    walk: bookWalk,
+    other: {
+      seed: async (page) =>
+        itemPath(
+          (await seedFullBook(page, { status: "reading", finishedOn: null, pagesRead: 212 })).book,
+        ),
+      fields: [number("page", { type: "230" })],
+    },
   },
   {
     page: "Film, série",
     stage: 2,
     fields: [
-      line("title"),
-      person("recommendedBy"),
-      choice("status"),
-      choice("stars"),
-      date("finishedOn"),
-      text("notes"),
-      tags("tags"),
-      pair("saga"),
-      choice("mood"),
-      choice("pace"),
-      date("reminder"),
-      pair("quote:{id}"),
+      line("title", { type: "Dix pour cent, revu" }),
+      person("recommendedBy", name(KNOWN.otherPerson)),
+      choice("stars", press("radio", ONE_STAR)),
+      choice("status", press("tab", t("status.paused"))),
+      choice("finishedOn", press("button", t("finishDate.unknown"))),
+      text("notes", { type: "Revue d'une traite." }),
+      tags("tags", { type: "canapé" }),
+      pair("saga", { type: "Les agents" }),
+      choice("mood", { choose: "apaisant" }),
+      choice("pace", { choose: "lent" }),
+      date("reminder", anotherAirDate),
+      pair("quote:{id}", { type: "On est une famille." }),
     ],
     adds: ["notes", "recommendedBy", "tags", "saga", "|", "mood", "pace", "reminder"],
+    walk: seriesWalk,
   },
   {
     page: "Recette",

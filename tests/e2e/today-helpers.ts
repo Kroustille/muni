@@ -56,6 +56,7 @@ export function buildSouvenir(title: string, occurredOn: string): Souvenir {
 type LocalStore =
   | "items"
   | "bookQuotes"
+  | "movieQuotes"
   | "souvenirs"
   | "activity_suggestion_snapshot"
   // 022: compositions and their sessions (SC-010 extended).
