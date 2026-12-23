@@ -169,10 +169,11 @@ Agent **edit-checks** (tests only; writes against the interfaces, then rebases o
 
 ## Phase 4: Stage 1 — Docs and rollout (wave 4)
 
-- [ ] T2839 [P] [S1] Add a dated note (« Amended by 028 ») beside each item stage 1 changes: `specs/015-memories-growth/contracts/ui-routes.md` (souvenir detail) and `specs/015-memories-growth/spec.md` (US1); `specs/016-refonte-aube/spec.md` (FR-009), `specs/016-refonte-aube/contracts/ui-routes.md` (bottom bar), `specs/016-refonte-aube/research.md` (R9); `specs/017-personnes-lieux/contracts/ui-routes.md` (Souvenir detail). In `docs/design-specification.md`: the « Champ direct » component (§ 8), the action colour (§ 3.4), « Annuler » (§ 10).
-- [ ] T2840 [S1] Take and review screenshots (mobile light, mobile dark, desktop): a full souvenir, a bare one, a title open, a story open with « OK », the mood choices, the date sheet, the toast, an offer after a crash; 320 px and 200 % text.
+- [x] T2839 [P] [S1] Add a dated note (« Amended by 028 ») beside each item stage 1 changes: `specs/015-memories-growth/contracts/ui-routes.md` (souvenir detail) and `specs/015-memories-growth/spec.md` (US1); `specs/016-refonte-aube/spec.md` (FR-009), `specs/016-refonte-aube/contracts/ui-routes.md` (bottom bar), `specs/016-refonte-aube/research.md` (R9); `specs/017-personnes-lieux/contracts/ui-routes.md` (Souvenir detail). In `docs/design-specification.md`: the « Champ direct » component (§ 8), the action colour (§ 3.4), « Annuler » (§ 10).
+- [x] T2840 [S1] Take and review screenshots (mobile light, mobile dark, desktop): a full souvenir, a bare one, a title open, a story open with « OK », the mood choices, the date sheet, the toast, an offer after a crash; 320 px and 200 % text.
 - [ ] T2841 [S1] Do the rollout check after the deploy (nothing server-specific in the repo):
   - **Server half** (orchestrator, with the private operations notes): the new build serves, no error in the app log. Read the `perf` job's numbers. Update the spec's status line.
+    Done 2026-12-23 on 9cbabb4: healthy, no error in the log, SC-007 green in the `perf` job.
   - **Owner half**, on the installed app, after « Recharger »: the title and the story of a real souvenir, corrected in one touch; a mood, a person, « Hier »; « Annuler » after each; a text typed, the app killed, the words still there; the same in airplane mode; VoiceOver finds, changes and undoes the title and the mood.
 
 ---
@@ -206,7 +207,7 @@ Agent **work-rules**:
 
 Agent **item-sections**:
 
-- [ ] T2848 [S2] Split `src/components/items/item-read-view.tsx` without changing anything on screen: `src/components/items/item-hero.tsx`, `src/components/items/item-quick-actions.tsx`, `src/components/items/item-sections.tsx` (impressions, résumé, informations, titled card). `informationRows` in `src/components/items/item-read-model.ts` splits into catalog facts and settings. Its unit tests stay green.
+- [x] T2848 [S2] Split `src/components/items/item-read-view.tsx` without changing anything on screen: `src/components/items/item-hero.tsx`, `src/components/items/item-quick-actions.tsx`, `src/components/items/item-sections.tsx` (impressions, résumé, informations, titled card). `informationRows` in `src/components/items/item-read-model.ts` splits into catalog facts and settings. Its unit tests stay green.
 
 ### Wave 6: the new parts, mounted nowhere (two agents)
 
