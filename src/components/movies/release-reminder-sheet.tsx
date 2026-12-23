@@ -55,15 +55,14 @@ export function useReleaseReminder(item: Item): ReleaseReminderPrefs {
 export const isReminderSet = ({ enabled, airDate }: ReleaseReminderPrefs): boolean =>
   enabled && airDate !== null;
 
-/** What the sheet did, in a few words; null when nothing changed. */
+/** What the sheet did, in a few words; null when the page shows nothing new. */
 export function reminderMessage(
   before: ReleaseReminderPrefs,
   after: ReleaseReminderPrefs,
 ): string | null {
-  if (before.enabled === after.enabled && before.airDate === after.airDate) return null;
-  if (isReminderSet(before) && !isReminderSet(after)) return t("edit.removed.reminder");
-  if (!isReminderSet(before) && isReminderSet(after)) return t("edit.added.reminder");
-  return t("edit.saved.reminder");
+  if (!isReminderSet(before)) return isReminderSet(after) ? t("edit.added.reminder") : null;
+  if (!isReminderSet(after)) return t("edit.removed.reminder");
+  return before.airDate === after.airDate ? null : t("edit.saved.reminder");
 }
 
 /** A day further than this is a slip of the finger. */

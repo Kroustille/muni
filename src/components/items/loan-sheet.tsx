@@ -86,7 +86,7 @@ export function LoanSheet({
         onPick={async (person) => {
           setFailed(false);
           await picks.pick(
-            loanEdit(id, person.id, loanSince(item, person.id, today)),
+            loanEdit(id, person.id, loanSince(item, today)),
             person.created ? person.id : null,
           );
           focus.leaves(true);

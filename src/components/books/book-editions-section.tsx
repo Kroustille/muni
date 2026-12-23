@@ -358,11 +358,7 @@ function OpenEditionPicker({ onClose, library, item, busy, onPick, children }: E
   }, [library, item, query]);
 
   return (
-    <Sheet
-      open
-      onClose={onClose}
-      title={t("books.editions.link")}
-    >
+    <Sheet open onClose={onClose} title={t("books.editions.link")}>
       <div className="flex flex-col gap-3">
         <TextField
           label={t("books.catalog.search.placeholder")}

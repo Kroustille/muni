@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 
+import { giveFocusBack } from "./direct-edit-scope";
+
 const shown = (selector: string): HTMLElement | null =>
   [...document.querySelectorAll<HTMLElement>(selector)].find((element) =>
     element.checkVisibility(),
@@ -39,7 +41,7 @@ export function useSheetFocus(
       shown(`[data-add], [data-testid="edit-add-more"]`);
     if (next === null) return;
     lost.current = false;
-    next.focus({ preventScroll: true });
+    giveFocusBack(next);
   }, [closings, filled, field]);
 
   const [handle] = useState(() => ({

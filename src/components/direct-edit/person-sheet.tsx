@@ -155,7 +155,8 @@ export function PersonSheetBody({
       tabIndex={-1}
       role="group"
       aria-label={title}
-      className="flex flex-col gap-3 pt-1 outline-none"
+      // `relative` holds the hidden label: below the fold it would stretch the sheet, and shift it.
+      className="relative flex flex-col gap-3 pt-1 outline-none"
     >
       {personId !== null && (children !== undefined || onRemove !== undefined) ? (
         <div className="flex flex-col gap-3 border-b border-trait pb-3">

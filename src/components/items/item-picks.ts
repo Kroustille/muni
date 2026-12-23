@@ -99,7 +99,5 @@ export function recommenderMessage(before: Item, after: Item): string {
   return t(isRecommended(before) ? "edit.saved.recommendedBy" : "edit.added.recommendedBy");
 }
 
-/** From today, unless this person has it already: their day stays (017). */
-export function loanSince(item: Item, personId: string, today: string): string {
-  return item.loanedToPersonId === personId ? (item.loanedAt ?? today) : today;
-}
+/** From today; the day already set stays when only the person changes, as the form did. */
+export const loanSince = (item: Item, today: string): string => item.loanedAt ?? today;

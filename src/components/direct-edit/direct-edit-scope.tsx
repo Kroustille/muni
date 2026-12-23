@@ -51,7 +51,7 @@ const FAILURE_MS = 5000;
 const READ_BACK_MS = 500;
 
 /** Return on a phone's keyboard also comes here: the button must not appear for it. */
-function giveFocusBack(button: HTMLElement): void {
+export function giveFocusBack(button: HTMLElement): void {
   button.dataset.returned = "";
   const forget = () => {
     delete button.dataset.returned;
