@@ -123,6 +123,8 @@ Notes copy: the rating label is « Ta note » (as today); written notes are titl
 
 **Alternatives rejected**: Edit-in-place everywhere (current — a 2 168 px form); a separate `/items/[id]/edit` route (duplicates data loading and split-panel wiring for no gain); autosave on every keystroke in edit mode (surprising for multi-field edits, conflicts with the explicit save status users and tests rely on).
 
+> **Amended by [028 — Tout se modifie dans la fiche](../028-edition-directe/spec.md), 2026-12-23.** Editing where one reads is no longer rejected, and comes page by page (souvenirs first). An empty field takes no room (one « + » line holds them all), a filled one looks like text, one text is open at a time and is saved when left, not at each key; the save status becomes a toast (`role="status"`) with « Annuler ». [Why](../028-edition-directe/spec.md#why-016-said-no-and-what-changed).
+
 ---
 
 ## R10 — Covers: server proxy, server cache, client placeholder

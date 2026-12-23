@@ -21,6 +21,8 @@ Source of truth in code: `src/components/nav-config.ts` (`NAV_SLOTS`, `SETTINGS_
 - `data-testid`: `nav-slot-today`, `nav-slot-library`, `nav-quick-add` (kept), `nav-slot-souvenirs`, `nav-slot-pratiques`.
 - 017's Personnes and Lieux live in **Souvenirs**, in a « Ton carnet » section of the hub next to « Regarder en arrière »; their routes highlight the Souvenirs slot (owner, 2026-12-10).
 
+> **Amended by [028](../../028-edition-directe/spec.md), 2026-12-23.** The bar is also hidden while a text is being edited where it is read (`/souvenirs/[id]` first): it comes back when the text is left, and its room at the end of the page is kept, so nothing jumps. The other pages keep « Hidden on: item edit mode » until their stage.
+
 ## Top-level destinations (SC-004: ≤ 2 taps from any main screen)
 
 | # | Destination | Route | Path (mobile) |

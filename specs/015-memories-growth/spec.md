@@ -55,6 +55,8 @@ The user just had a good moment (a dinner with friends, a hike, a concert, a fir
 4. **Given** no network, **When** the user saves a souvenir, **Then** it is saved locally and synced later with the same conflict rules as other items (001).
 5. **Given** a title made only of spaces, **When** the user taps **Ajouter**, **Then** a validation message appears and nothing is saved.
 
+*Amended by [028 — Tout se modifie dans la fiche](../028-edition-directe/spec.md), 2026-12-23: capture is unchanged. Afterwards, the date, mood, words, people, place and links are added or changed on the souvenir's own page, where they are read; there is no edit form.*
+
 ---
 
 ### User Story 2 - Fil de vie: one timeline of my life (Priority: P1)

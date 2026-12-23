@@ -69,6 +69,8 @@ Same layout with a `MapPin` tile; groups « Souvenirs ici », « Liés », « R�
 - « Où » row: place chips + « Ajouter un lieu » (LinkPicker on Lieux). Replaces the free-text « Lieu » field.
 - Fil de vie and Ce jour-là cards show people and places chips (max 3 + « +2 »).
 
+> **Amended by [028](../../028-edition-directe/spec.md), 2026-12-23.** On a souvenir, an empty « Avec » or « Où » is a button of the « + » line (« + Avec », « + Lieu »); a filled one is a row of chips that open their page, then « Changer », and « Ajouter quelqu'un » / « Ajouter un lieu » are gone from this page. The picker has no « Terminé »: each pick is saved at once, every way of closing keeps them, and one toast with « Annuler » undoes the whole sheet. A person or place deleted elsewhere can be removed from its chip.
+
 ## Merge flow
 
 « Fusionner avec… » → Sheet listing people (search) → pick target → confirmation Sheet: « Fusionner Cam avec Camille ? Les 3 liens de Cam iront vers Camille. La fiche de Cam sera retirée. » · « Fusionner » (primary) / « Annuler ». After merge: navigate to the target page, toast « Fusion faite : tout est maintenant sur Camille. ». Same for places.

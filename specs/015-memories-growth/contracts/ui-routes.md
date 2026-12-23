@@ -29,6 +29,8 @@ Fields: **Titre** (required), **Date** (default today, max today). Submit **Ajou
 
 ## Souvenir detail
 
+> **Amended by [028](../../028-edition-directe/spec.md), 2026-12-23.** `/souvenirs/[id]` is read and edited in the same place: no « Modifier », no edit sheet, no « Enregistrer », and no « Modifications enregistrées » status (`souvenir-save-status` is gone). A tap on the title or the story opens it, the date opens a small sheet, the mood its choices, and « Changer » the picker of « Avec » or « Où »; the heart at the top right is the favourite; the empty fields share one « + » line. Each change is saved on the device at once and shows a toast with « Annuler ». « Supprimer » keeps its undo toast; a souvenir deleted elsewhere offers « Restaurer ».
+
 - Fields as data-model; **Liens**: "Lier un élément" opens a search sheet over local items (not shopping), workouts and plants; chips removable.
 - Delete → undo toast (001 pattern).
 - Save shows **« Modifications enregistrées »** status (same as item detail, `data-testid="souvenir-save-status"`).
