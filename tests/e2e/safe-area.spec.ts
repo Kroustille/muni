@@ -84,11 +84,11 @@ test("every screen starts below the status bar and sticky headers pin right unde
   await page.goto("/");
   expect(await top(page.getByTestId("today-settings"))).toBeGreaterThanOrEqual(STATUS_BAR);
 
-  // An item detail: its back link and « Modifier » sit at the very top of the screen.
+  // An item detail: its back link sits at the very top of the screen.
   await page.goto("/lists/books");
   await addItem(page, "book", "Les Années");
   await openItem(page, "Les Années");
-  expect(await top(page.getByTestId("detail-edit"))).toBeGreaterThanOrEqual(STATUS_BAR);
+  expect(await top(page.getByTestId("detail-back"))).toBeGreaterThanOrEqual(STATUS_BAR);
 
   // Souvenirs: the month header pins at the inset, not under the status bar. A souvenir from
   // quick add gives the Fil de vie its first month.

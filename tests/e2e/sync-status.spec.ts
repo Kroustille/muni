@@ -113,10 +113,7 @@ for (const { name, size } of VIEWPORTS) {
     await context.setOffline(false);
     await openItem(page, "Les Années");
     await context.setOffline(true);
-    await expectClear(page, t("sync.offline"), [
-      page.getByTestId("detail-edit"),
-      page.getByTestId("detail-back"),
-    ]);
+    await expectClear(page, t("sync.offline"), [page.getByTestId("detail-back")]);
 
     // Back online: the line goes (after its short minimum time on screen).
     await context.setOffline(false);
@@ -144,11 +141,8 @@ for (const { name, size } of VIEWPORTS) {
     await openItem(page, "Veiller sur elle");
     release = await holdSync(page);
     await page.reload();
-    await expect(page.getByTestId("detail-edit")).toBeVisible();
-    await expectClear(page, t("sync.syncing"), [
-      page.getByTestId("detail-edit"),
-      page.getByTestId("detail-back"),
-    ]);
+    await expect(page.getByTestId("detail-back")).toBeVisible();
+    await expectClear(page, t("sync.syncing"), [page.getByTestId("detail-back")]);
     release();
     await expect(statusLine(page)).toHaveAttribute("data-state", "idle", { timeout: 10_000 });
   });
