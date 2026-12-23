@@ -78,6 +78,8 @@ export function createAchievementTriggers(deps: AchievementTriggersDeps): Achiev
   let chain: Promise<void> = Promise.resolve();
   let timer: unknown = null;
   let holds = 0;
+  /** Counts the local writes: a silent evaluation that read one must celebrate it. */
+  let localWrites = 0;
   /** What waits for the last release, and whether what it earns celebrates. */
   let due: { celebrate: boolean } | null = null;
 
@@ -92,8 +94,11 @@ export function createAchievementTriggers(deps: AchievementTriggersDeps): Achiev
         markDue(celebrate);
         return;
       }
+      // The local evaluation about to run covers the pulled rows too, and must still celebrate.
+      if (!celebrate && timer !== null) return;
+      const before = localWrites;
       const created = await deps.evaluate();
-      if (!celebrate) return;
+      if (!celebrate && localWrites === before) return;
       for (const achievement of achievementsToCelebrate(created, deps.today())) {
         deps.queue.push(achievementCelebration(achievement));
       }
@@ -137,6 +142,7 @@ export function createAchievementTriggers(deps: AchievementTriggersDeps): Achiev
     },
 
     localWrite() {
+      localWrites += 1;
       if (holds > 0) {
         markDue(true);
         return;
@@ -148,11 +154,7 @@ export function createAchievementTriggers(deps: AchievementTriggersDeps): Achiev
       }, debounceMs);
     },
 
-    syncPulled() {
-      // The local evaluation about to run covers the pulled rows too, and must still celebrate.
-      if (timer !== null) return chain;
-      return run(false, { holdable: true });
-    },
+    syncPulled: () => run(false, { holdable: true }),
 
     hold,
 

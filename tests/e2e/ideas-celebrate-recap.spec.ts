@@ -63,6 +63,8 @@ const celebrations = (page: Page) =>
 test("réalisée → ouverte → réalisée celebrates once, and earns « Première idée réalisée »", async ({
   page,
 }) => {
+  // Two undo toasts and three celebrations, one after the other: over 20 s on a quiet machine.
+  test.slow();
   await recordCelebrations(page);
   await signInReady(page);
   await waitForTodayReady(page);

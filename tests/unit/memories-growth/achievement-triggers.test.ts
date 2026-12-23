@@ -98,6 +98,30 @@ describe("achievement triggers", () => {
     expect(pushed).toEqual(["Premier livre lu"]);
   });
 
+  it("leaves a sync pull still waiting its turn to a local write made meanwhile", async () => {
+    const { triggers, evaluate, pushed, advance } = setup([[], [earned()]]);
+    // The app starts, its first pull lands, and the owner is already ticking something.
+    void triggers.appStarted();
+    void triggers.syncPulled();
+    triggers.localWrite();
+    await triggers.settled();
+    expect(evaluate).toHaveBeenCalledTimes(1);
+    advance(ACHIEVEMENT_EVALUATION_DEBOUNCE_MS);
+    await triggers.settled();
+    expect(pushed).toEqual(["Premier livre lu"]);
+  });
+
+  it("celebrates what a sync pull's evaluation read of a local write made while it ran", async () => {
+    const { triggers, evaluate, pushed } = setup();
+    evaluate.mockImplementationOnce(async () => {
+      triggers.localWrite();
+      await flush();
+      return [earned()];
+    });
+    await triggers.syncPulled();
+    expect(pushed).toEqual(["Premier livre lu"]);
+  });
+
   it("never celebrates backfilled réalisations older than 7 days", async () => {
     const { triggers, pushed } = setup([
       [
