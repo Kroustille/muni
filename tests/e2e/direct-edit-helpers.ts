@@ -40,7 +40,7 @@ const BEHIND_CHANGE = new Set(["people", "link"]);
 const TOGGLES = new Set(["favourite", "notOwned"]);
 
 /** Every shown element of this field (a wide screen may also hold a hidden panel). */
-const fieldBox = (page: Page, field: string): Locator =>
+export const fieldBox = (page: Page, field: string): Locator =>
   page.locator(`[data-field="${field}"][data-pattern]`).filter({ visible: true });
 
 const addButton = (page: Page, field: string): Locator =>

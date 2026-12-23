@@ -1,7 +1,10 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 import { recommendedByLabel } from "../../src/components/fields/labels";
 import type { BookMood, BookStatus, MovieStatus } from "../../src/domain/item";
+import { formatCalendarDateFr } from "../../src/i18n/format";
 import fr from "../../src/i18n/fr.json";
+import { fieldBox, leaveField, openField, typeInField } from "./direct-edit-helpers";
+import { parisDateKey } from "./today-helpers";
 
 export const t = (key: keyof typeof fr): string => fr[key];
 
@@ -119,6 +122,12 @@ export const quickAdd = {
 /** The fiche, on its page or in the desktop split panel (028). */
 export const itemPage = (page: Page): Locator => page.getByTestId("item-page");
 
+/** The title read on the fiche, whichever way it is edited. */
+export const itemTitle = (page: Page): Locator =>
+  itemPage(page)
+    .getByTestId("detail-title")
+    .or(itemPage(page).locator("[data-field=title]").getByTestId("edit-read"));
+
 /** « form »: read, then « Modifier » and « Enregistrer »; « direct »: each field in place (028). */
 export type ItemPageKind = "form" | "direct";
 
@@ -209,12 +218,196 @@ type ItemFieldActions = Record<"set" | "expect", typeof setItemFields>;
 
 const itemFieldsOn: Record<ItemPageKind, ItemFieldActions> = {
   form: { set: setFormFields, expect: expectFormFields },
-  // 028 T2860: open each field with its gesture (`openField`), type, leave, wait for its value.
-  direct: { set: noDirectFieldsYet, expect: noDirectFieldsYet },
+  direct: { set: setDirectFields, expect: expectDirectFields },
 };
 
-async function noDirectFieldsYet(): Promise<void> {
-  throw new Error('setItemFields / expectItemFields: no data-editing="direct" branch yet (T2860)');
+/** Who a person field names, as typed: the page may spell it otherwise (« léa » is Léa). */
+const namedIn = (who: PersonFieldEntry): string =>
+  typeof who === "string" ? who : "pick" in who ? who.pick : who.create;
+
+/** What is read of a field edited in place. */
+const readField = (page: Page, field: string): Locator =>
+  fieldBox(page, field).getByTestId("edit-read");
+
+/** The direct branch of `setItemFields`: each field with its own gesture, saved when it is left. */
+async function setDirectFields(page: Page, values: ItemFieldValues): Promise<void> {
+  const { status, finishedOn, page: reached, series, saga, mood, notOwned } = values;
+  // The status first: it shows or hides the page and the finish day.
+  if (status !== undefined) {
+    await statusTab(page, status).click();
+    await expectDirectFields(page, { status });
+  }
+  if (finishedOn !== undefined) {
+    if (status !== undefined) {
+      // « Terminé quand ? » / « Vu quand ? » of a work just finished: Aujourd'hui by default.
+      await expect(page.getByTestId("finish-date-today")).toHaveAttribute("aria-pressed", "true");
+    }
+    await page.getByTestId("finish-date-other").click();
+    await page.getByTestId("finish-date-day").fill(finishedOn);
+    await page.getByTestId("finish-date-day").press("Enter");
+    await expectDirectFields(page, { finishedOn });
+  }
+  if (reached !== undefined) {
+    await typeAndLeave(page, "page", [String(reached)]);
+    await expectDirectFields(page, { page: reached });
+  }
+  for (const field of ["author", "notes"] as const) {
+    const text = values[field];
+    if (text === undefined) continue;
+    await typeAndLeave(page, field, [text], field === "notes" ? "ok" : "enter");
+    await expectDirectFields(page, { [field]: text });
+  }
+  if (series !== undefined) await typeAndLeave(page, "series", [series.name]);
+  if (saga !== undefined) await typeAndLeave(page, "saga", [saga.name, String(saga.order)]);
+  await expectDirectFields(page, { series, saga });
+  for (const field of ["recommendedBy", "loan"] as const) {
+    if (values[field] === undefined) continue;
+    await setDirectPerson(page, field, values);
+    await expectDirectFields(page, { [field]: values[field] });
+  }
+  if (values.tags !== undefined) await addDirectTags(page, values.tags);
+  if (mood !== undefined) {
+    const choices = await openField(page, "mood");
+    const option = choices.locator(`[data-value="${mood}"]`);
+    // A tap on the current ambiance would remove it.
+    if ((await option.getAttribute("aria-pressed")) === "true") await leaveField(page, "escape");
+    else await option.click();
+    await expectDirectFields(page, { mood });
+  }
+  if (notOwned !== undefined) {
+    if ((await page.getByTestId("detail-not-owned").count()) !== Number(notOwned)) {
+      if (notOwned) await (await openField(page, "notOwned")).click();
+      else await page.getByTestId("detail-got-it").click();
+    }
+    await expectDirectFields(page, { notOwned });
+  }
+}
+
+const statusTab = (page: Page, status: BookStatus | MovieStatus): Locator =>
+  page.getByTestId("detail-status").getByRole("tab", { name: t(`status.${status}`), exact: true });
+
+/** Types in the one or two inputs of a field, then leaves it; it closes once it is saved. */
+async function typeAndLeave(
+  page: Page,
+  field: string,
+  [first, second]: [first: string, second?: string],
+  how: "enter" | "ok" = "enter",
+): Promise<void> {
+  await typeInField(page, field, first);
+  const inputs = fieldBox(page, field).getByTestId("edit-input");
+  if (second !== undefined) await inputs.nth(1).fill(second);
+  await leaveField(page, how);
+  await expect(inputs).toHaveCount(0);
+}
+
+/** Return adds a tag and waits for the next one. */
+async function addDirectTags(page: Page, tags: string[]): Promise<void> {
+  const input = await openField(page, "tags");
+  for (const tag of tags) {
+    await input.fill(tag);
+    await input.press("Enter");
+    await expect(
+      page.getByRole("button", { name: t("edit.tag.remove").replace("{tag}", tag), exact: true }),
+    ).toBeVisible();
+  }
+  await leaveField(page, "escape");
+  await expect(input).toHaveCount(0);
+  await expectDirectFields(page, { tags });
+}
+
+/** In the small sheet of « Conseillé par » or « Prêté à »: a name of the list, a new one, nobody. */
+async function setDirectPerson(
+  page: Page,
+  field: "recommendedBy" | "loan",
+  values: ItemFieldValues,
+): Promise<void> {
+  const who = field === "loan" ? values.loan!.to : values.recommendedBy!;
+  const since = field === "loan" ? values.loan!.since : undefined;
+  const sheet = await openField(page, field);
+  const name = namedIn(who);
+  if (name === "") {
+    await sheet
+      .getByTestId(field === "loan" ? "loan-sheet-return" : "person-sheet-remove")
+      .click();
+    await expect(sheet).toHaveCount(0);
+    return;
+  }
+  await sheet
+    .getByTestId("person-sheet-search")
+    .fill(typeof who === "object" && "search" in who ? who.search : name);
+  const known = sheet
+    .getByTestId("person-sheet-option")
+    .filter({ has: page.getByText(new RegExp(`^${name}$`, "iu")) });
+  const create = sheet.getByTestId("person-sheet-create");
+  if (typeof who === "string") await known.or(create).first().click();
+  else await ("pick" in who ? known : create).click();
+  // « Conseillé par » closes on the name; the loan stays open on its day.
+  if (field === "loan") {
+    const day = sheet.getByTestId("loan-sheet-since");
+    await expect(day).toBeVisible();
+    if (since !== undefined) {
+      await day.click();
+      await page.getByTestId("date-sheet-other").click();
+      await page.getByTestId("date-sheet-input").fill(since);
+      await page.getByTestId("date-sheet-input").press("Enter");
+      await expect(page.getByTestId("date-sheet")).toHaveCount(0);
+      await expect(day).toHaveText(formatCalendarDateFr(since, parisDateKey()));
+    }
+    await sheet.getByRole("button", { name: t("action.close"), exact: true }).click();
+  }
+  await expect(sheet).toHaveCount(0);
+}
+
+/** The direct branch of `expectItemFields`: what is read, nothing is opened. */
+async function expectDirectFields(page: Page, values: ItemFieldValues): Promise<void> {
+  const { status, finishedOn, page: reached, saga, loan, recommendedBy, mood, notOwned } = values;
+  const chip = page.getByTestId("detail-status-chip");
+  if (status !== undefined) {
+    await expect(statusTab(page, status)).toHaveAttribute("aria-selected", "true");
+  }
+  if (finishedOn !== undefined) {
+    await expect(page.getByTestId("finish-date-day")).toHaveValue(finishedOn);
+    await expect(chip).toContainText(formatCalendarDateFr(finishedOn, parisDateKey()));
+  }
+  if (reached !== undefined) {
+    await expect(readField(page, "page")).toHaveText(new RegExp(`^p\\. ${reached}(?!\\d)`, "u"));
+    // The field is ahead of the device, the chip is not.
+    await expect(chip).toHaveText(new RegExp(`p\\. ${reached}$`, "u"));
+  }
+  const texts: [field: string, text: string | undefined][] = [
+    ["author", values.author],
+    ["notes", values.notes],
+    ["series", values.series?.name],
+    [
+      "saga",
+      saga && t("detail.saga").replace("{name}", saga.name).replace("{order}", String(saga.order)),
+    ],
+    ["mood", mood && t(`books.mood.${mood}`)],
+  ];
+  for (const [field, text] of texts) {
+    if (text === "") await expect(fieldBox(page, field)).toHaveCount(0);
+    else if (text !== undefined) await expect(readField(page, field)).toHaveText(text);
+  }
+  for (const [field, who] of [
+    ["recommendedBy", recommendedBy],
+    ["loan", loan?.to],
+  ] as const) {
+    if (who === undefined) continue;
+    const name = namedIn(who);
+    if (name === "") await expect(fieldBox(page, field)).toHaveCount(0);
+    else await expect(readField(page, field)).toContainText(name, { ignoreCase: true });
+  }
+  if (loan?.since !== undefined) {
+    await expect(readField(page, "loan")).toContainText(
+      formatCalendarDateFr(loan.since, parisDateKey()),
+    );
+  }
+  for (const tag of values.tags ?? []) {
+    await expect(readField(page, "tags").getByText(tag, { exact: true })).toBeVisible();
+  }
+  if (notOwned !== undefined) {
+    await expect(page.getByTestId("detail-not-owned")).toHaveCount(Number(notOwned));
+  }
 }
 
 /** One field of the item form, by its exact label. */
