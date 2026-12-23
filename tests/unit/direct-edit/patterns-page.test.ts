@@ -71,7 +71,9 @@ describe("DirectChoice", () => {
     expect(html).toContain('data-field="mood" data-pattern="choice"');
     expect(html).toMatch(/data-testid="edit-read"[^>]*><b>Joyeux<\/b>/u);
     expect(tags(html, "button")).toHaveLength(1);
-    expect(html).toContain("Modifier l&#x27;humeur : Joyeux</button>");
+    expect(html).toMatch(
+      /aria-label="Modifier l&#x27;humeur : Joyeux"[^>]*>Modifier l&#x27;humeur<\/button>/u,
+    );
     expect(html).not.toContain("data-open");
   });
 

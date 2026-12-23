@@ -14,7 +14,7 @@ export function FieldButton({
 }: {
   /** « le titre ». */
   name: string;
-  /** What a chip or a number says, when the text beside it isn't enough. */
+  /** What a chip or a number says, when the text beside it isn't enough: said, not shown. */
   value?: string;
   onOpen(): void;
 }) {
@@ -27,11 +27,10 @@ export function FieldButton({
         size: "sm",
         className: "direct-edit-open",
       })}
+      aria-label={value === undefined ? undefined : t("edit.openValue", { field: name, value })}
       onClick={onOpen}
     >
-      {value === undefined
-        ? t("edit.open", { field: name })
-        : t("edit.openValue", { field: name, value })}
+      {t("edit.open", { field: name })}
     </button>
   );
 }
