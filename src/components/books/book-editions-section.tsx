@@ -195,7 +195,9 @@ function EditionsCard({
                 href={`/items/${sibling.id}`}
                 className="flex min-h-11 flex-wrap items-center rounded-control border border-trait px-3 py-2 text-sm hover:bg-brume"
               >
-                <span className="font-medium">{sibling.title}</span>
+                <span className="min-w-0 font-medium [overflow-wrap:anywhere]">
+                  {sibling.title}
+                </span>
                 {sibling.isbn ? (
                   <span className="ml-2 text-xs text-sourdine">{sibling.isbn}</span>
                 ) : null}
@@ -265,7 +267,7 @@ function OpenEditionPicker({ onClose, library, item, onPick, children }: Edition
                   className="min-h-11 w-full rounded-control border border-trait px-3 py-2 text-left text-sm hover:bg-brume"
                   onClick={() => onPick(candidate.id)}
                 >
-                  <span className="font-medium">{candidate.title}</span>
+                  <span className="font-medium [overflow-wrap:anywhere]">{candidate.title}</span>
                   {candidate.author ? (
                     <span className="mt-0.5 block text-xs text-sourdine">{candidate.author}</span>
                   ) : null}
