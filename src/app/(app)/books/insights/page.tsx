@@ -10,15 +10,11 @@ import {
 import { buildYearInReview, computeBookStats } from "@/application/books/book-stats";
 import { DEFAULT_READING_TIMEZONE } from "@/application/books/reading-activity";
 import { toLocalDateKey } from "@/application/shared/activity-days";
-import {
-  getItemUseCases,
-  getReadingDaysQuery,
-  getReadingInsightDays,
-  getReadingSettingsUseCases,
-} from "@/composition/client";
+import { getItemUseCases, getReadingDaysQuery, getReadingInsightDays } from "@/composition/client";
 import type { Item } from "@/domain/item";
-import { Button } from "@/components/ui/Button";
-import { TextField } from "@/components/ui/TextField";
+import { ReadingGoalSection } from "@/components/books/reading-goal-section";
+import { useReadingGoal } from "@/components/books/use-reading-goal";
+import { EditHint } from "@/components/direct-edit/edit-hint";
 import { displayDate } from "@/components/format-date";
 import { DetailBackLink } from "@/components/DetailBackLink";
 import { cardClasses } from "@/components/ui/Card";
@@ -47,8 +43,7 @@ export default function BookInsightsPage() {
   const [books, setBooks] = useState<Item[]>([]);
   // Every reading day, finish days included (026 FR-019).
   const [days, setDays] = useState<ReadonlySet<string>>(new Set());
-  const [targetCount, setTargetCount] = useState("12");
-  const [savedTarget, setSavedTarget] = useState<number | null>(null);
+  const { target, refresh: refreshGoal } = useReadingGoal(year);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -70,14 +65,8 @@ export default function BookInsightsPage() {
     };
 
     void (async () => {
-      // The goal is read once: a refresh must not replace a number being typed.
-      const goal = await getReadingSettingsUseCases().then((uc) => uc.getAnnualGoal(year));
       const query = await getReadingDaysQuery();
       if (cancelled) return;
-      if (goal) {
-        setSavedTarget(goal.targetCount);
-        setTargetCount(String(goal.targetCount));
-      }
       // A day marked, removed or pulled, and a book changed: the grid follows.
       unsubscribe = query.subscribe(() => {
         clearTimeout(timer);
@@ -91,7 +80,7 @@ export default function BookInsightsPage() {
       clearTimeout(timer);
       unsubscribe?.();
     };
-  }, [year]);
+  }, []);
 
   const finished = useMemo(() => countBooksFinishedInYear(books, year), [books, year]);
   const heatmap = useMemo(() => heatmapForDays(days, year), [days, year]);
@@ -104,48 +93,27 @@ export default function BookInsightsPage() {
   );
   const showYearReview = new Date().getMonth() === 11;
 
-  async function saveGoal() {
-    const parsed = Number(targetCount);
-    if (!Number.isInteger(parsed) || parsed < 1) return;
-    const settings = await getReadingSettingsUseCases();
-    await settings.setAnnualGoal(year, parsed);
-    setSavedTarget(parsed);
-  }
-
-  if (loading) {
+  if (loading || target === undefined) {
     return <main className="p-4" aria-busy="true" />;
   }
-
-  const goalTarget = savedTarget ?? (Number(targetCount) || 1);
-  const progressLabel = `${finished} / ${goalTarget}`;
 
   return (
     <main className="mx-auto flex max-w-3xl flex-col gap-8 p-4">
       <div className="flex flex-col gap-1">
         <DetailBackLink href="/lists/books" label={t("list.books")} />
         <h1>{t("books.insights.stats")}</h1>
+        {/* Without a goal, no number to touch yet. */}
+        {target === null ? null : <EditHint />}
       </div>
 
-      <section className={cardClasses({ className: "flex flex-col gap-4" })}>
-        <h2 className="text-lg font-medium">{t("books.insights.goal.title")}</h2>
-        <TextField
-          label={t("books.insights.goal.target")}
-          value={targetCount}
-          onChange={(event) => setTargetCount(event.target.value)}
-          inputMode="numeric"
-        />
-        <p className="text-sm text-sourdine">{progressLabel}</p>
-        <Button type="button" onClick={() => void saveGoal()}>
-          {t("action.save")}
-        </Button>
-      </section>
+      <ReadingGoalSection year={year} finished={finished} target={target} onSaved={refreshGoal} />
 
       {streak > 0 ? <p className="text-sm">{tPlural("books.insights.streak", streak)}</p> : null}
 
       <section className="flex flex-col gap-3">
         <h2 className="text-lg font-medium">{t("books.insights.activity")}</h2>
         <div
-          className="grid grid-cols-[repeat(auto-fill,minmax(10px,1fr))] gap-1"
+          className="grid grid-cols-[repeat(auto-fill,minmax(0.625rem,1fr))] gap-1"
           data-testid="reading-heatmap"
         >
           {heatmap.map((cell) => (

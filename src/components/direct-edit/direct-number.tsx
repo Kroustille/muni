@@ -135,10 +135,12 @@ export function DirectNumber({
   );
 
   const text = shown === null ? "" : read(shown);
+  /** Refused, with nothing to give back: the message alone. */
+  const nothing = !open && shown === null && step === undefined;
   return (
     <div data-field={field} data-pattern="number" data-open={open ? "" : undefined}>
       {/* Wraps under large system text (200 %) rather than pushing « + » off screen. */}
-      <div className="flex flex-wrap items-center gap-2">
+      <div className={`flex flex-wrap items-center gap-2 ${nothing ? "hidden" : ""}`}>
         {step === undefined ? null : stepButton("less", step.lessLabel)}
         <div ref={typed.root} className="direct-edit" data-open={open ? "" : undefined}>
           {open ? (

@@ -109,6 +109,8 @@ export const TEXT_RULES: Readonly<Record<OwnerKind, Readonly<Record<string, Text
     locationNote: { required: false, max: CULTURE_LOCATION_MAX, lines: "one" },
     notes: { required: false, max: GARDEN_NOTES_MAX, lines: "many" },
   },
+  // One number: nothing to keep after a crash.
+  reading_goal: {},
 };
 
 export function textRulesOf(kind: OwnerKind, field: string): TextRules | undefined {

@@ -82,8 +82,8 @@ export function wireClientGoals(deps: {
       milestones: createIndexedDbPlantsGardenMilestoneRepository(deps.db),
     }),
   };
-  const readingGoals = createIndexedDbReadingGoalRepository(deps.items.meta);
-  const watchGoals = createIndexedDbWatchGoalRepository(deps.items.meta);
+  const readingGoals = createIndexedDbReadingGoalRepository(deps.db);
+  const watchGoals = createIndexedDbWatchGoalRepository(deps.db);
 
   const goalUseCases = createGoalUseCases({
     goals: deps.stores.goals,
@@ -97,7 +97,11 @@ export function wireClientGoals(deps: {
     meta: deps.items.meta,
     idGenerator: deps.idGenerator,
     now: deps.now,
-    subscriptions: [(listener) => deps.items.subscribe(listener), ...(deps.subscriptions ?? [])],
+    subscriptions: [
+      (listener) => deps.items.subscribe(listener),
+      (listener) => readingGoals.subscribe(listener),
+      ...(deps.subscriptions ?? []),
+    ],
   });
 
   const goalReachedEvents = createGoalReachedEvents({

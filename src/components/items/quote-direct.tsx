@@ -99,10 +99,9 @@ function Quote({ kind, quote, meta, color, wordsLeft, onRemoved }: QuoteDirectPr
 const NONE: ReadonlySet<string> = new Set();
 
 /** Asked once for the whole list, when the page opens. */
-export function useQuotesWithWordsLeft(asked: boolean): ReadonlySet<string> {
+export function useQuotesWithWordsLeft(): ReadonlySet<string> {
   const [ids, setIds] = useState(NONE);
   useEffect(() => {
-    if (!asked) return;
     let gone = false;
     void recoverOnce()
       .then(() => getUnfinishedTexts().leftovers())
@@ -112,6 +111,6 @@ export function useQuotesWithWordsLeft(asked: boolean): ReadonlySet<string> {
     return () => {
       gone = true;
     };
-  }, [asked]);
+  }, []);
   return ids;
 }

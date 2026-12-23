@@ -41,6 +41,8 @@ import {
   seedFullTrack,
   seedPerson,
   seedPlace,
+  seedReadingGoal,
+  storedReadingGoal,
   storedRow,
   type FieldPattern,
 } from "./direct-edit-helpers";
@@ -105,10 +107,10 @@ export type PageRow = {
   fields: readonly FieldRow[];
   /** The « + » line, in order; `|` marks where « Autres… » starts. */
   adds: readonly string[];
+  /** Before the rest of its stage. */
+  built?: true;
   walk?: Walk;
   other?: OtherState;
-  /** Built before the rest of its stage. */
-  built?: true;
 };
 
 const line = (field: string, change?: Change): FieldRow => ({ field, pattern: "line", change });
@@ -421,6 +423,15 @@ const goalWalk: Walk = {
     return values;
   },
   always: ["title", "period", "follow"],
+};
+
+/** One goal a year, on this device only: the page without anything is the same one. */
+const readingGoalWalk: Walk = {
+  full: async (page) => ({ path: "/books/insights", id: await seedReadingGoal(page, 12) }),
+  bare: async (page) => ({ path: "/books/insights", id: await seedReadingGoal(page, null) }),
+  ready: "[data-testid=reading-goal]",
+  stored: async (page, year) => ({ target: await storedReadingGoal(page, year) }),
+  always: [],
 };
 
 /** The project and its days: a note is the day's. */
@@ -879,7 +890,14 @@ export const TABLE: readonly PageRow[] = [
     adds: [],
   },
   { page: "Entraînement en cours", stage: 6, fields: [line("title")], adds: [] },
-  { page: "Objectif de lecture", stage: 6, fields: [number("target")], adds: [] },
+  {
+    page: "Objectif de lecture",
+    stage: 6,
+    built: true,
+    fields: [number("target", { type: "20" })],
+    adds: ["target"],
+    walk: readingGoalWalk,
+  },
 ];
 
 export const isBuilt = ({ stage, built }: PageRow): boolean =>

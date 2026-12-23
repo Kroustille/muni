@@ -115,8 +115,7 @@ Never: `aube` as text or as a stand-alone graphic in light (2.59), `trait` as a 
 
 ### 3.4 Usage rules
 
-- **One action colour per screen.** At most one aube-filled control is visible (`data-variant="primary"`, checked by e2e). On mobile the + tile of the bottom bar *is* that action, so in-page actions (list « Ajouter », empty-state buttons) are secondary or quiet while the bar is visible; views that need their own primary (edit mode « Enregistrer », sheets) hide the bar. On desktop the sidebar « Ajouter » uses the aube fill only when the main column shows no primary of its own.
-  *Amended by [028](../specs/028-edition-directe/spec.md), 2026-12-23: a page edited where it is read (souvenirs first) has no edit mode, no « Enregistrer » and no aube control of its own: « OK » under a long text, « Changer » and « + » are quiet or neutral. The bar is hidden while a text is being edited.*
+- **One action colour per screen.** At most one aube-filled control is visible (`data-variant="primary"`, checked by e2e). On mobile the + tile of the bottom bar *is* that action, so in-page actions (list « Ajouter », empty-state buttons) are secondary or quiet while the bar is visible; what has its own primary (a creation page, a sheet) hides the bar, and so does a text being typed. A detail page has none: « OK », « Changer » and « + » are quiet or neutral. On desktop the sidebar « Ajouter » uses the aube fill only when the main column shows no primary of its own.
 - **Aube means good news.** Use it for adding, finishing, remembering, celebrating — not for warnings, badges or decoration.
 - **Plume means "chosen" or "go there".** Links, selected chips, active filters, focus ring.
 - **No red except real errors.** Validation messages, failed save, failed sync. Delete actions are quiet text (`sourdine`), low ratings are just fewer stars, offline is a calm `sourdine` line.
@@ -202,7 +201,7 @@ All hand-built with Tailwind in `src/components/ui/` (constitution: no component
 | **Stars** | 1–5, filled `aube-vif`, empty outline `controle`; read-only (accessible text « 4 étoiles sur 5 ») or interactive radio group (« Ta note »); tapping the current value clears it. |
 | **Toast** | Bottom, above the bar; `carte` (info, undo) or `aube-pale` (celebration); `role="status"`; undo toasts last 5 s, celebrations 4 s; one at a time. |
 | **Field** | Label above (Figtree 600, 13 px), value 16 px, border `controle`, focus 2 px `plume`, error text + border `erreur` with an icon. |
-| **Champ direct** | *(Amended by [028](../specs/028-edition-directe/spec.md), 2026-12-23; souvenirs first.)* A value edited where it is read, with no frame and no pencil. Text: same type and place once touched, 2 px `plume` outline, saved on leaving, quiet « OK » under a long one; pressed or hovered, a light `encre` wash. Choice: all the choices in place, saved on the tap. Date, people: a small sheet without « Enregistrer ». Empty fields: one line of « + » buttons, four then « Autres… ». One hidden « Modifier … » button per field for the keyboard and screen readers; targets ≥ 44 px. On the first three pages, one quiet line: « Touche un texte pour le modifier. » with « Compris ». A number stepped with − and + all day long (« Quantité » of a shopping line) keeps its framed field between them and its unit chips, always open, without a toast; the précision under it is a text to touch, below its own small label. |
+| **Champ direct** | A value edited where it is read ([§ 9](#detail-pages)), with no frame and no pencil. Text keeps its type and its place, with a 2 px `plume` outline once touched; pressed or hovered, a light `encre` wash. |
 | **Empty state** | One short sentence in « tu », one secondary action (the + stays the screen's primary on mobile), optional raven line art. |
 
 ---
@@ -214,21 +213,32 @@ All hand-built with Tailwind in `src/components/ui/` (constitution: no component
 | Job | Capture and glance | Browse and curate |
 | Navigation | Bottom bar, five slots: **Aujourd'hui · Bibliothèque · + · Souvenirs · Pratiques**; Réglages is a gear at the top right of Aujourd'hui | Sidebar with the same tree (Bibliothèque with Recherche and the lists, Souvenirs with « Regarder en arrière », Pratiques with its practices) and an **Ajouter** button; Réglages as a quiet link at the foot, above the sync line; no floating + |
 | Hubs | `/library` (search entry on top, then livres, films et séries, artistes, morceaux, recettes, courses), Souvenirs tabs (fil de vie, souvenirs, objectifs, réalisations) with « Regarder en arrière » (récap, statistiques de lecture, statistiques films et séries) on the fil de vie, `/pratiques` (sport, musique, plantes, projets de code, each with its last-activity line) | same pages, wider column (max ~ 4xl) |
-| Lists | Full-width rows, tabs, Filtres sheet | Same, with list + detail split (row click opens the read view on the right) |
-| Detail | Read view; « Modifier » → edit mode with a sticky save bar, bottom bar hidden | Read view in the split panel |
+| Lists | Full-width rows, tabs, Filtres sheet | Same, with list + detail split (row click opens the page on the right) |
+| Detail | One mode: read and changed in the same place | Same, in the split panel too, with « Ouvrir la fiche » to the full page |
 | Sheets | Bottom sheets | Centred dialogs |
-
-*Amended by [028](../specs/028-edition-directe/spec.md), 2026-12-23: the « Detail » row. Souvenirs, books, films and series have one mode: the page is edited where it is read, with no « Modifier » and no save bar; the split panel behaves as the page, with « Ouvrir la fiche » to the full one. The other pages keep this row until their stage.*
-
-*Amended by [028](../specs/028-edition-directe/spec.md), 2026-12-23: stage 3. Recipes, shopping lines, artists, tracks and ideas follow: every item page has the one mode, and the item form is gone.*
-
-*Amended by [028](../specs/028-edition-directe/spec.md), 2026-12-23: stage 4, réalisations. One the owner wrote has the one mode; one Muni earned stays read-only, with no field and no hint.*
-
-*Amended by [028](../specs/028-edition-directe/spec.md), 2026-12-23: stage 5, compositions. The page has the one mode; the stage and the checklist keep their own gestures.*
 
 Rule: **no page without an entry point**; every top-level destination is within 2 taps on mobile, and every page lights up exactly one slot (`/settings` lights up Aujourd'hui, where its gear lives) ([016 ui-routes](../specs/016-refonte-aube/contracts/ui-routes.md)).
 
 Pratiques rows say what happened last, read from the device so they work offline: « Dernière séance hier », « Séance en cours · Reprendre », « Pratiqué il y a 3 jours », « Dernier arrosage aujourd'hui », « Dernière avancée : hier ». Facts, never reproaches: no streak, no « en retard », no count of missed days; with nothing to tell, the row keeps its plain hint.
+
+### Detail pages
+
+What the owner can change is changed where it is read: no « Modifier », no form, no « Enregistrer ». One kind of value, one gesture, on every page ([fields of each](../specs/028-edition-directe/spec.md#per-page)).
+
+| Value | Gesture |
+|---|---|
+| Text, number, line of a list | Touch it and type; saved on leaving. « OK » under a long text, − and + beside some numbers |
+| Choice | Touch it: the choices open in place, the tap saves |
+| Status, stars, favourite | Always there, one tap |
+| Date, person, loan, links, values that go together | Touch it: a small sheet, saved as it is chosen |
+| What opens something (a person, a web link) | It opens; « Changer » beside it edits it |
+| Nothing yet | « + Humeur »: one line of buttons, four then « Autres… » |
+
+- **Order:** header, quick actions, the owner's words, « Rangement » (filled settings), the « + » line, lists, « Liés », « Résumé », « Informations » (catalogue facts, read only), « Supprimer ».
+- **Saved:** a toast says what was done and offers « Annuler »: « Humeur retirée ». None where the same button undoes it (− and +, a tick).
+- **Refused:** the reason shows under the field. An empty title or an invalid number gives the old one back; a text too long stays open, never cut.
+- **Discovered:** « Touche un texte pour le modifier. » under the header of the first three pages.
+- **Exceptions:** a finished workout keeps « Modifier » then « OK » for its sets, exercises and date. What Muni wrote is read only. Creating keeps its form or sheet, with its button.
 
 ---
 
@@ -250,8 +260,6 @@ Pratiques rows say what happened last, read from the device so they work offline
 | « Votre fil de vie se remplit… » | « Ton fil de vie se remplit au fil de ce que tu vis et notes ici. » |
 | « Supprimer » in red | « Supprimer » quiet, with « Annuler » in the toast |
 
-*Amended by [028](../specs/028-edition-directe/spec.md), 2026-12-23: every undo is labelled « Annuler ». A change saved on its own says what it did in a few words (« Titre modifié », « Humeur retirée ») with « Annuler », for 5 s.*
-
 ---
 
 ## 11. Accessibility
@@ -259,6 +267,7 @@ Pratiques rows say what happened last, read from the device so they work offline
 - Contrast per § 3.3 in both themes; axe checks on the 8 key screens (016 SC-005).
 - Targets ≥ 44×44 px; spacing so adjacent targets do not overlap.
 - Visible `:focus-visible` ring: 2 px `plume`, 2 px offset, on every interactive element; never removed.
+- A field edited in place has one real button, seen on focus and named « Modifier le titre »; the text itself stays text. Tab and Échap leave and save.
 - Sheets trap focus and return it; toasts and save status use `role="status"`.
 - Swipe and long-press always have a single-tap or keyboard equivalent (WCAG 2.5.1).
 - Text scales to 200 % without clipping; layouts work at 320 px.
@@ -292,6 +301,7 @@ Tracked in [016 tasks](../specs/016-refonte-aube/tasks.md) (T1601–T1690). Roll
 | 8 | Themes | Light and dark both designed; Clair · Sombre · Système kept |
 | 9 | Contrast tokens | `aube-vif`, `aube-texte`, `controle`, `erreur`, `erreur-pale` added to meet AA |
 | 10 | Pratiques *(2026-12-10)* | The fifth slot is **Pratiques** (`/pratiques`, `Sprout`): sport, musique, plantes one tap away with an offline last-activity line. « Plus » is gone: Récap and statistics go to Souvenirs (« Regarder en arrière »), Recherche to Bibliothèque, Réglages to a gear on Aujourd'hui (sidebar foot on desktop); `/more` redirects |
+| 11 | Detail pages *(2026-12-22)* | One mode, edited where they are read; « Modifier » and its form are gone, except on a finished workout ([028](../specs/028-edition-directe/spec.md)) |
 
 ---
 

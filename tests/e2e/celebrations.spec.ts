@@ -16,7 +16,13 @@ import {
   t,
   tapQuickAddManualRow,
 } from "./list-helpers";
-import { fieldBox, leaveField, openField } from "./direct-edit-helpers";
+import {
+  expectReadingGoal,
+  fieldBox,
+  leaveField,
+  openField,
+  setReadingGoal,
+} from "./direct-edit-helpers";
 import { openListTab, row, seedItems, swipeRow } from "./list-row-helpers";
 import { buildItem, seedLocal } from "./today-helpers";
 
@@ -379,11 +385,8 @@ test("the book that reaches the year's reading goal says so", async ({ page }) =
     { type: "book", title: "Kiffe kiffe demain", status: "reading" },
   ]);
   await page.goto("/books/insights");
-  await page.getByLabel(t("books.insights.goal.target")).fill("2");
-  await page.getByRole("button", { name: selectors.actionSave, exact: true }).click();
-  // Once saved, the line keeps the saved goal whatever is typed next: the write has landed.
-  await page.getByLabel(t("books.insights.goal.target")).fill("3");
-  await expect(page.getByText("1 / 2")).toBeVisible();
+  await setReadingGoal(page, 2);
+  await expectReadingGoal(page, 1, "2 livres");
 
   await openBook(page, "Kiffe kiffe demain");
   await setDetailStatus(page, selectors.statusRead);

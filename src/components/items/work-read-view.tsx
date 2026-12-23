@@ -180,7 +180,7 @@ function WorkPage({
       />
       <AddLine fields={adds} />
 
-      <ItemQuotes item={item} direct />
+      <ItemQuotes item={item} />
       {readingDays.section !== null ? <ReadingDaysSection {...readingDays.section} /> : null}
       {series ? <ItemEpisodes item={item} onSave={saveEpisode} /> : null}
       {type === "book" ? (

@@ -12,6 +12,7 @@ import type { PracticeExercisePatch } from "@/application/music-practice/exercis
 import type { NamedEntityPatch } from "@/application/people-places/people-places-use-cases";
 import type { CulturePatch } from "@/application/plants-garden/culture-use-cases";
 import type { PlantPatch } from "@/application/plants-garden/plant-use-cases";
+import type { AnnualGoalEdit } from "@/application/shared/annual-goal";
 import type { Achievement } from "@/domain/achievement";
 import type { BookQuote } from "@/domain/book-quote";
 import type { CodeProject } from "@/domain/code-project";
@@ -32,7 +33,8 @@ import type { VegetableCulture } from "@/domain/vegetable-culture";
 /**
  * What can be edited in its own page (028). Later stages add theirs. `recipe_source`: a recipe, by
  * its id, for its ouvrage and page. `cookbook`: the ouvrage itself, shared by all its recipes.
- * `code_progress`: a project's day, by its `projectDayId`.
+ * `code_progress`: a project's day, by its `projectDayId`. `reading_goal`: the books of a year, by
+ * that year.
  */
 export type OwnerKind =
   | "souvenir"
@@ -54,7 +56,8 @@ export type OwnerKind =
   | "composition_session"
   | "practice_exercise"
   | "plant"
-  | "culture";
+  | "culture"
+  | "reading_goal";
 export type OwnerRef = { kind: OwnerKind; id: string };
 export type FieldRef = { owner: OwnerRef; field: string };
 
@@ -130,6 +133,10 @@ export type FieldEdit =
   | {
       owner: { kind: "culture"; id: string };
       change: (current: VegetableCulture) => CulturePatch;
+    }
+  | {
+      owner: { kind: "reading_goal"; id: string };
+      change: (current: AnnualGoalEdit) => Partial<AnnualGoalEdit>;
     };
 
 export type UndoStep =

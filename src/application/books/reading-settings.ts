@@ -1,4 +1,4 @@
-import type { ReadingGoalRepository } from "@/application/ports/reading-goal-repository";
+import type { AnnualGoalRepository } from "@/application/ports/annual-goal-repository";
 import type { ReadingGoal } from "@/domain/reading-goal";
 import {
   createAnnualGoalSettings,
@@ -6,7 +6,7 @@ import {
 } from "@/application/shared/annual-goal";
 
 export type ReadingSettingsDeps = {
-  repository: ReadingGoalRepository;
+  repository: AnnualGoalRepository<ReadingGoal>;
   now: () => number;
 };
 

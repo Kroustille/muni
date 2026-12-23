@@ -5,6 +5,7 @@
 - Screen or sheet **Objectif de lecture** : year (default current), target **Nombre de livres** (integer ≥ 1).
 - Progress ring or fraction: `finishedInYear / target` per data-model finish rules.
 - Private — no sharing UI.
+- *Amended by [028](../../028-edition-directe/spec.md), 2026-12-23: the card reads « 3 / 12 livres » and the 12 is touched to be changed, saved on leaving with « Annuler ». A number that can't be a goal is said, and the old one comes back. Without a goal, « 3 livres lus en 2026 » and « + Objectif »; « Annuler » of a first goal removes it.*
 
 ## Activity heatmap
 

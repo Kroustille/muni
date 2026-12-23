@@ -31,6 +31,7 @@ const OWNER_KINDS: Readonly<Record<OwnerKind, true>> = {
   practice_exercise: true,
   plant: true,
   culture: true,
+  reading_goal: true,
 };
 
 /** A stored copy may come from a newer build, which edits more things. */

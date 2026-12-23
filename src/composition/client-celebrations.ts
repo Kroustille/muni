@@ -1,4 +1,5 @@
 import { createSessionCelebrationSeenStore } from "../adapters/browser/celebration-seen-store";
+import type { MuniDb } from "../adapters/indexeddb/db";
 import { createIndexedDbReadingGoalRepository } from "../adapters/indexeddb/reading-goal-repository";
 import { createIndexedDbWatchGoalRepository } from "../adapters/indexeddb/watch-goal-repository";
 import {
@@ -45,14 +46,15 @@ export function getCelebrationQueue(): CelebrationQueue {
  * 015 goals (US3) celebrate through `goalEvents` when a local write reaches a target.
  */
 export function wireClientCelebrations(deps: {
+  db: MuniDb;
   items: ItemUseCases;
   repository: ItemRepository;
   now: () => number;
   /** 015 goal progress; only `local` events celebrate. */
   goalEvents?: GoalProgressEvents;
 }): ItemUseCases {
-  const readingGoals = createIndexedDbReadingGoalRepository(deps.repository.meta);
-  const watchGoals = createIndexedDbWatchGoalRepository(deps.repository.meta);
+  const readingGoals = createIndexedDbReadingGoalRepository(deps.db);
+  const watchGoals = createIndexedDbWatchGoalRepository(deps.db);
   const triggers = createCelebrationTriggers({
     queue: getCelebrationQueue(),
     yearGoals: {

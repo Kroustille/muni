@@ -1,4 +1,4 @@
-import type { WatchGoalRepository } from "@/application/ports/watch-goal-repository";
+import type { AnnualGoalRepository } from "@/application/ports/annual-goal-repository";
 import type { WatchGoal } from "@/domain/watch-goal";
 import {
   createAnnualGoalSettings,
@@ -6,7 +6,7 @@ import {
 } from "@/application/shared/annual-goal";
 
 export type WatchSettingsDeps = {
-  repository: WatchGoalRepository;
+  repository: AnnualGoalRepository<WatchGoal>;
   now: () => number;
 };
 

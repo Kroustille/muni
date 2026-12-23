@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { expectReadingGoal, setReadingGoal } from "./direct-edit-helpers";
 import { signIn, t } from "./list-helpers";
 import {
   expectLitDays,
@@ -53,17 +54,11 @@ test("US3: days in « Ta semaine », slim lines in the thread, one « Livre term
   await page.goto("/books/insights");
   await expectLitDays(page, ["2026-12-17"]);
   const goal = page.getByTestId("goal-card").filter({ hasText: "12 livres en 2026" });
-  const target = page.getByLabel(t("books.insights.goal.target"));
-  await target.fill("12");
-  await page.getByRole("button", { name: t("action.save") }).click();
-  // Once saved, the line keeps the saved goal whatever is typed next: the write has landed.
-  await target.fill("13");
-  await expect(page.getByText("1 / 12", { exact: true })).toBeVisible();
+  await setReadingGoal(page, 12);
+  await expectReadingGoal(page, 1, "12 livres");
   const figures = async () => {
     await page.goto("/books/insights");
-    await expect(page.getByText("1 / 12", { exact: true })).toBeVisible({
-      timeout: SYNC_WITHIN_MS,
-    });
+    await expectReadingGoal(page, 1, "12 livres", { timeout: SYNC_WITHIN_MS });
     await expect(page.getByTestId("year-in-review")).toContainText("Livres lus : 1");
     const byMonth = await page.getByTestId("book-stats").innerText();
     await page.goto("/progression");

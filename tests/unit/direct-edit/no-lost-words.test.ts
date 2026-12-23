@@ -267,6 +267,7 @@ class Device {
       projects: unused,
       projectDays: unused,
       cookbooks: unused,
+      readingGoals: unused,
       people: unused,
       places: unused,
       goals: unused,

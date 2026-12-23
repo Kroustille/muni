@@ -1,11 +1,13 @@
-import type { ReadingGoalRepository } from "@/application/ports/reading-goal-repository";
+import type { AnnualGoalRepository } from "@/application/ports/annual-goal-repository";
 import type { ReadingGoal } from "@/domain/reading-goal";
 import { readingGoalSchema } from "@/domain/reading-goal";
-import type { MetaStore } from "@/application/ports/item-repository";
 import { createIndexedDbAnnualGoalRepository } from "./annual-goal-repository";
+import type { MuniDb } from "./db";
 
 const STORAGE_KEY = "readingGoals" as const;
 
-export function createIndexedDbReadingGoalRepository(meta: MetaStore): ReadingGoalRepository {
-  return createIndexedDbAnnualGoalRepository<ReadingGoal>(meta, STORAGE_KEY, readingGoalSchema);
+export function createIndexedDbReadingGoalRepository(
+  db: MuniDb,
+): AnnualGoalRepository<ReadingGoal> {
+  return createIndexedDbAnnualGoalRepository<ReadingGoal>(db, STORAGE_KEY, readingGoalSchema);
 }

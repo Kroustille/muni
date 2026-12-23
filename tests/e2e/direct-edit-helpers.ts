@@ -22,6 +22,7 @@ import type { Plant } from "../../src/domain/plant";
 import { shoppingQuantityPatch } from "../../src/domain/shopping/item-quantity";
 import type { PracticeExercise } from "../../src/domain/practice-exercise";
 import type { PracticeInstrument } from "../../src/domain/practice-instrument";
+import type { ReadingGoal } from "../../src/domain/reading-goal";
 import type { Souvenir } from "../../src/domain/souvenir";
 import type { VegetableCulture } from "../../src/domain/vegetable-culture";
 import { buildAchievement } from "../unit/memories-growth/fixtures";
@@ -945,3 +946,52 @@ export const seedFullCulture = (
     notes: "Semées à la Saint-Joseph.\nTuteurer dès mai.",
     ...more,
   });
+
+/** The year's reading goal of this device, or none; gives the year. */
+export async function seedReadingGoal(page: Page, targetCount: number | null): Promise<string> {
+  const year = new Date().getFullYear();
+  const goals = targetCount === null ? [] : [{ year, targetCount, fieldsUpdatedAt: {} }];
+  await page.evaluate(async (value) => {
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open("muni");
+      request.onerror = () => reject(request.error);
+      request.onsuccess = () => resolve(request.result);
+    });
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction("meta", "readwrite");
+      tx.objectStore("meta").put(value, "readingGoals");
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+  }, goals);
+  return String(year);
+}
+
+/** The number stored for this year, or null. */
+export async function storedReadingGoal(page: Page, year: string): Promise<number | null> {
+  const lists = (await readStore(page, "meta", "rows")).filter(Array.isArray).flat() as unknown[];
+  const goal = lists.find(
+    (row): row is ReadingGoal =>
+      typeof row === "object" && row !== null && (row as ReadingGoal).year === Number(year),
+  );
+  return goal?.targetCount ?? null;
+}
+
+/** Sets the year's goal on `/books/insights`, and waits for the write. */
+export async function setReadingGoal(page: Page, targetCount: number): Promise<void> {
+  await typeInField(page, "target", String(targetCount));
+  await leaveField(page, "enter");
+  await expect(page.getByTestId("undo-toast")).toBeVisible();
+}
+
+/** « 3 / 12 livres ». */
+export async function expectReadingGoal(
+  page: Page,
+  finished: number,
+  read: string,
+  options?: { timeout: number },
+): Promise<void> {
+  await expect(page.getByTestId("reading-goal-count")).toHaveText(`${finished}\u00a0/`, options);
+  await expect(fieldBox(page, "target").getByTestId("edit-read")).toHaveText(read);
+}

@@ -101,7 +101,7 @@ Navigate to `/books/insights` (or the insights entry on the books tab if linked)
 
 ### Reading goal, heatmap, and streak
 
-1. Set **Objectif de lecture** for the current year to `12`.
+1. On **Objectif de lecture**, tap « + Objectif » (or the number already there), type `12` and leave it. *(Amended by [028](../028-edition-directe/spec.md), 2026-12-23.)*
 2. Mark two different books **Lu** today (or toggle status with sync).
 3. **Activité de lecture** → today’s cell highlighted; goal shows progress such as `2 / 12`.
 4. If yesterday also had qualifying activity, **Série actuelle : N jours** shows `N ≥ 1`.

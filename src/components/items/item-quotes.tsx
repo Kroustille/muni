@@ -1,6 +1,6 @@
 "use client";
 
-import { Pencil, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { getBookQuoteUseCases, getMovieQuoteUseCases } from "@/composition/client";
 import type { Item } from "@/domain/item";
@@ -8,7 +8,6 @@ import { getOpenField, useAnyFieldOpen } from "@/components/direct-edit/open-fie
 import { MultilineField } from "@/components/fields/multiline-field";
 import { domainColor } from "@/components/list-type-visual";
 import { Button } from "@/components/ui/Button";
-import { IconButton } from "@/components/ui/IconButton";
 import { Sheet } from "@/components/ui/Sheet";
 import { TextField } from "@/components/ui/TextField";
 import { t } from "@/i18n";
@@ -19,8 +18,7 @@ import { shownQuotes } from "./quote-edits";
 type QuotesAdapter = {
   list(): Promise<QuoteRow[]>;
   subscribe(listener: () => void): () => void;
-  save(id: string | null, text: string, secondary: string): Promise<void>;
-  remove(id: string): Promise<void>;
+  add(text: string, secondary: string): Promise<unknown>;
 };
 
 function parsePage(value: string): number | null {
@@ -38,12 +36,7 @@ async function bookAdapter(itemId: string): Promise<QuotesAdapter> {
         secondary: quote.page === null ? "" : String(quote.page),
       })),
     subscribe: (listener) => useCases.subscribe(itemId, listener),
-    async save(id, text, secondary) {
-      const page = parsePage(secondary);
-      if (id === null) await useCases.addQuote(itemId, { text, page });
-      else await useCases.updateQuote(id, { text, page });
-    },
-    remove: (id) => useCases.deleteQuote(id),
+    add: (text, secondary) => useCases.addQuote(itemId, { text, page: parsePage(secondary) }),
   };
 }
 
@@ -57,12 +50,11 @@ async function movieAdapter(itemId: string): Promise<QuotesAdapter> {
         secondary: quote.context ?? "",
       })),
     subscribe: (listener) => useCases.subscribe(itemId, listener),
-    async save(id, text, secondary) {
-      const context = secondary.trim() === "" ? null : secondary.trim();
-      if (id === null) await useCases.addQuote(itemId, { text, context });
-      else await useCases.updateQuote(id, { text, context });
-    },
-    remove: (id) => useCases.deleteQuote(id),
+    add: (text, secondary) =>
+      useCases.addQuote(itemId, {
+        text,
+        context: secondary.trim() === "" ? null : secondary.trim(),
+      }),
   };
 }
 
@@ -72,14 +64,14 @@ export function quoted(text: string): string {
 }
 
 /**
- * Read-mode quotes (books, films): Newsreader blocks, added and edited in a sheet. With `direct`
- * (028), each is edited where it is read, inside the page's `DirectEditScope`; adding keeps its sheet.
+ * The citations of a book or a film: Newsreader blocks, each edited where it is read (028), inside
+ * the page's `DirectEditScope`. A new one is written in a sheet.
  */
-export function ItemQuotes({ item, direct = false }: { item: Item; direct?: boolean }) {
+export function ItemQuotes({ item }: { item: Item }) {
   const isBook = item.type === "book";
   const [adapter, setAdapter] = useState<QuotesAdapter | null>(null);
   const [quotes, setQuotes] = useState<QuoteRow[]>([]);
-  const [editing, setEditing] = useState<QuoteRow | "new" | null>(null);
+  const [adding, setAdding] = useState(false);
   const [text, setText] = useState("");
   const [secondary, setSecondary] = useState("");
   const [busy, setBusy] = useState(false);
@@ -98,10 +90,8 @@ export function ItemQuotes({ item, direct = false }: { item: Item; direct?: bool
   const refresh = useCallback(async () => {
     if (!adapter) return;
     const stored = await adapter.list();
-    setQuotes((before) =>
-      direct ? shownQuotes(stored, before, getOpenField()?.ref.owner.id ?? null) : stored,
-    );
-  }, [adapter, direct]);
+    setQuotes((before) => shownQuotes(stored, before, getOpenField()?.ref.owner.id ?? null));
+  }, [adapter]);
 
   useEffect(() => {
     if (!adapter) return;
@@ -113,11 +103,11 @@ export function ItemQuotes({ item, direct = false }: { item: Item; direct?: bool
   const anyFieldOpen = useAnyFieldOpen();
   const wasOpen = useRef(false);
   useEffect(() => {
-    if (direct && wasOpen.current && !anyFieldOpen) void refresh();
+    if (wasOpen.current && !anyFieldOpen) void refresh();
     wasOpen.current = anyFieldOpen;
-  }, [direct, anyFieldOpen, refresh]);
+  }, [anyFieldOpen, refresh]);
 
-  const withWordsLeft = useQuotesWithWordsLeft(direct);
+  const withWordsLeft = useQuotesWithWordsLeft();
   const sectionRef = useRef<HTMLElement>(null);
   /** The citation just deleted with the keyboard: the focus it had goes to « Ajouter une citation ». */
   const removed = useRef<string | null>(null);
@@ -130,34 +120,18 @@ export function ItemQuotes({ item, direct = false }: { item: Item; direct?: bool
         ?.focus({ preventScroll: true });
   }, [quotes]);
 
-  const open = (row: QuoteRow | "new") => {
-    setEditing(row);
-    setText(row === "new" ? "" : row.text);
-    setSecondary(row === "new" ? "" : row.secondary);
+  const open = () => {
+    setAdding(true);
+    setText("");
+    setSecondary("");
   };
 
   const submit = async () => {
     if (!adapter || text.trim() === "") return;
     setBusy(true);
     try {
-      await adapter.save(
-        editing === "new" || editing === null ? null : editing.id,
-        text.trim(),
-        secondary,
-      );
-      setEditing(null);
-      await refresh();
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const remove = async () => {
-    if (!adapter || editing === null || editing === "new") return;
-    setBusy(true);
-    try {
-      await adapter.remove(editing.id);
-      setEditing(null);
+      await adapter.add(text.trim(), secondary);
+      setAdding(false);
       await refresh();
     } finally {
       setBusy(false);
@@ -186,43 +160,20 @@ export function ItemQuotes({ item, direct = false }: { item: Item; direct?: bool
             {t("books.quotes.title")}
           </h2>
           <ul className="flex flex-col gap-3">
-            {quotes.map((quote) =>
-              direct ? (
-                <QuoteDirect
-                  key={quote.id}
-                  kind={isBook ? "book_quote" : "movie_quote"}
-                  quote={quote}
-                  meta={(secondary) => meta({ ...quote, secondary })}
-                  color={color}
-                  wordsLeft={withWordsLeft.has(quote.id)}
-                  onRemoved={(byKey) => {
-                    if (byKey) removed.current = quote.id;
-                    void refresh();
-                  }}
-                />
-              ) : (
-                <li key={quote.id} className="flex items-start gap-2">
-                  <figure
-                    className="min-w-0 flex-1 border-l-3 py-0.5 pl-3"
-                    style={{ borderColor: color }}
-                  >
-                    <blockquote className="font-voice text-[1.0625rem] leading-[1.45] whitespace-pre-wrap">
-                      {quoted(quote.text)}
-                    </blockquote>
-                    {meta(quote) ? (
-                      <figcaption className="mt-1 text-[0.8125rem] font-medium text-sourdine">
-                        {meta(quote)}
-                      </figcaption>
-                    ) : null}
-                  </figure>
-                  <IconButton
-                    label={t("detail.quotes.edit")}
-                    icon={<Pencil className="size-4" strokeWidth={1.75} />}
-                    onClick={() => open(quote)}
-                  />
-                </li>
-              ),
-            )}
+            {quotes.map((quote) => (
+              <QuoteDirect
+                key={quote.id}
+                kind={isBook ? "book_quote" : "movie_quote"}
+                quote={quote}
+                meta={(secondary) => meta({ ...quote, secondary })}
+                color={color}
+                wordsLeft={withWordsLeft.has(quote.id)}
+                onRemoved={(byKey) => {
+                  if (byKey) removed.current = quote.id;
+                  void refresh();
+                }}
+              />
+            ))}
           </ul>
         </>
       ) : null}
@@ -230,32 +181,20 @@ export function ItemQuotes({ item, direct = false }: { item: Item; direct?: bool
         variant="quiet"
         size="sm"
         className="-ml-3 self-start"
-        onClick={() => open("new")}
+        onClick={open}
         data-testid="detail-add-quote"
       >
         <Plus className="size-4" strokeWidth={2} aria-hidden />
         {t("books.quotes.add")}
       </Button>
       <Sheet
-        open={editing !== null}
-        onClose={() => setEditing(null)}
-        title={editing === "new" ? t("books.quotes.add") : t("detail.quotes.edit")}
+        open={adding}
+        onClose={() => setAdding(false)}
+        title={t("books.quotes.add")}
         footer={
-          <div className="flex items-center justify-between gap-2">
-            {editing !== null && editing !== "new" ? (
-              <Button
-                variant="quiet"
-                className="text-sourdine"
-                disabled={busy}
-                onClick={() => void remove()}
-              >
-                {t("action.delete")}
-              </Button>
-            ) : (
-              <span />
-            )}
+          <div className="flex justify-end">
             <Button disabled={busy || text.trim() === ""} onClick={() => void submit()}>
-              {editing === "new" ? t("action.add") : t("action.save")}
+              {t("action.add")}
             </Button>
           </div>
         }

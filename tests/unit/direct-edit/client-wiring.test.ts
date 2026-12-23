@@ -142,6 +142,40 @@ describe("direct edits in the app", () => {
     expect(back).toEqual([{ ...practised[0], fieldsUpdatedAt: back[0]!.fieldsUpdatedAt }]);
   });
 
+  it("change the year's reading goal where every reader sees it, and celebrate nothing", async () => {
+    const client = await import("@/composition/client");
+    const [edits, settings, goals, items] = await Promise.all([
+      client.getDirectEdits(),
+      client.getReadingSettingsUseCases(),
+      client.getGoalUseCases(),
+      client.getItemUseCases(),
+    ]);
+    const year = new Date().getFullYear();
+    const owner = { kind: "reading_goal" as const, id: String(year) };
+    const annual = async () =>
+      Object.values(await goals.listGoals())
+        .flat()
+        .map(({ goal, progress }) => [goal.targetCount, progress.isComplete]);
+    const { id } = await items.createItem("book", "La Peste");
+    await items.updateItem(id, { status: "read" });
+    client.getCelebrationQueue().dismiss();
+    const told = vi.fn();
+    goals.subscribe(told);
+
+    const first = await edits.apply({ owner, change: () => ({ targetCount: 2 }) });
+    expect(await annual()).toEqual([[2, false]]);
+    // Lowered to what is already read: reached, and not by reading.
+    const lowered = await edits.apply({ owner, change: () => ({ targetCount: 1 }) });
+    expect(await annual()).toEqual([[1, true]]);
+    await edits.undo(lowered!.undo);
+    expect(await annual()).toEqual([[2, false]]);
+    await edits.undo(first!.undo);
+    expect(await annual()).toEqual([]);
+    expect(await settings.getAnnualGoal(year)).toBeUndefined();
+    expect(told).toHaveBeenCalledTimes(4);
+    expect(client.getCelebrationQueue().current()).toBeNull();
+  });
+
   it("end the hint of the first pages, for good", async () => {
     const client = await import("@/composition/client");
     const [edits, items] = await Promise.all([client.getDirectEdits(), client.getItemUseCases()]);

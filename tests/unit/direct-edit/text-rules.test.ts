@@ -151,6 +151,7 @@ describe("the limits of the fields", () => {
     },
     recipe_source: () => Promise.reject(new Error("typed in a sheet")),
     cookbook: () => Promise.reject(new Error("typed in a sheet")),
+    reading_goal: () => Promise.reject(new Error("a number")),
     async composition(field, value) {
       const useCases = createMusicCompositionUseCases({
         compositions: memorySyncedStore<MusicComposition>(),

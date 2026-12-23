@@ -1,24 +1,33 @@
 import type { z } from "zod";
 
-import type { MetaKey, MetaStore, MetaValues } from "@/application/ports/item-repository";
+import type { MetaKey } from "@/application/ports/item-repository";
+import type {
+  AnnualGoalRepository,
+  AnnualGoalShape,
+} from "@/application/ports/annual-goal-repository";
+import type { MuniDb } from "./db";
 
 type GoalStorageKey = Extract<MetaKey, "readingGoals" | "watchGoals">;
 
-type AnnualGoalRow = {
-  year: number;
-  targetCount: number;
-  fieldsUpdatedAt: Record<string, string>;
-};
+const channels = new WeakMap<MuniDb, Map<GoalStorageKey, Set<() => void>>>();
 
-export function createIndexedDbAnnualGoalRepository<TGoal extends AnnualGoalRow>(
-  meta: MetaStore,
+/** The listeners of one kind of goals: every repository of one connection shares them. */
+function listenersOf(db: MuniDb, key: GoalStorageKey): Set<() => void> {
+  const channel = channels.get(db) ?? new Map<GoalStorageKey, Set<() => void>>();
+  channels.set(db, channel);
+  const listeners = channel.get(key) ?? new Set();
+  channel.set(key, listeners);
+  return listeners;
+}
+
+/** All the years in one `meta` value, so a year is written in the transaction that read them. */
+export function createIndexedDbAnnualGoalRepository<TGoal extends AnnualGoalShape>(
+  db: MuniDb,
   storageKey: GoalStorageKey,
   schema: z.ZodType<TGoal>,
-): {
-  get(year: number): Promise<TGoal | undefined>;
-  list(): Promise<TGoal[]>;
-  put(goal: TGoal): Promise<void>;
-} {
+): AnnualGoalRepository<TGoal> {
+  const listeners = listenersOf(db, storageKey);
+
   function parseGoals(raw: unknown): TGoal[] {
     if (!Array.isArray(raw)) return [];
     const goals: TGoal[] = [];
@@ -29,23 +38,30 @@ export function createIndexedDbAnnualGoalRepository<TGoal extends AnnualGoalRow>
     return goals;
   }
 
-  async function readAll(): Promise<TGoal[]> {
-    const raw = await meta.get(storageKey);
-    return parseGoals(raw ?? []);
-  }
-
-  async function writeAll(goals: TGoal[]): Promise<void> {
-    await meta.set(storageKey, goals as MetaValues[GoalStorageKey]);
-  }
+  const readAll = async (): Promise<TGoal[]> => parseGoals(await db.get("meta", storageKey));
 
   return {
     get: async (year) => (await readAll()).find((goal) => goal.year === year),
     list: readAll,
-    put: async (goal) => {
-      const goals = await readAll();
-      const next = goals.filter((row) => row.year !== goal.year);
-      next.push(goal);
-      await writeAll(next);
+
+    async update(year, change) {
+      const tx = db.transaction("meta", "readwrite");
+      const goals = parseGoals(await tx.store.get(storageKey));
+      const current = goals.find((goal) => goal.year === year);
+      const next = change(current);
+      if (next !== current) {
+        const others = goals.filter((goal) => goal.year !== year);
+        await tx.store.put(next === undefined ? others : [...others, next], storageKey);
+      }
+      await tx.done;
+      if (next !== current) for (const listener of [...listeners]) listener();
+    },
+
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
     },
   };
 }

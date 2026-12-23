@@ -1,4 +1,5 @@
 import { createBookQuoteUseCases } from "@/application/books/book-quotes";
+import { createReadingSettings } from "@/application/books/reading-settings";
 import { createCookbookUseCases } from "@/application/cookbooks/cookbook-use-cases";
 import { createDirectEdits } from "@/application/direct-edit/direct-edits";
 import { createRemoveIfUnused } from "@/application/direct-edit/remove-if-unused";
@@ -36,6 +37,7 @@ import { InMemoryBookQuoteRepository } from "../../helpers/in-memory-book-quote-
 import { InMemoryItemRepository } from "../../helpers/in-memory-item-repository";
 import { InMemoryMovieQuoteRepository } from "../../helpers/in-memory-movie-quote-repository";
 import { createMemoryCookbookRepository } from "../../helpers/memory-cookbook-repository";
+import { memoryAnnualGoals } from "../../helpers/memory-annual-goals";
 import { memorySyncedStore } from "../../helpers/memory-synced-store";
 import { memoryCodeProjectStores } from "../code-projects/fixtures";
 import { memoryReadingDayStore } from "../reading-days/fixtures";
@@ -154,6 +156,10 @@ export function editWorld() {
     idGenerator,
     now,
   });
+  const readingGoals = createReadingSettings({
+    repository: memoryAnnualGoals(),
+    now,
+  });
   /** Whether « without celebrations » is running, seen at each item write. */
   const quiet = { now: false, atItemWrites: [] as boolean[] };
   const edits = createDirectEdits({
@@ -182,6 +188,7 @@ export function editWorld() {
     practiceExercises,
     plants,
     cultures,
+    readingGoals,
     removeIfUnused: createRemoveIfUnused({
       people,
       places,
@@ -222,6 +229,7 @@ export function editWorld() {
     practiceExercises,
     plants,
     cultures,
+    readingGoals,
     bookQuoteRepository,
     achievements,
     achievementUseCases,

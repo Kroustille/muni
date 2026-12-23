@@ -15,6 +15,7 @@ import type { CodeProgressUseCases } from "../code-projects/progress-use-cases";
 import type { CodeProjectUseCases } from "../code-projects/project-use-cases";
 import type { CookbookUseCases } from "../cookbooks/cookbook-use-cases";
 import type { IdeaUseCases } from "../ideas/idea-use-cases";
+import type { ReadingSettingsUseCases } from "../books/reading-settings";
 import type { ItemUseCases } from "../items";
 import type { AchievementUseCases } from "../memories-growth/achievement-use-cases";
 import type { GoalUseCases } from "../memories-growth/goal-use-cases";
@@ -31,6 +32,7 @@ import type { PracticeExerciseUseCases } from "../music-practice/exercise";
 import type { NamedEntityUseCases } from "../people-places/people-places-use-cases";
 import type { CultureUseCases } from "../plants-garden/culture-use-cases";
 import type { PlantUseCases } from "../plants-garden/plant-use-cases";
+import type { AnnualGoalEdit } from "../shared/annual-goal";
 import { derivedFinishDayPatch } from "../shared/finish-day";
 import { compositionUndoValues } from "./composition-edits";
 import { wholeGoalGroups } from "./goal-edits";
@@ -127,6 +129,7 @@ export type DirectEditsDeps = {
     CultureUseCases,
     "getCulture" | "editCulture" | "softDeleteCulture" | "restoreCulture"
   >;
+  readingGoals: Pick<ReadingSettingsUseCases, "getAnnualGoal" | "editAnnualGoal">;
   removeIfUnused(entity: "person" | "place", id: string): Promise<void>;
   /** Runs « Annuler »: it restores, it never celebrates (D8). */
   withoutCelebrations<T>(task: () => Promise<T>): Promise<T>;
@@ -216,8 +219,30 @@ function projectDayEdits({
   };
 }
 
-/** An ouvrage has no « Supprimer » (010). */
-const neverDeleted = () => Promise.reject(new Error("a cookbook is never deleted"));
+/** An ouvrage has no « Supprimer » (010), nor has a year's goal. */
+const neverDeleted = () => Promise.reject(new Error("this is never deleted"));
+
+/** The goal of a year, named by that year: without one, its number is null. */
+function readingGoalEdits(goals: DirectEditsDeps["readingGoals"]): OwnerEdits {
+  const yearOf = (id: string): number | null => (/^\d{4}$/u.test(id) ? Number(id) : null);
+  const row = ({ targetCount }: AnnualGoalEdit) => ({ deletedAt: null, targetCount });
+  return {
+    async get(id) {
+      const year = yearOf(id);
+      if (year === null) return undefined;
+      return row({ targetCount: (await goals.getAnnualGoal(year))?.targetCount ?? null });
+    },
+    async edit(id, change, undoing) {
+      const year = yearOf(id);
+      if (year === null) throw new EditTargetGoneError();
+      const wanted = (current: AnnualGoalEdit) => change(row(current));
+      const written = await goals.editAnnualGoal(year, wanted, { restoring: undoing });
+      return { before: row(written.before), after: row(written.after) };
+    },
+    remove: neverDeleted,
+    restore: neverDeleted,
+  };
+}
 
 /** One door for every change made in a page (028): it returns what « Annuler » puts back. */
 export function createDirectEdits(deps: DirectEditsDeps): DirectEdits {
@@ -379,6 +404,7 @@ export function createDirectEdits(deps: DirectEditsDeps): DirectEdits {
       remove: (id) => cultures.softDeleteCulture(id),
       restore: (id) => cultures.restoreCulture(id),
     },
+    reading_goal: readingGoalEdits(deps.readingGoals),
   };
 
   async function isGone(owner: OwnerRef): Promise<boolean> {

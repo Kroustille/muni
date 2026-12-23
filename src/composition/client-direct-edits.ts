@@ -35,6 +35,7 @@ export function wireClientDirectEdits(deps: {
   practiceExercises: DirectEditsDeps["practiceExercises"];
   plants: DirectEditsDeps["plants"];
   cultures: DirectEditsDeps["cultures"];
+  readingGoals: DirectEditsDeps["readingGoals"];
   goals: Omit<DirectEditsDeps["goals"], "getGoal">;
   djSets: DirectEditsDeps["djSets"];
   learningPieces: DirectEditsDeps["learningPieces"];
@@ -68,6 +69,7 @@ export function wireClientDirectEdits(deps: {
     practiceExercises: deps.practiceExercises,
     plants: deps.plants,
     cultures: deps.cultures,
+    readingGoals: deps.readingGoals,
     removeIfUnused: createRemoveIfUnused({
       people: deps.peoplePlaces.people,
       places: deps.peoplePlaces.places,

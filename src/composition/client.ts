@@ -571,6 +571,7 @@ function buildClientContext(): Promise<ClientContext> {
 
     // 016 US8: local single-item status writes celebrate; sync keeps the unwrapped use cases.
     const itemUseCases = wireClientCelebrations({
+      db,
       items: wrapLocalWrites(itemUseCasesWithCookbooks, notifyLocalWrite),
       repository,
       now: nowMs,
@@ -605,7 +606,7 @@ function buildClientContext(): Promise<ClientContext> {
     });
 
     const readingSettingsUseCases = createReadingSettings({
-      repository: createIndexedDbReadingGoalRepository(repository.meta),
+      repository: createIndexedDbReadingGoalRepository(db),
       now: () => Date.now(),
     });
 
@@ -822,6 +823,7 @@ function buildClientContext(): Promise<ClientContext> {
         practiceExercises: practiceExerciseUseCases,
         plants: plantUseCases,
         cultures: cultureUseCases,
+        readingGoals: readingSettingsUseCases,
         peoplePlaces: peoplePlaces.peoplePlacesUseCases,
         stores: memoriesGrowthSync.memoriesGrowthStores,
         withoutCelebrations: runAsUndo,
