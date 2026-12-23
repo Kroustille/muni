@@ -47,16 +47,16 @@ export function PairWords({
   const { open, root } = typed;
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const secondRef = useRef<HTMLDivElement>(null);
-  const ground = useGround((at, target) => {
-    if (target instanceof Node && secondRef.current?.contains(target)) openSecond();
-    else if (readRef.current !== null) typed.openAt(offsetAtPoint(readRef.current, at));
-  });
   /** In the tap's own task: iOS shows the keyboard for nothing else. */
   const openSecond = () => {
     typed.openHere();
     const inputs = root.current?.querySelectorAll<HTMLElement>("[data-testid=edit-input]");
     inputs?.[1]?.focus({ preventScroll: true });
   };
+  const ground = useGround((at, target) => {
+    if (target instanceof Node && secondRef.current?.contains(target)) openSecond();
+    else if (readRef.current !== null) typed.openAt(offsetAtPoint(readRef.current, at));
+  });
   // The guillemets stay drawn while the words are typed, so nothing moves.
   const words = `${part.words} direct-edit-text direct-edit-quoted`;
 
