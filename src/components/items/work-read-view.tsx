@@ -324,7 +324,7 @@ function ReadToday(props: ComponentProps<typeof ReadTodayAction>) {
 }
 
 /** « Tes impressions », with its title as soon as there is a word, or a cursor. */
-function WorkImpressions({ item }: { item: Item }) {
+export function WorkImpressions({ item }: { item: Item }) {
   const { id, notes } = item;
   return (
     <>

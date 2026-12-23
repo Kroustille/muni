@@ -66,8 +66,10 @@ describe("the limits of the fields", () => {
         idGenerator: { newId: () => ID },
         now,
       });
-      const book = await useCases.createItem("book", "La Peste");
-      return useCases.updateItem(book.id, { [field]: value });
+      const item = ["artist", "album"].includes(field)
+        ? await useCases.createItem("music_track", "Nightcall", { artist: "Kavinsky" })
+        : await useCases.createItem("book", "La Peste");
+      return useCases.updateItem(item.id, { [field]: value });
     },
     async book_quote(field, value) {
       return newBookQuote({ id: ID, bookItemId: OWNER, text: "Mots", createdAt, [field]: value });

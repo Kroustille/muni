@@ -429,3 +429,65 @@ export async function seedBareSeries(page: Page, title = "Le Bureau des légende
   await seedLocal(page, { items: [series] });
   return series;
 }
+
+const TRACK_LINKS = {
+  spotifyUrl: "https://open.spotify.com/track/0DiWol3AO6WpXZgp0goxAV",
+  soundcloudUrl: "https://soundcloud.com/daftpunk/one-more-time",
+};
+
+/** A track « Écouté » with every field of FR-040. */
+export async function seedFullTrack(
+  page: Page,
+  more: WorkFields = {},
+): Promise<{ track: Item; recommender: Person }> {
+  const recommender = named("Camille");
+  const track = buildItem({
+    type: "music_track",
+    title: "One More Time",
+    artist: "Daft Punk",
+    album: "Discovery",
+    releaseYear: 2001,
+    status: "listened",
+    rating: 4,
+    notes: "Le morceau de la fin de soirée.",
+    recommendedByPersonId: recommender.id,
+    ...TRACK_LINKS,
+    ...more,
+  });
+  await seedLocal(page, { persons: [recommender], items: [track] });
+  return { track, recommender };
+}
+
+/** A track with a title and its artist, « À écouter », nothing else. */
+export async function seedBareTrack(page: Page, title = "Nightcall"): Promise<Item> {
+  const track = buildItem({ type: "music_track", title, artist: "Kavinsky" });
+  await seedLocal(page, { items: [track] });
+  return track;
+}
+
+/** An artist with every field of FR-040. */
+export async function seedFullArtist(
+  page: Page,
+  more: WorkFields = {},
+): Promise<{ artist: Item; recommender: Person }> {
+  const recommender = named("Camille");
+  const artist = buildItem({
+    type: "music_artist",
+    title: "Daft Punk",
+    rating: 5,
+    notes: "Vus à Nîmes, un soir d'été.",
+    recommendedByPersonId: recommender.id,
+    spotifyUrl: "https://open.spotify.com/artist/4tZwfgrHOc3mvqYlEYSvVi",
+    soundcloudUrl: "https://soundcloud.com/daftpunk",
+    ...more,
+  });
+  await seedLocal(page, { persons: [recommender], items: [artist] });
+  return { artist, recommender };
+}
+
+/** An artist with a name, nothing else. */
+export async function seedBareArtist(page: Page, name = "Kavinsky"): Promise<Item> {
+  const artist = buildItem({ type: "music_artist", title: name });
+  await seedLocal(page, { items: [artist] });
+  return artist;
+}

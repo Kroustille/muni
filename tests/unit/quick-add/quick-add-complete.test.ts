@@ -8,13 +8,15 @@ import { ITEM_TYPES, type ItemType } from "@/domain/item";
 describe("« Compléter »", () => {
   const added = (entry: object) => ({ id: "x", ...entry }) as AddedEntry;
 
-  it("opens the page of a book, a film or a souvenir", () => {
-    expect(completeHref(added({ target: "item", itemType: "book" }))).toBe("/items/x");
-    expect(completeHref(added({ target: "item", itemType: "movie" }))).toBe("/items/x");
+  it("opens the page of a souvenir", () => {
     expect(completeHref(added({ target: "souvenir" }))).toBe("/souvenirs/x");
   });
 
-  const direct: readonly ItemType[] = ["book", "movie"];
+  const direct: readonly ItemType[] = ["book", "movie", "music_artist", "music_track"];
+  it.each(direct)("opens the page of %s", (type) => {
+    expect(completeHref(added({ target: "item", itemType: type }))).toBe("/items/x");
+  });
+
   it.each(ITEM_TYPES.filter((type) => !direct.includes(type)))("opens the form of %s", (type) => {
     expect(completeHref(added({ target: "item", itemType: type }))).toBe("/items/x?edit=1");
   });

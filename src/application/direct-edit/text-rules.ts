@@ -16,6 +16,8 @@ export const TEXT_RULES: Readonly<Record<OwnerKind, Readonly<Record<string, Text
   item: {
     title: { required: true, max: ITEM_TITLE_MAX_LENGTH, lines: "one" },
     author: { required: false, max: ITEM_TEXT_MAX_LENGTH, lines: "one" },
+    artist: { required: true, max: ITEM_TEXT_MAX_LENGTH, lines: "one" },
+    album: { required: false, max: ITEM_TEXT_MAX_LENGTH, lines: "one" },
     notes: { required: false, max: ITEM_TEXT_MAX_LENGTH, lines: "many" },
   },
   book_quote: {

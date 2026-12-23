@@ -57,6 +57,9 @@ export const MOVIE_ITEM_FIELD_KEYS = [
 
 const text = itemTextSchema;
 
+/** The release year of a film or a track. */
+export const RELEASE_YEARS = { min: 1000, max: 2100 } as const;
+
 export const movieItemShapeFields = {
   franchiseId: text,
   franchiseName: text,
@@ -91,7 +94,7 @@ export const movieItemShapeFields = {
     .transform((value) => (Array.isArray(value) && value.length === 0 ? null : value))
     .refine(withinTextBudget, TEXT_LIST_TOO_LONG),
   imdbId: text,
-  releaseYear: z.number().int().min(1000).max(2100).nullable(),
+  releaseYear: z.number().int().min(RELEASE_YEARS.min).max(RELEASE_YEARS.max).nullable(),
   catalogRating: z.number().min(0).max(10).nullable(),
   mediaKind: z.enum(MEDIA_KINDS).nullable(),
 };

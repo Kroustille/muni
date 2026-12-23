@@ -3,12 +3,16 @@ import { expect, type Locator, type Page } from "@playwright/test";
 import {
   readStore,
   REMINDER_DAY,
+  seedBareArtist,
   seedBareBook,
   seedBareSeries,
   seedBareSouvenir,
+  seedBareTrack,
+  seedFullArtist,
   seedFullBook,
   seedFullSeries,
   seedFullSouvenir,
+  seedFullTrack,
   seedPerson,
   seedPlace,
   storedRow,
@@ -69,6 +73,8 @@ export type PageRow = {
   /** The « + » line, in order; `|` marks where « Autres… » starts. */
   adds: readonly string[];
   walk?: Walk;
+  /** Built before the other pages of its stage. */
+  built?: boolean;
   other?: OtherState;
 };
 
@@ -80,7 +86,7 @@ const people = (field: string, change?: Change): FieldRow => ({ field, pattern: 
 const toggle = (field: string, change?: Change): FieldRow => ({ field, pattern: "toggle", change });
 const number = (field: string, change?: Change): FieldRow => ({ field, pattern: "number", change });
 const person = (field: string, change?: Change): FieldRow => ({ field, pattern: "person", change });
-const link = (field: string): FieldRow => ({ field, pattern: "link" });
+const link = (field: string, change?: Change): FieldRow => ({ field, pattern: "link", change });
 const lines = (field: string): FieldRow => ({ field, pattern: "lines" });
 const tags = (field: string, change?: Change): FieldRow => ({ field, pattern: "tags", change });
 const pair = (field: string, change?: Change): FieldRow => ({ field, pattern: "pair", change });
@@ -194,6 +200,32 @@ const seriesWalk: Walk = {
   always: ["title", "status"],
 };
 
+const artistWalk: Walk = {
+  async full(page) {
+    await seedPerson(page, KNOWN.otherPerson);
+    return itemPath((await seedFullArtist(page)).artist);
+  },
+  async bare(page) {
+    return itemPath(await seedBareArtist(page));
+  },
+  ready: "[data-field=title]",
+  stored: storedWorks,
+  always: ["title", "stars"],
+};
+
+const trackWalk: Walk = {
+  async full(page) {
+    await seedPerson(page, KNOWN.otherPerson);
+    return itemPath((await seedFullTrack(page)).track);
+  },
+  async bare(page) {
+    return itemPath(await seedBareTrack(page));
+  },
+  ready: "[data-field=title]",
+  stored: storedWorks,
+  always: ["title", "artist", "status"],
+};
+
 const ONE_STAR = t("rating.stars_one").replace("{count}", "1");
 
 export const TABLE: readonly PageRow[] = [
@@ -298,31 +330,35 @@ export const TABLE: readonly PageRow[] = [
     page: "Artiste",
     stage: 3,
     fields: [
-      line("title"),
-      person("recommendedBy"),
-      choice("stars"),
-      text("notes"),
-      link("spotify"),
-      link("soundcloud"),
+      line("title", { type: "Daft Punk (live)" }),
+      person("recommendedBy", name(KNOWN.otherPerson)),
+      choice("stars", press("radio", ONE_STAR)),
+      text("notes", { type: "Vus deux fois." }),
+      link("spotify", { type: "https://open.spotify.com/artist/2" }),
+      link("soundcloud", { type: "https://soundcloud.com/autre" }),
     ],
     adds: ["notes", "recommendedBy", "spotify", "soundcloud"],
+    built: true,
+    walk: artistWalk,
   },
   {
     page: "Morceau",
     stage: 3,
     fields: [
-      line("title"),
-      line("artist"),
-      person("recommendedBy"),
-      choice("status"),
-      choice("stars"),
-      text("notes"),
-      line("album"),
-      number("year"),
-      link("spotify"),
-      link("soundcloud"),
+      line("title", { type: "Aerodynamic" }),
+      line("artist", { type: "Air" }),
+      person("recommendedBy", name(KNOWN.otherPerson)),
+      choice("stars", press("radio", ONE_STAR)),
+      choice("status", press("tab", t("status.to_listen"))),
+      text("notes", { type: "À remettre en voiture." }),
+      line("album", { type: "Homework" }),
+      number("year", { type: "1997" }),
+      link("spotify", { type: "https://open.spotify.com/track/2" }),
+      link("soundcloud", { type: "https://soundcloud.com/autre/titre" }),
     ],
     adds: ["notes", "recommendedBy", "album", "year", "|", "spotify", "soundcloud"],
+    built: true,
+    walk: trackWalk,
   },
   {
     page: "Idée",
@@ -419,4 +455,6 @@ export const TABLE: readonly PageRow[] = [
   { page: "Objectif de lecture", stage: 6, fields: [number("target")], adds: [] },
 ];
 
-export const builtPages = TABLE.filter(({ stage }) => stage <= STAGE_BUILT);
+export const isBuilt = ({ stage, built = false }: PageRow): boolean =>
+  built || stage <= STAGE_BUILT;
+export const builtPages = TABLE.filter(isBuilt);

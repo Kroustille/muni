@@ -204,8 +204,6 @@ export function catalogRows(item: Item): InformationRow[] {
         row("catalogRating", "field.catalogRating", item.catalogRating),
         row("imdb", "field.imdbId", item.imdbId),
       ]);
-    case "music_track":
-      return filled([row("album", "field.album", item.album)]);
     default:
       return [];
   }
@@ -296,7 +294,6 @@ const JOINED_ORDER = [
   "catalogRating",
   "imdb",
   "source",
-  "album",
   "tags",
   "mood",
   "pace",

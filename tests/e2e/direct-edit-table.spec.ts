@@ -4,6 +4,7 @@ import { PHONE, signInReady, t } from "./code-projects-helpers";
 import { fieldNames, leaveField, openField } from "./direct-edit-helpers";
 import {
   builtPages,
+  isBuilt,
   LAST_STAGE,
   STAGE_BUILT,
   TABLE,
@@ -108,9 +109,9 @@ async function expectNoForm(page: Page): Promise<void> {
 }
 
 test("no page waits for a stage already built, and every « + » is a field", () => {
-  for (const { page, stage, walk, fields, adds, other } of TABLE) {
-    const built = stage <= STAGE_BUILT;
-    expect(walk !== undefined, `${page}: \`walk\``).toBe(built);
+  for (const row of TABLE) {
+    const { page, walk, fields, adds, other } = row;
+    expect(walk !== undefined, `${page}: \`walk\``).toBe(isBuilt(row));
     const names = fields.map(({ field }) => field);
     expect(new Set(names).size, `${page}: a field in two places`).toBe(names.length);
     for (const { field } of other?.fields ?? []) expect(names, page).not.toContain(field);

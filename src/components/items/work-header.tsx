@@ -31,7 +31,7 @@ import {
 } from "./item-read-model";
 
 /** « Étoiles ajoutées », « modifiées » or « retirées ». */
-function starsMessage(before: number | null, after: number | null): string {
+export function starsMessage(before: number | null, after: number | null): string {
   if (after === null) return t("edit.removed.stars");
   return t(before === null ? "edit.added.stars" : "edit.saved.stars");
 }
@@ -55,7 +55,6 @@ export function WorkHeader({
 }) {
   const { save } = useDirectEdit();
   const { id, title, rating } = item;
-  const recommender = item.recommendedBy?.trim() ?? "";
   const status = statusChipLabel(item, ctx);
 
   return (
@@ -96,17 +95,7 @@ export function WorkHeader({
           <UnfinishedOffer field="title" />
         </div>
         {item.type === "book" ? <BookAuthor item={item} /> : <FilmMaker item={item} />}
-        {recommender === "" ? null : (
-          <FieldRead
-            field="recommendedBy"
-            pattern="person"
-            name={t("edit.name.recommendedBy")}
-            value={recommender}
-            onOpen={onRecommender}
-          >
-            <HeroRecommender>{recommenderLabel(recommender)}</HeroRecommender>
-          </FieldRead>
-        )}
+        <RecommendedBy item={item} onOpen={onRecommender} />
       </div>
       <HeroChips
         domain={itemDomain(item)}
@@ -129,6 +118,23 @@ export function WorkHeader({
         }
       />
     </ItemHero>
+  );
+}
+
+/** « Conseillé par Camille », under the title; its sheet opens on a tap. */
+export function RecommendedBy({ item, onOpen }: { item: Item; onOpen(): void }) {
+  const name = item.recommendedBy?.trim() ?? "";
+  if (name === "") return null;
+  return (
+    <FieldRead
+      field="recommendedBy"
+      pattern="person"
+      name={t("edit.name.recommendedBy")}
+      value={name}
+      onOpen={onOpen}
+    >
+      <HeroRecommender>{recommenderLabel(name)}</HeroRecommender>
+    </FieldRead>
   );
 }
 

@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 
 import type { Item } from "@/domain/item";
 
+import { MusicReadView } from "./music-read-view";
 import { useTagSuggestions } from "./use-item";
 import { WorkReadView } from "./work-read-view";
 
@@ -22,6 +23,9 @@ export function DirectPage(props: DirectPageProps): ReactNode {
     case "book":
     case "movie":
       return <WorkPage {...props} />;
+    case "music_artist":
+    case "music_track":
+      return <MusicReadView {...props} />;
     default:
       return null;
   }
