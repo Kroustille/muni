@@ -1,5 +1,8 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
+import type { Item } from "../../src/domain/item";
+import { formatCalendarDateFr } from "../../src/i18n/format";
+import { fieldBox, leaveField, openField, storedRow } from "./direct-edit-helpers";
 import {
   addItem,
   closeQuickAdd,
@@ -14,9 +17,6 @@ import {
   tapQuickAddManualRow,
   quickAdd,
 } from "./list-helpers";
-import { formatCalendarDateFr } from "../../src/i18n/format";
-import type { Item } from "../../src/domain/item";
-import { fieldBox, leaveField, openField, storedRow } from "./direct-edit-helpers";
 import { stampOn } from "./reading-days-seed";
 import { buildItem, parisDateKey, seedLocal, waitForTodayReady } from "./today-helpers";
 
@@ -251,9 +251,7 @@ test.describe("the finish day on the page: asked once, then behind its chip (028
     // A plain chip: nothing to touch yet.
     await expect(fieldBox(page, "finishedOn")).toHaveCount(0);
 
-    const read = page
-      .getByTestId("detail-status")
-      .getByRole("tab", { name: selectors.statusRead });
+    const read = page.getByTestId("detail-status").getByRole("tab", { name: selectors.statusRead });
     await read.click();
     for (const answer of ["unknown", "today"] as const) {
       await finish(page, answer).click();
