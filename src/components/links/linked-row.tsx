@@ -89,7 +89,7 @@ export function LinkedRowContent({
         {summary && (date || summary.excerpt || typeLabel) ? (
           <span
             // An excerpt is a glimpse, on one line; « Prêté depuis le 22 déc. » is read whole.
-            className={`text-[0.8125rem] text-sourdine ${detail === null ? "truncate" : ""}`}
+            className={`text-[0.8125rem] text-sourdine ${detail === null ? "truncate" : "[overflow-wrap:anywhere] hyphens-auto"}`}
           >
             {typeLabel ?? date}
             {summary.excerpt ? (
