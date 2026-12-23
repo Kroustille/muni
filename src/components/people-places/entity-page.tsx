@@ -295,8 +295,9 @@ function LiveEntity({
         />
       </div>
 
-      {/* At 200 % text on a 320 px screen, the words go under the tile. */}
-      <header className="flex flex-wrap items-start gap-x-4 gap-y-2">
+      {/* At 200 % text on a 320 px screen, the words go under the tile. With a keyboard, « Modifier
+          le nom » shows above the name: it has room under « ⋯ ». */}
+      <header className="flex flex-wrap items-start gap-x-4 gap-y-2 [@media(hover:hover)]:pt-6">
         <EntityTile kind={kind} name={name} size="lg" />
         <div className="flex min-w-[min(12rem,100%)] flex-1 flex-col">
           <DirectText
@@ -354,7 +355,7 @@ function LiveEntity({
       {sections === null ? (
         <div aria-busy="true" className="min-h-24" />
       ) : sections.length === 0 ? (
-        <p className="text-sourdine" data-testid={`${config.testId}-empty`}>
+        <p className="wrap-anywhere text-sourdine" data-testid={`${config.testId}-empty`}>
           {t(config.pageEmptyKey, { name })}
         </p>
       ) : (

@@ -3,7 +3,11 @@
 import { useEffect, useState } from "react";
 
 import type { ResolvedSouvenirLink } from "@/application/memories-growth/souvenir-links";
-import { getSouvenirUseCases, resolveSouvenirLinks } from "@/composition/client";
+import {
+  getPeoplePlacesUseCases,
+  getSouvenirUseCases,
+  resolveSouvenirLinks,
+} from "@/composition/client";
 import type { Souvenir, SouvenirLink } from "@/domain/souvenir";
 import { linkKey } from "./souvenir-format";
 
@@ -40,12 +44,35 @@ export function useLiveSouvenirs<T>(
   return value;
 }
 
-/** Resolved link targets (title, domain), keyed by `kind:id`; re-resolved when links change. */
+/** Goes up each time a person or a place is written, here or by a sync: renamed, deleted, merged. */
+function useEntityVersion(active: boolean): number {
+  const [version, setVersion] = useState(0);
+  useEffect(() => {
+    if (!active) return;
+    let cancelled = false;
+    let unsubscribes: (() => void)[] = [];
+    const changed = () => setVersion((now) => now + 1);
+    void getPeoplePlacesUseCases().then(({ people, places }) => {
+      if (!cancelled) unsubscribes = [people.subscribe(changed), places.subscribe(changed)];
+    });
+    return () => {
+      cancelled = true;
+      for (const unsubscribe of unsubscribes) unsubscribe();
+    };
+  }, [active]);
+  return version;
+}
+
+/**
+ * Resolved link targets (title, domain), keyed by `kind:id`; re-resolved when links change, and
+ * when a person or a place they may name does.
+ */
 export function useResolvedLinks(
   links: readonly SouvenirLink[],
 ): Map<string, ResolvedSouvenirLink> {
   const [resolved, setResolved] = useState(() => new Map<string, ResolvedSouvenirLink>());
   const signature = links.map(linkKey).join("|");
+  const version = useEntityVersion(links.some(({ kind }) => kind === "person" || kind === "place"));
 
   useEffect(() => {
     let cancelled = false;
@@ -61,7 +88,7 @@ export function useResolvedLinks(
     };
     // Re-resolve only when the set of links changes, not on every new array.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [signature]);
+  }, [signature, version]);
 
   return resolved;
 }

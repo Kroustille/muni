@@ -268,10 +268,21 @@ test.describe("on a phone", () => {
       await openPage(page, entity, kind);
       await typeInField(page, "name", name);
       await leaveField(page, "enter");
-      await expect(toast(page)).toContainText(t("edit.saved.name"));
+      await expect.poll(async () => (await stored(page, entity.id, kind)).name).toBe(name);
     }
 
+    // The toast follows to the next page: undone there, the old name is back there too.
+    await openPage(page, { ...lake, name: "Lac d'Annecy" }, "place");
+    await typeInField(page, "name", "Lac Léman");
+    await leaveField(page, "enter");
+    await expect.poll(async () => (await stored(page, lake.id, "place")).name).toBe("Lac Léman");
+    await expect(toast(page)).toBeVisible();
     await page.goto(`/souvenirs/${souvenir.id}`);
+    await expect(page.getByTestId("souvenir-entity-chip")).toHaveText([
+      "Camille Durand",
+      "Lac Léman",
+    ]);
+    await undo(page).tap();
     await expect(page.getByTestId("souvenir-entity-chip")).toHaveText([
       "Camille Durand",
       "Lac d'Annecy",
@@ -416,7 +427,7 @@ test.describe("on a phone", () => {
     await check("filled");
     await typeInField(page, "name", "Camille Durand");
     await check("the name, open");
-    await leaveField(page, "enter");
+    await leaveField(page, "tap");
     await expect(toast(page)).toBeVisible();
     await toast(page).hover();
     await check("with the toast");
@@ -473,6 +484,7 @@ test.describe("on a computer", () => {
 
     await tabTo(page, button("name"));
     await expect(page.locator(button("name"))).toHaveText("Modifier le nom");
+    await expectApart(page, "« Modifier le nom »");
     await page.keyboard.press("Enter");
     await expect(input(page)).toBeFocused();
     await page.keyboard.type(" Martin");
