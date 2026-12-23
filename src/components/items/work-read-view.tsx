@@ -1,6 +1,13 @@
 "use client";
 
-import { useEffect, useReducer, useRef, useState } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useReducer,
+  useRef,
+  useState,
+  type ComponentProps,
+} from "react";
 
 import { TEXT_RULES } from "@/application/direct-edit/text-rules";
 import { finishDateEdit, itemEdit, statusEdit } from "@/application/direct-edit/work-edits";
@@ -231,7 +238,7 @@ function useFinishQuestion(item: Item) {
   return [state, dispatch] as const;
 }
 
-/** Status, « Terminé quand ? » just after « Lu », « Je l'ai », the page, « J'ai lu aujourd'hui », the next episode. */
+/** Status, « Terminé quand ? » just after « Lu », « Je l'ai », the page, « J'ai lu aujourd'hui » until « Lu », the next episode. */
 function WorkQuickActions({
   item,
   today,
@@ -285,11 +292,34 @@ function WorkQuickActions({
         </div>
       ) : null}
       {pagesStepperApplies(item) ? <ItemPagesField item={item} /> : null}
-      {type === "book" ? <ReadTodayAction book={item} today={readingDays.today} /> : null}
+      {type === "book" && !isFinished(item) ? (
+        <ReadToday book={item} today={readingDays.today} />
+      ) : null}
       {type === "movie" && item.mediaKind === "series" ? (
         <NextEpisodeAction item={item} onSave={onEpisode} />
       ) : null}
     </ItemQuickActions>
+  );
+}
+
+/** « J'ai lu aujourd'hui », until « Lu »: the status it goes with takes the focus it had. */
+function ReadToday(props: ComponentProps<typeof ReadTodayAction>) {
+  const box = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const own = box.current;
+    const page = own?.closest("section");
+    return () => {
+      if (own?.contains(document.activeElement) !== true) return;
+      requestAnimationFrame(() => {
+        const status = page?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
+        if (document.activeElement === document.body) status?.focus({ preventScroll: true });
+      });
+    };
+  }, []);
+  return (
+    <div ref={box}>
+      <ReadTodayAction {...props} />
+    </div>
   );
 }
 

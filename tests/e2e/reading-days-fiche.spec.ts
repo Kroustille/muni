@@ -237,15 +237,43 @@ test.describe("« J'ai lu aujourd'hui » in the fiche (US1)", () => {
     });
   }
 
-  test("a « Lu » book stays « Lu », with its finish day", async ({ page }) => {
+  test("a « Lu » book has no button; its days are still noted, and it stays « Lu »", async ({
+    page,
+  }) => {
     const finishedOn = parisDateKey(-30);
     const id = await openFiche(page, { status: "read", finishedOn });
-    await readButton(page).tap();
-    await expect(toast(page)).toContainText(fill("readingDays.toast.today", { title: DUNE }));
-    await expectMarked(page, true);
-    await expect(statusTab(page, "status.read")).toHaveAttribute("aria-selected", "true");
-    await expect.poll(() => storedDays(page, id)).toEqual([{ day: TODAY, page: null }]);
     await expect(dayRow(page, finishedOn)).toContainText(t("readingDays.finished"));
+    await expect(readButton(page)).toHaveCount(0);
+    await page.getByTestId("reading-days-yesterday").tap();
+    await pickDay(page, TODAY);
+    await expect(toast(page)).toContainText(fill("readingDays.toast.today", { title: DUNE }));
+    await expect(statusTab(page, "status.read")).toHaveAttribute("aria-selected", "true");
+    await expect(dayRows(page)).toHaveCount(3);
+    expect((await storedDays(page, id)).map(({ day }) => day).sort()).toEqual([YESTERDAY, TODAY]);
+  });
+
+  test("a day marked before « Lu » stays in the list, and the button is back with « En cours »", async ({
+    page,
+  }) => {
+    const id = await openFiche(page, { status: "reading", pagesRead: 600 });
+    await readButton(page).tap();
+    await expectMarked(page, true);
+    const marked = await storedDays(page, id);
+    expect(marked).toEqual([{ day: TODAY, page: null }]);
+
+    // « Lu » without a finger: the button goes while it has the focus.
+    await readButton(page).focus();
+    await statusTab(page, "status.read").evaluate((tab: HTMLElement) => tab.click());
+    await expect(readButton(page)).toHaveCount(0);
+    await expect(statusTab(page, "status.read")).toBeFocused();
+    const days = await openField(page, "finishedOn");
+    await days.getByTestId("date-sheet-yesterday").tap();
+    await expect(dayRow(page, YESTERDAY)).toContainText(t("readingDays.finished"));
+    await expect(dayRow(page, TODAY)).toBeVisible();
+    expect(await storedDays(page, id)).toEqual(marked);
+
+    await statusTab(page, "status.reading").tap();
+    await expectMarked(page, true);
   });
 
   test("« Lu » from the list, then « Annuler », puts the page back and records nothing", async ({
@@ -358,18 +386,8 @@ test.describe("« Jours de lecture » (US2)", () => {
     await statusTab(page, "status.read").tap();
     await expect(dayRow(page, TODAY)).toContainText(t("readingDays.finished"));
     await expect(dayRow(page, TODAY).getByRole("button")).toHaveCount(0);
-    await expectMarked(page, true);
     // « 1 livre terminé » is not also « 1 jour de lecture » (FR-016).
     await expect(count(page)).toHaveCount(0);
-
-    // The sheet of the finish day offers no « Retirer ce jour » either.
-    await readButton(page).tap();
-    await expect(page.getByTestId("where-are-you")).toBeVisible();
-    await expect(page.getByTestId("where-are-you-remove")).toHaveCount(0);
-    await page
-      .getByTestId("where-are-you")
-      .getByRole("button", { name: t("action.cancel") })
-      .tap();
 
     const finishedOn = parisDateKey(-5);
     await page.getByTestId("finish-date-other").tap();
@@ -379,7 +397,6 @@ test.describe("« Jours de lecture » (US2)", () => {
     await page.getByTestId("finish-date-day").press("Enter");
     await expect(dayRow(page, finishedOn)).toContainText(t("readingDays.finished"));
     await expect(dayRow(page, TODAY)).toHaveCount(0);
-    await expectMarked(page, false);
     expect(await storedDays(page, id)).toEqual([]);
   });
 

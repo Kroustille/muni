@@ -170,7 +170,6 @@ describe("the order of the page (FR-041)", () => {
       'data-field="stars"',
       'data-field="status"',
       'data-field="notOwned"',
-      'data-testid="read-today"',
       "Tes impressions",
       "Rangement",
       "[quotes]",
@@ -222,6 +221,14 @@ describe("the order of the page (FR-041)", () => {
     expectInOrder(html, ['data-field="status"', 'data-field="page"', 'data-testid="read-today"']);
     expect(html).toContain("p. 212 sur 327");
     expect(html).not.toContain('data-field="stars"');
+  });
+
+  it("offers « J'ai lu aujourd'hui » until the book is read; its days are always listed", () => {
+    for (const status of ["to_read", "reading", "paused", "read"] as const) {
+      const html = render(work({ type: "book", status }));
+      expect(html.includes('data-testid="read-today"'), status).toBe(status !== "read");
+      expect(html, status).toContain("[days]");
+    }
   });
 });
 
