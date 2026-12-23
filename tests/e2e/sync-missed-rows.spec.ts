@@ -72,6 +72,8 @@ test("a row the first device missed arrives after the update, and its unsent boo
   await addItem(first, "book", "1984");
 
   // What the race left: a cursor past « Bel-Ami ». Without the repair, no sync ever brings it.
+  // Away from the app first: a sync already on its way would bring it with the old cursor.
+  await first.goto("/robots.txt");
   await writeMeta(first, { pullCursor: cursor, missedRowsRepair: "done" });
   await first.unroute(SYNC);
   await openAfterSync(first);
