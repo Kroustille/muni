@@ -346,6 +346,7 @@
   "detail.quotes.edit": "Modifier la citation",
   "detail.quotes.text": "Citation",
   "detail.quotes.pageShort": "p. {page}",
+  "detail.quotes.pageMark": "p.",
   "links.title": "Liés",
   "links.link": "Relier à…",
   "links.createSouvenir": "Créer un souvenir",

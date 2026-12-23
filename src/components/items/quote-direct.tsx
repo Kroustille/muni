@@ -68,6 +68,7 @@ function Quote({ kind, quote, meta, color, wordsLeft, onRemoved }: QuoteDirectPr
           value: quote.secondary,
           name: t(isBook ? "edit.name.quotePage" : "edit.name.quoteContext"),
           inputMode: isBook ? "numeric" : "text",
+          mark: isBook ? t("detail.quotes.pageMark") : undefined,
         }}
         edit={(words, second) => quoteEdit({ kind, id: quote.id }, words, second)}
         messages={{ changed: t("edit.saved.quote"), gone: t("edit.quote.gone") }}

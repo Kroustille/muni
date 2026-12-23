@@ -26,6 +26,8 @@ export type PairPart = {
    * a line, and the second part goes under it.
    */
   words?: string;
+  /** On the second part of a long text: « p. », drawn before its input, never in its value. */
+  mark?: string;
 };
 
 export type DirectPairProps = {
@@ -176,6 +178,7 @@ export function DirectPair({
         messageId={messageId}
         onType={(value) => typePart(0, value)}
         second={open ? input(1) : read}
+        mark={second.mark}
         frame={frame}
         onRemove={onRemove && (() => void remove())}
       />

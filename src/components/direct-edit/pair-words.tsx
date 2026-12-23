@@ -28,6 +28,7 @@ export function PairWords({
   messageId,
   onType,
   second,
+  mark,
   frame,
   onRemove,
 }: {
@@ -41,6 +42,8 @@ export function PairWords({
   onType(text: string): void;
   /** Its input while open, else how it reads. */
   second: ReactNode;
+  /** « p. », before its input: the field has its label, so it is for the eyes only. */
+  mark?: string;
   frame(parts: ReactNode): ReactNode;
   onRemove?: () => void;
 }) {
@@ -109,7 +112,20 @@ export function PairWords({
             </div>
             {open || second === null ? null : <div ref={secondRef}>{second}</div>}
           </div>
-          {open ? <div className="pt-2.5">{second}</div> : null}
+          {open ? (
+            <div className="flex items-center gap-2 pt-2.5">
+              {mark === undefined ? null : (
+                <span
+                  aria-hidden
+                  className="text-[0.8125rem] font-medium text-sourdine"
+                  onMouseDown={keepsKeyboard}
+                >
+                  {mark}
+                </span>
+              )}
+              {second}
+            </div>
+          ) : null}
         </>,
       )}
       {open ? null : <FieldButton name={name} onOpen={typed.openHere} />}

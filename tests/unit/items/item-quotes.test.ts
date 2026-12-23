@@ -114,10 +114,13 @@ describe("the list", () => {
 });
 
 describe("a citation on the page", () => {
-  const render = (quote: Partial<QuoteDirectProps["quote"]> = {}) =>
+  const render = (
+    quote: Partial<QuoteDirectProps["quote"]> = {},
+    kind: QuoteDirectProps["kind"] = "book_quote",
+  ) =>
     renderToStaticMarkup(
       createElement(QuoteDirect as FunctionComponent<QuoteDirectProps>, {
-        kind: "book_quote",
+        kind,
         quote: { id: "q1", text: "Le pire", secondary: "112", ...quote },
         meta: (page) => (page === "" ? null : `p. ${page}`),
         color: "red",
@@ -154,6 +157,19 @@ describe("a citation on the page", () => {
     expect(count(html, "edit-remove")).toBe(1);
     expect(count(html, "edit-ok")).toBe(1);
     expect(html).not.toContain('data-testid="edit-open"');
+  });
+
+  it("open, says « p. » beside the number, outside the value and for the eyes only", () => {
+    const mark = /<span aria-hidden="true"[^>]*>p\.<\/span><input[^>]*aria-label="Page"/u;
+    expect(render()).not.toMatch(mark);
+    scope.openField = "quote:q1";
+    const html = render();
+    expect(html).toMatch(mark);
+    expect(html).toMatch(/<input[^>]*value="112"/u);
+    expect(render({ secondary: "" })).toMatch(mark);
+    const film = render({ secondary: "Au bar" }, "movie_quote");
+    expect(film).toContain('value="Au bar"');
+    expect(film).not.toContain("p.</span>");
   });
 
   it("only the touched one is open", () => {
