@@ -327,6 +327,8 @@ The owner is writing an evening's story on the iPhone. A call comes, iOS closes 
 
 *Amended 2026-12-23 (accepted by the owner after stage 2):* « Terminé quand ? » (« Vu quand ? ») shows on the page only right after « Lu » (« Vu ») is touched there, with « Aujourd'hui » already applied. It stays while it is answered, folds behind the next sheet or when the next field opened closes, and doesn't come back. From then on, the status chip of the header is the field: « Lu le 21 déc. », or « Lu » without a known day, opens the « Date » sheet with « Je ne sais plus » after « Autre jour… ». On a work that isn't finished, the chip isn't touched.
 
+*Amended 2026-12-23, as built (stage 5, project):* « Lien » is a line of « Rangement »: its address, « Ouvrir », « Changer ». A day's note is edited in « Tes avancées » only: « Avancé aujourd'hui » and « Hier » on a recorded day, « + note » and « Voir la note » open it there. « Restaurer » on a project deleted elsewhere brings back the ideas deleted with it.
+
 *Amended 2026-12-23, as built (stage 3): the item form is gone; every item page is edited where it is read.*
 
 - *Recette: the notes de cuisine read after the steps. Ingredients and steps are edited line by line, and Return on either opens the next line. A step can hold a line break, typed with Maj + Return on a keyboard; a phone's keyboard has no way to make one. Several lines pasted at once make several lines, undone together; a pasted ingredient's quantity is read from its start. « Ouvrage source » is one line of « Rangement » (title and page); author and ISBN show in its sheet only. An ouvrage created there, then undone, stays in the list: the server refuses a recipe naming a deleted one.*

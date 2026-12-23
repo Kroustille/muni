@@ -128,7 +128,7 @@ function DayNote({
           <Button
             variant="quiet"
             size="sm"
-            className="-mr-3"
+            className="-mx-3"
             aria-label={t("codeProjects.page.addNoteFor", { date })}
             onClick={() => open(NOTE)}
             data-testid="project-day-add-note"
@@ -139,37 +139,40 @@ function DayNote({
         ) : null}
       </div>
       {gone && !held ? <p className="text-sm text-sourdine">{t("codeProjects.day.gone")}</p> : null}
-      <DirectText
-        field={NOTE}
-        name={t("edit.name.dayNote", { date })}
-        value={note}
-        rules={TEXT_RULES.code_progress.note!}
-        className="font-voice text-[1.0625rem] leading-[1.45] italic"
-        placeholder={t("codeProjects.note.placeholder")}
-        edit={(value) =>
-          dayNoteEdit({ projectId, day, recorded: recordedAtOpening.current }, value)
-        }
-        messages={{
-          changed: t("edit.saved.dayNote"),
-          added: t("edit.added.dayNote"),
-          removed: t("edit.removed.dayNote"),
-          tooLong: t("codeProjects.note.tooLong"),
-          gone: t("codeProjects.day.gone"),
-        }}
-        beside={
-          recorded && !gone ? (
-            <Button
-              variant="quiet"
-              size="sm"
-              className="-ml-3 text-sourdine!"
-              onClick={() => void remove()}
-              data-testid="project-day-remove"
-            >
-              {t("codeProjects.day.remove")}
-            </Button>
-          ) : undefined
-        }
-      />
+      {/* Its ring, once open, stays clear of the date. */}
+      <div className="mt-1 empty:hidden">
+        <DirectText
+          field={NOTE}
+          name={t("edit.name.dayNote", { date })}
+          value={note}
+          rules={TEXT_RULES.code_progress.note!}
+          className="font-voice text-[1.0625rem] leading-[1.45] italic"
+          placeholder={t("codeProjects.note.placeholder")}
+          edit={(value) =>
+            dayNoteEdit({ projectId, day, recorded: recordedAtOpening.current }, value)
+          }
+          messages={{
+            changed: t("edit.saved.dayNote"),
+            added: t("edit.added.dayNote"),
+            removed: t("edit.removed.dayNote"),
+            tooLong: t("codeProjects.note.tooLong"),
+            gone: t("codeProjects.day.gone"),
+          }}
+          beside={
+            recorded && !gone ? (
+              <Button
+                variant="quiet"
+                size="sm"
+                className="-ml-3 text-sourdine!"
+                onClick={() => void remove()}
+                data-testid="project-day-remove"
+              >
+                {t("codeProjects.day.remove")}
+              </Button>
+            ) : undefined
+          }
+        />
+      </div>
       {wordsLeft ? <UnfinishedOffer field={NOTE} /> : null}
       {removeFailed ? (
         <p role="alert" className="text-sm font-medium text-erreur">
@@ -180,12 +183,14 @@ function DayNote({
   );
 }
 
+type Days = ReadonlySet<string>;
+
 /**
  * The days of the project whose note has words left by a crash or a refusal (028 US4), asked once,
  * when the page opens; null until then.
  */
-export function useDaysWithWordsLeft(projectId: string): ReadonlySet<string> | null {
-  const [days, setDays] = useState<ReadonlySet<string> | null>(null);
+export function useDaysWithWordsLeft(projectId: string): Days | null {
+  const [days, setDays] = useState<Days | null>(null);
   useEffect(() => {
     let gone = false;
     setDays(null);

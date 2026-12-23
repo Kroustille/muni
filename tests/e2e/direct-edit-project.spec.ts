@@ -44,6 +44,14 @@ import { buildItem, seedLocal } from "./today-helpers";
 const YESTERDAY = localDay(-1);
 const EARLIER = localDay(-3);
 
+/** What this page edits in place; the ideas under it cut their long titles on purpose (024). */
+const EDITED = [
+  "main > header",
+  "[data-testid=project-progress]",
+  "[data-testid=edit-settings]",
+  "[data-testid=project-day-row]",
+].join(", ");
+
 const input = (page: Page) => page.getByTestId("edit-input");
 const toast = (page: Page) => page.getByTestId("undo-toast");
 const title = (page: Page) => page.getByTestId("project-title");
@@ -262,11 +270,11 @@ test.describe("on a phone", () => {
     await seedLocal(page, { codeProjects: [long] });
     await openPage(page, long);
     await setScreen(page, 320, 200);
-    await expectWhole(page, "read");
+    await expectWhole(page, "read", EDITED);
     await expectApart(page, "read");
     for (const field of ["name", "url", "note"]) {
       await openField(page, field);
-      await expectWhole(page, `${field}, open`);
+      await expectWhole(page, `${field}, open`, EDITED);
       await expectApart(page, `${field}, open`);
       await leaveField(page, "escape");
       await expect(input(page)).toHaveCount(0);
@@ -303,7 +311,7 @@ test.describe("on a computer", () => {
     await page.getByTestId("project-yesterday").focus();
     await page.keyboard.press("Enter");
     await expect(input(page)).toBeFocused();
-    await expect(input(page)).toHaveAccessibleName(/^La note du /u);
+    await expect(input(page)).toHaveAccessibleName(/^Note du /u);
     await page.keyboard.press("Tab");
     await expect(page.getByTestId("project-day-remove")).toBeFocused();
     await page.keyboard.press("Enter");

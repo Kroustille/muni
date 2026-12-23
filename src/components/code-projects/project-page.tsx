@@ -3,7 +3,7 @@
 import { CircleCheck, Ellipsis, ExternalLink } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 
 import {
@@ -456,7 +456,15 @@ function ProjectLink({ project: { id, url } }: { project: CodeProject }) {
               {link !== null ? (
                 <>
                   <span className="w-full wrap-anywhere" data-testid="project-link-address">
-                    {displayProjectLink(link)}
+                    {/* A long address goes to the next line after a « / » when it can. */}
+                    {displayProjectLink(link)
+                      .split(/(?<=\/)/u)
+                      .map((part, index) => (
+                        <Fragment key={index}>
+                          {index > 0 ? <wbr /> : null}
+                          {part}
+                        </Fragment>
+                      ))}
                   </span>
                   <a
                     href={link}

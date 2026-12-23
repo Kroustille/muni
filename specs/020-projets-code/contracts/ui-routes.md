@@ -54,6 +54,8 @@ The + of the bottom bar stays the screen's only primary action (one aube per scr
 
 ## Create / edit sheet
 
+*Amended by [028](../../028-edition-directe/spec.md), 2026-12-23: it only creates. A project is edited on its page.*
+
 `Sheet` (native `<dialog>`), `data-testid="project-sheet"`, title « Nouveau projet » or « Modifier le projet ».
 
 | Field | Contract |
@@ -67,6 +69,15 @@ After **Créer**, the project page opens.
 
 ## Project page (`/projects/[id]`)
 
+*Amended by [028](../../028-edition-directe/spec.md), 2026-12-23:*
+
+- *« ⋯ » keeps Archiver / Désarchiver and Supprimer. The name (`project-title`) is edited where it is read.*
+- *The link is in « Rangement », after the summary: its address (`project-link-address`), « Ouvrir » (`project-link`), « Changer ». Without one, « + Lien ».*
+- *A row of « Tes avancées » is no longer one button: its note is edited in place (field `note`, one owner for each day), or « + note » (`project-day-add-note`) opens it. « Retirer ce jour » (`project-day-remove`) shows beside « OK » while it is open.*
+- *« Avancé aujourd'hui », « Hier » on a day already recorded, « + note » (`project-today-note`) and « Voir la note » open that row's note. Today's note is no longer repeated at the top.*
+- *« Relier à… » saves each pick at once.*
+- *A day removed on another device while its note is typed stays, says « Ce jour n'est plus dans tes avancées. » and offers « Restaurer ».*
+
 1. Top bar: « ← Projets » · « ⋯ » (`project-menu`: Modifier, Archiver / Désarchiver, Supprimer).
 2. Header: name (Gabarito 800, 24 px). An « Archivé » chip shows when archived. When a link exists, it shows as `forge.example/someone/carnet ↗` (scheme and `www.` hidden, ellipsis in the middle when long), `target="_blank"`, `rel="noopener noreferrer"`, accessible name « {lien} (s'ouvre dans un nouvel onglet) », `data-testid="project-link"`.
 3. Progress block (`data-testid="project-progress"`):
@@ -79,6 +90,8 @@ After **Créer**, the project page opens.
 7. Empty history: « Quand tu avances, un geste suffit : tu retrouveras ici les jours où tu as travaillé dessus. »
 
 ## Sheets
+
+*Amended by [028](../../028-edition-directe/spec.md), 2026-12-23: the sheet « Day » is gone, and « Note » opens from Aujourd'hui only.*
 
 | Sheet | Contents | Test id |
 |---|---|---|
