@@ -266,7 +266,9 @@ export function UndoDeleteProvider({
           // takes the focus from it (028).
           "data-keeps-typing": "",
           onMouseDown: (event) => event.preventDefault(),
-          onPointerEnter: () => slot.setPaused("pointer", true),
+          // Moved or put down there: a mouse at rest where the toast comes up must not hold it.
+          onPointerMove: () => slot.setPaused("pointer", true),
+          onPointerDown: () => slot.setPaused("pointer", true),
           onPointerLeave: () => slot.setPaused("pointer", false),
           onFocus: () => slot.setPaused("focus", true),
           onBlur: resumeUnlessInside,

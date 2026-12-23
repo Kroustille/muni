@@ -11,6 +11,7 @@ import {
   openField,
   seedFullBook,
   seedFullSouvenir,
+  seedPerson,
   sendToBackground,
   storedRow,
 } from "./direct-edit-helpers";
@@ -110,17 +111,19 @@ const BOOK: Kept = {
   async start(page, text) {
     await signInReady(page);
     // Being read, and without another edition: alone on its line, in the tab the list opens on.
-    const { book, recommender } = await seedFullBook(page, {
+    const person = await seedPerson(page, "Noé");
+    const { book } = await seedFullBook(page, {
       status: "reading",
       finishedOn: null,
       workId: null,
+      links: [{ kind: "person", id: person.id }],
       ...(text ? { notes: text } : {}),
     });
     return {
       id: book.id,
       path: `/items/${book.id}`,
       before: book.notes ?? "",
-      person: { path: `/people/${recommender.id}`, name: recommender.name },
+      person: { path: `/people/${person.id}`, name: person.name },
       writeElsewhere: (change) =>
         push(
           page,

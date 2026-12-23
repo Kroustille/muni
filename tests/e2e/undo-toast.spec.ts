@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import fr from "../../src/i18n/fr.json";
+import { seedBareBook } from "./direct-edit-helpers";
 import { quickAdd, signIn } from "./list-helpers";
 import { row, seedItems, swipeRow } from "./list-row-helpers";
 
@@ -43,6 +44,24 @@ test("the toast waits under the pointer, the focus and a sheet, then leaves", as
 
   await page.clock.fastForward(5_000);
   await expect(toast(page)).toHaveCount(0);
+});
+
+test("a mouse at rest where the toast comes up does not hold it", async ({ page }) => {
+  await signIn(page);
+  const deleteFromTheKeyboard = async (title: string) => {
+    const { id } = await seedBareBook(page, title);
+    await page.goto(`/items/${id}`);
+    await page.getByTestId("detail-delete").focus();
+    await page.keyboard.press("Enter");
+    await expect(toast(page)).toBeVisible();
+  };
+  await deleteFromTheKeyboard("Vol de nuit");
+  const { x, y, width, height } = (await toast(page).boundingBox())!;
+  await expect(toast(page)).toHaveCount(0, { timeout: 8_000 });
+
+  await page.mouse.move(x + width / 4, y + height / 2);
+  await deleteFromTheKeyboard("Terre des hommes");
+  await expect(toast(page)).toHaveCount(0, { timeout: 8_000 });
 });
 
 test("the toast sits above the keyboard and leaves the text its focus", async ({ page }) => {

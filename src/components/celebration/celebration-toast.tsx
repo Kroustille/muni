@@ -83,7 +83,9 @@ export function CelebrationToast() {
             ? "w-full"
             : "celebration-toast pointer-events-auto flex w-full items-center gap-1 rounded-[1.125rem] border border-[color-mix(in_srgb,var(--aube)_40%,var(--trait))] bg-[linear-gradient(160deg,var(--aube-pale),var(--carte)_75%)] py-1.5 pr-1 pl-3 text-encre shadow-carte"
         }
-        onPointerEnter={queue.pause}
+        // Moved or put down there: a mouse at rest where it comes up must not hold it.
+        onPointerMove={queue.pause}
+        onPointerDown={queue.pause}
         onPointerLeave={queue.resume}
         onFocus={queue.pause}
         onBlur={resumeUnlessInside}
