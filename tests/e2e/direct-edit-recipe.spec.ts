@@ -89,7 +89,6 @@ test.describe("on a phone", () => {
     await expect(lines(page, "steps")).toHaveText(recipe.steps!);
     await expect(box(page, "notes")).toContainText(recipe.notes!);
     await expect(page.getByTestId("edit-settings")).toContainText("Grand Livre, p. 42");
-    await expect(page.getByTestId("detail-edit")).toHaveCount(0);
     await expect(page.getByTestId("edit-add-line")).toHaveCount(0);
     expect((await fieldNames(page)).fields).toEqual([
       "title",

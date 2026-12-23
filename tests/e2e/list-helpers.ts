@@ -38,49 +38,26 @@ export const quickAddTypeLabel = (kind: ItemKind): string => {
   return t(map[kind]);
 };
 
-export const titleFieldLabel = (kind: ItemKind): string =>
-  kind === "shopping" ? t("field.name") : t("field.title");
-
 /** i18n-backed accessible names the browse/update UI must expose. */
 export const selectors = {
   quickAdd: t("nav.quickAdd"),
-  statusAll: t("status.all"),
-  statusToRead: t("status.to_read"),
   statusReading: t("status.reading"),
   statusRead: t("status.read"),
-  statusToWatch: t("status.to_watch"),
-  statusWatched: t("status.watched"),
-  fieldStatus: t("field.status"),
-  fieldRating: t("field.rating"),
-  fieldIngredients: t("field.ingredients"),
-  fieldSteps: t("field.steps"),
-  fieldNotes: t("field.notes"),
-  actionAdd: t("action.add"),
   actionSave: t("action.save"),
   actionDelete: t("action.delete"),
   actionUndo: t("action.undo"),
   itemDeleted: t("item.deleted"),
-  addIngredient: t("action.addIngredient"),
-  addStep: t("action.addStep"),
 };
 
 export const locators = {
   quickAddButton: (page: Page) =>
     page.locator("[data-testid=nav-quick-add]:visible, [data-testid=sidebar-quick-add]:visible"),
-  statusFilter: (page: Page, label: string) => page.getByRole("button", { name: label }),
   shoppingCheck: (page: Page, itemName: string) => page.getByRole("checkbox", { name: itemName }),
   itemLink: (page: Page, title: string) => page.getByRole("link", { name: title }),
   listRow: (page: Page, title: string) => page.getByRole("listitem").filter({ hasText: title }),
-  rowStatus: (row: Locator) => row.getByLabel(selectors.fieldStatus),
-  /** « Ta note »: the interactive Stars radio group (016 R15). */
-  ratingGroup: (page: Page) => page.getByRole("radiogroup", { name: selectors.fieldRating }),
-  ratingStar: (page: Page, stars: 1 | 2 | 3 | 4 | 5) =>
-    locators.ratingGroup(page).getByRole("radio", { name: ratingStarName(stars), exact: true }),
   // « Annuler » is also the button of the selection bar and of the forms: look in the toast.
   undoButton: (page: Page) =>
     page.getByTestId("undo-toast").getByRole("button", { name: selectors.actionUndo }),
-  /** « + » of the selected chip's title-only row (« Livre « … » sans fiche », courses…). */
-  quickAddSubmit: (page: Page) => quickAddAddButton(quickAdd.manualRows(page).first()),
 };
 
 /** Quick-add chip per item kind (016 US3). */
@@ -121,33 +98,15 @@ export const quickAdd = {
 /** The fiche, on its page or in the desktop split panel (028). */
 export const itemPage = (page: Page): Locator => page.getByTestId("item-page");
 
-/** The title read on the fiche, whichever way it is edited. */
+/** The title read on the fiche. */
 export const itemTitle = (page: Page): Locator =>
-  itemPage(page)
-    .getByTestId("detail-title")
-    .or(itemPage(page).locator("[data-field=title]").getByTestId("edit-read"));
-
-/** « form »: read, then « Modifier » and « Enregistrer »; « direct »: each field in place (028). */
-export type ItemPageKind = "form" | "direct";
-
-/** Waits for the fiche, then says how it is edited. */
-export async function itemPageKind(page: Page): Promise<ItemPageKind> {
-  await expect(itemPage(page)).toBeVisible({ timeout: 15_000 });
-  const kind = await itemPage(page).getAttribute("data-editing");
-  if (kind !== "form" && kind !== "direct") throw new Error(`Unknown data-editing: ${kind}`);
-  return kind;
-}
+  itemPage(page).locator("[data-field=title]").getByTestId("edit-read");
 
 /**
- * Opens an item's full detail page (read view) from a list/search row; `edit` then
- * switches to the form. On desktop a plain click on a list row opens the side panel
- * instead, so follow the link's href.
+ * Opens an item's page from a list or search row. On desktop a plain click on a list row opens the
+ * side panel instead, so follow the link's href.
  */
-export async function openItem(
-  page: Page,
-  title: string,
-  options: { edit?: boolean } = {},
-): Promise<void> {
+export async function openItem(page: Page, title: string): Promise<void> {
   const link = locators.itemLink(page, title).first();
   await expect(link).toBeVisible({ timeout: 15_000 });
   const href = await link.getAttribute("href");
@@ -155,24 +114,6 @@ export async function openItem(
   await page.goto(href);
   await expect(page).toHaveURL(/\/items\//);
   await expect(itemPage(page)).toBeVisible({ timeout: 15_000 });
-  if (options.edit) await editItem(page);
-}
-
-/** Read view → « Modifier »: the full form at `?edit=1` (016 FR-034). */
-export async function editItem(page: Page): Promise<void> {
-  await page.getByTestId("detail-edit").click();
-  await expect(page).toHaveURL(/[?&]edit=1/);
-  await expect(page.getByTestId("detail-edit-bar")).toBeVisible();
-}
-
-/** « Enregistrer » in edit mode: back to the read view once the write is confirmed. */
-export async function saveItem(page: Page): Promise<void> {
-  await page
-    .getByTestId("detail-edit-bar")
-    .getByRole("button", { name: selectors.actionSave, exact: true })
-    .click();
-  await expect(page.getByTestId("item-save-status")).toHaveText(t("item.saved"));
-  await expect(page).not.toHaveURL(/[?&]edit=1/);
 }
 
 /**
@@ -182,7 +123,7 @@ export async function saveItem(page: Page): Promise<void> {
 export type PersonFieldEntry = string | { search: string; pick: string } | { create: string };
 
 /**
- * What a spec sets or expects on a book's or a film's fiche, named after the page's `data-field`s
+ * What a spec sets or expects on an item's fiche, named after the page's `data-field`s
  * (028 tasks, « Field names »). `""` is an empty text or nobody. Add a field when a spec needs it.
  */
 export type ItemFieldValues = {
@@ -222,9 +163,7 @@ export type ItemFieldValues = {
 const MUSIC_FIELDS = ["artist", "album", "year"] as const;
 const MUSIC_LINKS = ["spotify", "soundcloud"] as const;
 
-/** A book or a film: read and edited in the same place. */
-const expectDirectPage = (page: Page) =>
-  expect(itemPage(page)).toHaveAttribute("data-editing", "direct", { timeout: 15_000 });
+const expectItemPage = (page: Page) => expect(itemPage(page)).toBeVisible({ timeout: 15_000 });
 
 /** Who a person field names, as typed: the page may spell it otherwise (« léa » is Léa). */
 const namedIn = (who: PersonFieldEntry): string =>
@@ -239,7 +178,7 @@ const readField = (page: Page, field: string): Locator =>
  * saved, offline too.
  */
 export async function setItemFields(page: Page, values: ItemFieldValues): Promise<void> {
-  await expectDirectPage(page);
+  await expectItemPage(page);
   const { status, finishedOn, page: reached, series, saga, mood, notOwned } = values;
   // The status first: it shows or hides the page and the finish day.
   if (status !== undefined) {
@@ -456,7 +395,7 @@ async function setDirectPerson(
 
 /** Checks what the open fiche reads for these fields; nothing is opened. */
 export async function expectItemFields(page: Page, values: ItemFieldValues): Promise<void> {
-  await expectDirectPage(page);
+  await expectItemPage(page);
   const { status, finishedOn, page: reached, saga, loan, recommendedBy, mood, notOwned } = values;
   const chip = page.getByTestId("detail-status-chip");
   if (status !== undefined) {
@@ -711,20 +650,12 @@ export async function readLocalItem(
   }, title);
 }
 
-/**
- * « Compléter » on an added quick-add row: the sheet closes on the fiche, with its form open
- * where the page still has one.
- */
+/** « Compléter » on an added quick-add row: the sheet closes on the fiche. */
 export async function completeQuickAdd(page: Page, row: Locator): Promise<void> {
   await quickAdd.complete(row).click();
-  await expect(page).toHaveURL(/\/items\/[^/?]+/);
+  await expect(page).toHaveURL(/\/items\/[^/?]+$/);
   await expect(quickAdd.sheet(page)).toHaveCount(0);
-  if ((await itemPageKind(page)) === "direct") {
-    await expect(page).not.toHaveURL(/[?&]edit=/);
-    return;
-  }
-  await expect(page).toHaveURL(/\/items\/[^/?]+\?edit=1/);
-  await expect(page.getByTestId("detail-edit-bar")).toBeVisible();
+  await expectItemPage(page);
 }
 
 /**

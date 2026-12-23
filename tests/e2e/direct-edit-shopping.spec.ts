@@ -164,7 +164,6 @@ test.describe("on a phone", () => {
     await page.goto(`/items/${line.id}?edit=1`);
     await expect(read(page, "title")).toHaveText(line.title);
     await expect(page).toHaveURL(new RegExp(`/items/${line.id}$`, "u"));
-    await expect(page.getByTestId("detail-edit")).toHaveCount(0);
 
     const basket = page.getByTestId("detail-shopping-check");
     await basket.tap();

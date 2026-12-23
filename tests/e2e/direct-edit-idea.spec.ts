@@ -228,7 +228,6 @@ test.describe("on a phone", () => {
     const path = `/items/${idea.id}`;
     const opensClean = async () => {
       await expect(text(page)).toHaveText(BANC);
-      await expect(page.getByTestId("detail-edit-bar")).toHaveCount(0);
       await expect(input(page)).toHaveCount(0);
       await expect(page).toHaveURL(new RegExp(`${path}$`, "u"));
     };

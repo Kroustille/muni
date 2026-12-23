@@ -96,7 +96,6 @@ test.describe("on a phone", () => {
     await seedLocal(page, { items: [film] });
     for (const work of [book, film]) {
       await openWork(page, work);
-      await expect(page.getByTestId("detail-edit")).toHaveCount(0);
       await typeInField(page, "title", "Un autre titre");
       await leaveField(page, "enter");
       await expect(toast(page)).toContainText(t("edit.saved.title"));
@@ -326,7 +325,6 @@ test.describe("on a phone", () => {
     const path = `/items/${book.id}`;
     const opensClean = async () => {
       await expect(page.getByTestId("item-page")).toHaveAttribute("data-editing", "direct");
-      await expect(page.getByTestId("detail-edit-bar")).toHaveCount(0);
       await expect(input(page)).toHaveCount(0);
       await expect(page).toHaveURL((url) => url.pathname === path && url.search === "");
     };

@@ -32,10 +32,10 @@ import { t } from "./list-helpers";
  * 028 FR-040 as data (T2835): each page, its fields in the order of the page, the gesture of
  * each, and its « + » line. `direct-edit-table.spec.ts` walks the pages already built.
  *
- * When a stage builds a page: raise `STAGE_BUILT` (or mark the page `built`), give it its `walk`, and a `change` to
- * each of its fields. Names of the pages not built yet are the likely ones: the stage sets them.
+ * When a stage builds its pages: raise `STAGE_BUILT`, give each its `walk`, and a `change` to each of
+ * its fields. Names of the pages not built yet are the likely ones: the stage sets them.
  */
-export const STAGE_BUILT: number = 2;
+export const STAGE_BUILT: number = 3;
 export const LAST_STAGE = 6;
 
 /** How the walk changes a field once it is open. */
@@ -87,8 +87,6 @@ export type PageRow = {
   /** The « + » line, in order; `|` marks where « Autres… » starts. */
   adds: readonly string[];
   walk?: Walk;
-  /** Built before the other pages of its stage. */
-  built?: boolean;
   other?: OtherState;
 };
 
@@ -407,12 +405,10 @@ export const TABLE: readonly PageRow[] = [
     ],
     adds: ["ingredients", "steps", "notes", "source"],
     walk: recipeWalk,
-    built: true,
   },
   {
     page: "Courses",
     stage: 3,
-    built: true,
     fields: [
       line("title", { type: "Pommes à cuire" }),
       { ...number("quantity", typedNumber("3")), back: typedNumber("2") },
@@ -435,7 +431,6 @@ export const TABLE: readonly PageRow[] = [
       link("soundcloud", { type: "https://soundcloud.com/autre" }),
     ],
     adds: ["notes", "recommendedBy", "spotify", "soundcloud"],
-    built: true,
     walk: artistWalk,
   },
   {
@@ -454,13 +449,11 @@ export const TABLE: readonly PageRow[] = [
       link("soundcloud", { type: "https://soundcloud.com/autre/titre" }),
     ],
     adds: ["notes", "recommendedBy", "album", "year", "|", "spotify", "soundcloud"],
-    built: true,
     walk: trackWalk,
   },
   {
     page: "Idée",
     stage: 3,
-    built: true,
     fields: [
       text("text", { type: "Exporter les lectures\nen CSV, une ligne par jour" }),
       people("project", {
@@ -561,7 +554,6 @@ export const TABLE: readonly PageRow[] = [
   { page: "Objectif de lecture", stage: 6, fields: [number("target")], adds: [] },
 ];
 
-export const isBuilt = ({ stage, built = false }: PageRow): boolean =>
-  built || stage <= STAGE_BUILT;
+export const isBuilt = ({ stage }: PageRow): boolean => stage <= STAGE_BUILT;
 
 export const builtPages = TABLE.filter(isBuilt);
