@@ -10,11 +10,11 @@
 
 **Amended by**: [024 — Idées de projet](../024-idees-projets/spec.md) (2026-12-17): an idea can belong to one code project (a home, not a « Liés » link). Such a **project idea** lives on its project's page: the Idées list and its Bibliothèque count, resurfacing, the « Idées » récap section and the `ideas_realized` rule keep **free ideas** only (an idea whose project is not live on the device counts as free); a realized project idea counts in the récap's « Code » line and as a day of code instead. Quick add's « Idée » chip gains an optional « Projet ». See the [024 amendments table](../024-idees-projets/spec.md).
 
-**Amended by (028)**: [028 — Tout se modifie dans la fiche](../028-edition-directe/spec.md) (2026-12-23): the idea's text is edited where it is read. No « Modifier », no edit mode (US2 scenarios 8 and 9, FR-016).
-
 **Input**: The owner, in their words: « J'aimerais noter des idées : des choses qui me traversent l'esprit et que j'ai envie de noter rapidement pour ne pas les oublier. »
 
 **Depends on**: 001 foundation (offline store, items sync, per-field HLC LWW, soft delete and undo); **016** « Aube » (quick add, Aujourd'hui, calm lists with tabs and swipes, read and edit views, celebrations); 011 récap; 015 réalisations (achievement rules); 014 activity suggestions (its Aujourd'hui block is renamed).
+
+**Amended by (028)**: [028 — Tout se modifie dans la fiche](../028-edition-directe/spec.md) (2026-12-23): the idea's text is edited where it is read. No « Modifier », no edit mode (US2 scenarios 8 and 9, FR-016).
 
 **Coexists with**:
 - The **navigation rework**, on `main` since 2026-12-10. The bottom bar reads Aujourd'hui · Bibliothèque · (+) · Souvenirs · Pratiques; `/more` redirects to `/pratiques`; Récap and statistics live in Souvenirs (« Regarder en arrière »); search sits at the top of Bibliothèque. `LIBRARY_ENTRIES` in `src/components/nav-config.ts` kept its shape, and 021 only adds one entry to it ([research R15](research.md#r15--navigation-one-library-entry-after-the-nav-rework)).
