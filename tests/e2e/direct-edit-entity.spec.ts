@@ -101,7 +101,21 @@ async function writeElsewhere(
     },
   });
   expect(response.ok(), await response.text()).toBe(true);
-  await page.evaluate(() => window.dispatchEvent(new Event("online")));
+  // A sync already running takes this request for itself and may have read before the push: ask
+  // again until the rows are here.
+  const ids = [
+    ...(rows.persons ?? []).map((row) => ["persons", row.id] as const),
+    ...(rows.places ?? []).map((row) => ["places", row.id] as const),
+  ];
+  await expect
+    .poll(async () => {
+      await page.evaluate(() => window.dispatchEvent(new Event("online")));
+      const here = await Promise.all(
+        ids.map(([store, id]) => storedRow<Person | Place>(page, store, id)),
+      );
+      return here.every((row) => Object.values(row?.fieldsUpdatedAt ?? {}).includes(stamp));
+    })
+    .toBe(true);
 }
 
 test.describe("on a phone", () => {
