@@ -10,6 +10,7 @@ import {
   type TextRules,
 } from "@/application/direct-edit/text-rules";
 import type { OwnerKind } from "@/application/direct-edit/types";
+import { createIdeaUseCases } from "@/application/ideas/idea-use-cases";
 import { createItemUseCases } from "@/application/items";
 import { createSouvenirUseCases } from "@/application/memories-growth/souvenir-use-cases";
 import { newBookQuote } from "@/domain/book-quote";
@@ -70,6 +71,15 @@ describe("the limits of the fields", () => {
         ? await useCases.createItem("music_track", "Nightcall", { artist: "Kavinsky" })
         : await useCases.createItem("book", "La Peste");
       return useCases.updateItem(item.id, { [field]: value });
+    },
+    async idea(field, value) {
+      const items = createItemUseCases({
+        repository: new InMemoryItemRepository(),
+        idGenerator: { newId: () => ID },
+        now,
+      });
+      const { notes } = await createIdeaUseCases({ items }).createIdea({ text: value });
+      return { [field]: notes };
     },
     async book_quote(field, value) {
       return newBookQuote({ id: ID, bookItemId: OWNER, text: "Mots", createdAt, [field]: value });

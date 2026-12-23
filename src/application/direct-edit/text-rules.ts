@@ -23,6 +23,10 @@ export const TEXT_RULES: Readonly<Record<OwnerKind, Readonly<Record<string, Text
     // Typed: 80 at most. A longer one from before 025 stays as it is until it is changed.
     quantityNote: { required: false, max: PRECISION_MAX_LENGTH, lines: "one" },
   },
+  // Its title is its first line: one text, never empty (021 FR-012).
+  idea: {
+    text: { required: true, max: ITEM_TEXT_MAX_LENGTH, lines: "many" },
+  },
   book_quote: {
     text: { required: true, max: 4_000, lines: "many" },
   },

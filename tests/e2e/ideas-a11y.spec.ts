@@ -1,8 +1,9 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { expectNoSeriousA11yViolations } from "./a11y-helpers";
+import { openField } from "./direct-edit-helpers";
 import { signInReady } from "./ideas-helpers";
-import { closeQuickAdd, quickAdd, t } from "./list-helpers";
+import { closeQuickAdd, quickAdd } from "./list-helpers";
 import { openListTab } from "./list-row-helpers";
 import { buildItem, parisDateKey, seedLocal, waitForTodayReady } from "./today-helpers";
 
@@ -87,15 +88,13 @@ test("Idées screens pass axe in light and dark, with 44 px targets and 16 px te
     await expectNoSeriousA11yViolations(page);
   }
 
-  // The idea page, read then edit.
+  // The idea page, read then edited in place (direct-edit-idea.spec.ts goes further).
   await page.goto(`/items/${old.id}`);
   await expect(page.getByTestId("idea-text")).toBeVisible();
   await expectTarget(page.getByTestId("idea-realize"));
   await expectNoSeriousA11yViolations(page);
-  await page.goto(`/items/${old.id}?edit=1`);
-  const editor = page.getByTestId("idea-edit-text");
-  await expect(editor).toBeVisible();
+  const editor = await openField(page, "text");
   expect(await fontSize(editor)).toBeGreaterThanOrEqual(16);
-  await expect(editor).toHaveAccessibleName(t("ideas.edit.label"));
+  await expect(editor).toHaveAccessibleName("Idée");
   await expectNoSeriousA11yViolations(page);
 });

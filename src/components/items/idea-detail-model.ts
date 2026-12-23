@@ -1,11 +1,10 @@
 import { rowMetaParts } from "@/application/lists/list-view";
 import { toLocalDateKey } from "@/application/shared/activity-days";
-import { ideaTextIssue } from "@/domain/ideas/idea-text";
 import type { IdeaStatus, Item, ItemStatus } from "@/domain/item";
 import { t, type MessageKey } from "@/i18n";
 import { formatDaysAgoFr } from "@/i18n/format";
 
-/** 021 idea page (ui-routes « Idea page »): its state, dates, actions and edit rules. */
+/** 021 idea page (ui-routes « Idea page »): its state, dates and actions. */
 
 /** The idea's state; an idea stored without one is open. */
 export function ideaState(item: Pick<Item, "status">): IdeaStatus {
@@ -59,14 +58,4 @@ export function ideaActions(status: ItemStatus | null): IdeaAction[] {
     variant: index === 0 ? "secondary" : "quiet",
     label: t(labelKey),
   }));
-}
-
-/** Whether the edited text can be saved, and the calm line shown when it cannot. */
-export function ideaEditCheck(text: string): { canSave: boolean; message: string | null } {
-  const issue = ideaTextIssue(text);
-  if (issue === null) return { canSave: true, message: null };
-  return {
-    canSave: false,
-    message: t(issue === "empty" ? "ideas.edit.empty" : "ideas.text.tooLong"),
-  };
 }

@@ -197,6 +197,8 @@ export type ItemFieldValues = {
   notes?: string;
   /** « Précision » of a shopping line. */
   quantityNote?: string;
+  /** An idea's text; its title is the first line. */
+  text?: string;
   /** Added to the tags already there. */
   tags?: string[];
   series?: { name: string };
@@ -266,6 +268,10 @@ export async function setItemFields(page: Page, values: ItemFieldValues): Promis
     if (text === undefined) continue;
     await typeAndLeave(page, field, [text]);
     await expectItemFields(page, { [field]: text });
+  }
+  if (values.text !== undefined) {
+    await typeAndLeave(page, "text", [values.text], "ok");
+    await expectItemFields(page, { text: values.text });
   }
   if (series !== undefined) await typeAndLeave(page, "series", [series.name]);
   if (saga !== undefined) await typeAndLeave(page, "saga", [saga.name, String(saga.order)]);
@@ -386,6 +392,7 @@ export async function expectItemFields(page: Page, values: ItemFieldValues): Pro
     ["author", values.author],
     ["notes", values.notes],
     ["quantityNote", values.quantityNote],
+    ["text", values.text],
     ["series", values.series?.name],
     [
       "saga",

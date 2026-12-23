@@ -2,6 +2,7 @@ import { createBookQuoteUseCases } from "@/application/books/book-quotes";
 import { createDirectEdits } from "@/application/direct-edit/direct-edits";
 import { createRemoveIfUnused } from "@/application/direct-edit/remove-if-unused";
 import { createCodeProjectUseCases } from "@/application/code-projects/project-use-cases";
+import { createIdeaUseCases } from "@/application/ideas/idea-use-cases";
 import { createItemUseCases } from "@/application/items";
 import { createSouvenirUseCases } from "@/application/memories-growth/souvenir-use-cases";
 import { createMovieQuoteUseCases } from "@/application/movies/movie-quotes";
@@ -38,6 +39,7 @@ export function editWorld() {
   const achievements = memorySyncedStore<Achievement>();
 
   const items = createItemUseCases({ repository, idGenerator, now, recordsReadingDays: true });
+  const ideas = createIdeaUseCases({ items });
   const souvenirs = createSouvenirUseCases({ souvenirs: souvenirStore, meta, idGenerator, now });
   const quoteDeps = { items: repository, idGenerator, now };
   const bookQuotes = createBookQuoteUseCases({ ...quoteDeps, quotes: bookQuoteRepository });
@@ -64,6 +66,7 @@ export function editWorld() {
         return items.editItem(id, change, options);
       },
     },
+    ideas,
     souvenirs,
     projects,
     bookQuotes: { ...bookQuotes, getQuote: (id) => bookQuoteRepository.get(id) },
@@ -87,6 +90,7 @@ export function editWorld() {
   return {
     edits,
     items,
+    ideas,
     souvenirs,
     bookQuotes,
     movieQuotes,

@@ -168,6 +168,65 @@ describe("applying an edit", () => {
   });
 });
 
+describe("an idea's text (021 FR-014)", () => {
+  const TEXT = "Repeindre le banc\nen bleu";
+  const idea = (id: string) => ({ kind: "idea" as const, id });
+  const write = (id: string, text: string) =>
+    world.edits.apply({ owner: idea(id), change: () => ({ text }) });
+
+  it("is written with its title, under one stamp, and both come back", async () => {
+    const { edits, ideas, items } = world;
+    const { id } = await ideas.createIdea({ text: TEXT });
+    const applied = await write(id, " Repeindre la porte\r\nen bleu ");
+    const written = (await items.getItem(id))!;
+    expect(written).toMatchObject({
+      title: "Repeindre la porte",
+      notes: "Repeindre la porte\nen bleu",
+    });
+    expect(written.fieldsUpdatedAt.title).toBe(written.fieldsUpdatedAt.notes);
+    expect(applied).toEqual({
+      before: { text: TEXT },
+      undo: [{ kind: "fields", owner: idea(id), values: { text: TEXT } }],
+    });
+
+    await edits.undo(applied!.undo);
+    const back = (await items.getItem(id))!;
+    expect(back).toMatchObject({ title: "Repeindre le banc", notes: TEXT, status: "open" });
+    expect(back.fieldsUpdatedAt.title).toBe(back.fieldsUpdatedAt.notes);
+  });
+
+  it("stamps the title too when only the rest of the text changed", async () => {
+    const { ideas, items } = world;
+    const { id, fieldsUpdatedAt } = await ideas.createIdea({ text: TEXT });
+    await write(id, "Repeindre le banc\nen vert");
+    const written = (await items.getItem(id))!;
+    expect(written.fieldsUpdatedAt.title).not.toBe(fieldsUpdatedAt.title);
+    expect(written.fieldsUpdatedAt.title).toBe(written.fieldsUpdatedAt.notes);
+  });
+
+  it("writes nothing when the text is the same, and refuses an empty one", async () => {
+    const { ideas, items, repository } = world;
+    const { id } = await ideas.createIdea({ text: TEXT });
+    await repository.clearOutbox([id]);
+    expect(await write(id, ` ${TEXT}\n`)).toBeNull();
+    await expect(write(id, " \n ")).rejects.toMatchObject({ code: "empty" });
+    expect(await repository.outbox()).toEqual([]);
+    expect((await items.getItem(id))!.notes).toBe(TEXT);
+  });
+
+  it("is refused once the idea is deleted, and « Restaurer » brings it back", async () => {
+    const { edits, ideas } = world;
+    const { id } = await ideas.createIdea({ text: TEXT });
+    const plan = await edits.remove(idea(id));
+    await expect(write(id, "Autre")).rejects.toBeInstanceOf(EditTargetGoneError);
+    await edits.undo(plan);
+    expect(await edits.textOf({ owner: idea(id), field: "text" })).toEqual({
+      state: "live",
+      text: TEXT,
+    });
+  });
+});
+
 describe("« Annuler »", () => {
   it("puts status, page and finish day back together, and records no reading day", async () => {
     const { edits, items, readingDays, quiet } = world;

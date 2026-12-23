@@ -8,14 +8,19 @@ import type { MovieQuote } from "@/domain/movie-quote";
 import type { Souvenir } from "@/domain/souvenir";
 
 /** What can be edited in its own page (028). Later stages add theirs. */
-export type OwnerKind = "souvenir" | "item" | "book_quote" | "movie_quote" | "code_project";
+export type OwnerKind =
+  "souvenir" | "item" | "idea" | "book_quote" | "movie_quote" | "code_project";
 export type OwnerRef = { kind: OwnerKind; id: string };
 export type FieldRef = { owner: OwnerRef; field: string };
+
+export type IdeaText = { text: string };
 
 /** `change` receives the thing as it is now, not as the screen showed it. */
 export type FieldEdit =
   | { owner: { kind: "souvenir"; id: string }; change: (current: Souvenir) => SouvenirPatch }
   | { owner: { kind: "item"; id: string }; change: (current: Item) => ItemPatch }
+  /** An idea's text, written with the title it gives (021 FR-014). */
+  | { owner: { kind: "idea"; id: string }; change: (current: IdeaText) => IdeaText }
   | { owner: { kind: "book_quote"; id: string }; change: (current: BookQuote) => BookQuotePatch }
   | {
       owner: { kind: "movie_quote"; id: string };

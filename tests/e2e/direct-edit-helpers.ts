@@ -1,6 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { expect, type Locator, type Page } from "@playwright/test";
 
+import type { CodeProject } from "../../src/domain/code-project";
+import { ideaTitleFromText } from "../../src/domain/ideas/idea-text";
 import type { BookQuote } from "../../src/domain/book-quote";
 import type { Item, NewItemInput } from "../../src/domain/item";
 import type { MovieQuote } from "../../src/domain/movie-quote";
@@ -523,4 +525,44 @@ export async function seedBareShopping(page: Page, title = "Éponges"): Promise<
   const line = buildItem({ type: "shopping", title });
   await seedLocal(page, { items: [line] });
   return line;
+}
+
+/** A code project, for the ideas that belong to one. */
+export async function seedProject(page: Page, name: string): Promise<CodeProject> {
+  const project: CodeProject = {
+    id: randomUUID(),
+    name,
+    url: null,
+    links: [],
+    archivedAt: null,
+    createdAt: new Date().toISOString(),
+    deletedAt: null,
+    fieldsUpdatedAt: {},
+  };
+  await seedLocal(page, { codeProjects: [project] });
+  return project;
+}
+
+/** An open idea noted today, in no project. Open `/items/{id}` with a page load to see it. */
+export async function seedIdea(page: Page, text: string, more: WorkFields = {}): Promise<Item> {
+  const idea = buildItem({
+    type: "idea",
+    title: ideaTitleFromText(text),
+    notes: text,
+    status: "open",
+    ...more,
+  });
+  await seedLocal(page, { items: [idea] });
+  return idea;
+}
+
+/** An idea of a project, realised three days ago. */
+export async function seedFullIdea(page: Page): Promise<{ idea: Item; project: CodeProject }> {
+  const project = await seedProject(page, "Muni");
+  const idea = await seedIdea(page, "Exporter les lectures\nen CSV, une ligne par livre", {
+    status: "realized",
+    projectId: project.id,
+    realizedOn: parisDateKey(-3),
+  });
+  return { idea, project };
 }

@@ -2,7 +2,7 @@
 
 import { notFound, usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import type { Item, ItemPatch, ItemType } from "@/domain/item";
+import type { Item, ItemPatch } from "@/domain/item";
 import { DetailBackLink } from "@/components/DetailBackLink";
 import { useIdeaProject } from "@/components/ideas/use-idea-project";
 import { libraryEntryForItemType } from "@/components/nav-config";
@@ -10,11 +10,10 @@ import { useHideBottomNav } from "@/components/nav-visibility";
 import { useUndoDelete } from "@/components/UndoToast";
 import { Button } from "@/components/ui/Button";
 import { t } from "@/i18n";
-import { detailBackTarget } from "./detail-back-target";
+import { detailBackTarget, type DetailBackTarget } from "./detail-back-target";
 import { DirectPage } from "./direct-page";
 import { isDirectItemType } from "./direct-types";
 import { DiscardSheet } from "./discard-sheet";
-import { IdeaEditMode, IdeaReadView } from "./idea-detail";
 import { ItemDetailForm } from "./ItemDetailForm";
 import { ItemGone } from "./item-gone";
 import { ItemReadView } from "./item-read-view";
@@ -97,12 +96,7 @@ export function ItemDetailScreen({ id }: { id: string }) {
   if (item === undefined) return <main className="p-4" aria-busy="true" />;
   if (item === null) {
     if (deleted === null || !isDirectItemType(deleted.type)) notFound();
-    return (
-      <main className={PAGE}>
-        <ListBackLink type={deleted.type} />
-        <ItemGone id={id} deletedMeanwhile={deletedMeanwhile} otherwise={<NotFound />} />
-      </main>
-    );
+    return <GoneItemPage item={deleted} deletedMeanwhile={deletedMeanwhile} />;
   }
   return isDirectItemType(item.type) ? (
     <DirectItemPage item={item} reload={state.reload} />
@@ -115,27 +109,45 @@ function NotFound(): never {
   notFound();
 }
 
-function ListBackLink({ type }: { type: ItemType }) {
-  const { href, labelKey } = libraryEntryForItemType(type);
-  return <DetailBackLink href={href} label={t(labelKey)} />;
+function GoneItemPage({ item, deletedMeanwhile }: { item: Item; deletedMeanwhile: boolean }) {
+  return (
+    <main className={PAGE}>
+      <ItemBackLink back={useBackTarget(item)} />
+      <ItemGone item={item} deletedMeanwhile={deletedMeanwhile} otherwise={<NotFound />} />
+    </main>
+  );
 }
 
-/** A book, a film or a series: no « Modifier », and an old `?edit=1` address loses it (FR-036). */
+/** Where the page goes back to: a project idea's project (024), else the typed list. */
+function useBackTarget(item: Item): DetailBackTarget | null {
+  return detailBackTarget(item, useIdeaProject(item.projectId ?? null, item.type === "idea"));
+}
+
+function ItemBackLink({ back }: { back: DetailBackTarget | null }) {
+  // The project is still being read: hold the link's place rather than flash « Idées ».
+  if (back === null) {
+    return <span aria-hidden className="inline-flex min-h-11" data-testid="detail-back-pending" />;
+  }
+  return <DetailBackLink href={back.href} label={back.label} />;
+}
+
+/** Edited in place: no « Modifier », and an old `?edit=1` address loses it (FR-036). */
 function DirectItemPage({ item, reload }: { item: Item; reload(): Promise<void> }) {
   const { deleteWithUndo } = useUndoDelete();
   const router = useRouter();
+  const back = useBackTarget(item);
   useWithoutEditParameter();
   return (
     <main className={PAGE} data-testid="item-page" data-editing="direct">
       <div className="mb-2">
-        <ListBackLink type={item.type} />
+        <ItemBackLink back={back} />
       </div>
       <DirectPage
         item={item}
         headingLevel={1}
         onReload={reload}
         onDelete={() => {
-          const { href } = libraryEntryForItemType(item.type);
+          const href = back?.href ?? libraryEntryForItemType(item.type).href;
           void deleteWithUndo(item.id).then(() => router.push(href));
         }}
       />
@@ -170,34 +182,7 @@ function FormItemPage({
   const { mode, enter, leave, guardOpen, setGuardOpen } = useEditMode(dirty);
   const { deleteWithUndo } = useUndoDelete();
   const router = useRouter();
-  // 024: a project idea goes back to its project; read once, shared with its project line.
-  const ideaProject = useIdeaProject(item.projectId ?? null, item.type === "idea");
-
-  const back = detailBackTarget(item, ideaProject);
-  // After « Supprimer »: where the back link goes (a project idea's project), else the typed list.
-  const afterDeleteHref = back?.href ?? libraryEntryForItemType(item.type).href;
-
-  if (mode === "edit" && item.type === "idea") {
-    // 021 FR-027: an idea is edited as one text area.
-    return (
-      <IdeaEditMode
-        item={item}
-        onDirtyChange={setDirty}
-        onSaved={() => {
-          setDirty(false);
-          setSavedNotice(true);
-          leave();
-        }}
-        onCancel={() => (dirty ? setGuardOpen(true) : leave())}
-        guardOpen={guardOpen}
-        onKeepEditing={() => setGuardOpen(false)}
-        onDiscard={() => {
-          setDirty(false);
-          leave();
-        }}
-      />
-    );
-  }
+  const list = libraryEntryForItemType(item.type);
 
   if (mode === "edit") {
     return (
@@ -225,12 +210,7 @@ function FormItemPage({
     <main className={PAGE} data-testid="item-page" data-editing="form">
       {/* Wraps at 200 % text on a narrow screen (021 T2153) instead of pushing « Modifier » off. */}
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-        {back !== null ? (
-          <DetailBackLink href={back.href} label={back.label} />
-        ) : (
-          // The project is still being read: hold the link's place rather than flash « Idées ».
-          <span aria-hidden className="min-h-11" data-testid="detail-back-pending" />
-        )}
+        <DetailBackLink href={list.href} label={t(list.labelKey)} />
         <Button
           variant="quiet"
           size="sm"
@@ -250,25 +230,15 @@ function FormItemPage({
       >
         {savedNotice ? t("item.saved") : null}
       </p>
-      {item.type === "idea" ? (
-        <IdeaReadView
-          item={item}
-          ideaProject={ideaProject}
-          onDelete={() => {
-            void deleteWithUndo(item.id).then(() => router.push(afterDeleteHref));
-          }}
-        />
-      ) : (
-        <ItemReadView
-          item={item}
-          onSave={save}
-          onEdit={enter}
-          onReload={() => void reload()}
-          onDelete={() => {
-            void deleteWithUndo(item.id).then(() => router.push(afterDeleteHref));
-          }}
-        />
-      )}
+      <ItemReadView
+        item={item}
+        onSave={save}
+        onEdit={enter}
+        onReload={() => void reload()}
+        onDelete={() => {
+          void deleteWithUndo(item.id).then(() => router.push(list.href));
+        }}
+      />
     </main>
   );
 }

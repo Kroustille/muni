@@ -53,6 +53,28 @@ const recover = (edits: Parameters<typeof recoverUnfinishedTexts>[0]["edits"] = 
 const now = async () => (await world.souvenirs.getSouvenir(dinner, { includeDeleted: true }))!;
 
 describe("recovering the words after a crash", () => {
+  it("saves an idea's, unless its text changed since", async () => {
+    const [kept, moved] = [
+      await world.ideas.createIdea({ text: "Un banc" }),
+      await world.ideas.createIdea({ text: "Un puits" }),
+    ];
+    for (const { id, notes } of [kept, moved]) {
+      left("text", `${notes} bleu`, {
+        owner: { kind: "idea", id },
+        from: textFingerprint(notes!),
+      });
+    }
+    await world.ideas.updateIdeaText(moved.id, "Un puits à sec");
+    const { saved, offered } = await recover();
+    expect(saved).toHaveLength(1);
+    expect(await world.items.getItem(kept.id)).toMatchObject({
+      title: "Un banc bleu",
+      notes: "Un banc bleu",
+    });
+    expect(offered.map(({ text }) => text)).toEqual(["Un puits bleu"]);
+    expect((await world.items.getItem(moved.id))!.notes).toBe("Un puits à sec");
+  });
+
   it("saves them when the field still holds the text they started from", async () => {
     left("title", "Dîner chez Léa ");
     left("body", "Il pleuvait, puis non");

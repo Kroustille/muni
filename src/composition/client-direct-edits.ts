@@ -21,6 +21,7 @@ export function wireClientDirectEdits(deps: {
   db: MuniDb;
   repository: ItemRepository;
   items: DirectEditsDeps["items"];
+  ideas: DirectEditsDeps["ideas"];
   souvenirs: DirectEditsDeps["souvenirs"];
   projects: DirectEditsDeps["projects"];
   bookQuotes: BookQuoteUseCases;
@@ -37,6 +38,7 @@ export function wireClientDirectEdits(deps: {
   const movieQuotes = createIndexedDbMovieQuoteRepository(deps.db);
   const edits = createDirectEdits({
     items: deps.items,
+    ideas: deps.ideas,
     souvenirs: deps.souvenirs,
     projects: deps.projects,
     bookQuotes: { ...deps.bookQuotes, getQuote: (id) => bookQuotes.get(id) },

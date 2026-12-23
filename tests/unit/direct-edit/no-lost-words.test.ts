@@ -261,6 +261,7 @@ class Device {
     const unused = {} as never;
     page.edits = createDirectEdits({
       items: unused,
+      ideas: unused,
       bookQuotes: unused,
       movieQuotes: unused,
       projects: unused,

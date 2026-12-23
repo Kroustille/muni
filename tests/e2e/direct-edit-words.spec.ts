@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { ideaTitleFromText } from "../../src/domain/ideas/idea-text";
 import { itemToWire, type Item } from "../../src/domain/item";
 import { ITEM_TEXT_MAX_LENGTH } from "../../src/domain/item-limits";
 import { souvenirToWire, type Souvenir } from "../../src/domain/souvenir";
@@ -12,6 +13,7 @@ import {
   seedFullBook,
   seedFullSouvenir,
   seedFullTrack,
+  seedIdea,
   seedPerson,
   sendToBackground,
   storedRow,
@@ -20,7 +22,7 @@ import { buildItem, seedLocal } from "./today-helpers";
 
 /**
  * 028 US4 (T2834, T2863), SC-004: no way out of a text being typed loses a word. Each test types
- * 300 characters after a souvenir's story or a book's impressions, key by key, then leaves in one
+ * 300 characters after a souvenir's story, a book's impressions or an idea, key by key, then leaves in one
  * way. What the owner reads on the page and what the device stores are both checked, and « Annuler »
  * gives the exact text back.
  */
@@ -31,9 +33,12 @@ const COPY_PREFIX = "muni.unfinished:";
 const WORDS = `${" Et puis on a marché jusqu'au phare, sans se presser.".repeat(6).slice(0, 299)}!`;
 const OTHER = "Écrit sur l'ordinateur pendant ce temps.";
 
-/** The long text of the page: a souvenir's story, or a book's impressions. */
-const words = (page: Page) => page.locator("[data-field=body], [data-field=notes]");
+/** The long text of the page: a souvenir's story, a book's impressions, an idea. */
+const words = (page: Page) =>
+  page.locator("[data-field=body], [data-field=notes], [data-field=text]");
 const title = (page: Page) => page.locator("[data-field=title]");
+/** The page has read the device: an idea has no title of its own. */
+const shown = (page: Page) => page.locator("[data-field=title], [data-field=text]");
 const input = (page: Page) => words(page).getByTestId("edit-input");
 const toast = (page: Page) => page.getByTestId("undo-toast");
 const undo = (page: Page) => page.getByTestId("undo-toast-action").click();
@@ -160,7 +165,44 @@ const TRACK = keptItem(
   async (page, more) => (await seedFullTrack(page, { status: "to_listen", ...more })).track,
 );
 
-const KEPT = [SOUVENIR, BOOK, TRACK];
+const IDEA: Kept = {
+  name: "an idea",
+  list: "/lists/ideas",
+  async start(page, text = "Repeindre le banc du jardin\nen bleu, comme chez mamie") {
+    await signInReady(page);
+    const idea = await seedIdea(page, text);
+    return {
+      id: idea.id,
+      path: `/items/${idea.id}`,
+      before: text,
+      // Its only link: the way back.
+      person: { path: "/lists/ideas", name: t("list.ideas") },
+      writeElsewhere: (change) =>
+        push(
+          page,
+          "/api/sync/push",
+          (stamps) => ({
+            items: [
+              {
+                ...itemToWire({
+                  ...idea,
+                  ...("text" in change
+                    ? { notes: change.text, title: ideaTitleFromText(change.text) }
+                    : change),
+                }),
+                // The text and its title go together (021 FR-014).
+                fields_updated_at: stamps.notes ? { ...stamps, title: stamps.notes } : stamps,
+              },
+            ],
+          }),
+          "notes",
+          change,
+        ),
+    };
+  },
+};
+
+const KEPT = [SOUVENIR, BOOK, TRACK, IDEA];
 
 const row = async (page: Page, id: string): Promise<Souvenir | Item | undefined> =>
   (await storedRow<Souvenir>(page, "souvenirs", id)) ?? (await storedRow<Item>(page, "items", id));
@@ -188,14 +230,14 @@ const copies = (page: Page): Promise<string[]> =>
 
 async function openPage(page: Page, { path }: { path: string }): Promise<void> {
   await page.goto(path);
-  await expect(title(page)).toBeVisible();
+  await expect(shown(page)).toBeVisible();
 }
 
 /** From the list, so that « back » returns there. */
 async function openFromList(page: Page, { path }: Started, { list }: Kept): Promise<void> {
   await page.goto(list);
   await page.locator(`a[href="${path}"]`).first().tap();
-  await expect(title(page)).toBeVisible();
+  await expect(shown(page)).toBeVisible();
 }
 
 async function goBackTo(page: Page, { list }: Kept): Promise<void> {
@@ -246,7 +288,7 @@ const EXITS: {
     name: "a reload",
     leave: async (page) => {
       await page.reload();
-      await expect(title(page)).toBeVisible();
+      await expect(shown(page)).toBeVisible();
     },
   },
 ];

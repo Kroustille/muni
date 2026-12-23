@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { PHONE, createProject, localDay, signInReady, t, undoToast } from "./code-projects-helpers";
+import { openField } from "./direct-edit-helpers";
 import {
   addIdeaOnPage,
   ideaMenuAction,
@@ -120,17 +121,16 @@ test("« Réalisée un autre jour », « Changer la date » and « Rouvrir » mo
   await expect(historyDays(page)).toHaveCount(0);
   await expect(todayButton(page)).toHaveAttribute("aria-pressed", "false");
 
-  // The read view: « Réalisée le … » and « Changer la date ».
+  // The idea's page: « Réalisée le … », touched.
   await realize(page, TRI);
   await page.goto(projectUrl);
   await page.getByRole("link", { name: TRI, exact: true }).first().click();
   await expect(page.getByTestId("idea-realized-on")).toHaveText(/^Réalisée le /);
-  await page.getByTestId("idea-change-day").click();
-  await expect(picker).toBeVisible();
-  await expect(picker.getByTestId("project-day-input")).toHaveValue(TODAY);
-  await picker.getByTestId("project-day-input").fill(YESTERDAY);
-  await picker.getByTestId("project-day-picker-confirm").click();
-  await expect(picker).toHaveCount(0);
+  const days = await openField(page, "realizedOn");
+  await expect(days.getByTestId("date-sheet-today")).toHaveAttribute("aria-pressed", "true");
+  await days.getByTestId("date-sheet-yesterday").tap();
+  await expect(days).toHaveCount(0);
+  await expect(undoToast(page)).toBeVisible();
   await page.goto(projectUrl);
   await expect(dayIdeas(historyDay(page, YESTERDAY))).toHaveText([TRI]);
   await expect(historyDay(page, TODAY)).toHaveCount(0);

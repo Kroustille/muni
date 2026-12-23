@@ -1,11 +1,13 @@
 import type { BookQuote } from "@/domain/book-quote";
 import type { CodeProject } from "@/domain/code-project";
+import { ideaFullText } from "@/domain/ideas/idea-text";
 import type { Item } from "@/domain/item";
 import type { MovieQuote } from "@/domain/movie-quote";
 import { numberWithUnit } from "@/domain/shopping/item-quantity";
 
 import type { BookQuoteUseCases } from "../books/book-quotes";
 import type { CodeProjectUseCases } from "../code-projects/project-use-cases";
+import type { IdeaUseCases } from "../ideas/idea-use-cases";
 import type { ItemUseCases } from "../items";
 import type { SouvenirUseCases } from "../memories-growth/souvenir-use-cases";
 import type { MovieQuoteUseCases } from "../movies/movie-quotes";
@@ -17,6 +19,7 @@ import {
   type AppliedEdit,
   type FieldEdit,
   type FieldRef,
+  type IdeaText,
   type OwnerKind,
   type OwnerRef,
   type UndoPlan,
@@ -44,6 +47,7 @@ type QuoteEdits<
 export type DirectEditsDeps = {
   /** As the screens write them: each write schedules a sync, and « Lu » celebrates. */
   items: Pick<ItemUseCases, "getItem" | "editItem" | "deleteItem" | "restoreItem">;
+  ideas: Pick<IdeaUseCases, "editIdeaText">;
   souvenirs: Pick<
     SouvenirUseCases,
     "getSouvenir" | "editSouvenir" | "deleteSouvenir" | "restoreSouvenir"
@@ -90,9 +94,15 @@ function replacedValues(before: Row, after: Row): Values {
   );
 }
 
+/** An idea as its page edits it: one text. */
+const ideaRow = (item: Item): Row & IdeaText => ({
+  deletedAt: item.deletedAt,
+  text: ideaFullText(item),
+});
+
 /** One door for every change made in a page (028): it returns what « Annuler » puts back. */
 export function createDirectEdits(deps: DirectEditsDeps): DirectEdits {
-  const { items, souvenirs, bookQuotes, movieQuotes, projects } = deps;
+  const { items, ideas, souvenirs, bookQuotes, movieQuotes, projects } = deps;
   const owners: Record<OwnerKind, OwnerEdits> = {
     souvenir: {
       get: (id) => souvenirs.getSouvenir(id, { includeDeleted: true }),
@@ -107,6 +117,21 @@ export function createDirectEdits(deps: DirectEditsDeps): DirectEdits {
         undoing
           ? items.editItem(id, change, { reading: { kind: "undo" } })
           : items.editItem(id, change),
+      remove: (id) => items.deleteItem(id),
+      restore: (id) => items.restoreItem(id),
+    },
+    idea: {
+      async get(id) {
+        const item = await items.getItem(id);
+        return item && ideaRow(item);
+      },
+      async edit(id, change) {
+        const { before, after } = await ideas.editIdeaText(id, (current) => {
+          const row = ideaRow(current);
+          return ({ ...row, ...change(row) } as IdeaText).text;
+        });
+        return { before: ideaRow(before), after: ideaRow(after) };
+      },
       remove: (id) => items.deleteItem(id),
       restore: (id) => items.restoreItem(id),
     },

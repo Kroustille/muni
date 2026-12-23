@@ -2,13 +2,11 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useIdeaProject } from "@/components/ideas/use-idea-project";
 import { useUndoDelete } from "@/components/UndoToast";
 import { buttonClasses } from "@/components/ui/button-styles";
 import { t } from "@/i18n";
 import { DirectPage } from "./direct-page";
 import { isDirectItemType } from "./direct-types";
-import { IdeaReadView } from "./idea-detail";
 import { ItemGone } from "./item-gone";
 import { ItemReadView } from "./item-read-view";
 import { useItem } from "./use-item";
@@ -30,7 +28,6 @@ export function ItemDetailPanel({ itemId, onUpdated, onDeleted }: ItemDetailPane
   const { deleteWithUndo } = useUndoDelete();
   const { item, deleted, deletedMeanwhile, save, reload } = useItem(itemId, onUpdated);
   const router = useRouter();
-  const ideaProject = useIdeaProject(item?.projectId ?? null, item?.type === "idea");
   const pageHref = `/items/${itemId}`;
   const editHref = `${pageHref}?edit=1`;
 
@@ -45,7 +42,7 @@ export function ItemDetailPanel({ itemId, onUpdated, onDeleted }: ItemDetailPane
   if (item === null) {
     const notFound = <p className="p-4 text-sm text-sourdine">{t("item.notFound")}</p>;
     return deleted !== null && isDirectItemType(deleted.type) ? (
-      <ItemGone key={itemId} id={itemId} deletedMeanwhile={deletedMeanwhile} otherwise={notFound} />
+      <ItemGone key={itemId} item={deleted} deletedMeanwhile={deletedMeanwhile} otherwise={notFound} />
     ) : (
       notFound
     );
@@ -65,25 +62,15 @@ export function ItemDetailPanel({ itemId, onUpdated, onDeleted }: ItemDetailPane
   return (
     <div className={PANEL} data-testid="item-page" data-editing="form">
       <PanelLink href={editHref} label={t("action.edit")} testId="detail-edit" />
-      {item.type === "idea" ? (
-        <IdeaReadView
-          key={item.id}
-          item={item}
-          ideaProject={ideaProject}
-          headingLevel={2}
-          onDelete={remove}
-        />
-      ) : (
-        <ItemReadView
-          key={item.id}
-          item={item}
-          headingLevel={2}
-          onSave={save}
-          onReload={() => void reload()}
-          onEdit={() => router.push(editHref)}
-          onDelete={remove}
-        />
-      )}
+      <ItemReadView
+        key={item.id}
+        item={item}
+        headingLevel={2}
+        onSave={save}
+        onReload={() => void reload()}
+        onEdit={() => router.push(editHref)}
+        onDelete={remove}
+      />
     </div>
   );
 }

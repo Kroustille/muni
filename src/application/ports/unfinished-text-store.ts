@@ -13,6 +13,7 @@ export type UnfinishedText = FieldRef & {
 const OWNER_KINDS: Readonly<Record<OwnerKind, true>> = {
   souvenir: true,
   item: true,
+  idea: true,
   book_quote: true,
   movie_quote: true,
   code_project: true,

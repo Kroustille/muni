@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { PHONE, createProject, openSecondDevice, signInReady, t } from "./code-projects-helpers";
+import { openField } from "./direct-edit-helpers";
 import { closeQuickAdd, locators, quickAdd } from "./list-helpers";
 import {
   SYNC_WITHIN_MS,
@@ -199,7 +200,7 @@ test("the read view: attach a free idea, change its project, detach it", async (
 
   // « Changer de projet » › Carnet.
   await openIdea(page, TRI);
-  await page.getByTestId("idea-change-project").click();
+  await openField(page, "project");
   await pickProject(page, "Carnet");
   await expect(projectLink).toHaveText(
     t("projectIdeas.detail.project").replace("{name}", "Carnet"),

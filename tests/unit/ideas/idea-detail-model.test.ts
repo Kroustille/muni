@@ -2,13 +2,11 @@ import { describe, expect, it } from "vitest";
 
 import {
   ideaActions,
-  ideaEditCheck,
   ideaPageDates,
   ideaState,
 } from "@/components/items/idea-detail-model";
 import { ideaDisplayTitle } from "@/domain/ideas/idea-text";
-import { ITEM_TEXT_MAX_LENGTH, type Item } from "@/domain/item";
-import { t } from "@/i18n";
+import type { Item } from "@/domain/item";
 
 import { buildIdea, instantDaysBefore, TODAY } from "./fixtures";
 
@@ -72,27 +70,5 @@ describe("actions per state (FR-017)", () => {
       { to: "open", variant: "secondary", testId: "idea-reopen", label: "Rouvrir" },
       { to: "realized", variant: "quiet", testId: "idea-realize", label: "Réalisée" },
     ]);
-  });
-});
-
-describe("edit mode (FR-027)", () => {
-  it("can save a text with a non-blank character, up to 50 000 characters", () => {
-    expect(ideaEditCheck("Une idée")).toEqual({ canSave: true, message: null });
-    expect(ideaEditCheck("a".repeat(ITEM_TEXT_MAX_LENGTH))).toEqual({
-      canSave: true,
-      message: null,
-    });
-  });
-
-  it("disables « Enregistrer » for an empty text, with a calm hint", () => {
-    expect(ideaEditCheck(" \n ")).toEqual({ canSave: false, message: t("ideas.edit.empty") });
-    expect(t("ideas.edit.empty")).toBe("Écris quelque chose, ou supprime l'idée.");
-  });
-
-  it("disables « Enregistrer » above 50 000 characters", () => {
-    expect(ideaEditCheck("a".repeat(ITEM_TEXT_MAX_LENGTH + 1))).toEqual({
-      canSave: false,
-      message: t("ideas.text.tooLong"),
-    });
   });
 });

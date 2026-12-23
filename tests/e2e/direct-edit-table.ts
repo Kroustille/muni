@@ -10,6 +10,9 @@ import {
   seedBareSouvenir,
   seedBareTrack,
   seedFullArtist,
+  seedFullIdea,
+  seedIdea,
+  seedProject,
   seedFullBook,
   seedFullSeries,
   seedFullShopping,
@@ -105,6 +108,7 @@ export const KNOWN = {
   place: "Annecy",
   otherPerson: "Alex",
   book: "Vol de nuit",
+  project: "Carnet",
 } as const;
 
 /** A status, a star, « Je ne sais plus » in the sheet of a finish day: one tap by its name. */
@@ -259,6 +263,19 @@ const unit = (value: string): Change => ({
   by: (opened) => opened.getByTestId(`detail-quantity-unit-${value}`).tap(),
 });
 
+const ideaWalk: Walk = {
+  async full(page) {
+    await seedProject(page, KNOWN.project);
+    return itemPath((await seedFullIdea(page)).idea);
+  },
+  async bare(page) {
+    return itemPath(await seedIdea(page, "Un hamac"));
+  },
+  ready: "[data-field=text]",
+  stored: storedWorks,
+  always: ["text", "status"],
+};
+
 const ONE_STAR = t("rating.stars_one").replace("{count}", "1");
 
 export const TABLE: readonly PageRow[] = [
@@ -398,8 +415,17 @@ export const TABLE: readonly PageRow[] = [
   {
     page: "Idée",
     stage: 3,
-    fields: [text("text"), choice("status"), people("project"), date("realizedOn")],
+    built: true,
+    fields: [
+      text("text", { type: "Exporter les lectures\nen CSV, une ligne par jour" }),
+      people("project", {
+        by: (opened) => opened.getByRole("button", { name: KNOWN.project, exact: true }).tap(),
+      }),
+      date("realizedOn", { day: "yesterday" }),
+      choice("status", { by: (opened) => opened.getByTestId("idea-archive").tap() }),
+    ],
     adds: [],
+    walk: ideaWalk,
   },
   {
     page: "Objectif",

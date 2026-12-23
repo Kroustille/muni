@@ -1,8 +1,13 @@
-import { ideaTextIssue, ideaTitleFromText, normalizeIdeaText } from "@/domain/ideas/idea-text";
+import {
+  ideaFullText,
+  ideaTextIssue,
+  ideaTitleFromText,
+  normalizeIdeaText,
+} from "@/domain/ideas/idea-text";
 import { SNOOZE_DAYS } from "@/domain/ideas/resurfacing";
 import type { IdeaStatus, Item } from "@/domain/item";
 
-import type { ItemUseCases } from "../items";
+import type { ItemEdit, ItemUseCases } from "../items";
 
 /**
  * 021 use cases for ideas (data-model « Use cases »). Every one is a local item write, queued for
@@ -29,6 +34,11 @@ export type IdeaUseCases = {
     projectRank?: string | null;
   }): Promise<Item>;
   updateIdeaText(id: string, text: string): Promise<Item>;
+  /**
+   * 028: `updateIdeaText` with a text computed from the idea as it is at the write; returns the
+   * row it replaced. When the text is the same, `after` is `before`.
+   */
+  editIdeaText(id: string, change: (current: Item) => string): Promise<ItemEdit>;
   setIdeaStatus(id: string, status: IdeaStatus): Promise<Item>;
   /** Aujourd'hui shows this idea today (the resurfacing claim). */
   claimResurfacedIdea(id: string, today: string): Promise<Item>;
@@ -39,7 +49,7 @@ export type IdeaUseCases = {
 };
 
 export type IdeaUseCasesDeps = {
-  items: Pick<ItemUseCases, "createItem" | "updateItem" | "getItem">;
+  items: Pick<ItemUseCases, "createItem" | "updateItem" | "editItem">;
 };
 
 function checkedText(raw: string): string {
@@ -55,11 +65,16 @@ function addDays(day: string, days: number): string {
 }
 
 export function createIdeaUseCases({ items }: IdeaUseCasesDeps): IdeaUseCases {
-  async function requireIdea(id: string): Promise<Item> {
-    const item = await items.getItem(id);
-    if (item === undefined || item.type !== "idea") throw new Error(`Unknown idea: ${id}`);
-    return item;
-  }
+  const editIdeaText: IdeaUseCases["editIdeaText"] = (id, change) =>
+    items.editItem(
+      id,
+      (current) => {
+        if (current.type !== "idea") throw new Error(`Unknown idea: ${id}`);
+        const notes = checkedText(change(current));
+        return ideaFullText(current) === notes ? {} : { title: ideaTitleFromText(notes), notes };
+      },
+      { stampTogether: true },
+    );
 
   return {
     async createIdea({ text, projectId = null, projectRank = null }) {
@@ -71,16 +86,9 @@ export function createIdeaUseCases({ items }: IdeaUseCasesDeps): IdeaUseCases {
       });
     },
 
-    async updateIdeaText(id, text) {
-      const notes = checkedText(text);
-      const idea = await requireIdea(id);
-      if (idea.notes === notes) return idea;
-      return items.updateItem(
-        id,
-        { title: ideaTitleFromText(notes), notes },
-        { stampTogether: true },
-      );
-    },
+    updateIdeaText: async (id, text) => (await editIdeaText(id, () => text)).after,
+
+    editIdeaText,
 
     setIdeaStatus: (id, status) => items.updateItem(id, { status }),
 

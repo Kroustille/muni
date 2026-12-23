@@ -1,11 +1,13 @@
 "use client";
 
-import { CalendarCheck, FolderCode, FolderInput, FolderMinus, FolderPlus } from "lucide-react";
+import { FolderCode, FolderInput, FolderMinus, FolderPlus } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 
 import { projectHref } from "@/components/code-projects/code-projects-format";
-import { DayPickerSheet } from "@/components/code-projects/day-picker-sheet";
+import { DateSheet } from "@/components/direct-edit/date-sheet";
+import { FieldRead } from "@/components/direct-edit/field-read";
+import { useSheetFocus } from "@/components/direct-edit/use-sheet-focus";
 import { localTodayKey } from "@/components/rows/row-parts";
 import { effectiveRealizedOn, type Item } from "@/domain/item";
 import { t } from "@/i18n";
@@ -24,7 +26,7 @@ export function showsRealizedDay(item: Item): boolean {
 
 /**
  * The idea's project on its read view (024 FR-004, FR-023): « Projet : Muni », a link to the
- * project; a realized one's « Réalisée le {jour} » with « Changer la date » (US2); « Changer de
+ * project; a realized one's « Réalisée le {jour} », touched to change it (028); « Changer de
  * projet » and « Détacher du projet ». A free idea offers « Rattacher à un projet ». An idea whose
  * project is gone here reads as a free idea (orphan rule). The project is read by the screen
  * (`useIdeaProject`), which also names it in the back link.
@@ -40,13 +42,24 @@ export function IdeaProjectLine({
   const actions = useProjectIdeaActions();
   const [picking, setPicking] = useState(false);
   const [changingDay, setChangingDay] = useState(false);
+  const [failed, setFailed] = useState(false);
   const [today] = useState(localTodayKey);
   const realizedOn = showsRealizedDay(item) ? effectiveRealizedOn(item) : null;
+
+  const dayFocus = useSheetFocus("realizedOn", realizedOn !== null);
+  const run = (task: Promise<void>) => {
+    setFailed(false);
+    task.catch(() => setFailed(true));
+  };
 
   if (project === null && !canPick && realizedOn === null) return null;
 
   return (
-    <div className="flex flex-col gap-1" data-testid="idea-project-line">
+    <div
+      className="flex flex-col gap-1"
+      data-testid="idea-project-line"
+      {...(project === null ? {} : { "data-field": "project", "data-pattern": "people" })}
+    >
       {project !== null ? (
         <>
           <Link
@@ -60,22 +73,19 @@ export function IdeaProjectLine({
             </span>
           </Link>
           {realizedOn !== null ? (
-            <div className="flex flex-wrap items-center gap-x-2">
+            <FieldRead
+              field="realizedOn"
+              pattern="date"
+              name={t("projectIdeas.detail.dayName")}
+              value={formatCalendarDateFr(realizedOn, today)}
+              onOpen={() => setChangingDay(true)}
+            >
               <p className="text-[0.9375rem] text-encre" data-testid="idea-realized-on">
                 {t("projectIdeas.detail.realizedOn", {
                   date: formatCalendarDateFr(realizedOn, today),
                 })}
               </p>
-              <button
-                type="button"
-                className={`${QUIET} ml-0 text-plume`}
-                onClick={() => setChangingDay(true)}
-                data-testid="idea-change-day"
-              >
-                <CalendarCheck aria-hidden className="size-4" strokeWidth={2} />
-                {t("projectIdeas.detail.changeDay")}
-              </button>
-            </div>
+            </FieldRead>
           ) : null}
           <div className="flex flex-wrap items-center gap-x-2">
             {canPick ? (
@@ -83,7 +93,7 @@ export function IdeaProjectLine({
                 type="button"
                 className={QUIET}
                 onClick={() => setPicking(true)}
-                data-testid="idea-change-project"
+                data-testid="edit-change"
               >
                 <FolderInput aria-hidden className="size-4" strokeWidth={2} />
                 {t("projectIdeas.menu.changeProject")}
@@ -92,7 +102,7 @@ export function IdeaProjectLine({
             <button
               type="button"
               className={QUIET}
-              onClick={() => void actions.detach(item)}
+              onClick={() => run(actions.detach(item))}
               data-testid="idea-detach"
             >
               <FolderMinus aria-hidden className="size-4" strokeWidth={2} />
@@ -122,20 +132,27 @@ export function IdeaProjectLine({
           ) : null}
         </>
       )}
-      <DayPickerSheet
+      {failed ? (
+        <p role="alert" className="text-sm font-medium text-erreur">
+          {t("edit.failed")}
+        </p>
+      ) : null}
+      <DateSheet
         open={changingDay && realizedOn !== null}
+        onClose={() => {
+          setChangingDay(false);
+          dayFocus.closed();
+        }}
+        title={t("projectIdeas.detail.dayQuestion")}
+        value={realizedOn}
         today={today}
-        initialDay={realizedOn ?? undefined}
-        title={t("projectIdeas.detail.changeDay")}
-        confirmLabel={t("projectIdeas.dayPicker.confirm")}
-        testId="project-idea-day-picker"
-        onClose={() => setChangingDay(false)}
-        onRecord={(day) => actions.changeDay(item, day)}
+        chips={["today", "yesterday"]}
+        onPick={(day) => run(actions.changeDay(item, day))}
       />
       <ProjectPickerSheet
         open={picking}
         excludeId={project?.id ?? null}
-        onPick={(picked) => void actions.assign(item, picked)}
+        onPick={(picked) => run(actions.assign(item, picked))}
         onClose={() => setPicking(false)}
       />
     </div>

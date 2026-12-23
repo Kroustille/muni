@@ -3,7 +3,14 @@ import { expect, test, type Page } from "@playwright/test";
 import { ideaTitleFromText } from "../../src/domain/ideas/idea-text";
 
 import { openSecondDevice, readLocalIdeas, signInReady, SYNC_WITHIN_MS } from "./ideas-helpers";
-import { closeQuickAdd, locators, openItem, quickAdd, t } from "./list-helpers";
+import {
+  closeQuickAdd,
+  locators,
+  openItem,
+  quickAdd,
+  setItemFields,
+  t,
+} from "./list-helpers";
 import { openListTab, openRowActions, row, rows, swipeRow } from "./list-row-helpers";
 import { buildItem, parisDateKey, seedLocal, waitForTodayReady } from "./today-helpers";
 
@@ -126,15 +133,7 @@ test("Idées: tabs, swipes, the sheet, edit, delete and search, offline, then on
   await expect(page.getByTestId("idea-state")).toHaveText(t("status.open"));
   await expect(page.getByTestId("idea-text")).toHaveText(RANDO);
   await page.context().setOffline(true);
-  await page.getByTestId("detail-edit").click();
-  const field = page.getByTestId("idea-edit-text");
-  await expect(field).toHaveValue(RANDO);
-  await field.fill("");
-  await expect(page.getByTestId("idea-edit-save")).toBeDisabled();
-  await expect(page.getByTestId("idea-edit-hint")).toHaveText(t("ideas.edit.empty"));
-  await field.fill(RANDO.replace(RANDO_LINES[0]!, RANDO_EDITED));
-  await page.getByTestId("idea-edit-save").click();
-  await expect(page.getByTestId("item-save-status")).toHaveText(t("item.saved"));
+  await setItemFields(page, { text: RANDO.replace(RANDO_LINES[0]!, RANDO_EDITED) });
   await expect(page.getByTestId("idea-text")).toContainText(RANDO_EDITED);
   await openIdeas(page);
   await expect(row(page, RANDO_EDITED)).toBeVisible();

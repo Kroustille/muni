@@ -89,7 +89,7 @@ export type ItemWriteOptions = {
   reading?: ReadingWrite;
 };
 
-type ItemEdit = { before: Item; after: Item };
+export type ItemEdit = { before: Item; after: Item };
 
 export type ItemUseCases = {
   createItem(type: ItemType, title: string, extra?: CreateItemExtra): Promise<Item>;
@@ -101,7 +101,7 @@ export type ItemUseCases = {
   editItem(
     id: string,
     change: (current: Item) => ItemPatch,
-    options?: Pick<ItemWriteOptions, "reading">,
+    options?: ItemWriteOptions,
   ): Promise<ItemEdit>;
   deleteItem(id: string): Promise<void>;
   restoreItem(id: string): Promise<void>;

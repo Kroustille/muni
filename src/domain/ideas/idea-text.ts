@@ -16,6 +16,11 @@ export function normalizeIdeaText(raw: string): string {
   return raw.replace(/\r\n?/gu, "\n").trim();
 }
 
+/** The idea's whole text; an idea stored without one is its title. */
+export function ideaFullText(item: { title: string; notes: string | null }): string {
+  return item.notes ?? item.title;
+}
+
 /** Why a text cannot be saved as an idea: blank once normalised, or over 50 000 characters. */
 export function ideaTextIssue(raw: string): "empty" | "too_long" | null {
   const text = normalizeIdeaText(raw);
