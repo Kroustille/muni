@@ -307,13 +307,13 @@ _Refined 2026-12-23._ As in stages 3 and 4, **each agent swaps its own page** on
 
 _Refined 2026-12-23._ As in stages 3 to 5, **each agent swaps its own page** on its branch, with its owner kinds and the `update` of its own stores, its older specs, its table rows, its words and accessibility cases: **garden-pages** (T2894), **session-page** (T2895), **workout-page** (T2896), **goal-and-closing** (T2897, the guard of T2898 and the design specification of T2899). Each does its part of T2892 and T2893. All go in **one** `integrate-branch.sh` call. Design: [plan § Stage 6 — Plante, potager, séance, entraînement, objectif de lecture](plan.md#stage-6--plante-potager-séance-entraînement-objectif-de-lecture).
 
-- [ ] T2892 [S6] Write the failing tests of the stage's defects: a sync replacing a plant's text; a culture stamping its four fields; a blank name refused without a word; an invalid reading goal saying nothing. The workout's target note is already fixed (e63ed84): keep its test.
-- [ ] T2893 [S6] Add the owner kinds of plants, cultures, séances, workouts and the reading goal.
-- [ ] T2894 [P] [S6] Plant and potager pages; both follow their store, as every other page; a deleted plant comes back with « Annuler ». « Conseils de saison » stay as they are.
-- [ ] T2895 [P] [S6] Séance page: its title saved on leaving, no longer 400 ms after the last key.
-- [ ] T2896 [P] [S6] Workout page: title and « Note du jour » directly, sets, exercises and date behind « Modifier » then « OK ».
-- [ ] T2897 [P] [S6] Reading goal on `/books/insights`; without one, the « + » line offers it instead of a made-up « 12 ».
-- [ ] T2898 [S6] Close the table: no row left to a later stage, « Modifier » on finished workouts only, no « Enregistrer » to edit (SC-002).
+- [x] T2892 [S6] Write the failing tests of the stage's defects: a sync replacing a plant's text; a culture stamping its four fields; a blank name refused without a word; an invalid reading goal saying nothing. The workout's target note is already fixed (e63ed84): keep its test.
+- [x] T2893 [S6] Add the owner kinds of plants, cultures, séances, workouts and the reading goal.
+- [x] T2894 [P] [S6] Plant and potager pages; both follow their store, as every other page; a deleted plant comes back with « Annuler ». « Conseils de saison » stay as they are.
+- [x] T2895 [P] [S6] Séance page: its title saved on leaving, no longer 400 ms after the last key.
+- [x] T2896 [P] [S6] Workout page: title and « Note du jour » directly, sets, exercises and date behind « Modifier » then « OK ».
+- [x] T2897 [P] [S6] Reading goal on `/books/insights`; without one, the « + » line offers it instead of a made-up « 12 ».
+- [x] T2898 [S6] Close the table: no row left to a later stage, « Modifier » on finished workouts only, no « Enregistrer » to edit (SC-002).
 - [ ] T2899 [S6] Swaps, amendments (019, and the contracts of 013), `docs/design-specification.md` as a whole, screenshots, rollout check with its owner half.
 
 ---

@@ -343,9 +343,12 @@ test("the keyboard never hides the line being typed", async ({ page }) => {
   await open(page, composition, timed);
   await openField(page, "note");
   await page.keyboard.press("ControlOrMeta+End");
-  await page.evaluate(() =>
-    document.documentElement.style.setProperty("--keyboard-inset", "340px"),
-  );
+  // Both, as `visual-viewport.ts` sets them: the sheet gets shorter too, and follows the cursor.
+  await page.evaluate(() => {
+    const { style } = document.documentElement;
+    style.setProperty("--keyboard-inset", "340px");
+    style.setProperty("--vv-height", `${innerHeight - 340}px`);
+  });
   /** The foot of the words, against the foot of what the sheet shows. */
   const hidden = () =>
     page.evaluate(() => {

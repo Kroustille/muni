@@ -318,7 +318,7 @@ The owner is writing an evening's story on the iPhone. A call comes, iOS closes 
 | **Plante** | nom, emplacement, notes | none | Notes | dernier arrosage | the always-open fields |
 | **Potager** | nom, emplacement / bac, variété, notes | none | Variété · Emplacement · Notes | none | the always-open fields |
 | **Séance (modèle)** | titre, order | an exercise's target and note, as today | none | none | nothing (it follows the shared patterns) |
-| **Entraînement terminé** | titre, « Note du jour » of each exercise | none | none | sets, exercises, date, behind « Modifier » then « OK » | « Renommer », the title in « Modifier » |
+| **Entraînement terminé** | titre, « Note du jour » of each exercise | none | Note du jour (one per exercise, in the corner of its card) | sets, exercises, date, behind « Modifier » then « OK » | « Renommer », the title in « Modifier » |
 | **Entraînement en cours** | titre, and all of 019 | as today | none | none | « Renommer » |
 | **Objectif de lecture** (`/books/insights`) | the year's number | none | Objectif (none set yet) | statistics | « Enregistrer » |
 | **Progression d'un exercice de sport** | none | none | none | everything | nothing |
