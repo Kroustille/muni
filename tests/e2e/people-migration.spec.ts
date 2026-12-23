@@ -1,9 +1,17 @@
 import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
 
-import { recommendedByLabel, recommenderLabel } from "../../src/components/fields/labels";
+import { recommenderLabel } from "../../src/components/fields/labels";
 import { itemToWire, newItem, type NewItemInput } from "../../src/domain/item";
-import { editItem, openItem, openList, readLocalItem, saveItem, signIn, t } from "./list-helpers";
+import {
+  expectItemFields,
+  openItem,
+  openList,
+  readLocalItem,
+  setItemFields,
+  signIn,
+  t,
+} from "./list-helpers";
 import { openListTab, rows } from "./list-row-helpers";
 
 /**
@@ -86,32 +94,20 @@ test("legacy recommenders and borrowers become people once, then the field propo
   await openList(page, "books");
   await openItem(page, "Le Petit Prince");
   await expect(page.getByTestId("detail-recommended-by")).toHaveText(recommenderLabel("Papa"));
-  await editItem(page);
-  const field = page.getByLabel(recommendedByLabel(), { exact: true });
-  await expect(field).toHaveValue("Papa");
-  await field.fill("Cam");
-  await page.getByRole("option", { name: "Camille", exact: true }).click();
-  await expect(field).toHaveValue("Camille");
-  await expect(page.getByTestId("recommended-by-token")).toBeVisible();
-  await saveItem(page);
+  await expectItemFields(page, { recommendedBy: "Papa" });
+  await setItemFields(page, { recommendedBy: { search: "Cam", pick: "Camille" } });
   await expect(page.getByTestId("detail-recommended-by")).toHaveText(recommenderLabel("Camille"));
 
   // « Nouvelle personne « Margot » » on a book with nobody yet.
   await openList(page, "books");
   await openItem(page, "Bel-Ami");
-  await editItem(page);
-  await page.getByLabel(recommendedByLabel(), { exact: true }).fill("Margot");
-  await page.getByTestId("recommended-by-create").click();
-  await expect(page.getByTestId("recommended-by-token")).toBeVisible();
-  await saveItem(page);
+  await setItemFields(page, { recommendedBy: { create: "Margot" } });
   await expect(page.getByTestId("detail-recommended-by")).toHaveText(recommenderLabel("Margot"));
 
   // Text typed without picking is resolved on save: « léa » is Léa, not a new person.
   await openList(page, "books");
   await openItem(page, "Veiller sur elle");
-  await editItem(page);
-  await page.getByLabel(t("books.loan.to"), { exact: true }).fill("léa");
-  await saveItem(page);
+  await setItemFields(page, { loan: { to: "léa" } });
   await expect(page.getByTestId("detail-information")).toContainText("Léa");
 
   await page.goto("/people");

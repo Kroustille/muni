@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { formatMonthYearFr, formatWeekdayDateFr } from "../../src/i18n/format";
-import { editItem, saveItem, signIn, t } from "./list-helpers";
+import { setItemFields, signIn, t } from "./list-helpers";
 import { openListTab, row, swipeRow } from "./list-row-helpers";
 import {
   buildItem,
@@ -139,9 +139,7 @@ test.describe("« J'ai lu aujourd'hui » in the fiche (US1)", () => {
 
     await removeButton(page, TODAY).tap();
     await expectMarked(page, false);
-    await editItem(page);
-    await page.getByLabel(t("books.pagesRead")).fill("230");
-    await saveItem(page);
+    await setItemFields(page, { page: 230 });
     await expectMarked(page, true);
     await expect.poll(() => storedDays(page, id)).toEqual([{ day: TODAY, page: 230 }]);
   });

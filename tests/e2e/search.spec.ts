@@ -1,15 +1,5 @@
 import { expect, test } from "@playwright/test";
-import {
-  addItem,
-  locators,
-  saveItem,
-  openItem,
-  openList,
-  selectors,
-  signIn,
-  t,
-  type ItemKind,
-} from "./list-helpers";
+import { addItem, openItem, openList, setItemFields, signIn, type ItemKind } from "./list-helpers";
 import { openSearch, searchFor, searchLocators, searchTypeLabel } from "./search-helpers";
 
 test("finds matching items from every list with their type while offline", async ({
@@ -76,9 +66,8 @@ test("does not match notes, only title or name", async ({ page, context }) => {
   const title = "Titre discret";
   await addItem(page, "book", title);
   await openList(page, "books");
-  await openItem(page, title, { edit: true });
-  await page.getByLabel(t("field.notes")).fill("motsecretintrouvable");
-  await saveItem(page);
+  await openItem(page, title);
+  await setItemFields(page, { notes: "motsecretintrouvable" });
 
   // Never change routes while offline (016 e2e rules): open search first, then cut the network.
   await openSearch(page);

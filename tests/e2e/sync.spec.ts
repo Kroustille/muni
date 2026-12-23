@@ -2,10 +2,10 @@ import { expect, test, type Browser, type BrowserContext, type Page } from "@pla
 import {
   addItem,
   locators,
-  saveItem,
   openItem,
   openList,
   selectors,
+  setItemFields,
   signIn,
   t,
 } from "./list-helpers";
@@ -98,17 +98,14 @@ test("same-field conflict resolves to the latest edit on both devices", async ({
   // Open the item on both devices first: offline route changes are not
   // supported yet, so only the edits happen offline.
   await openList(pageA, "books");
-  await openItem(pageA, title, { edit: true });
+  await openItem(pageA, title);
   await openList(pageB, "books");
-  await openItem(pageB, title, { edit: true });
+  await openItem(pageB, title);
   await contextA.setOffline(true);
   await contextB.setOffline(true);
 
-  await pageA.getByLabel(selectors.fieldNotes).fill(earlierNote);
-  await saveItem(pageA);
-
-  await pageB.getByLabel(selectors.fieldNotes).fill(laterNote);
-  await saveItem(pageB);
+  await setItemFields(pageA, { notes: earlierNote });
+  await setItemFields(pageB, { notes: laterNote });
 
   await contextA.setOffline(false);
   await contextB.setOffline(false);

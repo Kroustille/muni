@@ -2,34 +2,17 @@ import { expect, test, type Locator } from "@playwright/test";
 import {
   addItemAndComplete,
   closeQuickAdd,
+  expectItemFields,
   fillQuickAdd,
   locators,
   openList,
   openQuickAdd,
   quickAdd,
   quickAddAddButton,
-  saveItem,
+  setItemFields,
   signIn,
   submitQuickAdd,
-  t,
 } from "./list-helpers";
-import { recommendedByLabel } from "../../src/components/fields/labels";
-
-/** French accessible names of the item form reached through « Compléter ». */
-const selectors = {
-  fieldAuthor: t("field.author"),
-  fieldRecommendedBy: recommendedByLabel(),
-  fieldNotes: t("field.notes"),
-};
-
-const form = {
-  author: (page: import("@playwright/test").Page) => page.getByLabel(selectors.fieldAuthor),
-  recommendedBy: (page: import("@playwright/test").Page) =>
-    page.getByLabel(selectors.fieldRecommendedBy),
-  notes: (page: import("@playwright/test").Page) => page.getByLabel(selectors.fieldNotes),
-  suggestion: (page: import("@playwright/test").Page, name: string) =>
-    page.getByRole("option", { name }),
-};
 
 async function tap(locator: Locator, taps: { count: number }): Promise<void> {
   taps.count += 1;
@@ -70,9 +53,7 @@ test("title-only quick add leaves optional text fields empty on the item form", 
 }) => {
   await signIn(page);
   await addItemAndComplete(page, "book", "1984");
-  await expect(form.author(page)).toHaveValue("");
-  await expect(form.recommendedBy(page)).toHaveValue("");
-  await expect(form.notes(page)).toHaveValue("");
+  await expectItemFields(page, { author: "", recommendedBy: "", notes: "" });
 });
 
 test("a whitespace-only title offers nothing to add", async ({ page }) => {
@@ -86,13 +67,11 @@ test('suggests past "recommended by" names on the item form', async ({ page }) =
   await signIn(page);
   const name = "Marie Dupont";
   await addItemAndComplete(page, "book", "Dune");
-  await form.recommendedBy(page).fill(name);
-  await saveItem(page);
+  await setItemFields(page, { recommendedBy: name });
 
   await page.goto("/");
   await addItemAndComplete(page, "book", "Le Petit Prince");
-  await form.recommendedBy(page).fill("Mar");
-  await expect(form.suggestion(page, name)).toBeVisible();
+  await setItemFields(page, { recommendedBy: { search: "Mar", pick: name } });
 });
 
 test("saves an offline add and shows it in the list immediately", async ({ page, context }) => {

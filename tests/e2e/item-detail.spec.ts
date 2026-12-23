@@ -9,6 +9,7 @@ import {
   ratingStarName,
   saveItem,
   selectors,
+  setItemFields,
   signIn,
   t,
 } from "./list-helpers";
@@ -66,13 +67,11 @@ test.describe("item detail at 390×844", () => {
     await addItem(page, "book", title);
     await openBook(page, title);
 
-    await editItem(page);
-    await page.getByLabel(t("field.author")).fill("Hervé Le Tellier");
-    await page.getByLabel(t("field.status")).selectOption({ label: selectors.statusRead });
-    await page
-      .getByLabel(selectors.fieldNotes)
-      .fill("Le genre de livre qu'on finit à 2 h du matin, impossible de le lâcher.");
-    await saveItem(page);
+    await setItemFields(page, {
+      author: "Hervé Le Tellier",
+      status: "read",
+      notes: "Le genre de livre qu'on finit à 2 h du matin, impossible de le lâcher.",
+    });
     for (const [quote, at] of [
       ["Le pire n'est jamais certain.", "112"],
       ["Tout ce qui peut arriver arrivera.", "48"],

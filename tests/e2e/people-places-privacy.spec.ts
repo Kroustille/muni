@@ -1,15 +1,13 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { recommendedByLabel } from "../../src/components/fields/labels";
 import {
   closeQuickAdd,
-  editItem,
   openItem,
   openList,
   openQuickAddType,
   quickAdd,
   quickAddAddButton,
-  saveItem,
+  setItemFields,
   signIn,
   t,
 } from "./list-helpers";
@@ -96,13 +94,10 @@ test("people and places stay on the app's origin, out of catalogs and covers", a
   await expect(hit).toHaveAttribute("data-state", "added");
   await closeQuickAdd(page);
   await openItem(page, "Le Petit Prince");
-  await editItem(page);
-  await page.getByLabel(recommendedByLabel(), { exact: true }).fill(PERSON);
-  await page.getByTestId("recommended-by-create").click();
-  await expect(page.getByTestId("recommended-by-token")).toBeVisible();
-  await page.getByLabel(t("books.loan.to"), { exact: true }).fill("margaux");
-  await page.getByRole("option", { name: PERSON, exact: true }).click();
-  await saveItem(page);
+  await setItemFields(page, {
+    recommendedBy: { create: PERSON },
+    loan: { to: { search: "margaux", pick: PERSON } },
+  });
 
   // A souvenir with the person and a place; their pages, a note, the lists, search.
   await page.goto("/souvenirs/liste");
