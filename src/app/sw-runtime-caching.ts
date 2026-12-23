@@ -1,4 +1,10 @@
-import type { RuntimeCaching, SerwistPlugin, StrategyHandler, StrategyOptions } from "serwist";
+import type {
+  RouteHandlerCallback,
+  RuntimeCaching,
+  SerwistPlugin,
+  StrategyHandler,
+  StrategyOptions,
+} from "serwist";
 import {
   CacheableResponsePlugin,
   CacheFirst,
@@ -10,6 +16,7 @@ import {
 
 import { THREAD_PARAMS } from "@/application/memories-growth/period-url";
 import { BUILD_HEADER } from "@/composition/build-id";
+import { fillShell, isShellUrl, shellFor } from "@/composition/page-shells";
 import { COVER_CLIENT_CACHE_NAME, COVER_ROUTE_PREFIX } from "@/domain/cover-key";
 
 /**
@@ -72,10 +79,11 @@ const privateApiNetworkOnly: RuntimeCaching = {
 // 023 US3: pages from the device, one build at a time.
 //
 // The worker stores the build's static pages on install (precache, answered before any rule
-// below). The rules below cover what it cannot store in advance: pages with a dynamic segment
-// and the router's RSC payloads. Their caches carry the build id in their name, and only
-// answers of that same build go in (`x-muni-build`), so a stored page never meets another
-// build's code. A new worker deletes the previous builds' page caches when it activates.
+// below), and one shell per route with a dynamic segment, which the first page rule fills with
+// the id of the address. The other rules cover what it cannot store in advance: the router's RSC
+// payloads, and any address no stored page answers. Their caches carry the build id in their
+// name, and only answers of that same build go in (`x-muni-build`), so a stored page never meets
+// another build's code. A new worker deletes the previous builds' page caches when it activates.
 // ---------------------------------------------------------------------------------------------
 
 /** D2: how long a page the device lacks waits for the network before a stored copy is used. */
@@ -148,6 +156,24 @@ export function newerBuildFirst({
       return request && isPage(request) && newerBuildWaiting() ? undefined : cachedResponse;
     },
     handlerDidError: async ({ request }) => (isPage(request) ? storedPage(request) : undefined),
+  };
+}
+
+/**
+ * A plugin for the precache. A shell (2026-12-23) is rendered by the server when asked, so it is
+ * stored only as a whole answer of this very build; anything else fails the install, and the
+ * browser tries the new worker again later. The other entries follow Serwist's own rule, which a
+ * plugin of this kind replaces: anything but an error.
+ */
+export function shellsOfBuild(buildId: string): SerwistPlugin {
+  const sameBuild = sameBuildOnly(buildId);
+  return {
+    cacheWillUpdate: async (params) => {
+      if (isShellUrl(new URL(params.request.url).pathname)) {
+        return sameBuild.cacheWillUpdate!(params);
+      }
+      return params.response.status >= 400 ? null : params.response;
+    },
   };
 }
 
@@ -278,11 +304,64 @@ export type PageCachingOptions = {
   buildId: string;
   /** Whether this worker stored this exact URL on install (one of its build's static pages). */
   isStoredPage: (url: URL) => boolean;
+  /** The paths of the shells this worker stored on install, one per dynamic route. */
+  shells: readonly string[];
+  /** The stored answer of one of them. */
+  storedShell: (path: string) => Promise<Response | undefined>;
+  newerBuildWaiting: () => boolean;
 };
 
-function pageRules({ buildId, isStoredPage }: PageCachingOptions): RuntimeCaching[] {
+/**
+ * Opens an address from its route's shell, at once, like a static page: no wait for the network.
+ * While a newer build waits, the network goes first, as in `newerBuildFirst`. Whenever the shell
+ * can't be used (gone, unreadable), `otherwise` answers: the network is never out of reach.
+ */
+export function shellFirst({
+  page,
+  newerBuildWaiting,
+  otherwise,
+}: {
+  page: (url: URL) => Promise<Response | undefined>;
+  newerBuildWaiting: () => boolean;
+  otherwise: Strategy;
+}): RouteHandlerCallback {
+  return async (options) => {
+    if (newerBuildWaiting()) {
+      const newer = await fetch(options.request).catch(() => undefined);
+      if (newer !== undefined) return newer;
+    }
+    const filled = await page(options.url).catch(() => undefined);
+    return filled ?? otherwise.handle(options);
+  };
+}
+
+function pageRules({
+  buildId,
+  isStoredPage,
+  shells,
+  storedShell,
+  newerBuildWaiting,
+}: PageCachingOptions): RuntimeCaching[] {
   const names = pageCacheNames(buildId);
   const sameBuild = sameBuildOnly(buildId);
+  /**
+   * The shell of an address, whatever its query: these pages read it in the browser. A static
+   * page beside the route is not one of its ids (`/progression/objectifs/nouveau?x=1`).
+   */
+  const shellOf = (url: URL) => {
+    const shell = shellFor(url.pathname, shells);
+    return shell !== null && isStoredPage(new URL(url.pathname, url)) ? null : shell;
+  };
+  /** Documents from the network, for at most D2; then the copy kept from an earlier visit. */
+  const documents = new NetworkFirst({
+    cacheName: names.html,
+    networkTimeoutSeconds: PAGE_NETWORK_TIMEOUT_MS / 1000,
+    plugins: [
+      withoutEdit,
+      sameBuild,
+      new ExpirationPlugin({ maxEntries: 64, purgeOnQuotaError: true }),
+    ],
+  });
   return [
     // Prefetches (the bottom bar's tabs, every link in view): the same for every account and
     // fixed within a build, so stored once and answered from the device from then on. Not
@@ -296,14 +375,14 @@ function pageRules({ buildId, isStoredPage }: PageCachingOptions): RuntimeCachin
         plugins: [sameBuild, new ExpirationPlugin({ maxEntries: 512, purgeOnQuotaError: true })],
       }),
     },
-    // An in-app navigation to a stored page: at most D2 on the network, then a full navigation
-    // that opens the stored page.
+    // An in-app navigation to a stored page, or to one a shell opens: at most D2 on the network,
+    // then a full navigation that opens it from the device.
     {
       matcher: ({ request, sameOrigin, url }) =>
         isPageTraffic({ sameOrigin, url }) &&
         isRsc(request) &&
         !isPrefetch(request) &&
-        isStoredPage(storedPageUrl(url)),
+        (isStoredPage(storedPageUrl(url)) || shellOf(url) !== null),
       handler: new NetworkFirstWithin({
         cacheName: names.rsc,
         timeoutMs: PAGE_NETWORK_TIMEOUT_MS,
@@ -311,8 +390,8 @@ function pageRules({ buildId, isStoredPage }: PageCachingOptions): RuntimeCachin
         plugins: [sameBuild, new ExpirationPlugin({ maxEntries: 128, purgeOnQuotaError: true })],
       }),
     },
-    // Any other in-app navigation (a composition, a person…): at most D2, then the copy kept
-    // from an earlier visit, else the network whenever it answers.
+    // Any other in-app navigation (a query on a static page, an odd id): at most D2, then the
+    // copy kept from an earlier visit, else the network whenever it answers.
     {
       matcher: ({ request, sameOrigin, url }) =>
         isPageTraffic({ sameOrigin, url }) && isRsc(request) && !isPrefetch(request),
@@ -323,19 +402,25 @@ function pageRules({ buildId, isStoredPage }: PageCachingOptions): RuntimeCachin
         plugins: [sameBuild, new ExpirationPlugin({ maxEntries: 128, purgeOnQuotaError: true })],
       }),
     },
-    // Opening a page the worker did not store (a dynamic segment, a query but the period): the same.
+    // Opening the page of a dynamic route (a composition, a person…): its shell.
+    {
+      matcher: ({ request, sameOrigin, url }) =>
+        isPageTraffic({ sameOrigin, url }) && request.mode === "navigate" && shellOf(url) !== null,
+      handler: shellFirst({
+        page: async (url) => {
+          const shell = shellOf(url);
+          const stored = shell === null ? undefined : await storedShell(shell.url);
+          return shell === null || stored === undefined ? undefined : fillShell(stored, shell.id);
+        },
+        newerBuildWaiting,
+        otherwise: documents,
+      }),
+    },
+    // Opening any other page the worker did not store: the same as in the app.
     {
       matcher: ({ request, sameOrigin, url }) =>
         isPageTraffic({ sameOrigin, url }) && request.mode === "navigate",
-      handler: new NetworkFirst({
-        cacheName: names.html,
-        networkTimeoutSeconds: PAGE_NETWORK_TIMEOUT_MS / 1000,
-        plugins: [
-          withoutEdit,
-          sameBuild,
-          new ExpirationPlugin({ maxEntries: 64, purgeOnQuotaError: true }),
-        ],
-      }),
+      handler: documents,
     },
   ];
 }

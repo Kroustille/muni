@@ -5,9 +5,12 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import {
   APP_SHELL_GROUP,
+  listDynamicAppPages,
+  listDynamicAppRoutes,
   listStaticAppPages,
   listStaticAppRoutes,
   requestTimeApisIn,
+  shellObstaclesIn,
 } from "@/composition/static-app-routes";
 import { LIBRARY_ENTRIES } from "@/components/nav-config";
 
@@ -115,6 +118,79 @@ describe("listStaticAppRoutes", () => {
     const app = tree({ "(auth)/sign-in/page.tsx": "" });
     expect(listStaticAppRoutes(app)).toEqual([]);
     expect(listStaticAppRoutes(join(app, "missing"))).toEqual([]);
+  });
+});
+
+describe("listDynamicAppRoutes (one shell each, 2026-12-23)", () => {
+  it("lists the app shell's routes with a dynamic segment, and nothing outside", () => {
+    const app = tree({
+      "(app)/page.tsx": "",
+      "(app)/(group)/souvenirs/[id]/page.tsx": "",
+      "(app)/people/[id]/page.tsx": "",
+      "(app)/fitness/exercises/[exerciseId]/progression/page.tsx": "",
+      "(app)/[id]/_private/page.tsx": "",
+      "(auth)/invite/[id]/page.tsx": "",
+      "envies/[token]/page.tsx": "",
+    });
+    expect(listDynamicAppRoutes(app)).toEqual([
+      "/fitness/exercises/[exerciseId]/progression",
+      "/people/[id]",
+      "/souvenirs/[id]",
+    ]);
+  });
+
+  it("gives today's detail pages", () => {
+    // A new one is stored and walked offline by itself (offline-details.spec.ts): list it here,
+    // and give that spec something of its kind to open.
+    expect(listDynamicAppRoutes(APP_DIR)).toEqual([
+      "/fitness/exercises/[exerciseId]/progression",
+      "/fitness/sessions/[id]",
+      "/fitness/workout/[id]",
+      "/items/[id]",
+      "/music-practice/apprentissage/exercises/[id]",
+      "/music-practice/apprentissage/pieces/[id]",
+      "/music-practice/compositions/[id]",
+      "/music-practice/dj-sets/[id]",
+      "/people/[id]",
+      "/places/[id]",
+      "/plants/[id]",
+      "/plants/potager/[id]",
+      "/progression/objectifs/[id]",
+      "/progression/realisations/[id]",
+      "/projects/[id]",
+      "/souvenirs/[id]",
+    ]);
+  });
+
+  it("fails for a shape no shell can fill, rather than ship a page that never opens offline", () => {
+    for (const path of ["all/[...all]", "maybe/[[...all]]", "people/[id]/photos/[photo]"]) {
+      const app = tree({ [`(app)/${path}/page.tsx`]: "" });
+      expect(() => listDynamicAppRoutes(app), path).toThrow(/can't open offline/);
+      rmSync(app, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("a shell stands for every id of its route", () => {
+  it("every dynamic page draws in the browser, and takes nothing of the request but its id", () => {
+    const offenders = listDynamicAppPages(APP_DIR).flatMap(({ route, file, files }) => [
+      ...shellObstaclesIn(readFileSync(file, "utf8")).map((why) => `${route}: ${why}`),
+      ...files.flatMap((layout) =>
+        requestTimeApisIn(readFileSync(layout, "utf8")).map((api) => `${route}: ${layout} ${api}`),
+      ),
+    ]);
+    expect(offenders).toEqual([]);
+  });
+
+  it("spots a page that couldn't have a shell", () => {
+    const client = '"use client";\nexport default function P() {';
+    expect(shellObstaclesIn(`${client} useSearchParams(); }`)).toEqual([]);
+    expect(shellObstaclesIn("export default async function P({ params }) {}")).toEqual([
+      'no "use client"',
+    ]);
+    expect(
+      shellObstaclesIn('"use client";\nexport default function P({ searchParams }) {}'),
+    ).toEqual(["searchParams"]);
   });
 });
 

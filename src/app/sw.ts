@@ -2,10 +2,13 @@ import { defaultCache } from "@serwist/next/worker";
 import type { PrecacheEntry, SerwistGlobalConfig } from "serwist";
 import { Serwist } from "serwist";
 
+import { isShellUrl } from "@/composition/page-shells";
+
 import {
   buildRuntimeCaching,
   deleteOtherBuildPageCaches,
   newerBuildFirst,
+  shellsOfBuild,
   STORED_PAGE_IGNORED_PARAMS,
   storedPageUrl,
 } from "./sw-runtime-caching";
@@ -21,18 +24,29 @@ declare const self: ServiceWorkerGlobalScope;
 /** This worker's build (`next.config.ts` inlines it): its stored pages and page caches. */
 const BUILD_ID = process.env.MUNI_BUILD_ID ?? "development";
 
+/**
+ * The build's chunks, `public/` files, static pages (023 US3) and page shells, one per route with
+ * a dynamic segment: the pages open from here. (Serwist's build replaces the one mention of it.)
+ */
+const manifest = self.__SW_MANIFEST ?? [];
+const shells = manifest
+  .map((entry) => (typeof entry === "string" ? entry : entry.url))
+  .filter(isShellUrl);
+
+const newerBuildWaiting = () => self.registration.waiting !== null;
+
 const serwist: Serwist = new Serwist({
-  // The build's chunks, `public/` files and static pages (023 US3): the pages open from here.
-  precacheEntries: self.__SW_MANIFEST,
+  precacheEntries: manifest,
   precacheOptions: {
     // `/souvenirs?month=2026-03` opens the stored `/souvenirs` (027); another query does not.
     ignoreURLParametersMatching: STORED_PAGE_IGNORED_PARAMS,
     // « Recharger » while a newer build's worker waits gets the newer build, from the network.
     plugins: [
       newerBuildFirst({
-        newerBuildWaiting: () => self.registration.waiting !== null,
+        newerBuildWaiting,
         storedPage: (request) => serwist.matchPrecache(storedPageUrl(new URL(request.url)).href),
       }),
+      shellsOfBuild(BUILD_ID),
     ],
   },
   skipWaiting: true,
@@ -44,6 +58,9 @@ const serwist: Serwist = new Serwist({
   runtimeCaching: buildRuntimeCaching(defaultCache, {
     buildId: BUILD_ID,
     isStoredPage: (url): boolean => serwist.getPrecacheKeyForUrl(url.href) !== undefined,
+    shells,
+    storedShell: (path): Promise<Response | undefined> => serwist.matchPrecache(path),
+    newerBuildWaiting,
   }),
 });
 

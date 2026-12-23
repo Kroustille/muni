@@ -5,7 +5,7 @@ import withSerwistInit from "@serwist/next";
 import { BUILD_HEADER, BUILD_ID_ENV, resolveBuildId } from "./src/composition/build-id";
 import { securityHeaders, shareSecurityHeaders } from "./src/composition/security-headers";
 import { serviceWorkerOptions } from "./src/composition/service-worker-options";
-import { listStaticAppRoutes } from "./src/composition/static-app-routes";
+import { listDynamicAppRoutes, listStaticAppRoutes } from "./src/composition/static-app-routes";
 
 /**
  * 023: one id for this build (the commit CI tested, else a random one), written back to the
@@ -18,6 +18,7 @@ const withSerwist = withSerwistInit(
   serviceWorkerOptions({
     buildId,
     staticRoutes: () => listStaticAppRoutes(join(process.cwd(), "src/app")),
+    dynamicRoutes: () => listDynamicAppRoutes(join(process.cwd(), "src/app")),
   }),
 );
 

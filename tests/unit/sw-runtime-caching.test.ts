@@ -22,18 +22,22 @@ import {
   newerBuildFirst,
   NetworkFirstWithin,
   PAGE_NETWORK_TIMEOUT_MS,
+  type PageCachingOptions,
   pageCacheNames,
   sameBuildOnly,
+  shellsOfBuild,
   STORED_PAGE_IGNORED_PARAMS,
   storedPageUrl,
   withoutEdit,
 } from "@/app/sw-runtime-caching";
 import { BUILD_HEADER } from "@/composition/build-id";
+import { SHELL_ID, shellUrl } from "@/composition/page-shells";
 import { COVER_CLIENT_CACHE_NAME } from "@/domain/cover-key";
 
 const ORIGIN = "https://muni.example";
 const BUILD = "build-b";
-const STORED = new Set(["/", "/library", "/souvenirs", "/pratiques"]);
+const STORED = new Set(["/", "/library", "/souvenirs", "/pratiques", "/plants/potager"]);
+const SHELLS = ["/people/[id]", "/plants/[id]", "/items/[id]"].map(shellUrl);
 
 /** The production `defaultCache` rules that matter here: "apis", its page rules, "others". */
 const defaultCacheLike: RuntimeCaching[] = [
@@ -64,10 +68,14 @@ const defaultCacheLike: RuntimeCaching[] = [
   },
 ];
 
-const rules = () =>
+const rules = (shells: Partial<PageCachingOptions> = {}) =>
   buildRuntimeCaching(defaultCacheLike, {
     buildId: BUILD,
     isStoredPage: (url) => url.origin === ORIGIN && url.search === "" && STORED.has(url.pathname),
+    shells: SHELLS,
+    storedShell: async () => undefined,
+    newerBuildWaiting: () => false,
+    ...shells,
   });
 
 type RequestShape = { headers?: Record<string, string>; mode?: RequestMode; method?: string };
@@ -188,9 +196,11 @@ describe("pages from the device, one build at a time (023 US3)", () => {
     expect(index("/api/sync/pull")).toBe(1);
     expect(index("/library?_rsc=a", prefetch)).toBe(2);
     expect(index("/library?_rsc=b", rscNavigation)).toBe(3);
-    expect(index("/people/p1?_rsc=c", rscNavigation)).toBe(4);
+    expect(index("/people/p1?_rsc=b", rscNavigation)).toBe(3);
+    expect(index("/library?from=x&_rsc=c", rscNavigation)).toBe(4);
     expect(index("/people/p1", navigate)).toBe(5);
-    expect(index("/manifest.webmanifest")).toBeGreaterThan(5);
+    expect(index("/library?from=x", navigate)).toBe(6);
+    expect(index("/manifest.webmanifest")).toBeGreaterThan(6);
   });
 
   it("answers prefetches from the device once stored, else waits D2 at most", () => {
@@ -222,10 +232,10 @@ describe("pages from the device, one build at a time (023 US3)", () => {
     }
   });
 
-  it("keeps waiting for a page the device never stored (a dynamic segment, a query)", () => {
+  it("keeps waiting for a page the device never stored (a query, an id no shell takes)", () => {
     for (const path of [
-      "/people/p1?_rsc=x",
-      "/people/p1?period=week&_rsc=x",
+      "/people/p%201?_rsc=x",
+      "/people/p1/x?_rsc=x",
       "/?from=sign-in&_rsc=y",
       "/souvenirs?month=2026-11&from=e2e&_rsc=y",
     ]) {
@@ -234,7 +244,7 @@ describe("pages from the device, one build at a time (023 US3)", () => {
       expect(rule?.handler, path).toMatchObject({ timeoutMs: 2_000, whenNothingStored: "wait" });
       expect(cacheNameOf(rule), path).toBe(names.rsc);
     }
-    for (const path of ["/music-practice/compositions/c1", "/?from=sign-in", "/library"]) {
+    for (const path of ["/people/p%201", "/?from=sign-in", "/library", "/plants/potager?x=1"]) {
       const rule = firstMatch(rules(), path, navigate);
       expect(rule?.handler, path).toBeInstanceOf(NetworkFirst);
       expect(cacheNameOf(rule), path).toBe(names.html);
@@ -354,7 +364,8 @@ describe("pages from the device, one build at a time (023 US3)", () => {
 
 describe("the page of an item, with or without `?edit=1` (028)", () => {
   const names = pageCacheNames(BUILD);
-  const pagesRule = (path: string) => firstMatch(rules(), path, navigate);
+  // When no shell can answer.
+  const pagesRule = (path: string) => firstMatch(rules({ shells: [] }), path, navigate);
 
   /** The address a document is stored and looked up under. */
   async function keyOf(path: string, mode: "read" | "write") {
@@ -403,6 +414,133 @@ describe("the page of an item, with or without `?edit=1` (028)", () => {
     for (const rule of [prefetched, routed, cover]) {
       expect((rule?.handler as NetworkFirst).plugins).not.toContain(withoutEdit);
     }
+  });
+});
+
+describe("a page with a dynamic segment, from its route's shell (2026-12-23)", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  const html = `<title>Muni</title><script>f("${SHELL_ID}")</script>`;
+  const shell = () => new Response(html, { headers: { "content-type": "text/html" } });
+
+  /** Opens `path` in full, with what the worker stored, the network and the fallback given. */
+  async function open(
+    path: string,
+    {
+      stored = async () => shell(),
+      waiting = false,
+      network = async () => new Response("newer build"),
+    }: {
+      stored?: PageCachingOptions["storedShell"];
+      waiting?: boolean;
+      network?: () => Promise<Response>;
+    } = {},
+  ) {
+    const list = rules({ storedShell: stored, newerBuildWaiting: () => waiting });
+    const fallback = vi
+      .spyOn(NetworkFirst.prototype, "handle")
+      .mockResolvedValue(new Response("today's rule"));
+    fallback.mockClear();
+    const fetched = vi.fn(network);
+    vi.stubGlobal("fetch", fetched);
+    const { handler } = firstMatch(list, path, navigate)!;
+    const url = new URL(path, ORIGIN);
+    const options = { url, request: new Request(url), event: {} as ExtendableEvent };
+    const response =
+      typeof handler === "function" ? await handler(options) : await handler.handle(options);
+    return {
+      text: await (response as Response).text(),
+      fetched: fetched.mock.calls.length,
+      fallback: fallback.mock.calls.length,
+    };
+  }
+
+  it("opens at once with the id of the address, whatever the query, and no request", async () => {
+    const seen: string[] = [];
+    const stored = async (path: string) => {
+      seen.push(path);
+      return shell();
+    };
+    for (const path of ["/items/x1", "/items/x1?edit=1", "/items/x1?from=e2e&_rsc=a"]) {
+      expect(await open(path, { stored }), path).toEqual({
+        text: html.replace(SHELL_ID, "x1"),
+        fetched: 0,
+        fallback: 0,
+      });
+    }
+    expect(new Set(seen)).toEqual(new Set([`/items/${SHELL_ID}`]));
+  });
+
+  it("follows today's rule when no shell can be used", async () => {
+    const unusable: PageCachingOptions["storedShell"][] = [
+      async () => undefined,
+      async () => new Response("no id in it"),
+      async () => new Response(html, { status: 500 }),
+      async () => Promise.reject(new Error("Cache Storage is gone")),
+    ];
+    for (const stored of unusable) {
+      expect(await open("/items/x1", { stored })).toMatchObject({ text: "today's rule" });
+    }
+    for (const path of [
+      "/items/%3Cscript%3E",
+      "/items/a%22b",
+      "/items/$x",
+      "/plants/potager?x=1",
+    ]) {
+      expect(await open(path), path).toMatchObject({ text: "today's rule", fallback: 1 });
+    }
+  });
+
+  it("lets a newer build that waits go first, and opens the shell when the network fails", async () => {
+    expect(await open("/items/x1", { waiting: true })).toEqual({
+      text: "newer build",
+      fetched: 1,
+      fallback: 0,
+    });
+    const network = async () => Promise.reject(new TypeError("Failed to fetch"));
+    expect(await open("/items/x1", { waiting: true, network })).toMatchObject({
+      text: html.replace(SHELL_ID, "x1"),
+      fallback: 0,
+    });
+  });
+
+  it("waits D2 at most for a tap in the app, then lets the router open the page in full", () => {
+    for (const path of ["/people/p1?_rsc=x", "/items/x1?edit=1&_rsc=x"]) {
+      const rule = firstMatch(rules(), path, rscNavigation);
+      expect(rule?.handler, path).toMatchObject({ timeoutMs: 2_000, whenNothingStored: "fail" });
+      expect(cacheNameOf(rule), path).toBe(pageCacheNames(BUILD).rsc);
+    }
+  });
+
+  it("never answers a share link nor a sign-in page, even with a shell of that shape", () => {
+    const shells = ["/envies/[id]", "/auth/[id]"].map(shellUrl);
+    for (const path of ["/envies/abc", "/auth/verify"]) {
+      expect(firstMatch(rules({ shells }), path, navigate)?.handler, path).toBeInstanceOf(
+        NetworkOnly,
+      );
+    }
+  });
+
+  it("stores a shell only as a whole answer of its own build", async () => {
+    const plugin = shellsOfBuild(BUILD);
+    const check = (path: string, status: number, build: string, redirected = false) => {
+      const response = new Response("x", { status, headers: { [BUILD_HEADER]: build } });
+      if (redirected) Object.defineProperty(response, "redirected", { value: true });
+      const request = new Request(`${ORIGIN}${path}?__WB_REVISION__=${BUILD}`);
+      const event = {} as ExtendableEvent;
+      return plugin.cacheWillUpdate!({ request, response, event, state: undefined });
+    };
+    const path = SHELLS[0];
+    expect(await check(path, 200, BUILD)).toBeInstanceOf(Response);
+    expect(await check(path, 200, "build-c")).toBeNull();
+    expect(await check(path, 500, BUILD)).toBeNull();
+    expect(await check(path, 200, BUILD, true)).toBeNull();
+    // Serwist's own rule for the rest of the precache.
+    expect(await check("/library", 200, "build-c")).toBeInstanceOf(Response);
+    expect(await check("/library", 404, BUILD)).toBeNull();
   });
 });
 

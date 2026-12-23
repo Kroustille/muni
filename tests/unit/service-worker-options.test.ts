@@ -1,9 +1,14 @@
 import { injectManifestOptions } from "@serwist/next/schema";
 import { describe, expect, it } from "vitest";
 
+import { SHELL_ID } from "@/composition/page-shells";
 import { appShellPagesTransform, serviceWorkerOptions } from "@/composition/service-worker-options";
 
-const build = { buildId: "build-b", staticRoutes: () => ["/", "/library", "/souvenirs"] };
+const build = {
+  buildId: "build-b",
+  staticRoutes: () => ["/", "/library", "/souvenirs"],
+  dynamicRoutes: () => [] as string[],
+};
 
 /** The options as `@serwist/next` resolves them, its defaults filled in. */
 const resolved = () => injectManifestOptions.parse(serviceWorkerOptions(build));
@@ -39,6 +44,15 @@ describe("the build's pages in the precache manifest (023 US3, D4)", () => {
       { url: "/", revision: "build-b", size: 0 },
       { url: "/library", revision: "build-b", size: 0 },
       { url: "/souvenirs", revision: "build-b", size: 0 },
+    ]);
+  });
+
+  it("adds one shell per dynamic route, with the same revision (2026-12-23)", async () => {
+    const dynamicRoutes = () => ["/items/[id]", "/fitness/exercises/[exerciseId]/progression"];
+    const result = await appShellPagesTransform({ ...build, dynamicRoutes })([chunk]);
+    expect(result.manifest.slice(4)).toEqual([
+      { url: `/items/${SHELL_ID}`, revision: "build-b", size: 0 },
+      { url: `/fitness/exercises/${SHELL_ID}/progression`, revision: "build-b", size: 0 },
     ]);
   });
 
