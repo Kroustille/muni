@@ -108,15 +108,21 @@ export async function typeInField(page: Page, field: string, text: string): Prom
   await input.fill(text);
 }
 
-/** A point of the page that holds nothing to touch: no field, control, sheet or toast. */
+/**
+ * A point of the page that holds nothing to touch: no field, control, sheet or toast, nor one so
+ * close that the browser gives it the finger's tap.
+ */
 async function emptyGround(page: Page): Promise<{ x: number; y: number }> {
   const point = await page.evaluate(() => {
     const touchable =
       "a, button, input, textarea, select, label, summary, dialog, nav, [role], [data-field], [data-keeps-typing]";
-    for (let y = 8; y < window.innerHeight; y += 12) {
-      for (let x = 4; x < window.innerWidth; x += 24) {
-        const hit = document.elementFromPoint(x, y);
-        if (hit !== null && hit.closest(touchable) === null) return { x, y };
+    const isFree = (x: number, y: number) =>
+      document.elementFromPoint(x, y)?.closest(touchable) === null;
+    const FINGER = 14;
+    const around = [-FINGER, 0, FINGER];
+    for (let y = FINGER; y < window.innerHeight - FINGER; y += 12) {
+      for (let x = FINGER; x < window.innerWidth - FINGER; x += 24) {
+        if (around.every((dx) => around.every((dy) => isFree(x + dx, y + dy)))) return { x, y };
       }
     }
     return null;
