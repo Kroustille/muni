@@ -19,7 +19,7 @@ import type { TypedField } from "./use-typed-field";
 type Point = { x: number; y: number };
 
 /** Opens on a tap, where it fell; scrolling, selecting and links stay as they are. */
-export function useGround(onOpen: (at: Point) => void) {
+export function useGround(onOpen: (at: Point, target: EventTarget) => void) {
   const [pressed, setPressed] = useState(false);
   const press = useRef<(Point & { selected: boolean }) | null>(null);
   const release = () => setPressed(false);
@@ -42,7 +42,7 @@ export function useGround(onOpen: (at: Point) => void) {
         moved: start !== null && movedAway(start, at),
         onLink: event.target instanceof Element && event.target.closest("a") !== null,
       });
-      if (opens) onOpen(at);
+      if (opens) onOpen(at, event.target);
     },
   };
 }

@@ -102,6 +102,7 @@ export function DirectPair({
     },
     onSaved: ({ was, is, undo, note }) =>
       tell(undo, saidOf(messages, splitParts(was, 2), splitParts(is, 2)), note),
+    gone: messages.gone,
     caretLine: (input) =>
       input instanceof HTMLTextAreaElement && readRef.current !== null
         ? lineAt(readRef.current, input.selectionEnd)
@@ -114,6 +115,8 @@ export function DirectPair({
   const texts = splitParts(typed.text, 2);
   const typePart = (index: 0 | 1, value: string) =>
     typed.type(joinParts(index === 0 ? [value, texts[1]!] : [texts[0]!, value]));
+  /** « Au bar du drugstore »: a text has the whole line; a number keeps its small box. */
+  const underWords = first.words !== undefined && second.inputMode !== "numeric";
   const input = (index: 0 | 1) => {
     const part = parts[index]!;
     const suggested = part.suggestions !== undefined && part.suggestions.length > 0;
@@ -123,7 +126,7 @@ export function DirectPair({
           {...inputProps(typed, messageId)}
           className={fieldClasses({
             invalid: typed.notice !== null,
-            className: index === 0 ? "min-w-0 flex-[1_1_8rem]" : "w-24",
+            className: index === 0 ? "min-w-0 flex-[1_1_8rem]" : underWords ? "w-full" : "w-24",
           })}
           enterKeyHint="done"
           inputMode={part.inputMode ?? "text"}

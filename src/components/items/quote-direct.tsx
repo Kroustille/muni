@@ -69,7 +69,7 @@ function Quote({ kind, quote, meta, color, wordsLeft, onRemoved }: QuoteDirectPr
           inputMode: isBook ? "numeric" : "text",
         }}
         edit={(words, second) => quoteEdit({ kind, id: quote.id }, words, second)}
-        messages={{ changed: t("edit.saved.quote") }}
+        messages={{ changed: t("edit.saved.quote"), gone: t("edit.quote.gone") }}
         frame={(parts) => (
           <figure className="border-l-3 pl-3" style={{ borderColor: color }}>
             {parts}

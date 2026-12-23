@@ -55,6 +55,8 @@ export type TypedFieldOptions = {
   onSaved?(saved: { was: string; is: string; undo: UndoPlan; note: string | undefined }): void;
   /** Where the focus goes after a key ended the typing; the field's own button without it. */
   returnFocus?(): HTMLElement | null;
+  /** Said when it was deleted elsewhere. */
+  gone?: string;
   /** Where the cursor's line is, in a text taller than the screen; the whole input without it. */
   caretLine?(input: Element): DOMRect | null;
 };
@@ -140,7 +142,8 @@ export function useTypedField(options: TypedFieldOptions): TypedField {
     if (outcome.kind === "kept") {
       if (outcome.error instanceof RefusedError)
         setNotice({ kind: "refused", text: refusal.current });
-      else if (outcome.reason === "gone") setNotice({ kind: "gone", text: t("edit.gone") });
+      else if (outcome.reason === "gone")
+        setNotice({ kind: "gone", text: latest.current.gone ?? t("edit.gone") });
       else setNotice({ kind: "failed", text: t("edit.failed") });
       return;
     }

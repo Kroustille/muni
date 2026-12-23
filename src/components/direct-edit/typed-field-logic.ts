@@ -40,7 +40,13 @@ export function stepFrom(
   return read === next ? next : null;
 }
 
-export type SavedMessages = { changed: string; added?: string; removed?: string };
+export type SavedMessages = {
+  changed: string;
+  added?: string;
+  removed?: string;
+  /** Deleted elsewhere, when it isn't the whole page (« Cette fiche a été supprimée. »). */
+  gone?: string;
+};
 
 /** « Série ajoutée », « Série modifiée », « Série retirée ». */
 export function saidOf(

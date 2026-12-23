@@ -405,7 +405,12 @@ body {
 /* A citation: its guillemets are drawn around the words, read or typed, in the same place. */
 .direct-edit-quoted {
   position: relative;
+  padding-right: 0.72em;
   text-indent: 0.72em;
+}
+
+textarea.direct-edit-text.direct-edit-quoted {
+  padding-right: 0.72em;
 }
 
 .direct-edit-quoted > [data-around] {
@@ -416,6 +421,14 @@ body {
   position: absolute;
   inset: 0 auto auto 0;
   text-indent: 0;
+}
+
+/* It takes no room: the last word stays on its line, in the text as in the field. */
+.direct-edit-quoted > [data-around]:last-child {
+  display: inline-block;
+  width: 0;
+  text-indent: 0;
+  white-space: nowrap;
 }
 
 textarea.direct-edit-text {

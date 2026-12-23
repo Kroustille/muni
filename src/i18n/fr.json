@@ -2105,6 +2105,7 @@
   "edit.name.quoteContext": "le contexte",
   "edit.saved.quote": "Citation modifiée",
   "edit.removed.quote": "Citation supprimée",
+  "edit.quote.gone": "Cette citation a été supprimée.",
   "edit.quote.blank": "Il faut quelques mots : les anciens sont revenus.",
   "edit.quote.tooLong": "Une citation peut compter 4 000 caractères au plus.",
   "edit.quote.contextTooLong": "Le contexte peut compter 500 caractères au plus.",

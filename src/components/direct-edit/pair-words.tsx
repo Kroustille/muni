@@ -9,7 +9,7 @@ import type { PairPart } from "./direct-pair";
 import { fieldLabel, mirrored } from "./direct-text-logic";
 import { FieldButton } from "./field-button";
 import { offsetAtPoint } from "./read-words";
-import { FieldMessage, inputProps, ReadGround, useGround } from "./typed-field-parts";
+import { FieldMessage, inputProps, useGround } from "./typed-field-parts";
 import type { TypedField } from "./use-typed-field";
 
 const keepsKeyboard = (event: { preventDefault(): void }) => event.preventDefault();
@@ -46,8 +46,10 @@ export function PairWords({
 }) {
   const { open, root } = typed;
   const inputRef = useRef<HTMLTextAreaElement>(null);
-  const ground = useGround((at) => {
-    if (readRef.current !== null) typed.openAt(offsetAtPoint(readRef.current, at));
+  const secondRef = useRef<HTMLDivElement>(null);
+  const ground = useGround((at, target) => {
+    if (target instanceof Node && secondRef.current?.contains(target)) openSecond();
+    else if (readRef.current !== null) typed.openAt(offsetAtPoint(readRef.current, at));
   });
   /** In the tap's own task: iOS shows the keyboard for nothing else. */
   const openSecond = () => {
@@ -105,9 +107,9 @@ export function PairWords({
                 />
               ) : null}
             </div>
+            {open || second === null ? null : <div ref={secondRef}>{second}</div>}
           </div>
-          {open ? <div className="pt-1">{second}</div> : null}
-          {!open && second !== null ? <ReadGround onOpen={openSecond}>{second}</ReadGround> : null}
+          {open ? <div className="pt-2.5">{second}</div> : null}
         </>,
       )}
       {open ? null : <FieldButton name={name} onOpen={typed.openHere} />}
