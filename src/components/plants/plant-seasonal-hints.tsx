@@ -4,7 +4,7 @@ import { useCallback, useState } from "react";
 import { getPlantUseCases, getRecordCareEventUseCases } from "@/composition/client";
 import { localCalendarDate } from "@/application/fitness/today";
 import type { Plant, PlantSeasonKey, PlantSeasonalHint } from "@/domain/plant";
-import { validateSeasonalHint } from "@/domain/plant";
+import { HINT_ACTION_MAX, HINT_PERIOD_MAX, validateSeasonalHint } from "@/domain/plant";
 import { Button } from "@/components/ui/Button";
 import { fieldClasses, fieldLabelClasses } from "@/components/ui/field-styles";
 import { t, type MessageKey } from "@/i18n";
@@ -38,9 +38,11 @@ export function PlantSeasonalHints({ plant }: PlantSeasonalHintsProps) {
       actionText: actionText.trim(),
       sortOrder: plant.seasonalHints.length,
     };
-    const err = validateSeasonalHint(hint);
-    if (err !== null) {
-      setError(err);
+    if (validateSeasonalHint(hint) !== null) {
+      const tooLong =
+        hint.actionText.length > HINT_ACTION_MAX ||
+        (hint.monthRangeText ?? "").length > HINT_PERIOD_MAX;
+      setError(t(tooLong ? "plants.seasonal.tooLong" : "plants.seasonal.incomplete"));
       return;
     }
     const uc = await getPlantUseCases();

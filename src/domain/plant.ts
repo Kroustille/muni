@@ -10,11 +10,14 @@ export type PlantLocationTag = (typeof plantLocationTags)[number];
 export const plantSeasonKeys = ["winter", "spring", "summer", "autumn"] as const;
 export type PlantSeasonKey = (typeof plantSeasonKeys)[number];
 
+export const HINT_PERIOD_MAX = 100;
+export const HINT_ACTION_MAX = 500;
+
 export const plantSeasonalHintSchema = z.strictObject({
   id: z.uuid(),
   seasonKey: z.enum(plantSeasonKeys).nullable(),
-  monthRangeText: z.string().trim().max(100).nullable(),
-  actionText: z.string().trim().min(1).max(500),
+  monthRangeText: z.string().trim().max(HINT_PERIOD_MAX).nullable(),
+  actionText: z.string().trim().min(1).max(HINT_ACTION_MAX),
   sortOrder: z.number(),
 });
 

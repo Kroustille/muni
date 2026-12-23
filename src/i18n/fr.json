@@ -1636,6 +1636,8 @@
   "plants.seasonal.season.summer": "Été",
   "plants.seasonal.season.autumn": "Automne",
   "plants.seasonal.done": "Fait",
+  "plants.seasonal.incomplete": "Écris une action, et choisis une saison ou écris une période.",
+  "plants.seasonal.tooLong": "C'est trop long : 500 caractères au plus pour l'action, 100 pour la période.",
   "plants.notFound": "Plante introuvable",
   "plants.culture.notFound": "Culture introuvable",
   "plants.lastWatered.line": "Dernier arrosage {when}",
