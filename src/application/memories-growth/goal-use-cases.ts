@@ -17,6 +17,7 @@ import {
   type GoalCheckin,
   type GoalMetric,
   type GoalPeriodKind,
+  type GoalStatus,
   type GoalTargetKind,
 } from "@/domain/goal";
 import type { RecapAchievement } from "@/domain/recap";
@@ -87,7 +88,11 @@ export type GoalInput = {
 };
 
 /** Fields to change; omitted fields are left as they are. */
-export type GoalPatch = Partial<GoalInput>;
+export type GoalPatch = Partial<GoalInput> & {
+  /** « Ta réflexion », at any time (FR-016): trimmed, blank clears it. */
+  reflection?: string | null;
+  status?: GoalStatus;
+};
 
 export type CheckinInput = {
   /** Defaults to today, or to the period's last day once it is over. */
@@ -167,9 +172,17 @@ export type GoalUseCases = {
   /** `undefined` when unknown or soft-deleted, unless `includeDeleted` (undo window). */
   getGoal(id: string, options?: { includeDeleted?: boolean }): Promise<GoalDetail | undefined>;
   createGoal(input: GoalInput): Promise<Goal>;
-  updateGoal(id: string, patch: GoalPatch): Promise<Goal>;
-  archiveGoal(id: string): Promise<Goal>;
-  reactivateGoal(id: string): Promise<Goal>;
+  /**
+   * `change` receives the goal as stored when the write happens, and may run twice: a pure
+   * function. The period (kind and dates) and the follow-up (type, metric, target) are each
+   * checked whole: an incomplete one writes nothing. `restoring` (« Annuler ») puts the
+   * values back as they are given, without computing a preset period again.
+   */
+  editGoal(
+    id: string,
+    change: (current: Goal) => GoalPatch,
+    options?: { restoring?: boolean },
+  ): Promise<{ before: Goal; after: Goal }>;
   /** Soft delete; pair with `restoreGoal` for the undo toast. */
   deleteGoal(id: string): Promise<Goal>;
   restoreGoal(id: string): Promise<Goal>;
@@ -177,8 +190,6 @@ export type GoalUseCases = {
   addCheckin(goalId: string, input?: CheckinInput): Promise<GoalCheckin>;
   deleteCheckin(id: string): Promise<GoalCheckin>;
   restoreCheckin(id: string): Promise<GoalCheckin>;
-  /** Trimmed; blank clears it. Allowed at any time (FR-016). */
-  saveReflection(id: string, text: string | null): Promise<Goal>;
   dismissReflectionPrompt(id: string): Promise<Goal>;
   /**
    * Stored goals (archived included) whose target was reached in `range` (Fil de vie). What the
@@ -291,6 +302,31 @@ const byCompletedDesc = (a: GoalListEntry, b: GoalListEntry): number => {
 };
 
 type GoalField = Exclude<keyof Goal, "id" | "createdAt" | "fieldsUpdatedAt">;
+type GoalFields = Partial<Pick<Goal, GoalField>>;
+type GoalWrite = { before: Goal; after: Goal };
+
+function assertLive(goal: Goal): void {
+  if (goal.deletedAt !== null) throw new GoalError("not_found");
+}
+
+const changedFields = (current: Goal, changes: GoalFields): GoalField[] =>
+  (Object.keys(changes) as GoalField[]).filter((field) => changes[field] !== current[field]);
+
+/** `current` with `changes`, stamping only what changed; null when nothing did. */
+function withChanges(current: Goal, changes: GoalFields, stamp: string): Goal | null {
+  const changed = changedFields(current, changes);
+  if (changed.length === 0) return null;
+  const next = goalSchema.parse({
+    ...current,
+    ...Object.fromEntries(changed.map((field) => [field, changes[field]])),
+    fieldsUpdatedAt: {
+      ...current.fieldsUpdatedAt,
+      ...Object.fromEntries(changed.map((field) => [field, stamp])),
+    },
+  });
+  if (validateGoal(next) !== null) throw new GoalError("invalid_period");
+  return next;
+}
 
 export function createGoalUseCases(deps: GoalUseCasesDeps): GoalUseCases {
   const hlc = createFitnessHlc(deps.meta, deps.idGenerator, deps.now);
@@ -353,32 +389,42 @@ export function createGoalUseCases(deps: GoalUseCasesDeps): GoalUseCases {
 
   async function requireLive(id: string): Promise<Goal> {
     const current = await deps.goals.get(id);
-    if (current === undefined || current.deletedAt !== null) throw new GoalError("not_found");
+    if (current === undefined) throw new GoalError("not_found");
+    assertLive(current);
     return current;
   }
 
-  /** Writes only the fields whose value changed, each with a fresh HLC stamp. */
-  async function applyChanges(
-    current: Goal,
-    changes: Partial<Pick<Goal, GoalField>>,
-  ): Promise<Goal> {
-    const changed = (Object.keys(changes) as GoalField[]).filter(
-      (field) => changes[field] !== current[field],
-    );
-    if (changed.length === 0) return current;
-    const stamp = await hlc.nextFieldStamp();
-    const next: Goal = {
-      ...current,
-      ...Object.fromEntries(changed.map((field) => [field, changes[field]])),
-      fieldsUpdatedAt: {
-        ...current.fieldsUpdatedAt,
-        ...Object.fromEntries(changed.map((field) => [field, stamp])),
-      },
-    };
-    const parsed = goalSchema.parse(next);
-    if (validateGoal(parsed) !== null) throw new GoalError("invalid_period");
-    return deps.goals.upsert(parsed);
-  }
+  let queue: Promise<unknown> = Promise.resolve();
+  const serialized = <T>(task: () => Promise<T>): Promise<T> => {
+    const run = queue.then(task, task);
+    queue = run.catch(() => undefined);
+    return run;
+  };
+
+  /**
+   * Every write to an existing goal, one at a time, protected as a souvenir's is: the store's
+   * transaction applies `fieldsOf` again to the row as it is then, so what a sync or another tab
+   * wrote since the first read stays. The first read draws no stamp when nothing changes.
+   */
+  const write = (id: string, fieldsOf: (current: Goal) => GoalFields): Promise<GoalWrite> =>
+    serialized(async () => {
+      const seen = await deps.goals.get(id);
+      if (seen === undefined) throw new GoalError("not_found");
+      if (changedFields(seen, fieldsOf(seen)).length === 0) return { before: seen, after: seen };
+      const stamp = await hlc.nextFieldStamp();
+      const written = await deps.goals.update(id, (current) =>
+        withChanges(current, fieldsOf(current), stamp),
+      );
+      if (written === undefined) throw new GoalError("not_found");
+      return written;
+    });
+
+  /** `write`, refused on a deleted goal. */
+  const writeLive = (id: string, fieldsOf: (current: Goal) => GoalFields): Promise<GoalWrite> =>
+    write(id, (current) => {
+      assertLive(current);
+      return fieldsOf(current);
+    });
 
   async function applyCheckinChanges(
     current: GoalCheckin,
@@ -418,6 +464,44 @@ export function createGoalUseCases(deps: GoalUseCasesDeps): GoalUseCases {
       return { periodKind, startDate: current.startDate, endDate: current.endDate };
     }
     return { periodKind, ...presetPeriod(periodKind, current) };
+  }
+
+  /** The fields `patch` writes on `current`, each group checked whole. */
+  function cleanPatch(current: Goal, patch: GoalPatch): GoalFields {
+    const changes: GoalFields = {};
+    if (patch.title !== undefined) changes.title = cleanTitle(patch.title);
+    if (patch.reflection !== undefined) {
+      changes.reflection = cleanOptionalText(
+        patch.reflection,
+        REFLECTION_MAX,
+        "reflection_too_long",
+      );
+    }
+    if (patch.status !== undefined) changes.status = patch.status;
+    if (
+      patch.periodKind !== undefined ||
+      patch.startDate !== undefined ||
+      patch.endDate !== undefined
+    ) {
+      const { startDate, endDate } = patch;
+      const periodKind = patch.periodKind ?? current.periodKind;
+      Object.assign(changes, periodOf({ periodKind, startDate, endDate }, current));
+    }
+    if (
+      patch.targetKind !== undefined ||
+      patch.metric !== undefined ||
+      patch.targetCount !== undefined
+    ) {
+      Object.assign(
+        changes,
+        cleanTarget(
+          patch.targetKind ?? current.targetKind,
+          patch.metric !== undefined ? patch.metric : current.metric,
+          patch.targetCount !== undefined ? patch.targetCount : current.targetCount,
+        ),
+      );
+    }
+    return changes;
   }
 
   async function checkinGoal(goalId: string): Promise<Goal> {
@@ -513,64 +597,21 @@ export function createGoalUseCases(deps: GoalUseCasesDeps): GoalUseCases {
       return deps.goals.upsert(goal);
     },
 
-    async updateGoal(id, patch) {
-      const current = await requireLive(id);
-      const changes: Partial<Pick<Goal, GoalField>> = {};
-      if (patch.title !== undefined) changes.title = cleanTitle(patch.title);
-      if (
-        patch.periodKind !== undefined ||
-        patch.startDate !== undefined ||
-        patch.endDate !== undefined
-      ) {
-        Object.assign(
-          changes,
-          periodOf(
-            {
-              periodKind: patch.periodKind ?? current.periodKind,
-              startDate: patch.startDate,
-              endDate: patch.endDate,
-            },
-            current,
-          ),
-        );
-      }
-      if (
-        patch.targetKind !== undefined ||
-        patch.metric !== undefined ||
-        patch.targetCount !== undefined
-      ) {
-        Object.assign(
-          changes,
-          cleanTarget(
-            patch.targetKind ?? current.targetKind,
-            patch.metric !== undefined ? patch.metric : current.metric,
-            patch.targetCount !== undefined ? patch.targetCount : current.targetCount,
-          ),
-        );
-      }
-      return applyChanges(current, changes);
-    },
-
-    async archiveGoal(id) {
-      return applyChanges(await requireLive(id), { status: "archived" });
-    },
-
-    async reactivateGoal(id) {
-      return applyChanges(await requireLive(id), { status: "active" });
-    },
+    editGoal: (id, change, { restoring = false } = {}) =>
+      writeLive(id, (current) => {
+        const patch = change(current);
+        return restoring ? (patch as GoalFields) : cleanPatch(current, patch);
+      }),
 
     async deleteGoal(id) {
-      const current = await deps.goals.get(id);
-      if (current === undefined) throw new GoalError("not_found");
-      if (current.deletedAt !== null) return current;
-      return applyChanges(current, { deletedAt: nowIso() });
+      const deletedAt = nowIso();
+      const { after } = await write(id, (current) =>
+        current.deletedAt === null ? { deletedAt } : {},
+      );
+      return after;
     },
 
-    async restoreGoal(id) {
-      const current = await deps.goals.get(id);
-      if (current === undefined) throw new GoalError("not_found");
-      return applyChanges(current, { deletedAt: null });
-    },
+    restoreGoal: async (id) => (await write(id, () => ({ deletedAt: null }))).after,
 
     async addCheckin(goalId, input = {}) {
       const goal = await checkinGoal(goalId);
@@ -606,15 +647,12 @@ export function createGoalUseCases(deps: GoalUseCasesDeps): GoalUseCases {
       return applyCheckinChanges(await requireCheckin(id), { deletedAt: null });
     },
 
-    async saveReflection(id, text) {
-      const reflection = cleanOptionalText(text, REFLECTION_MAX, "reflection_too_long");
-      return applyChanges(await requireLive(id), { reflection });
-    },
-
     async dismissReflectionPrompt(id) {
-      const current = await requireLive(id);
-      if (current.reflectionPromptDismissedAt !== null) return current;
-      return applyChanges(current, { reflectionPromptDismissedAt: nowIso() });
+      const dismissedAt = nowIso();
+      const { after } = await writeLive(id, ({ reflectionPromptDismissedAt }) => ({
+        reflectionPromptDismissedAt: reflectionPromptDismissedAt ?? dismissedAt,
+      }));
+      return after;
     },
 
     async listCompleted(range, { domainEvents, souvenirs } = {}) {

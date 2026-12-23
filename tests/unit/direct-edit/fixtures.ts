@@ -5,10 +5,12 @@ import { createRemoveIfUnused } from "@/application/direct-edit/remove-if-unused
 import { createCodeProjectUseCases } from "@/application/code-projects/project-use-cases";
 import { createIdeaUseCases } from "@/application/ideas/idea-use-cases";
 import { createItemUseCases } from "@/application/items";
+import { createGoalUseCases } from "@/application/memories-growth/goal-use-cases";
 import { createSouvenirUseCases } from "@/application/memories-growth/souvenir-use-cases";
 import { createMovieQuoteUseCases } from "@/application/movies/movie-quotes";
 import { createPeoplePlacesUseCases } from "@/application/people-places/people-places-use-cases";
 import type { Achievement } from "@/domain/achievement";
+import type { Goal, GoalCheckin } from "@/domain/goal";
 import type { Person } from "@/domain/person";
 import type { Place } from "@/domain/place";
 import type { Souvenir } from "@/domain/souvenir";
@@ -71,6 +73,16 @@ export function editWorld() {
     idGenerator,
     now,
   });
+  const goalStore = memorySyncedStore<Goal>();
+  const goals = createGoalUseCases({
+    goals: goalStore,
+    checkins: memorySyncedStore<GoalCheckin>(),
+    souvenirs: souvenirStore,
+    domainEvents: { list: async () => [] },
+    meta,
+    idGenerator,
+    now,
+  });
   /** Whether « without celebrations » is running, seen at each item write. */
   const quiet = { now: false, atItemWrites: [] as boolean[] };
   const edits = createDirectEdits({
@@ -87,6 +99,7 @@ export function editWorld() {
     cookbooks,
     people,
     places,
+    goals: { ...goals, getGoal: (id) => goalStore.get(id) },
     bookQuotes: { ...bookQuotes, getQuote: (id) => bookQuoteRepository.get(id) },
     movieQuotes: { ...movieQuotes, getQuote: (id) => movieQuoteRepository.get(id) },
     removeIfUnused: createRemoveIfUnused({
@@ -120,6 +133,8 @@ export function editWorld() {
     readingDays,
     repository,
     souvenirStore,
+    goals,
+    goalStore,
     bookQuoteRepository,
     achievements,
     quiet,

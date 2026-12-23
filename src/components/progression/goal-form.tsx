@@ -23,6 +23,7 @@ import {
   type GoalTargetKind,
 } from "@/domain/goal";
 import { t, type MessageKey } from "@/i18n";
+import { choiceCardClasses } from "./goal-choice-card";
 import {
   goalErrorMessage,
   goalMetricLabel,
@@ -109,9 +110,7 @@ function ChoiceCard({
 }) {
   return (
     <label
-      className={`flex cursor-pointer flex-col gap-0.5 rounded-control border px-3.5 py-3 transition-colors duration-150 ${CHOICE_FOCUS} ${
-        checked ? "border-plume bg-plume-pale" : "border-trait bg-carte hover:border-sourdine"
-      }`}
+      className={`${choiceCardClasses(checked)} cursor-pointer ${CHOICE_FOCUS}`}
       data-testid={testId}
     >
       <input type="radio" name={name} checked={checked} onChange={onChange} className="sr-only" />
@@ -128,42 +127,35 @@ const PERIOD_ERRORS: readonly FormError[] = ["invalid_period", "period_too_long"
 const TARGET_ERRORS: readonly FormError[] = ["target_required", "target_too_large"];
 
 export type GoalFormProps = {
-  /** Goal to edit; omit to create one. */
-  goal?: Goal;
-  /** Called with the saved goal (after the local write). */
+  /** Called with the new goal (after the local write). */
   onSaved: (goal: Goal) => void;
   onCancel: () => void;
 };
 
 /**
- * New / edit goal (015 T1545, contract ui-routes § Goal form): title, period (Semaine · Mois ·
+ * New goal (015 T1545, contract ui-routes § Goal form): title, period (Semaine · Mois ·
  * Trimestre · Année · Personnalisée), then how to follow it — counted automatically from what
  * Muni already knows, by check-ins, or simply done. Full screen with a sticky Annuler /
  * Créer bar; the bottom bar is hidden meanwhile (one primary per screen).
  */
-export function GoalForm({ goal, onSaved, onCancel }: GoalFormProps) {
+export function GoalForm({ onSaved, onCancel }: GoalFormProps) {
   useHideBottomNav(true);
   const id = useId();
   const formId = `${id}-form`;
   const [today] = useState(() => souvenirCalendarDay());
   const defaultPeriod = periodForPreset("month", today);
-  const [title, setTitle] = useState(goal?.title ?? "");
-  const [periodKind, setPeriodKind] = useState<GoalPeriodKind>(goal?.periodKind ?? "month");
-  const [startDate, setStartDate] = useState(goal?.startDate ?? today);
-  const [endDate, setEndDate] = useState(goal?.endDate ?? defaultPeriod.endDate);
-  const [targetKind, setTargetKind] = useState<GoalTargetKind>(goal?.targetKind ?? "domain_count");
-  const [metric, setMetric] = useState<GoalMetric>(goal?.metric ?? "books");
-  const [targetCount, setTargetCount] = useState(goal?.targetCount ? String(goal.targetCount) : "");
+  const [title, setTitle] = useState("");
+  const [periodKind, setPeriodKind] = useState<GoalPeriodKind>("month");
+  const [startDate, setStartDate] = useState(today);
+  const [endDate, setEndDate] = useState(defaultPeriod.endDate);
+  const [targetKind, setTargetKind] = useState<GoalTargetKind>("domain_count");
+  const [metric, setMetric] = useState<GoalMetric>("books");
+  const [targetCount, setTargetCount] = useState("");
   const [error, setError] = useState<FormError | null>(null);
   const [saving, setSaving] = useState(false);
-  const editing = goal !== undefined;
 
   const previewPeriod =
-    periodKind === "custom"
-      ? null
-      : goal !== undefined && goal.periodKind === periodKind
-        ? goal
-        : { periodKind, ...periodForPreset(periodKind, today) };
+    periodKind === "custom" ? null : { periodKind, ...periodForPreset(periodKind, today) };
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -181,10 +173,7 @@ export function GoalForm({ goal, onSaved, onCancel }: GoalFormProps) {
     };
     try {
       const useCases = await getGoalUseCases();
-      const saved = editing
-        ? await useCases.updateGoal(goal.id, input)
-        : await useCases.createGoal(input);
-      onSaved(saved);
+      onSaved(await useCases.createGoal(input));
     } catch (caught) {
       setError(caught instanceof GoalError ? caught.code : "save_failed");
       setSaving(false);
@@ -205,9 +194,7 @@ export function GoalForm({ goal, onSaved, onCancel }: GoalFormProps) {
   return (
     <>
       <main className="mx-auto w-full max-w-2xl px-4 pt-4 pb-6 md:pt-8">
-        <h1 className="mb-5 text-2xl leading-[1.1]">
-          {t(editing ? "progression.goals.form.editTitle" : "progression.goals.form.title")}
-        </h1>
+        <h1 className="mb-5 text-2xl leading-[1.1]">{t("progression.goals.form.title")}</h1>
         <form
           id={formId}
           onSubmit={(event) => void submit(event)}
@@ -374,7 +361,7 @@ export function GoalForm({ goal, onSaved, onCancel }: GoalFormProps) {
               disabled={saving}
               data-testid="goal-submit"
             >
-              {t(editing ? "action.save" : "progression.goals.form.submit")}
+              {t("progression.goals.form.submit")}
             </Button>
           </div>
         </div>

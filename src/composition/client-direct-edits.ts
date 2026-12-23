@@ -28,8 +28,9 @@ export function wireClientDirectEdits(deps: {
   bookQuotes: BookQuoteUseCases;
   movieQuotes: MovieQuoteUseCases;
   cookbooks: CookbookUseCases;
+  goals: Omit<DirectEditsDeps["goals"], "getGoal">;
   peoplePlaces: PeoplePlacesUseCases;
-  stores: Pick<MemoriesGrowthLocalStores, "souvenirs" | "achievements">;
+  stores: Pick<MemoriesGrowthLocalStores, "souvenirs" | "achievements" | "goals">;
   /** Runs « Annuler »: it celebrates nothing, and takes back a goal it had reached. */
   withoutCelebrations: DirectEditsDeps["withoutCelebrations"];
   /** A change was made in a page. */
@@ -46,6 +47,7 @@ export function wireClientDirectEdits(deps: {
     cookbooks: deps.cookbooks,
     people: deps.peoplePlaces.people,
     places: deps.peoplePlaces.places,
+    goals: { ...deps.goals, getGoal: (id) => deps.stores.goals.get(id) },
     bookQuotes: { ...deps.bookQuotes, getQuote: (id) => bookQuotes.get(id) },
     movieQuotes: { ...deps.movieQuotes, getQuote: (id) => movieQuotes.get(id) },
     removeIfUnused: createRemoveIfUnused({

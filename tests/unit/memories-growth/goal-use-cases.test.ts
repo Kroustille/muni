@@ -3,6 +3,8 @@ import { describe, expect, it, vi } from "vitest";
 import {
   createGoalUseCases,
   GoalError,
+  type GoalPatch,
+  type GoalUseCases,
   type GoalUseCasesDeps,
 } from "@/application/memories-growth/goal-use-cases";
 import type { SyncedLocalStore } from "@/application/ports/memories-growth-repositories";
@@ -269,7 +271,10 @@ describe("createGoal", () => {
   });
 });
 
-describe("updateGoal", () => {
+describe("editGoal", () => {
+  const edit = async (useCases: GoalUseCases, id: string, patch: GoalPatch) =>
+    (await useCases.editGoal(id, () => patch)).after;
+
   it("restamps only the changed fields", async () => {
     const { useCases, tick } = setup();
     const created = await useCases.createGoal({
@@ -280,14 +285,49 @@ describe("updateGoal", () => {
       targetCount: 3,
     });
     tick();
-    const updated = await useCases.updateGoal(created.id, {
+    const updated = await edit(useCases, created.id, {
       title: "Lire 4 livres",
       targetCount: 4,
     });
     expect(updated).toMatchObject({ title: "Lire 4 livres", targetCount: 4 });
     expect(compareHlc(updated.fieldsUpdatedAt.title!, created.fieldsUpdatedAt.title!)).toBe(1);
     expect(updated.fieldsUpdatedAt.metric).toBe(created.fieldsUpdatedAt.metric);
-    expect(await useCases.updateGoal(created.id, { title: "Lire 4 livres" })).toBe(updated);
+    const same = await useCases.editGoal(created.id, () => ({ title: "Lire 4 livres" }));
+    expect(same.after).toBe(same.before);
+    expect(same.after).toEqual(updated);
+  });
+
+  it("gives the change the goal as it is then, and keeps what a sync wrote meanwhile", async () => {
+    const goal = buildGoal();
+    const { useCases, goals } = setup({ goals: [goal] });
+    let runs = 0;
+    const { before, after } = await useCases.editGoal(goal.id, (current) => {
+      runs += 1;
+      // Between the first read and the write, another device's title lands.
+      if (runs === 1) goals.rows.set(goal.id, { ...goal, title: "Titre du téléphone" });
+      return { targetCount: current.targetCount! + 1 };
+    });
+    expect(before.title).toBe("Titre du téléphone");
+    expect(after).toMatchObject({ title: "Titre du téléphone", targetCount: 4 });
+  });
+
+  it("puts the exact values back when it restores", async () => {
+    // A month whose week starts in the month before: computed again, it would be another one.
+    const goal = buildGoal({ startDate: "2026-07-01", endDate: "2026-07-31" });
+    const { useCases } = setup({ goals: [goal] });
+    expect(await edit(useCases, goal.id, { periodKind: "week" })).toMatchObject({
+      startDate: "2026-06-29",
+      endDate: "2026-07-05",
+    });
+    const { periodKind, startDate, endDate } = goal;
+    const back = await useCases.editGoal(goal.id, () => ({ periodKind, startDate, endDate }), {
+      restoring: true,
+    });
+    expect(back.after).toMatchObject({ periodKind, startDate, endDate });
+    await expectGoalError(
+      useCases.editGoal(goal.id, () => ({ startDate: "2027-01-01" }), { restoring: true }),
+      "invalid_period",
+    );
   });
 
   it("recomputes a preset period around today, or around the old start once it is over", async () => {
@@ -303,10 +343,10 @@ describe("updateGoal", () => {
       ],
     });
     expect(
-      await useCases.updateGoal("b0000000-0000-4000-8000-000000000001", { periodKind: "week" }),
+      await edit(useCases, "b0000000-0000-4000-8000-000000000001", { periodKind: "week" }),
     ).toMatchObject({ periodKind: "week", startDate: "2026-11-16", endDate: "2026-11-22" });
     expect(
-      await useCases.updateGoal("b0000000-0000-4000-8000-000000000002", { periodKind: "month" }),
+      await edit(useCases, "b0000000-0000-4000-8000-000000000002", { periodKind: "month" }),
     ).toMatchObject({ periodKind: "month", startDate: "2026-09-01", endDate: "2026-09-30" });
   });
 
@@ -314,21 +354,21 @@ describe("updateGoal", () => {
     const goal = buildGoal();
     const { useCases } = setup({ goals: [goal] });
     expect(
-      await useCases.updateGoal(goal.id, {
+      await edit(useCases, goal.id, {
         periodKind: "custom",
         startDate: "2026-11-05",
         endDate: "2026-12-24",
       }),
     ).toMatchObject({ periodKind: "custom", startDate: "2026-11-05", endDate: "2026-12-24" });
     expect(
-      await useCases.updateGoal(goal.id, { targetKind: "checkin_count", targetCount: 5 }),
+      await edit(useCases, goal.id, { targetKind: "checkin_count", targetCount: 5 }),
     ).toMatchObject({ targetKind: "checkin_count", metric: null, targetCount: 5 });
     await expectGoalError(
-      useCases.updateGoal(goal.id, { targetKind: "domain_count" }),
+      edit(useCases, goal.id, { targetKind: "domain_count" }),
       "metric_required",
     );
     await expectGoalError(
-      useCases.updateGoal("b0000000-0000-4000-8000-00000000dead", { title: "x" }),
+      edit(useCases, "b0000000-0000-4000-8000-00000000dead", { title: "x" }),
       "not_found",
     );
   });
@@ -338,8 +378,14 @@ describe("status, deletion and reflection", () => {
   it("archives and reactivates without touching anything else", async () => {
     const goal = buildGoal();
     const { useCases } = setup({ goals: [goal] });
-    expect((await useCases.archiveGoal(goal.id)).status).toBe("archived");
-    expect((await useCases.reactivateGoal(goal.id)).status).toBe("active");
+    const archived = await useCases.editGoal(goal.id, () => ({ status: "archived" }));
+    expect(archived.after).toEqual({
+      ...goal,
+      status: "archived",
+      fieldsUpdatedAt: { status: archived.after.fieldsUpdatedAt.status },
+    });
+    const active = await useCases.editGoal(goal.id, () => ({ status: "active" }));
+    expect(active.after.status).toBe("active");
   });
 
   it("soft-deletes with undo", async () => {
@@ -349,7 +395,10 @@ describe("status, deletion and reflection", () => {
     expect(deleted.deletedAt).toBe(new Date(NOW).toISOString());
     expect(await useCases.getGoal(goal.id)).toBeUndefined();
     expect((await useCases.getGoal(goal.id, { includeDeleted: true }))?.goal.id).toBe(goal.id);
-    await expectGoalError(useCases.archiveGoal(goal.id), "not_found");
+    await expectGoalError(
+      useCases.editGoal(goal.id, () => ({ status: "archived" })),
+      "not_found",
+    );
     expect((await useCases.restoreGoal(goal.id)).deletedAt).toBeNull();
     expect(await useCases.getGoal(goal.id)).toBeDefined();
   });
@@ -358,13 +407,16 @@ describe("status, deletion and reflection", () => {
     const goal = buildGoal({ endDate: "2026-11-15" });
     const { useCases } = setup({ goals: [goal] });
     expect((await useCases.getGoal(goal.id))?.reflectionDue).toBe(true);
-    expect((await useCases.saveReflection(goal.id, "  Lire le soir m'a aidé. ")).reflection).toBe(
-      "Lire le soir m'a aidé.",
-    );
+    expect(
+      (await useCases.editGoal(goal.id, () => ({ reflection: "  Lire le soir m'a aidé. " }))).after
+        .reflection,
+    ).toBe("Lire le soir m'a aidé.");
     expect((await useCases.getGoal(goal.id))?.reflectionDue).toBe(false);
-    expect((await useCases.saveReflection(goal.id, "   ")).reflection).toBeNull();
+    expect(
+      (await useCases.editGoal(goal.id, () => ({ reflection: "   " }))).after.reflection,
+    ).toBeNull();
     await expectGoalError(
-      useCases.saveReflection(goal.id, "x".repeat(5_001)),
+      useCases.editGoal(goal.id, () => ({ reflection: "x".repeat(5_001) })),
       "reflection_too_long",
     );
     const dismissed = await useCases.dismissReflectionPrompt(goal.id);

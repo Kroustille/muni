@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { goalToWire, type Goal } from "../../src/domain/goal";
 import { ideaTitleFromText } from "../../src/domain/ideas/idea-text";
 import { itemToWire, type Item } from "../../src/domain/item";
 import { ITEM_TEXT_MAX_LENGTH } from "../../src/domain/item-limits";
@@ -12,6 +13,7 @@ import {
   leaveField,
   openField,
   seedFullBook,
+  seedFullGoal,
   seedFullRecipe,
   seedFullSouvenir,
   seedFullTrack,
@@ -35,9 +37,10 @@ const COPY_PREFIX = "muni.unfinished:";
 const WORDS = `${" Et puis on a marché jusqu'au phare, sans se presser.".repeat(6).slice(0, 299)}!`;
 const OTHER = "Écrit sur l'ordinateur pendant ce temps.";
 
-/** The long text of the page: a souvenir's story, a book's impressions, an idea, a person's word. */
+/** The long text of the page: a souvenir's story, a book's impressions, an idea, a person's word, a réflexion. */
+const LONG_FIELDS = ["body", "notes", "text", "note", "reflection"];
 const words = (page: Page) =>
-  page.locator("[data-field=body], [data-field=notes], [data-field=text], [data-field=note]");
+  page.locator(LONG_FIELDS.map((field) => `[data-field=${field}]`).join(", "));
 const title = (page: Page) => page.locator("[data-field=title]");
 /** The page has read the device: an idea has no title of its own, a person has a name. */
 const shown = (page: Page) =>
@@ -246,18 +249,64 @@ const RECIPE = keptItem("a recipe", "/lists/recipes", async (page, more) => {
   return (await seedFullRecipe(page, { ...alone, ...more })).recipe;
 });
 
-const KEPT = [SOUVENIR, BOOK, RECIPE, TRACK, IDEA, PERSON];
+const GOAL: Kept = {
+  name: "a goal",
+  list: "/progression",
+  async start(page, text) {
+    await signInReady(page);
+    const goal = await seedFullGoal(page, text ? { reflection: text } : {});
+    return {
+      id: goal.id,
+      path: `/progression/objectifs/${goal.id}`,
+      before: goal.reflection ?? "",
+      // Its only link: the way back.
+      person: { path: "/progression", name: t("progression.tab.goals") },
+      writeElsewhere: (change) =>
+        push(
+          page,
+          "/api/sync/memories-growth/push",
+          (fields_updated_at) => ({
+            goals: [
+              {
+                ...goalToWire({
+                  ...goal,
+                  ...("text" in change ? { reflection: change.text } : change),
+                }),
+                fields_updated_at,
+              },
+            ],
+          }),
+          "reflection",
+          change,
+        ),
+    };
+  },
+};
 
-const row = async (page: Page, id: string): Promise<Souvenir | Item | Person | undefined> =>
-  (await storedRow<Souvenir>(page, "souvenirs", id)) ??
-  (await storedRow<Item>(page, "items", id)) ??
-  (await storedRow<Person>(page, "persons", id));
+const KEPT = [SOUVENIR, BOOK, RECIPE, TRACK, IDEA, PERSON, GOAL];
+
+/** Where each page's text is: the store, then the field. */
+const TEXTS = [
+  ["souvenirs", "body"],
+  ["items", "notes"],
+  ["persons", "note"],
+  ["goals", "reflection"],
+] as const;
+
+type StoredText = { id: string; deletedAt: string | null } & Record<string, unknown>;
+
+const row = async (page: Page, id: string): Promise<StoredText | undefined> => {
+  for (const [store] of TEXTS) {
+    const found = await storedRow<StoredText>(page, store, id);
+    if (found !== undefined) return found;
+  }
+  return undefined;
+};
 
 const stored = async (page: Page, id: string): Promise<string | null | undefined> => {
   const found = await row(page, id);
-  if (found === undefined) return undefined;
-  if ("body" in found) return found.body;
-  return "note" in found ? found.note : found.notes;
+  const field = TEXTS.map(([, name]) => name).find((name) => found !== undefined && name in found);
+  return field === undefined ? undefined : (found![field] as string | null);
 };
 const isDeleted = async (page: Page, id: string) => (await row(page, id))?.deletedAt !== null;
 

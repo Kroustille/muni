@@ -1,10 +1,12 @@
 import type { BookQuotePatch } from "@/application/books/book-quotes";
+import type { GoalPatch } from "@/application/memories-growth/goal-use-cases";
 import type { SouvenirPatch } from "@/application/memories-growth/souvenir-use-cases";
 import type { MovieQuotePatch } from "@/application/movies/movie-quotes";
 import type { NamedEntityPatch } from "@/application/people-places/people-places-use-cases";
 import type { BookQuote } from "@/domain/book-quote";
 import type { CodeProject, CodeProjectLink } from "@/domain/code-project";
 import type { Cookbook } from "@/domain/cookbook";
+import type { Goal } from "@/domain/goal";
 import type { Item, ItemPatch } from "@/domain/item";
 import type { MovieQuote } from "@/domain/movie-quote";
 import type { NamedEntity, NamedEntityKind } from "@/domain/named-entity";
@@ -24,7 +26,8 @@ export type OwnerKind =
   | "place"
   | "code_project"
   | "recipe_source"
-  | "cookbook";
+  | "cookbook"
+  | "goal";
 export type OwnerRef = { kind: OwnerKind; id: string };
 export type FieldRef = { owner: OwnerRef; field: string };
 
@@ -66,7 +69,8 @@ export type FieldEdit =
       owner: { kind: "recipe_source"; id: string };
       change: (current: Item) => RecipeSourceChange;
     }
-  | { owner: { kind: "cookbook"; id: string }; change: (current: Cookbook) => CookbookChange };
+  | { owner: { kind: "cookbook"; id: string }; change: (current: Cookbook) => CookbookChange }
+  | { owner: { kind: "goal"; id: string }; change: (current: Goal) => GoalPatch };
 
 export type UndoStep =
   | { kind: "fields"; owner: OwnerRef; values: Readonly<Record<string, unknown>> }

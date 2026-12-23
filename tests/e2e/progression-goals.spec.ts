@@ -163,7 +163,7 @@ test("a manual goal moves with check-ins, offline too", async ({ page, context }
   // Removing a check-in is quiet and can be undone.
   await page.getByTestId("goal-checkin-remove").first().click();
   await expect(page.getByTestId("goal-progress")).toHaveText(progress(1, 3));
-  await page.getByTestId("goal-undo").click();
+  await page.getByTestId("undo-toast-action").click();
   await expect(page.getByTestId("goal-progress")).toHaveText(progress(2, 3));
   await context.setOffline(false);
 
@@ -232,7 +232,7 @@ test("an archived goal leaves the active list and can come back", async ({ page 
   await goalCard(page, title).click();
   await page.getByTestId("goal-delete").click();
   await expect(page.getByTestId("goal-gone")).toHaveText(t("progression.goals.detail.deleted"));
-  await page.getByTestId("goal-undo").click();
+  await page.getByTestId("undo-toast-action").click();
   await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
 });
 
@@ -249,12 +249,13 @@ test("a period that has ended invites a reflection, gently", async ({ page }) =>
   await expect(prompt).toContainText(t("progression.goals.reflection.prompt"));
 
   await prompt.getByTestId("goal-reflection-write").click();
-  const sheet = page.getByTestId("goal-reflection-sheet");
-  await sheet
-    .getByTestId("goal-reflection-text")
-    .fill("Trop ambitieux pour une semaine, je recommence en janvier.");
-  await sheet.getByTestId("goal-reflection-submit").click();
-  await expect(sheet).toHaveCount(0);
+  // The text opens where it will be read (028).
+  const text = page.getByTestId("goal-reflection").getByTestId("edit-input");
+  await expect(text).toBeFocused();
+  await expect(prompt).toHaveCount(0);
+  await text.fill("Trop ambitieux pour une semaine, je recommence en janvier.");
+  await page.getByTestId("edit-ok").click();
+  await expect(text).toHaveCount(0);
   await expect(page.getByTestId("goal-reflection")).toContainText("je recommence en janvier");
   await expect(prompt).toHaveCount(0);
 

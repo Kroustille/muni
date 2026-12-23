@@ -41,11 +41,15 @@ Fields: **Titre** (required), **Date** (default today, max today). Submit **Ajou
 
 ## Goal form
 
+> **Amended by [028](../../028-edition-directe/spec.md), 2026-12-23.** For a new goal only. An existing one is edited on its page (below).
+
 1. **Titre**
 2. **Période**: Semaine · Mois · Trimestre · Année · Personnalisée (dates)
 3. **Type**: « Compter automatiquement » (choose: Livres lus, Films & séries vus, Recettes cuisinées, Séances terminées, Pratique musicale, Soins aux plantes, Souvenirs ajoutés) + nombre · « Compter mes check-ins » + nombre · « Simplement fait / pas fait »
 
 ## Goal detail
+
+> **Amended by [028](../../028-edition-directe/spec.md), 2026-12-23.** No « Modifier », no edit form, no reflection sheet and no « Modifications enregistrées » status (`goal-edit`, `goal-reflection-sheet` and `goal-save-status` are gone). The title and « Ta réflexion » are edited in place (`data-field="title"`, `"reflection"`; « Écrire » of the end-of-period prompt opens the same text). « Rangement » holds « Période » (`data-field="period"`, sheet `goal-period-sheet`) and « Comment suivre » (`data-field="follow"`, sheet `goal-follow-sheet`), which replace the period above the title. While a sheet's choice is incomplete, `goal-sheet-status` says what is missing and that the old one still applies. A removed check-in, « Archiver » and « Supprimer » use the shared toast (`undo-toast`) with « Annuler ».
 
 - Progress `n / target` with a neutral bar (no red); for `domain_count`, a list of the counted events (from contributors) linking to their sources.
 - Check-in button (manual kinds): « + Check-in » with optional note and date.

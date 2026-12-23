@@ -81,6 +81,14 @@ export function goalPeriodLabel(
   }
 }
 
+/** « Livres lus · 3 », « Mes check-ins · 3 », « Simplement fait / pas fait ». */
+export function goalFollowLabel(goal: Pick<Goal, "targetKind" | "metric" | "targetCount">): string {
+  if (goal.targetKind === "done") return t("progression.goals.type.done");
+  const what =
+    goal.metric === null ? t("progression.goals.follow.checkins") : goalMetricLabel(goal.metric);
+  return t("progression.goals.follow.count", { what, count: goal.targetCount ?? 0 });
+}
+
 /** Where the goal stands in time: « Jusqu'au 30 nov. », « Atteint le 12 nov. »… */
 export function goalPhaseLine(
   goal: Pick<Goal, "startDate" | "endDate">,

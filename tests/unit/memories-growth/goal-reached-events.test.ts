@@ -316,6 +316,21 @@ describe("« Annuler » and goals (028 FR-018)", () => {
     ).rejects.toThrow("storage full");
   });
 
+  it("a target lowered to what is counted, then undone: silent, and announced once reached", async () => {
+    const t = setup([summary(goal, 2)]);
+    t.listen();
+    await t.flush();
+    t.set([summary({ ...goal, targetCount: 2 }, 2)]);
+    t.events.localWriteHappened();
+    await t.flush();
+    await t.undo([summary(goal, 2)]);
+    expect(t.received).toEqual([]);
+    t.set([summary(goal, 3)]);
+    t.events.localWriteHappened();
+    await t.flush();
+    expect(t.received).toHaveLength(1);
+  });
+
   it("a goal lowered by hand keeps its celebration", async () => {
     const t = setup([summary(goal, 2)]);
     t.listen();

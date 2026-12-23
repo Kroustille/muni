@@ -152,6 +152,7 @@ The monthly and yearly **Récap** (011) gain a **Moments forts** section: souven
 - 29 February souvenirs in non-leap years → surfaced on 28 February in **Ce jour-là**.
 - Same achievement rule crossed on two offline devices → deterministic ID per (user, rule, threshold) so sync merges to one.
 - Goal period changes after creation → progress recomputes; reflections kept.
+  *Amended by [028](../028-edition-directe/spec.md), 2026-12-23: the period is changed in its own small sheet, on the goal's page. A preset is saved and closes the sheet; custom dates are saved once both are valid. The goal counts again at once, and « Annuler » gives the exact old period back.*
 - Very large history (thousands of entries) → timeline paginates by month; must stay responsive offline.
 - Timezone: calendar days use the same rules as récap (011), default `Europe/Paris`.
 
@@ -186,6 +187,7 @@ The monthly and yearly **Récap** (011) gain a **Moments forts** section: souven
 - **FR-014**: Measurable goals MUST compute progress automatically from local domain data for: books read, films/episodes watched, recipes cooked, workouts completed, music practice sessions, souvenirs added.
 - **FR-015**: Users MUST be able to add dated check-ins (with optional note) to manual goals.
 - **FR-016**: Users MUST be able to add a reflection to a goal at any time, prompted (dismissibly) when its period ends.
+  *Amended by [028](../028-edition-directe/spec.md), 2026-12-23: a goal has no edit form any more. On its page, the title and « Ta réflexion » are edited where they are read (« + Réflexion » when there is none, or « Écrire » once the period is over); « Période » and « Comment suivre » (type, metric, number) are one line each, with a small sheet that saves them whole or not at all. The form is for a new goal only. As before, an edit alone never celebrates a goal.*
 - **FR-017**: Existing book/film year goals (002/003) MUST appear in Objectifs with their progress, without data migration in v1.
 - **FR-018**: Goals MUST be archivable and deletable; copy MUST never frame unmet goals as failure.
 

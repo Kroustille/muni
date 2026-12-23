@@ -1,6 +1,7 @@
 import type { BookQuote } from "@/domain/book-quote";
 import type { CodeProject } from "@/domain/code-project";
 import type { Cookbook } from "@/domain/cookbook";
+import type { Goal } from "@/domain/goal";
 import { ideaFullText } from "@/domain/ideas/idea-text";
 import type { Item } from "@/domain/item";
 import type { MovieQuote } from "@/domain/movie-quote";
@@ -13,10 +14,12 @@ import type { CodeProjectUseCases } from "../code-projects/project-use-cases";
 import type { CookbookUseCases } from "../cookbooks/cookbook-use-cases";
 import type { IdeaUseCases } from "../ideas/idea-use-cases";
 import type { ItemUseCases } from "../items";
+import type { GoalUseCases } from "../memories-growth/goal-use-cases";
 import type { SouvenirUseCases } from "../memories-growth/souvenir-use-cases";
 import type { MovieQuoteUseCases } from "../movies/movie-quotes";
 import type { NamedEntityUseCases } from "../people-places/people-places-use-cases";
 import { derivedFinishDayPatch } from "../shared/finish-day";
+import { wholeGoalGroups } from "./goal-edits";
 import { rowAsRead } from "./row-as-read";
 import { storedText } from "./text-rules";
 import {
@@ -73,6 +76,10 @@ export type DirectEditsDeps = {
   cookbooks: Pick<CookbookUseCases, "getCookbook" | "upsertCookbook">;
   people: EntityEdits<Person>;
   places: EntityEdits<Place>;
+  goals: Pick<GoalUseCases, "editGoal" | "deleteGoal" | "restoreGoal"> & {
+    /** The stored row alone, deleted ones included. */
+    getGoal(id: string): Promise<Goal | undefined>;
+  };
   removeIfUnused(entity: "person" | "place", id: string): Promise<void>;
   /** Runs « Annuler »: it restores, it never celebrates (D8). */
   withoutCelebrations<T>(task: () => Promise<T>): Promise<T>;
@@ -132,8 +139,18 @@ const neverDeleted = () => Promise.reject(new Error("a cookbook is never deleted
 
 /** One door for every change made in a page (028): it returns what « Annuler » puts back. */
 export function createDirectEdits(deps: DirectEditsDeps): DirectEdits {
-  const { items, ideas, souvenirs, bookQuotes, movieQuotes, projects, cookbooks, people, places } =
-    deps;
+  const {
+    items,
+    ideas,
+    souvenirs,
+    bookQuotes,
+    movieQuotes,
+    projects,
+    cookbooks,
+    people,
+    places,
+    goals,
+  } = deps;
   const owners: Record<OwnerKind, OwnerEdits> = {
     souvenir: {
       get: (id) => souvenirs.getSouvenir(id, { includeDeleted: true }),
@@ -221,6 +238,12 @@ export function createDirectEdits(deps: DirectEditsDeps): DirectEdits {
       remove: neverDeleted,
       restore: neverDeleted,
     },
+    goal: {
+      get: (id) => goals.getGoal(id),
+      edit: (id, change, undoing) => goals.editGoal(id, change, { restoring: undoing }),
+      remove: (id) => goals.deleteGoal(id),
+      restore: (id) => goals.restoreGoal(id),
+    },
   };
 
   async function isGone(owner: OwnerRef): Promise<boolean> {
@@ -274,7 +297,9 @@ export function createDirectEdits(deps: DirectEditsDeps): DirectEdits {
               ...derivedFinishDayPatch(before as Item, (after as Item).status),
               ...numberWithUnit(shown as Item, values),
             }
-          : {};
+          : owner.kind === "goal"
+            ? wholeGoalGroups(before as Goal, values)
+            : {};
       return {
         before: values,
         undo: [{ kind: "fields", owner, values: { ...values, ...derived } }],

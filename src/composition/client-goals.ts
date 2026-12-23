@@ -31,15 +31,12 @@ export type ClientGoalsBundle = {
 
 const GOAL_WRITES = [
   "createGoal",
-  "updateGoal",
-  "archiveGoal",
-  "reactivateGoal",
+  "editGoal",
   "deleteGoal",
   "restoreGoal",
   "addCheckin",
   "deleteCheckin",
   "restoreCheckin",
-  "saveReflection",
   "dismissReflectionPrompt",
 ] as const satisfies readonly (keyof GoalUseCases)[];
 

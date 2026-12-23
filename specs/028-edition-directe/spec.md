@@ -334,6 +334,8 @@ The owner is writing an evening's story on the iPhone. A call comes, iOS closes 
 - *Artiste, morceau: album and année are in « Rangement ». A track's artist is typed without suggestions of the known artists.*
 - *Idée: « Réalisée le … » of a project idea opens the small date sheet; « Changer de projet » opens the project picker. The state keeps its two buttons.*
 
+*Amended 2026-12-23, as built (stage 4, objectif): the period no longer shows above the title; it reads once, in « Rangement », with « Comment suivre » (« Livres lus · 3 »). A preset period saves and closes its sheet; « Personnalisée » starts with the dates the goal has, so it is complete at once. Both sheets show where the goal stands with what is saved. An edit alone (a lower number, a longer period) celebrates nothing, as with the form. « Annuler » puts a whole group back, even if another device changed part of it since.*
+
 - **FR-041**: Pages MUST follow one order: header (title, author or date, « Conseillé par », chips, stars); quick actions of today; the owner's long texts and lines; « **Rangement** »; the « + » line; lists (citations, jours de lecture, épisodes, éditions, check-ins); « Liés »; « Résumé »; « **Informations** »; « Supprimer ». « Rangement » shows only filled settings, one line each, label then value: tags, série or saga, ambiance, rythme, prêt, ouvrage, rappel, liens. « Informations » holds catalog facts, and nothing in it reacts.
 
   *Amended 2026-12-23:* « J'ai lu aujourd'hui » is among the quick actions of a book until it is « Lu ». « Jours de lecture » stays on every book.

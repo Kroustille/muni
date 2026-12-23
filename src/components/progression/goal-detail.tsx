@@ -2,11 +2,22 @@
 
 import Link from "next/link";
 import { Plus, X } from "lucide-react";
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 
-import type { GoalDetail, GoalUseCases } from "@/application/memories-growth/goal-use-cases";
+import { goalEdit } from "@/application/direct-edit/goal-edits";
+import { TEXT_RULES } from "@/application/direct-edit/text-rules";
+import { EditTargetGoneError } from "@/application/direct-edit/types";
+import type { GoalDetail } from "@/application/memories-growth/goal-use-cases";
 import { souvenirCalendarDay } from "@/application/memories-growth/souvenir-use-cases";
-import { getGoalUseCases } from "@/composition/client";
+import { getDirectEdits, getGoalUseCases, runAsUndo } from "@/composition/client";
+import { AddLine } from "@/components/direct-edit/add-line";
+import { DirectEditScope, useDirectEdit } from "@/components/direct-edit/direct-edit-scope";
+import { DirectText } from "@/components/direct-edit/direct-text";
+import { EditHint } from "@/components/direct-edit/edit-hint";
+import { FieldRead } from "@/components/direct-edit/field-read";
+import { GoneRestore, useWordsLeft } from "@/components/direct-edit/gone-restore";
+import { SettingsLine, SettingsSection } from "@/components/direct-edit/settings-section";
+import { UnfinishedOffer } from "@/components/direct-edit/unfinished-offer";
 import { DetailBackLink } from "@/components/DetailBackLink";
 import { domainColor, domainTint } from "@/components/list-type-visual";
 import { capitalize } from "@/components/memories/souvenir-format";
@@ -14,30 +25,28 @@ import { Button } from "@/components/ui/Button";
 import { buttonClasses } from "@/components/ui/button-styles";
 import { Card } from "@/components/ui/Card";
 import { IconButton } from "@/components/ui/IconButton";
-import { Toast } from "@/components/ui/Toast";
-import type { GoalCheckin } from "@/domain/goal";
+import { useUndoDelete } from "@/components/UndoToast";
+import type { Goal, GoalCheckin } from "@/domain/goal";
 import { t } from "@/i18n";
 import { formatCalendarDateFr, formatRelativeDayFr } from "@/i18n/format";
+import { GoalFollowSheet, GoalPeriodSheet } from "./goal-edit-sheets";
 import {
   countedEventView,
+  goalFollowLabel,
   goalGaugeColor,
   goalPeriodLabel,
   goalPhaseLine,
   goalResultLine,
   type CountedEventView,
 } from "./goal-format";
-import { GoalForm } from "./goal-form";
 import { useLiveGoals } from "./goal-live";
 import { GoalProgressBar } from "./goal-progress-bar";
-import { GoalCheckinSheet, GoalReflectionSheet } from "./goal-sheets";
+import { GoalCheckinSheet } from "./goal-sheets";
 
-const UNDO_MS = 5_000;
 const LIST_HREF = "/progression";
-
-type ToastState = { message: string; undoLabel: string; undo: () => Promise<unknown> };
-
+const MAIN = "mx-auto flex w-full max-w-3xl flex-col gap-5 p-4 md:pt-8";
 const QUIET_ACTION =
-  "-ml-3 min-h-11 rounded-control px-3 font-semibold text-sourdine hover:bg-brume hover:text-encre";
+  "min-h-11 rounded-control px-3 font-semibold text-sourdine hover:bg-brume hover:text-encre";
 
 function iconColor(domain: CountedEventView["domain"]): string {
   return domain === "souvenirs" ? "var(--aube-texte)" : domainColor(domain);
@@ -54,8 +63,8 @@ function CountedRow({ view, today }: { view: CountedEventView; today: string }) 
       >
         <Icon className="size-[1.125rem]" strokeWidth={1.75} />
       </span>
-      <span className="flex min-w-0 flex-col">
-        <span className="line-clamp-2 text-[0.9375rem] leading-snug font-semibold break-words">
+      <span className="flex min-w-0 flex-col [overflow-wrap:anywhere] hyphens-auto">
+        <span className="line-clamp-2 text-[0.9375rem] leading-snug font-semibold">
           {view.title}
         </span>
         <span className="text-[0.8125rem] font-medium text-sourdine">
@@ -132,203 +141,128 @@ function Section({
 }
 
 /**
- * Goal detail (`/progression/objectifs/[id]`, 015 T1546): neutral progress, what was counted
- * (linking to its sources) or the check-ins, the end-of-period reflection prompt, archive /
- * reactivate and delete with undo. Every action is a local write: no route change, offline too.
+ * A goal (`/progression/objectifs/[id]`, 015 US3): read, and edited where it is read (028).
+ * Every action is a local write, offline too.
  */
 export function GoalDetailScreen({ id }: { id: string }) {
-  const [today] = useState(() => souvenirCalendarDay());
-  const [editing, setEditing] = useState(false);
-  const [status, setStatus] = useState("");
-  const [checkinOpen, setCheckinOpen] = useState(false);
-  const [reflectionOpen, setReflectionOpen] = useState(false);
-  const [toast, setToast] = useState<ToastState | null>(null);
-  const toastTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const detail = useLiveGoals(
-    async (useCases) => (await useCases.getGoal(id, { includeDeleted: true })) ?? null,
-    [id],
-  );
-
-  useEffect(() => () => clearTimeout(toastTimer.current), []);
-
-  const showToast = useCallback((next: ToastState) => {
-    setToast(next);
-    clearTimeout(toastTimer.current);
-    toastTimer.current = setTimeout(() => setToast(null), UNDO_MS);
-  }, []);
-
-  const run = useCallback(async (action: (useCases: GoalUseCases) => Promise<unknown>) => {
-    await action(await getGoalUseCases());
-  }, []);
-
-  const undo = useCallback(async () => {
-    if (toast === null) return;
-    clearTimeout(toastTimer.current);
-    setToast(null);
-    await toast.undo();
-  }, [toast]);
-
-  if (detail === undefined) return <main className="p-4" aria-busy="true" />;
-
-  const back = <DetailBackLink href={LIST_HREF} label={t("progression.tab.goals")} />;
-  const toastView = toast ? (
-    <Toast
-      message={toast.message}
-      action={
-        <Button variant="secondary" onClick={() => void undo()} data-testid="goal-undo">
-          {toast.undoLabel}
-        </Button>
-      }
-    />
-  ) : null;
-
-  if (detail === null || detail.goal.deletedAt !== null) {
-    return (
-      <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 p-4 md:pt-8">
-        {back}
-        <div className="flex flex-col items-center gap-4 py-12 text-center">
-          <p role="status" className="text-sourdine" data-testid="goal-gone">
-            {toast ? t("progression.goals.detail.deleted") : t("progression.goals.error.notFound")}
-          </p>
-          <Link href={LIST_HREF} className={buttonClasses({ variant: "secondary" })}>
-            {t("progression.goals.detail.backToList")}
-          </Link>
-        </div>
-        {toastView}
-      </main>
-    );
-  }
-
-  if (editing) {
-    return (
-      <GoalForm
-        goal={detail.goal}
-        onSaved={() => {
-          setEditing(false);
-          setStatus(t("progression.goals.saved"));
-        }}
-        onCancel={() => setEditing(false)}
-      />
-    );
-  }
-
   return (
-    <GoalDetailView
-      detail={detail}
-      today={today}
-      back={back}
-      status={status}
-      onEdit={() => {
-        setStatus("");
-        setEditing(true);
-      }}
-      onCheckin={() => setCheckinOpen(true)}
-      onReflection={() => setReflectionOpen(true)}
-      onDismissPrompt={() => void run((useCases) => useCases.dismissReflectionPrompt(id))}
-      onArchive={() =>
-        void run(async (useCases) => {
-          await useCases.archiveGoal(id);
-          setStatus("");
-          showToast({
-            message: t("progression.goals.archivedDone"),
-            undoLabel: t("action.cancel"),
-            undo: () => run((again) => again.reactivateGoal(id)),
-          });
-        })
-      }
-      onReactivate={() => void run((useCases) => useCases.reactivateGoal(id))}
-      onDelete={() =>
-        void run(async (useCases) => {
-          await useCases.deleteGoal(id);
-          showToast({
-            message: t("progression.goals.deleted"),
-            undoLabel: t("action.undo"),
-            undo: () => run((again) => again.restoreGoal(id)),
-          });
-        })
-      }
-      onRemoveCheckin={(checkinId) =>
-        void run(async (useCases) => {
-          await useCases.deleteCheckin(checkinId);
-          showToast({
-            message: t("progression.goals.checkin.removed"),
-            undoLabel: t("action.cancel"),
-            undo: () => run((again) => again.restoreCheckin(checkinId)),
-          });
-        })
-      }
-    >
-      <GoalCheckinSheet
-        open={checkinOpen}
-        goal={detail.goal}
-        today={today}
-        onClose={() => setCheckinOpen(false)}
-      />
-      <GoalReflectionSheet
-        open={reflectionOpen}
-        goal={detail.goal}
-        onClose={() => setReflectionOpen(false)}
-        onSaved={() => setStatus("")}
-      />
-      {toastView}
-    </GoalDetailView>
+    <DirectEditScope owner={{ kind: "goal", id }}>
+      <GoalPage id={id} />
+    </DirectEditScope>
   );
 }
 
-function GoalDetailView({
+function GoalPage({ id }: { id: string }) {
+  const { openField } = useDirectEdit();
+  const stored = useLiveGoals(
+    async (useCases) => (await useCases.getGoal(id, { includeDeleted: true })) ?? null,
+    [id],
+  );
+  const [removedHere, setRemovedHere] = useState(false);
+  const lastLive = useRef<GoalDetail | null>(null);
+  if (stored && stored.goal.deletedAt === null) lastLive.current = stored;
+
+  if (stored === undefined) return <main className="p-4" aria-busy="true" />;
+
+  const live = stored !== null && stored.goal.deletedAt === null ? stored : null;
+  // Deleted elsewhere while a text is open: the typing goes on, and leaving it says so.
+  const shown = live ?? (openField !== null && !removedHere ? lastLive.current : null);
+  if (shown !== null) return <LiveGoal detail={shown} onRemoved={setRemovedHere} />;
+  return (
+    <GoneGoal
+      id={id}
+      exists={stored !== null}
+      removedHere={removedHere}
+      removedElsewhere={!removedHere && lastLive.current !== null}
+    />
+  );
+}
+
+function LiveGoal({
   detail,
-  today,
-  back,
-  status,
-  onEdit,
-  onCheckin,
-  onReflection,
-  onDismissPrompt,
-  onArchive,
-  onReactivate,
-  onDelete,
-  onRemoveCheckin,
-  children,
+  onRemoved,
 }: {
   detail: GoalDetail;
-  today: string;
-  back: ReactNode;
-  status: string;
-  onEdit: () => void;
-  onCheckin: () => void;
-  onReflection: () => void;
-  onDismissPrompt: () => void;
-  onArchive: () => void;
-  onReactivate: () => void;
-  onDelete: () => void;
-  onRemoveCheckin: (checkinId: string) => void;
-  children: ReactNode;
+  onRemoved(removed: boolean): void;
 }) {
+  const { owner, openField, open, save, show } = useDirectEdit();
+  const { showUndo } = useUndoDelete();
+  const [today] = useState(() => souvenirCalendarDay());
+  const [sheet, setSheet] = useState<"period" | "follow" | "checkin" | null>(null);
+  const [failed, setFailed] = useState(false);
   const { goal, progress, phase } = detail;
+  const { id, reflection } = goal;
   const archived = goal.status === "archived";
   const manual = goal.targetKind !== "domain_count";
   const counted = progress.countedEvents.map(countedEventView);
+  const closeSheet = () => setSheet(null);
+
+  const run = async (task: () => Promise<unknown>) => {
+    setFailed(false);
+    try {
+      await task();
+    } catch (error) {
+      setFailed(!(error instanceof EditTargetGoneError));
+    }
+  };
+  const remove = () =>
+    run(async () => {
+      onRemoved(true);
+      try {
+        show(await (await getDirectEdits()).remove(owner), t("progression.goals.deleted"));
+      } catch (error) {
+        onRemoved(false);
+        throw error;
+      }
+    });
+  const removeCheckin = (checkinId: string) =>
+    run(async () => {
+      const useCases = await getGoalUseCases();
+      await useCases.deleteCheckin(checkinId);
+      showUndo({
+        message: t("progression.goals.checkin.removed"),
+        actionLabel: t("action.cancel"),
+        // 028 FR-018: a check-in put back never celebrates.
+        onUndo: () => runAsUndo(async () => void (await useCases.restoreCheckin(checkinId))),
+      });
+    });
+  const setStatus = (status: "active" | "archived") =>
+    save(
+      goalEdit(id, () => ({ status })),
+      // « Réactiver » is undone by the same button (FR-022).
+      status === "archived" ? t("progression.goals.archivedDone") : null,
+    );
+
+  const period = goalPeriodLabel(goal, today);
+  const follow = goalFollowLabel(goal);
 
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-col gap-5 p-4 md:pt-8">
-      <div className="flex items-center justify-between gap-3">
-        {back}
-        <Button variant="quiet" onClick={onEdit} data-testid="goal-edit">
-          {t("action.edit")}
-        </Button>
-      </div>
+    <main className={MAIN} data-editing="direct">
+      <DetailBackLink href={LIST_HREF} label={t("progression.tab.goals")} />
 
-      <header className="flex flex-col gap-2">
-        <p className="surtitre" data-testid="goal-period">
-          {goalPeriodLabel(goal, today)}
-        </p>
-        <h1 className="text-2xl leading-[1.1] tracking-[-0.01em] break-words">{goal.title}</h1>
+      <header className="flex flex-col">
+        <DirectText
+          field="title"
+          name={t("edit.name.title")}
+          as="h1"
+          value={goal.title}
+          rules={TEXT_RULES.goal.title!}
+          className="text-2xl leading-[1.1] tracking-[-0.01em]"
+          edit={(value) => goalEdit(id, () => ({ title: value ?? "" }))}
+          messages={{
+            changed: t("edit.saved.title"),
+            tooLong: t("progression.goals.error.titleTooLong"),
+          }}
+        />
+        <UnfinishedOffer field="title" />
         {archived ? (
           <p className="text-sm text-sourdine" data-testid="goal-archived-note">
             {t("progression.goals.detail.archivedNote")}
           </p>
         ) : null}
       </header>
+
+      <EditHint />
 
       <Card as="section" className="flex flex-col gap-3" data-testid="goal-progress-card">
         <p
@@ -343,7 +277,11 @@ function GoalDetailView({
         </p>
         {manual && !archived ? (
           <div>
-            <Button variant="secondary" onClick={onCheckin} data-testid="goal-checkin-add">
+            <Button
+              variant="secondary"
+              onClick={() => setSheet("checkin")}
+              data-testid="goal-checkin-add"
+            >
               <Plus className="size-5" strokeWidth={1.75} aria-hidden />
               {t("progression.goals.checkin.add")}
             </Button>
@@ -351,46 +289,58 @@ function GoalDetailView({
         ) : null}
       </Card>
 
-      {detail.reflectionDue ? (
-        <Card as="section" className="flex flex-col gap-3" data-testid="goal-reflection-prompt">
-          <div className="flex flex-col gap-1">
-            <h2 className="text-base">{t("progression.goals.reflection.prompt")}</h2>
-            <p className="text-sm text-sourdine">{t("progression.goals.reflection.promptHint")}</p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Button variant="secondary" onClick={onReflection} data-testid="goal-reflection-write">
-              {t("progression.goals.reflection.write")}
-            </Button>
-            <Button
-              variant="quiet"
-              className="text-sourdine"
-              onClick={onDismissPrompt}
-              data-testid="goal-reflection-dismiss"
-            >
-              {t("progression.goals.reflection.dismiss")}
-            </Button>
-          </div>
-        </Card>
+      {detail.reflectionDue && openField !== "reflection" ? (
+        <ReflectionPrompt
+          onWrite={() => open("reflection")}
+          onDismiss={() =>
+            void run(async () => (await getGoalUseCases()).dismissReflectionPrompt(id))
+          }
+        />
       ) : null}
+      <Reflection goal={goal} />
 
-      {goal.reflection ? (
-        <section className="flex flex-col gap-2" data-testid="goal-reflection">
-          <h2 className="text-base">{t("progression.goals.reflection.title")}</h2>
-          <p className="border-l-3 border-souvenir pl-3 font-voice text-[1.0625rem] leading-[1.45] break-words whitespace-pre-line">
-            {goal.reflection}
-          </p>
-          <div>
-            <button
-              type="button"
-              onClick={onReflection}
-              className={QUIET_ACTION}
-              data-testid="goal-reflection-edit"
+      {/* « Comment suivre » is longer than the label column: the values stay aligned. */}
+      <div className="[&_dl>div]:@min-[12rem]:grid-cols-[minmax(7.5rem,auto)_minmax(0,1fr)]">
+        <SettingsSection>
+          <SettingsLine field="period" label={t("progression.goals.field.period")}>
+            <FieldRead
+              field="period"
+              pattern="date"
+              name={t("edit.name.period")}
+              value={period}
+              onOpen={() => setSheet("period")}
             >
-              {t("progression.goals.reflection.edit")}
-            </button>
-          </div>
-        </section>
-      ) : null}
+              <span data-testid="goal-period">{period}</span>
+            </FieldRead>
+          </SettingsLine>
+          <SettingsLine field="follow" label={t("progression.goals.field.type")}>
+            <FieldRead
+              field="follow"
+              pattern="choice"
+              name={t("edit.name.follow")}
+              value={follow}
+              onOpen={() => setSheet("follow")}
+            >
+              <span data-testid="goal-follow">{follow}</span>
+            </FieldRead>
+          </SettingsLine>
+        </SettingsSection>
+      </div>
+
+      <AddLine
+        fields={
+          reflection === null && !detail.reflectionDue
+            ? [
+                {
+                  field: "reflection",
+                  label: t("edit.label.reflection"),
+                  name: t("edit.addName.reflection"),
+                  onOpen: () => open("reflection"),
+                },
+              ]
+            : []
+        }
+      />
 
       {manual ? (
         <Section title={t("progression.goals.detail.checkins")} testId="goal-checkins">
@@ -405,7 +355,7 @@ function GoalDetailView({
                   key={checkin.id}
                   checkin={checkin}
                   today={today}
-                  onRemove={() => onRemoveCheckin(checkin.id)}
+                  onRemove={() => void removeCheckin(checkin.id)}
                 />
               ))}
             </ul>
@@ -427,41 +377,141 @@ function GoalDetailView({
         </Section>
       )}
 
-      <div className="flex flex-col gap-1">
-        <p role="status" className="min-h-5 text-sm text-sourdine" data-testid="goal-save-status">
-          {status}
-        </p>
-        <div className="flex flex-wrap gap-x-2">
-          {goal.reflection === null && !detail.reflectionDue ? (
-            <button
-              type="button"
-              onClick={onReflection}
-              className={QUIET_ACTION}
-              data-testid="goal-reflection-add"
-            >
-              {t("progression.goals.reflection.add")}
-            </button>
-          ) : null}
-          <button
-            type="button"
-            onClick={archived ? onReactivate : onArchive}
-            className={QUIET_ACTION}
-            data-testid={archived ? "goal-reactivate" : "goal-archive"}
-          >
-            {t(archived ? "progression.goals.reactivate" : "progression.goals.archive")}
-          </button>
-          <button
-            type="button"
-            onClick={onDelete}
-            className={QUIET_ACTION}
-            data-testid="goal-delete"
-          >
-            {t("action.delete")}
-          </button>
-        </div>
+      <div className="-ml-3 flex flex-wrap items-center">
+        <button
+          type="button"
+          onClick={() => void setStatus(archived ? "active" : "archived")}
+          className={QUIET_ACTION}
+          data-testid={archived ? "goal-reactivate" : "goal-archive"}
+        >
+          {t(archived ? "progression.goals.reactivate" : "progression.goals.archive")}
+        </button>
+        <button
+          type="button"
+          onClick={() => void remove()}
+          className={QUIET_ACTION}
+          data-testid="goal-delete"
+        >
+          {t("action.delete")}
+        </button>
+        {failed ? (
+          <p role="alert" className="pl-3 text-sm font-medium text-erreur">
+            {t("edit.failed")}
+          </p>
+        ) : null}
       </div>
 
-      {children}
+      <GoalPeriodSheet
+        detail={detail}
+        today={today}
+        open={sheet === "period"}
+        onClose={closeSheet}
+      />
+      <GoalFollowSheet detail={detail} open={sheet === "follow"} onClose={closeSheet} />
+      <GoalCheckinSheet open={sheet === "checkin"} goal={goal} today={today} onClose={closeSheet} />
+    </main>
+  );
+}
+
+/** « Un mot sur cette période ? », once it is over; « Écrire » opens the text in its place. */
+function ReflectionPrompt({ onWrite, onDismiss }: { onWrite(): void; onDismiss(): void }) {
+  return (
+    <Card as="section" className="flex flex-col gap-3" data-testid="goal-reflection-prompt">
+      <div className="flex flex-col gap-1">
+        <h2 className="text-base">{t("progression.goals.reflection.prompt")}</h2>
+        <p className="text-sm text-sourdine">{t("progression.goals.reflection.promptHint")}</p>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <Button
+          variant="secondary"
+          onClick={onWrite}
+          // Left empty, the text gives the focus back here, as to a « + ».
+          data-add="reflection"
+          data-testid="goal-reflection-write"
+        >
+          {t("progression.goals.reflection.write")}
+        </Button>
+        <Button
+          variant="quiet"
+          className="text-sourdine"
+          onClick={onDismiss}
+          data-testid="goal-reflection-dismiss"
+        >
+          {t("progression.goals.reflection.dismiss")}
+        </Button>
+      </div>
+    </Card>
+  );
+}
+
+/** « Ta réflexion », with its title as soon as there is a word, or a cursor. */
+function Reflection({ goal: { id, reflection } }: { goal: Goal }) {
+  return (
+    <>
+      {/* Always mounted: typed words stay on screen until they are read back. */}
+      <section
+        aria-labelledby="goal-reflection-title"
+        className="flex flex-col gap-1 not-has-[[data-field]]:hidden"
+        data-testid="goal-reflection"
+      >
+        <h2 id="goal-reflection-title" className="text-base">
+          {t("progression.goals.reflection.title")}
+        </h2>
+        <DirectText
+          field="reflection"
+          name={t("edit.name.reflection")}
+          value={reflection}
+          rules={TEXT_RULES.goal.reflection!}
+          className="font-voice text-[1.0625rem] leading-[1.45]"
+          placeholder={t("progression.goals.reflection.placeholder")}
+          edit={(value) => goalEdit(id, () => ({ reflection: value }))}
+          messages={{
+            changed: t("edit.saved.reflection"),
+            added: t("edit.added.reflection"),
+            removed: t("edit.removed.reflection"),
+            tooLong: t("progression.goals.error.reflectionTooLong"),
+          }}
+          frame={(text) => <div className="border-l-3 border-souvenir pl-3">{text}</div>}
+        />
+      </section>
+      <UnfinishedOffer field="reflection" />
+    </>
+  );
+}
+
+/**
+ * Deleted, or never there. « Restaurer » shows when it was deleted from somewhere else, or when
+ * words were left in it (028 US4); after « Supprimer » here, the toast has « Annuler ».
+ */
+function GoneGoal({
+  id,
+  exists,
+  removedHere,
+  removedElsewhere,
+}: {
+  id: string;
+  exists: boolean;
+  removedHere: boolean;
+  removedElsewhere: boolean;
+}) {
+  const { toastVisible } = useUndoDelete();
+  const wordsLeft = useWordsLeft({ kind: "goal", id });
+  const restorable = exists && (removedElsewhere || wordsLeft === true);
+
+  return (
+    <main className={MAIN}>
+      <DetailBackLink href={LIST_HREF} label={t("progression.tab.goals")} />
+      <div className="flex flex-col items-center gap-4 py-12 text-center">
+        <p role="status" className="text-sourdine" data-testid="goal-gone">
+          {removedHere && toastVisible
+            ? t("progression.goals.detail.deleted")
+            : t(restorable ? "edit.gone" : "progression.goals.error.notFound")}
+        </p>
+        {restorable ? <GoneRestore owner={{ kind: "goal", id }} /> : null}
+        <Link href={LIST_HREF} className={buttonClasses({ variant: "secondary" })}>
+          {t("progression.goals.detail.backToList")}
+        </Link>
+      </div>
     </main>
   );
 }

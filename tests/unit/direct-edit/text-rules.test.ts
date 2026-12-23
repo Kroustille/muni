@@ -12,6 +12,7 @@ import {
 import type { OwnerKind } from "@/application/direct-edit/types";
 import { createIdeaUseCases } from "@/application/ideas/idea-use-cases";
 import { createItemUseCases } from "@/application/items";
+import { createGoalUseCases } from "@/application/memories-growth/goal-use-cases";
 import { createSouvenirUseCases } from "@/application/memories-growth/souvenir-use-cases";
 import { createPeoplePlacesUseCases } from "@/application/people-places/people-places-use-cases";
 import { newBookQuote } from "@/domain/book-quote";
@@ -101,6 +102,19 @@ describe("the limits of the fields", () => {
     code_project: () => Promise.reject(new Error("no text yet")),
     recipe_source: () => Promise.reject(new Error("typed in a sheet")),
     cookbook: () => Promise.reject(new Error("typed in a sheet")),
+    async goal(field, value) {
+      const useCases = createGoalUseCases({
+        goals: memorySyncedStore(),
+        checkins: memorySyncedStore(),
+        souvenirs: memorySyncedStore(),
+        domainEvents: { list: async () => [] },
+        meta: new InMemoryItemRepository().meta,
+        idGenerator: { newId: () => ID },
+        now,
+      });
+      await useCases.createGoal({ title: "Lire", periodKind: "month", targetKind: "done" });
+      return (await useCases.editGoal(ID, () => ({ [field]: value }))).after;
+    },
   };
 
   const fields = (Object.keys(TEXT_RULES) as OwnerKind[]).flatMap((kind) =>

@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
+import type { Goal } from "../../src/domain/goal";
 import type { Item } from "../../src/domain/item";
 import type { Person } from "../../src/domain/person";
 import type { Souvenir } from "../../src/domain/souvenir";
@@ -8,6 +9,7 @@ import {
   seedBareBook,
   seedBareSouvenir,
   seedFullBook,
+  seedFullGoal,
   seedFullSouvenir,
   seedPerson,
   sendToBackground,
@@ -32,6 +34,7 @@ const TAPS = {
   bookImpressions: { today: 3, direct: 1 },
   /** `today`: « ⋯ », « Modifier », « Enregistrer ». */
   personName: { today: 3, direct: 1 },
+  goalTitle: { today: 3, direct: 1 },
 } as const;
 
 test.use(PHONE);
@@ -230,4 +233,21 @@ test.describe("a book", () => {
       .toBe("Je l'ai commencé dans le train.");
     expect(hand.taps).toBe(TAPS.bookImpressions.direct);
   });
+});
+
+test("a goal's title", async ({ page }) => {
+  await signInReady(page);
+  const goal = await seedFullGoal(page);
+  await page.goto(`/progression/objectifs/${goal.id}`);
+
+  const hand = finger();
+  await hand.tap(read(page, "title"));
+  await expect(page.getByTestId("edit-input")).toBeFocused();
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.type("Lire 3 romans");
+  await page.keyboard.press("Enter");
+
+  await expect(page.getByTestId("undo-toast")).toContainText(t("edit.saved.title"));
+  expect((await storedRow<Goal>(page, "goals", goal.id))?.title).toBe("Lire 3 romans");
+  expect(hand.taps).toBe(TAPS.goalTitle.direct);
 });

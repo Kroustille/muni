@@ -5,6 +5,7 @@ import {
   REMINDER_DAY,
   seedBareArtist,
   seedBareBook,
+  seedBareGoal,
   seedBareRecipe,
   seedBareSeries,
   seedBareShopping,
@@ -16,6 +17,7 @@ import {
   seedProject,
   seedCookbook,
   seedFullBook,
+  seedFullGoal,
   seedFullRecipe,
   seedFullSeries,
   seedFullShopping,
@@ -83,12 +85,12 @@ export type OtherState = {
 export type PageRow = {
   page: string;
   stage: 1 | 2 | 3 | 4 | 5 | 6;
+  /** Built before the rest of its stage. */
+  built?: true;
   fields: readonly FieldRow[];
   /** The « + » line, in order; `|` marks where « Autres… » starts. */
   adds: readonly string[];
   walk?: Walk;
-  /** Built before the rest of its stage. */
-  built?: true;
   other?: OtherState;
 };
 
@@ -333,6 +335,25 @@ const entityWalk = (
   };
 };
 
+const goalWalk: Walk = {
+  async full(page) {
+    const { id } = await seedFullGoal(page);
+    return { path: `/progression/objectifs/${id}`, id };
+  },
+  async bare(page) {
+    const { id } = await seedBareGoal(page);
+    return { path: `/progression/objectifs/${id}`, id };
+  },
+  ready: "[data-field=title]",
+  async stored(page, id) {
+    const { fieldsUpdatedAt: _stamps, ...values } = (await storedRow<
+      { id: string } & Record<string, unknown>
+    >(page, "goals", id))!;
+    return values;
+  },
+  always: ["title", "period", "follow"],
+};
+
 const ONE_STAR = t("rating.stars_one").replace("{count}", "1");
 
 export const TABLE: readonly PageRow[] = [
@@ -490,8 +511,20 @@ export const TABLE: readonly PageRow[] = [
   {
     page: "Objectif",
     stage: 4,
-    fields: [line("title"), date("period"), number("follow"), text("reflection")],
+    built: true,
+    fields: [
+      line("title", { type: "Lire 3 romans" }),
+      text("reflection", { type: "Le matin, dans le train." }),
+      date("period", { by: (opened) => opened.getByTestId("goal-period-year").tap() }),
+      choice("follow", {
+        async by(opened, page) {
+          await opened.getByTestId("goal-type-done").tap();
+          await page.keyboard.press("Escape");
+        },
+      }),
+    ],
     adds: ["reflection"],
+    walk: goalWalk,
   },
   {
     page: "Réalisation",

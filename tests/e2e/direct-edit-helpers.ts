@@ -5,6 +5,7 @@ import type { CodeProject } from "../../src/domain/code-project";
 import { ideaTitleFromText } from "../../src/domain/ideas/idea-text";
 import type { BookQuote } from "../../src/domain/book-quote";
 import { newCookbook, type Cookbook } from "../../src/domain/cookbook";
+import { periodForPreset, type Goal } from "../../src/domain/goal";
 import type { Item, NewItemInput } from "../../src/domain/item";
 import type { MovieQuote } from "../../src/domain/movie-quote";
 import type { Person } from "../../src/domain/person";
@@ -623,3 +624,29 @@ export async function seedBareRecipe(page: Page, title = "Gratin"): Promise<Item
   await seedLocal(page, { items: [recipe] });
   return recipe;
 }
+
+/** This month's goal: 3 books, without a réflexion. */
+export async function seedBareGoal(page: Page, more: Partial<Goal> = {}): Promise<Goal> {
+  const goal: Goal = {
+    id: randomUUID(),
+    title: "Lire 3 livres",
+    periodKind: "month",
+    ...periodForPreset("month", parisDateKey()),
+    targetKind: "domain_count",
+    metric: "books",
+    targetCount: 3,
+    status: "active",
+    reflection: null,
+    reflectionPromptDismissedAt: null,
+    createdAt: new Date().toISOString(),
+    deletedAt: null,
+    fieldsUpdatedAt: {},
+    ...more,
+  };
+  await seedLocal(page, { goals: [goal] });
+  return goal;
+}
+
+/** The same with every field of FR-040. */
+export const seedFullGoal = (page: Page, more: Partial<Goal> = {}): Promise<Goal> =>
+  seedBareGoal(page, { reflection: "Lire le soir m'aide.\nMoins d'écran, aussi.", ...more });
