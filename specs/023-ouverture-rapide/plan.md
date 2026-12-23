@@ -185,6 +185,7 @@ Deviations from the steps above:
 - **Always a way to the network.** No shell, one without its id, Cache Storage failing: the rule of before (network for D2, then the copy of an earlier visit).
 - **Cost.** 16 requests more at install, 234 KB (55 KB gzipped), beside 220 files and 4.5 MB (1.7 MB gzipped). Launch and tabs unchanged (`launch-perf` 90–95 ms, `pages-perf` launch 114–120 ms, tabs 60–78 ms).
 - **Tests.** `page-shells.test.ts`, `sw-runtime-caching.test.ts`, `static-app-routes.test.ts` (each dynamic page draws in the browser and takes nothing else of the request). `offline-details.spec.ts` walks the routes listed from the file system, by address and by tap, « Commencer » to « Terminer » offline, and compares each shell with the server's page. `app-update.spec.ts` covers a newer build that waits.
+- **The real upgrade**, run by hand on two builds served in turn (main before the shells, then this one), the browser closed and reopened between them: the new worker stored its 16 shells beside the old build's pages, those went when it took over, and a book opened offline.
 - **Undone with it**: « Créer » a project offline opens its page (020 US1-1); it stayed on the list because of this defect.
 - **Limits.** A tap offline is a full page load, so a message shown right after it (« Séance supprimée · Annuler ») goes with the old page, as already for static pages. Not run on iOS Safari: WebKit doesn't launch on the build machine; the worker uses only `Response`, `Headers` and Cache Storage, which it used before.
 
