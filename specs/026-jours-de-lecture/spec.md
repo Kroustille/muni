@@ -55,7 +55,7 @@ If the change needs a schema migration, it takes the **next free migration numbe
 - **The page of a day** is the last page known on that day. It is a memory (« mercredi 16 décembre · p. 212 »), not a measure.
 - **Any page change counts**, up or down, from the fiche's − / + or number field and from the edit form. Clearing the page because the status changed does not.
 
-*Amended by [028](../028-edition-directe/spec.md), 2026-12-23: a book has no edit form: the page read is changed on its fiche only (− / + or the number). FR-003 and FR-007 stay as they are; the same holds for US1 scenario 4.*
+*Amended by [028](../028-edition-directe/spec.md), 2026-12-23: a book has no edit form: the page read is changed on its fiche only (− / + or the number). FR-003 stays as it is; the same holds for US1 scenario 4.*
 
 ## User Scenarios & Testing
 
@@ -154,6 +154,9 @@ After the update, `/books/insights` still shows every day it showed the day befo
 
 - **FR-006**: Each book tile of « En cours » MUST show the button **beside** the link, never inside it, at least 44 × 44 px, with its state readable without colour (« ✓ », `aria-pressed`) and the accessible name « J'ai lu aujourd'hui : {titre} ». Series and workout tiles do not change.
 - **FR-007**: The fiche's read view MUST show the same button for every status.
+
+  *Amended by [028](../028-edition-directe/spec.md), 2026-12-23: the button is there until the book is « Lu ». A day already marked stays in « Jours de lecture », where « Hier » and « Autre jour… » still add days.*
+
 - **FR-008**: The fiche MUST show « Jours de lecture » (User Story 2): the count, the days by month, « Hier », « Autre jour… » and « Retirer ce jour ». It shows the latest 10 days, then « Voir plus ». Without any day, only « Hier » and « Autre jour… » show, with no « 0 jour ».
 - **FR-009**: Quick add MUST NOT offer reading days.
 - **FR-010**: Marking a book MUST count as touching it for the order of the « En cours » tiles, from the next opening of Aujourd'hui.
@@ -162,6 +165,9 @@ After the update, `/books/insights` still shows every day it showed the day befo
 
 - **FR-011**: Removing a day MUST be a soft delete with undo, whatever recorded it, and MUST NOT change the book's page or status.
 - **FR-012**: The day a book was finished (« Terminé quand ? », or the legacy day 011 uses) MUST count as a reading day **without being recorded**. It follows the finish day when that changes.
+
+  *Amended by [028](../028-edition-directe/spec.md), 2026-12-23: on the fiche, the finish day is changed by touching « Lu le … » in the header; « Terminé quand ? » shows only right after « Lu ».*
+
 - **FR-013**: For one book and one day, the finish and the reading day MUST count **once** in every total, and show as « Livre terminé ».
 - **FR-014**: Marking a day MUST NOT celebrate, and no réalisation counts reading days.
 

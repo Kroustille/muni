@@ -36,7 +36,8 @@ No schema migration and no new synced data are expected. Unfinished texts are ke
 | 021 US2 scenarios 8 and 9, FR-016, ui-routes « Edit mode » | The idea's text is edited where it is read. No « Enregistrer », no guard. FR-012 (never empty) and FR-014 (title and text together) stay. |
 | 022 US1 scenarios 8 and 10 (« Sorti », « ⋯ »), FR-009, FR-029, FR-031, SC-001, ui-routes | « Renommer », « Prochaine séance · Modifier », « Terminée le … · Modifier » and « Détails » become direct edits. The release date and a session save without « Enregistrer ». |
 | 025 FR-025 (« and the edit form ») | The edit form goes. Quantity and unit keep their controls. An empty précision becomes « + Précision », a filled one a text to touch. |
-| 026 US1 scenario 4, Interpretation (« the edit form ») | The page read is changed on the fiche only. FR-003 and FR-007 stay as they are. |
+| 026 US1 scenario 4, Interpretation (« the edit form ») | The page read is changed on the fiche only. FR-003 stays as it is. |
+| 026 FR-007 (« the same button for every status ») | Not on a « Lu » book. « Jours de lecture » stays, with « Hier » and « Autre jour… ». |
 | 015 ui-routes (« detail/edit »), US1 | A souvenir, a goal and a manual réalisation are edited on their page. |
 | `docs/design-specification.md` §§ 3.4, 8, 9, 10 | The « Detail » row, « edit mode » in the action-colour rule, a new « Champ direct » component, one label « Annuler » for every undo. |
 
@@ -297,8 +298,8 @@ The owner is writing an evening's story on the iPhone. A call comes, iOS closes 
 | Page | Touched directly | Small sheet | « + » line | Read-only | Goes |
 |---|---|---|---|---|---|
 | **Souvenir** | titre, récit, humeur, favori (heart, top right) | date · Avec · Où (« Changer ») | Quelques mots · Humeur · Avec · Lieu | an older free-text place, until it is converted | « Modifier », its sheet |
-| **Livre** | titre, auteur, statut, étoiles, page, « Terminé quand ? », impressions, tags, série + tome, ambiance, rythme, citations | Conseillé par · Prêté à · édition | Impressions · Conseillé par · Tag · Prêté à \| Auteur · Ambiance · Rythme · Série · Pas encore chez moi · Autre édition | année, éditeur, pages, ISBN, genres, résumé | « Modifier », the form |
-| **Film, série** | titre, statut, étoiles, « Vu quand ? », épisodes, impressions, tags, saga + ordre, ambiance, rythme, citations | Conseillé par · rappel (séries) | Impressions · Conseillé par · Tag · Saga \| Ambiance · Rythme · Rappel (séries) | année, réalisateur, distribution, note du catalogue, IMDb, résumé, plateformes | same |
+| **Livre** | titre, auteur, statut, étoiles, page, impressions, tags, série + tome, ambiance, rythme, citations | Conseillé par · jour de fin (« Lu le … ») · Prêté à · édition | Impressions · Conseillé par · Tag · Prêté à \| Auteur · Ambiance · Rythme · Série · Pas encore chez moi · Autre édition | année, éditeur, pages, ISBN, genres, résumé | « Modifier », the form |
+| **Film, série** | titre, statut, étoiles, épisodes, impressions, tags, saga + ordre, ambiance, rythme, citations | Conseillé par · jour (« Vu le … ») · rappel (séries) | Impressions · Conseillé par · Tag · Saga \| Ambiance · Rythme · Rappel (séries) | année, réalisateur, distribution, note du catalogue, IMDb, résumé, plateformes | same |
 | **Recette** | titre, ingrédients, étapes, notes de cuisine | Ouvrage source | Ingrédients · Étapes · Notes de cuisine · Ouvrage | none | same |
 | **Courses** | nom, quantité, unité, précision, « Dans le panier » | none | Précision | none | same, and the always-open précision field |
 | **Artiste** | nom, étoiles, impressions, liens Spotify et SoundCloud | Conseillé par | Impressions · Conseillé par · Lien Spotify · Lien SoundCloud | none | same |
@@ -320,9 +321,14 @@ The owner is writing an evening's story on the iPhone. A call comes, iOS closes 
 | **Objectif de lecture** (`/books/insights`) | the year's number | none | none | statistics | « Enregistrer » |
 | **Progression d'un exercice de sport** | none | none | none | everything | nothing |
 
-*2026-12-23, as built (stage 2):* « + Auteur » shows only on a book without an author (one added by hand), first behind « Autres… ». « Terminé quand ? » and « Vu quand ? » are not a « Date » sheet: they keep their three chips on the page, and a typed date is saved when its field is left.
+*2026-12-23, as built (stage 2):* « + Auteur » shows only on a book without an author (one added by hand), first behind « Autres… ».
+
+*Amended 2026-12-23 (accepted by the owner after stage 2):* « Terminé quand ? » (« Vu quand ? ») shows on the page only right after « Lu » (« Vu ») is touched there, with « Aujourd'hui » already applied. It stays while it is answered, folds behind the next sheet or when the next field opened closes, and doesn't come back. From then on, the status chip of the header is the field: « Lu le 21 déc. », or « Lu » without a known day, opens the « Date » sheet with « Je ne sais plus » after « Autre jour… ». On a work that isn't finished, the chip isn't touched.
 
 - **FR-041**: Pages MUST follow one order: header (title, author or date, « Conseillé par », chips, stars); quick actions of today; the owner's long texts and lines; « **Rangement** »; the « + » line; lists (citations, jours de lecture, épisodes, éditions, check-ins); « Liés »; « Résumé »; « **Informations** »; « Supprimer ». « Rangement » shows only filled settings, one line each, label then value: tags, série or saga, ambiance, rythme, prêt, ouvrage, rappel, liens. « Informations » holds catalog facts, and nothing in it reacts.
+
+  *Amended 2026-12-23:* « J'ai lu aujourd'hui » is among the quick actions of a book until it is « Lu ». « Jours de lecture » stays on every book.
+
 - **FR-042**: Entries inside a page (citation, project day, setlist line) MUST be edited where they are, by touching them; « Supprimer » or « Retirer ce jour » shows under the entry while it is open. A **session** of a composition has too many fields for that: it keeps its sheet, where each field is saved when changed, as an exercise's target already is (019). « Début » and « Durée » are one group.
 
 **Rollout**

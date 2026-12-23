@@ -258,8 +258,8 @@ test.describe("« J'ai lu aujourd'hui » in the fiche (US1)", () => {
     const id = await openFiche(page, { status: "reading", pagesRead: 600 });
     await readButton(page).tap();
     await expectMarked(page, true);
-    const marked = await storedDays(page, id);
-    expect(marked).toEqual([{ day: TODAY, page: null }]);
+    const marked = [{ day: TODAY, page: null }];
+    await expect.poll(() => storedDays(page, id)).toEqual(marked);
 
     // « Lu » without a finger: the button goes while it has the focus.
     await readButton(page).focus();

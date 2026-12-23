@@ -20,7 +20,7 @@
 - Moving back to **En cours**, **À lire** or **En pause** clears the day.
 - A book read on another day, or on an unknown day, stays in **Lus** and its counts but never celebrates and never counts in « Ta semaine », the récap or goals of the current period (data-model Phase E). No list has a bulk status action, so none offers the choice.
 
-> **Amended 2026-12-23 (028).** « edit form » no longer counts among the places a book becomes **Lu**; « Terminé quand ? » keeps its three choices on the page.
+> **Amended 2026-12-23 (028).** « edit form » no longer counts among the places a book becomes **Lu**; on the book's page, « Terminé quand ? » shows only right after **Lu** is touched. Afterwards the hero chip (« Lu le … », « Lu ») opens a small sheet: **Aujourd'hui**, **Hier**, **Autre jour…**, **Je ne sais plus**.
 
 ## Lending
 

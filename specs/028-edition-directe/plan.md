@@ -362,7 +362,7 @@ Notes:
 | Status | `statusChangePatch` of `list-view.ts` through `apply`. Its plan holds status, page and finish day, so « Annuler » restores all three. The celebration follows the toast, as now. |
 | Page | `DirectNumber` with − / +. No toast (FR-022, 026). A typed page above the total gives a message and the previous one back; − and + stay bounded. |
 | « J'ai lu aujourd'hui » pressed while the page is typed | the page is saved at `focusout`, before the press. `ReadTodayAction` keeps its rule, and its test in `reading-days-fiche` stays. |
-| « Terminé quand ? » | `FinishDateChoice` gains `saveOn="leave"` for its date input. Quick add keeps the default. |
+| « Terminé quand ? » | `FinishDateChoice` gains `saveOn="leave"` for its date input. Quick add keeps the default. *Amended 2026-12-23:* only right after « Lu » (`finish-question.ts`); then the header's chip opens `FinishDaySheet`, a `DateSheet` with `unknown`. |
 | Loan | `PersonSheet` picks and saves from today, then stays open on « Depuis le » and « Marquer comme rendu ». One toast on closing. |
 | « Pas encore chez moi » | a « + » when off, the chip of the header when on. « Je l'ai » stays its reverse. |
 | Citations | `DirectText` for the words and an input for the page or context, as one pair. « Supprimer » shows under the open citation, with « Annuler ». The guillemets are drawn around the words, so the first line may wrap differently while it is edited. |
