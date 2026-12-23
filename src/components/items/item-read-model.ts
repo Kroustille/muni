@@ -183,65 +183,45 @@ const list = (values: readonly string[] | null): string | null =>
 const moodLabel = (mood: string | null) => (mood ? t(`books.mood.${mood}` as MessageKey) : null);
 const paceLabel = (pace: string | null) => (pace ? t(`books.pace.${pace}` as MessageKey) : null);
 
-/** Informations block: the facts that are not already in the hero. */
-export function informationRows(
+/** What the catalog says of an item, beyond the hero: « Informations » (028 FR-041). */
+export function catalogRows(item: Item): InformationRow[] {
+  switch (item.type) {
+    case "book":
+      return filled([
+        row("publisher", "field.publisher", item.publisher),
+        row("pageCount", "field.pageCount", item.pageCount),
+        row("isbn", "field.isbn", item.isbn),
+        row("genres", "field.genres", list(item.genres)),
+      ]);
+    case "movie":
+      return filled([
+        row(
+          "mediaKind",
+          "field.mediaKind",
+          item.mediaKind ? t(`movies.mediaKind.${item.mediaKind}` as MessageKey) : null,
+        ),
+        row("cast", "field.cast", list(item.cast)),
+        row("catalogRating", "field.catalogRating", item.catalogRating),
+        row("imdb", "field.imdbId", item.imdbId),
+      ]);
+    case "music_track":
+      return filled([row("album", "field.album", item.album)]);
+    default:
+      return [];
+  }
+}
+
+/**
+ * The owner's own settings that have a value, in the order of « Rangement » (028 FR-041).
+ * « Conseillé par » isn't one of them: its line is under the title.
+ */
+export function settingRows(
   item: Item,
   ctx: ReadContext,
   extra: { cookbookTitle?: string | null } = {},
 ): InformationRow[] {
-  const rows: (InformationRow | null)[] = [];
-  if (item.type === "book") {
-    rows.push(
-      row("publisher", "field.publisher", item.publisher),
-      row("pageCount", "field.pageCount", item.pageCount),
-      row("isbn", "field.isbn", item.isbn),
-      row("genres", "field.genres", list(item.genres)),
-      row(
-        "series",
-        "books.series.name",
-        item.seriesName
-          ? item.seriesPosition != null
-            ? t("detail.series", { name: item.seriesName, position: item.seriesPosition })
-            : item.seriesName
-          : null,
-      ),
-      row(
-        "loan",
-        "books.loan.to",
-        item.loanedTo
-          ? item.loanedAt
-            ? t("detail.loan", {
-                name: item.loanedTo,
-                date: formatCalendarDateFr(item.loanedAt, ctx.todayKey),
-              })
-            : item.loanedTo
-          : null,
-      ),
-    );
-  }
-  if (item.type === "movie") {
-    rows.push(
-      row(
-        "mediaKind",
-        "field.mediaKind",
-        item.mediaKind ? t(`movies.mediaKind.${item.mediaKind}` as MessageKey) : null,
-      ),
-      row("cast", "field.cast", list(item.cast)),
-      row(
-        "saga",
-        "movies.franchise.name",
-        item.franchiseName
-          ? item.franchiseOrder != null
-            ? t("detail.saga", { name: item.franchiseName, order: item.franchiseOrder })
-            : item.franchiseName
-          : null,
-      ),
-      row("catalogRating", "field.catalogRating", item.catalogRating),
-      row("imdb", "field.imdbId", item.imdbId),
-    );
-  }
   if (item.type === "recipe") {
-    rows.push(
+    return filled([
       row(
         "source",
         "recipe.source.section",
@@ -251,24 +231,91 @@ export function informationRows(
             : extra.cookbookTitle
           : null,
       ),
-    );
+    ]);
   }
-  if (item.type === "music_track") {
-    rows.push(row("album", "field.album", item.album));
-  }
-  if (item.type === "book" || item.type === "movie") {
-    rows.push(
-      row("tags", "books.tags", list(item.tags)),
-      row("mood", "books.discovery.mood", moodLabel(item.mood)),
-      row("pace", "books.discovery.pace", paceLabel(item.pace)),
-    );
-  }
+  if (item.type !== "book" && item.type !== "movie") return [];
+  return filled([
+    row("tags", "books.tags", list(item.tags)),
+    item.type === "book" ? seriesRow(item) : sagaRow(item),
+    row("mood", "books.discovery.mood", moodLabel(item.mood)),
+    row("pace", "books.discovery.pace", paceLabel(item.pace)),
+    item.type === "book" ? loanRow(item, ctx) : null,
+  ]);
+}
+
+const filled = (rows: (InformationRow | null)[]): InformationRow[] =>
+  rows.filter((entry): entry is InformationRow => entry !== null);
+
+const seriesRow = (item: Item) =>
+  row(
+    "series",
+    "books.series.name",
+    item.seriesName
+      ? item.seriesPosition != null
+        ? t("detail.series", { name: item.seriesName, position: item.seriesPosition })
+        : item.seriesName
+      : null,
+  );
+
+const sagaRow = (item: Item) =>
+  row(
+    "saga",
+    "movies.franchise.name",
+    item.franchiseName
+      ? item.franchiseOrder != null
+        ? t("detail.saga", { name: item.franchiseName, order: item.franchiseOrder })
+        : item.franchiseName
+      : null,
+  );
+
+const loanRow = (item: Item, ctx: ReadContext) =>
+  row(
+    "loan",
+    "books.loan.to",
+    item.loanedTo
+      ? item.loanedAt
+        ? t("detail.loan", {
+            name: item.loanedTo,
+            date: formatCalendarDateFr(item.loanedAt, ctx.todayKey),
+          })
+        : item.loanedTo
+      : null,
+  );
+
+/** The one list of the pages that don't have « Rangement » yet, in its usual order. */
+const JOINED_ORDER = [
+  "publisher",
+  "pageCount",
+  "isbn",
+  "genres",
+  "series",
+  "loan",
+  "mediaKind",
+  "cast",
+  "saga",
+  "catalogRating",
+  "imdb",
+  "source",
+  "album",
+  "tags",
+  "mood",
+  "pace",
+  "recommendedBy",
+];
+
+/** Informations block of today's page: catalog facts and settings together (028: until stage 3). */
+export function informationRows(
+  item: Item,
+  ctx: ReadContext,
+  extra: { cookbookTitle?: string | null } = {},
+): InformationRow[] {
+  const rows = [...catalogRows(item), ...settingRows(item, ctx, extra)];
   // Books show the recommender in the hero (018); other types keep it here.
   const recommender = item.recommendedBy?.trim() ?? "";
   if (item.type !== "book" && recommender !== "") {
     rows.push({ key: "recommendedBy", label: recommendedByLabel(), value: recommender });
   }
-  return rows.filter((entry): entry is InformationRow => entry !== null);
+  return rows.sort((a, b) => JOINED_ORDER.indexOf(a.key) - JOINED_ORDER.indexOf(b.key));
 }
 
 /** « Conseillé par Camille » under the author line of a book's hero (018); null otherwise. */

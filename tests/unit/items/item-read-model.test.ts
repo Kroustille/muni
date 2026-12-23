@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  catalogRows,
   clampPagesRead,
   creatorLine,
   impressionsKeys,
@@ -10,6 +11,7 @@ import {
   pagesStepperApplies,
   quickStatusOptions,
   ratingApplies,
+  settingRows,
   shortMonthYear,
   statusChangePatch,
   statusChipLabel,
@@ -263,6 +265,69 @@ describe("informationRows", () => {
       informationRows(recipe, CTX, { cookbookTitle: "Grand Livre" }).map((r) => r.value),
     ).toEqual(["Grand Livre, p. 42"]);
     expect(informationRows(make({ type: "shopping" }), CTX)).toEqual([]);
+  });
+});
+
+describe("catalogRows and settingRows (028 FR-041)", () => {
+  const keys = (rows: { key: string }[]) => rows.map((r) => r.key);
+  const mine = { mood: "intense", pace: "rapide", recommendedBy: "Camille" } as const;
+  const settings = { tags: ["prix"], ...mine };
+
+  it("keeps the catalog's facts of a book apart from the owner's settings", () => {
+    const book = make({
+      type: "book",
+      publisher: "Gallimard",
+      pageCount: 336,
+      isbn: "9782072895098",
+      genres: ["Roman"],
+      seriesName: "Cycle",
+      seriesPosition: 2,
+      loanedTo: "Alex",
+      loanedAt: "2026-03-10",
+      ...settings,
+    });
+    expect(keys(catalogRows(book))).toEqual(["publisher", "pageCount", "isbn", "genres"]);
+    expect(settingRows(book, CTX).map((r) => [r.key, r.value])).toEqual([
+      ["tags", "prix"],
+      ["series", "Cycle · tome 2"],
+      ["mood", "Intense"],
+      ["pace", "Rapide"],
+      ["loan", "Alex, depuis le 10 mars"],
+    ]);
+  });
+
+  it("does the same for a film, whose recommender is no setting", () => {
+    const film = make({
+      type: "movie",
+      mediaKind: "film",
+      cast: ["Sandra Hüller"],
+      franchiseName: "Ma saga",
+      catalogRating: 7.7,
+      imdbId: "tt17009710",
+      ...settings,
+    });
+    expect(keys(catalogRows(film))).toEqual(["mediaKind", "cast", "catalogRating", "imdb"]);
+    expect(keys(settingRows(film, CTX))).toEqual(["tags", "saga", "mood", "pace"]);
+    // Today's page: both joined, the saga between the cast and the catalog's rating.
+    expect(keys(informationRows(film, CTX))).toEqual([
+      "mediaKind",
+      "cast",
+      "saga",
+      "catalogRating",
+      "imdb",
+      "tags",
+      "mood",
+      "pace",
+      "recommendedBy",
+    ]);
+  });
+
+  it("has nothing for a bare book, and an ouvrage for a recipe", () => {
+    expect(catalogRows(make({ type: "book" }))).toEqual([]);
+    expect(settingRows(make({ type: "book" }), CTX)).toEqual([]);
+    const recipe = make({ type: "recipe", cookbookId: "00000000-0000-4000-8000-0000000000cb" });
+    expect(catalogRows(recipe)).toEqual([]);
+    expect(settingRows(recipe, CTX, { cookbookTitle: "Grand Livre" })).toHaveLength(1);
   });
 });
 
