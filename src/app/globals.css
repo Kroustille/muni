@@ -469,7 +469,9 @@ textarea.direct-edit-text:focus-visible {
   right: 0;
   bottom: 100%;
   z-index: 1;
-  white-space: nowrap;
+  /* On one line, but never past the screen under large text. */
+  width: max-content;
+  max-width: calc(100vw - 2rem);
 }
 
 .direct-edit-open:not(:focus-visible) {
