@@ -1,10 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  ideaActions,
-  ideaPageDates,
-  ideaState,
-} from "@/components/items/idea-detail-model";
+import { ideaActions, ideaPageDates, ideaState } from "@/components/items/idea-detail-model";
 import { ideaDisplayTitle } from "@/domain/ideas/idea-text";
 import type { Item } from "@/domain/item";
 

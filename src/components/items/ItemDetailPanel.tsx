@@ -21,7 +21,7 @@ export type ItemDetailPanelProps = {
 };
 
 /**
- * Desktop list + detail split. A book or a film is edited here as on its page (028 FR-038); for the
+ * Desktop list + detail split. A type edited in place is edited here as on its page (028 FR-038); for the
  * other types, « Modifier » opens the page in edit mode.
  */
 export function ItemDetailPanel({ itemId, onUpdated, onDeleted }: ItemDetailPanelProps) {
@@ -42,7 +42,12 @@ export function ItemDetailPanel({ itemId, onUpdated, onDeleted }: ItemDetailPane
   if (item === null) {
     const notFound = <p className="p-4 text-sm text-sourdine">{t("item.notFound")}</p>;
     return deleted !== null && isDirectItemType(deleted.type) ? (
-      <ItemGone key={itemId} item={deleted} deletedMeanwhile={deletedMeanwhile} otherwise={notFound} />
+      <ItemGone
+        key={itemId}
+        item={deleted}
+        deletedMeanwhile={deletedMeanwhile}
+        otherwise={notFound}
+      />
     ) : (
       notFound
     );

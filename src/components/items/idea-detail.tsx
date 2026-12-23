@@ -111,11 +111,7 @@ function LiveIdea({ item, headingLevel, onDelete }: DirectPageProps) {
           .join(" · ")}
       </p>
       <IdeaProjectLine item={item} ideaProject={ideaProject} />
-      <div
-        className="flex flex-wrap items-center gap-2"
-        data-field="status"
-        data-pattern="choice"
-      >
+      <div className="flex flex-wrap items-center gap-2" data-field="status" data-pattern="choice">
         {ideaActions(item.status).map((action) => (
           <Button
             key={action.testId}

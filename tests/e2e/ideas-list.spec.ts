@@ -3,14 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { ideaTitleFromText } from "../../src/domain/ideas/idea-text";
 
 import { openSecondDevice, readLocalIdeas, signInReady, SYNC_WITHIN_MS } from "./ideas-helpers";
-import {
-  closeQuickAdd,
-  locators,
-  openItem,
-  quickAdd,
-  setItemFields,
-  t,
-} from "./list-helpers";
+import { closeQuickAdd, locators, openItem, quickAdd, setItemFields, t } from "./list-helpers";
 import { openListTab, openRowActions, row, rows, swipeRow } from "./list-row-helpers";
 import { buildItem, parisDateKey, seedLocal, waitForTodayReady } from "./today-helpers";
 
