@@ -21,8 +21,8 @@ describe("frPluralCategory", () => {
 describe("tPlural()", () => {
   it("picks _one / _other and fills {count}", () => {
     expect(tPlural("memories.list.count", 0)).toBe("0 souvenir");
-    expect(tPlural("recap.heatmap.eventCount", 1)).toBe("1 activité");
-    expect(tPlural("recap.heatmap.eventCount", 7)).toBe("7 activités");
+    expect(tPlural("recipe.edit.added.steps", 1)).toBe("1 étape ajoutée");
+    expect(tPlural("recipe.edit.added.steps", 7)).toBe("7 étapes ajoutées");
     expect(tPlural("books.insights.streak", 1)).toBe("Série actuelle : 1 jour");
     expect(tPlural("books.insights.review.longestStreak", 3)).toBe("Plus longue série : 3 jours");
   });
