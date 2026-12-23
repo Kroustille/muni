@@ -4,13 +4,7 @@ import { createProjectLinkActions } from "@/application/code-projects/project-li
 import { createCodeProjectUseCases } from "@/application/code-projects/project-use-cases";
 import { CODE_PROJECT_LINKS_MAX, type CodeProject } from "@/domain/code-project";
 import { newItem, type Item, type ItemType } from "@/domain/item";
-import {
-  OTHER_PROJECT_ID,
-  PROJECT_ID,
-  buildProject,
-  memoryCodeProjectStores,
-  memoryMeta,
-} from "./fixtures";
+import { PROJECT_ID, buildProject, memoryCodeProjectStores, memoryMeta } from "./fixtures";
 
 const itemId = (n: number) => `a7d10000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 
@@ -59,22 +53,6 @@ describe("project link actions (020 data-model § canonical owner)", () => {
     expect(await linksOf(PROJECT_ID)).toEqual([itemId(2), itemId(3)]);
     await actions.setProjectItems(PROJECT_ID, []);
     expect(await linksOf(PROJECT_ID)).toEqual([]);
-  });
-
-  it("from an item: the picked projects gain the item, the unpicked ones lose it", async () => {
-    const { actions, linksOf } = setup(
-      [
-        buildProject({ links: [{ kind: "item", id: itemId(1) }] }),
-        buildProject({ id: OTHER_PROJECT_ID, name: "Budget" }),
-      ],
-      [{ n: 1, type: "book" }],
-    );
-    await actions.applyItemProjects(itemId(1), [PROJECT_ID], [OTHER_PROJECT_ID]);
-    expect(await linksOf(PROJECT_ID)).toEqual([]);
-    expect(await linksOf(OTHER_PROJECT_ID)).toEqual([itemId(1)]);
-    // Linking again changes nothing (no duplicate).
-    await actions.applyItemProjects(itemId(1), [], [OTHER_PROJECT_ID]);
-    expect(await linksOf(OTHER_PROJECT_ID)).toEqual([itemId(1)]);
   });
 
   it("refuses shopping and idea items, and more than 20 links", async () => {

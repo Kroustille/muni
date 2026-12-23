@@ -1,22 +1,15 @@
 import type { CodeProject, CodeProjectLink } from "@/domain/code-project";
 import { CodeProjectError } from "@/domain/code-project";
 import type { ItemType } from "@/domain/item";
-import { diffSelection } from "@/application/links/souvenir-link-actions";
 
 /**
  * Writes of the links a project owns (020 data-model § canonical owner): project → item, made
- * from the project page or from the item. Souvenir ↔ project links live on the souvenir and go
- * through the souvenir link actions.
+ * from the project page (an item's page writes them through its direct edits, 028). Souvenir ↔
+ * project links live on the souvenir and go through the souvenir link actions.
  */
 export type ProjectLinkActions = {
   /** From the project page: its item links become `itemIds` (order kept, duplicates dropped). */
   setProjectItems(projectId: string, itemIds: readonly string[]): Promise<void>;
-  /** From an item: projects in `after` but not `before` gain it, the others lose it. */
-  applyItemProjects(
-    itemId: string,
-    before: readonly string[],
-    after: readonly string[],
-  ): Promise<void>;
 };
 
 /** Courses and ideas are never linked (015 R3, 021 FR-064). */
@@ -54,21 +47,6 @@ export function createProjectLinkActions(deps: {
         ...others,
         ...ids.map((id) => ({ kind: "item" as const, id })),
       ]);
-    },
-
-    async applyItemProjects(itemId, before, after) {
-      await linkable(itemId);
-      const { added, removed } = diffSelection(before, after);
-      for (const id of added) {
-        const current = await project(id);
-        if (current.links.some((link) => link.kind === "item" && link.id === itemId)) continue;
-        await deps.projects.setProjectLinks(id, [...current.links, { kind: "item", id: itemId }]);
-      }
-      for (const id of removed) {
-        const current = await project(id);
-        const kept = current.links.filter((link) => !(link.kind === "item" && link.id === itemId));
-        if (kept.length !== current.links.length) await deps.projects.setProjectLinks(id, kept);
-      }
     },
   };
 }

@@ -13,7 +13,7 @@ export const itemTextSchema = z.string().max(ITEM_TEXT_MAX_LENGTH).nullable();
 type TextList = readonly (string | { quantity: string; name: string })[];
 
 /** Characters of a list of texts (steps, tags) or of ingredients (quantity and name). */
-export function textListLength(list: TextList | null | undefined): number {
+function textListLength(list: TextList | null | undefined): number {
   if (!list) return 0;
   return list.reduce(
     (sum, entry) =>

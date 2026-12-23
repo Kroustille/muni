@@ -25,7 +25,12 @@ const page = vi.hoisted(() => ({
 vi.mock("@/composition/client", () => ({ getClientLinks: async () => ({}) }));
 vi.mock("@/components/memories/souvenir-sheet", () => ({ SouvenirSheet: () => null }));
 vi.mock("@/components/links/use-linked", () => ({
-  useLinked: () => ({ groups: page.groups, actions: {}, projectActions: {}, peopleActions: {} }),
+  useLinked: () => ({
+    groups: page.groups,
+    actions: {},
+    projectActions: { setProjectItems() {} },
+    peopleActions: {},
+  }),
 }));
 vi.mock("@/components/links/link-picker", () => ({
   LinkPicker: (props: unknown) => {
@@ -221,14 +226,13 @@ describe("the card", () => {
   const rows = (html: string) =>
     [...html.matchAll(/data-testid="linked-row(?:-missing)?"/gu)].length;
 
-  it("leaves the roles to their own line, and its picker neither gives nor offers them", () => {
+  it("leaves the roles to their own line, and its picker never offers who holds one", () => {
     const html = render({ direct: true });
     expect(html).not.toContain("T&#x27;a conseillé");
     expect(html).not.toContain("Prêté depuis le");
     expect(html).not.toContain("camille");
     expect(rows(html)).toBe(1);
     expect(picker().live).toBeDefined();
-    expect(picker().roleChoices).toBeUndefined();
     expect(names(picker().initialSelection)).toEqual(["lea"]);
     expect(picker().exclude).toEqual([camille.ref, alex.ref]);
     expect(picker().kinds).toEqual(["souvenir", "code_project", "person", "place"]);
@@ -257,7 +261,6 @@ describe("the card", () => {
     const html = render({ direct: true });
     expect(removable(html)).toEqual(["lea · supprimé"]);
     expect(rows(html)).toBe(1);
-    expect(removable(render())).toHaveLength(3);
   });
 
   it("keeps the role of someone this device doesn't know: its own line can't name them", () => {
@@ -267,15 +270,27 @@ describe("the card", () => {
     expect(html).toContain("Élément supprimé");
   });
 
-  it("without `direct`, is the picker of today, outside any page scope", () => {
-    const html = render();
-    expect(html).toContain("T&#x27;a conseillé");
-    expect(html).toContain("Prêté depuis le");
+  it("without `direct`, « Terminé » saves the picks of a project, a gone item included", () => {
+    const gone = entry("item", "gone", { direction: "outgoing", summary: null });
+    page.groups = [
+      { kind: "souvenir", entries: [entry("souvenir", "diner")] },
+      { kind: "item", entries: [entry("item", "b1", { direction: "outgoing" }), gone] },
+    ];
+    const html = render({ target: { kind: "code_project", id: "p1" }, itemType: undefined });
+    expect(rows(html)).toBe(3);
     expect(page.scoped).toBe(0);
     expect(picker().live).toBeUndefined();
     expect(picker().onDone).toBeDefined();
-    expect(picker().roleChoices).toEqual(["linked", "recommended_by", "loaned_to"]);
-    expect(names(picker().initialSelection)).toEqual(["camille", "lea", "alex"]);
-    expect(picker().exclude).toBeUndefined();
+    expect(picker().kinds).toEqual(["souvenir", "item"]);
+    expect(names(picker().initialSelection)).toEqual(["diner", "b1", "gone"]);
+  });
+
+  it("without `direct`, a workout and a plant link souvenirs only", () => {
+    page.groups = [{ kind: "souvenir", entries: [entry("souvenir", "diner")] }];
+    for (const kind of ["fitness_workout", "plant"] as const) {
+      render({ target: { kind, id: "x" }, itemType: undefined });
+      expect(picker().kinds).toEqual(["souvenir"]);
+      expect(names(picker().initialSelection)).toEqual(["diner"]);
+    }
   });
 });

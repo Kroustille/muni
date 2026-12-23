@@ -117,19 +117,17 @@ describe("the picker's sheet", () => {
     );
   const live = { onPick: async () => undefined, onClosed() {} };
 
-  it("has no « Terminé » and no roles when it is live", () => {
-    const html = render({ live, roleChoices: ["linked", "recommended_by"] });
+  it("has no « Terminé » when it is live", () => {
+    const html = render({ live });
     expect(html).toContain('data-testid="link-picker-selected"');
     expect(html).not.toContain("link-picker-done");
-    expect(html).not.toContain("link-role-");
   });
 
-  it("keeps them otherwise; it is named after its field when asked", () => {
+  it("has it otherwise; it is named after its field when asked", () => {
     expect(render({ live, title: "Avec" })).toMatch(/<h2[^>]*>Avec<\/h2>/u);
-    const html = render({ onDone() {}, roleChoices: ["linked", "recommended_by"] });
+    const html = render({ onDone() {} });
     expect(html).toMatch(/<h2[^>]*>Relier à…<\/h2>/u);
     expect(html).toContain("Terminé");
-    expect(html).toContain("link-role-recommended_by");
   });
 });
 

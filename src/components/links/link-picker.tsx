@@ -3,14 +3,8 @@
 import { Check, MapPin, Plus, Search, UserPlus, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { LinkCandidate } from "@/application/links/link-search";
-import {
-  LINKED_KINDS,
-  type EntityRef,
-  type LinkedKind,
-  type LinkRole,
-} from "@/application/links/link-view";
+import { LINKED_KINDS, type EntityRef, type LinkedKind } from "@/application/links/link-view";
 import { entitySummary } from "@/application/people-places/item-edges";
-import { moveRole } from "@/application/people-places/link-actions";
 import { normalizeText } from "@/domain/text";
 import type { ItemType } from "@/domain/item";
 import { getClientLinks, getPeoplePlacesUseCases } from "@/composition/client";
@@ -62,26 +56,16 @@ export type LinkPickerProps = {
   /** What is linked now; shown as removable chips. */
   initialSelection: readonly LinkCandidate[];
   /** « Terminé »: receives the whole new selection. Unused when `live`. */
-  onDone?: (selection: LinkCandidate[], roles: LinkPickerRoles) => Promise<void> | void;
+  onDone?: (selection: LinkCandidate[]) => Promise<void> | void;
   /** Never offered (the entity itself, who holds a role on it). */
   exclude?: EntityRef | readonly EntityRef[];
   /** Most targets the selection may hold (a souvenir stores at most 20 links). */
   maxSelected?: number;
-  /**
-   * 017: roles a selected person can hold on this item (« Lien simple » first); none: no role
-   * chips. A role is held by one person at a time (research R6).
-   */
-  roleChoices?: readonly LinkRole[];
-  /** Roles of the starting selection, by `kind:id`. */
-  initialRoles?: Readonly<Record<string, LinkRole>>;
   /** The field's name (« Avec »), when it isn't « Relier à… ». */
   title?: string;
   /** Test id of the sheet (default `link-picker`). */
   testId?: string;
-  /**
-   * 028: on a page, each pick is saved at once. No « Terminé », and no roles: they have their own
-   * line on the page (FR-019).
-   */
+  /** 028: on a page, each pick is saved at once, without « Terminé » (FR-019). */
   live?: LivePicker;
 };
 
@@ -91,9 +75,6 @@ export type LivePicker = {
   /** Once per opening, however it ends, after the last pick is saved. */
   onClosed(): void;
 };
-
-/** « Terminé » hands back, with the selection, each selected person's role (017). */
-export type LinkPickerRoles = Readonly<Record<string, LinkRole>>;
 
 /** Shared « Relier à… » sheet (016 FR-035; fulfils 015 T1525): search the whole local library. */
 export function LinkPicker(props: LinkPickerProps) {
@@ -114,13 +95,10 @@ function LinkPickerSheet({
   onDone,
   exclude,
   maxSelected,
-  roleChoices: allRoleChoices,
-  initialRoles,
   title = t("links.link"),
   testId = "link-picker",
   live,
 }: LinkPickerProps) {
-  const roleChoices = live ? undefined : allRoleChoices;
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<PickerFilter>("all");
   const [results, setResults] = useState<LinkCandidate[]>([]);
@@ -128,7 +106,6 @@ function LinkPickerSheet({
   // that exists.
   const [resultsQuery, setResultsQuery] = useState<string | null>(null);
   const [selection, setSelection] = useState<readonly LinkCandidate[]>(() => [...initialSelection]);
-  const [roles, setRoles] = useState<Record<string, LinkRole>>(() => ({ ...initialRoles }));
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const [searchVersion, setSearchVersion] = useState(0);
@@ -215,27 +192,11 @@ function LinkPickerSheet({
     }
   };
 
-  /** Each selected person's role; a role moves from its previous holder (research R6). */
-  const roleOf = (ref: EntityRef): LinkRole => roles[keyOf(ref)] ?? "linked";
-  const chooseRole = (ref: EntityRef, role: LinkRole) => {
-    const picked = selection
-      .filter((candidate) => candidate.ref.kind === "person")
-      .map((candidate) => ({
-        ref: { kind: "person" as const, id: candidate.ref.id },
-        role: roleOf(candidate.ref),
-      }));
-    const moved = moveRole(picked, ref.id, role);
-    setRoles(Object.fromEntries(moved.map((entry) => [keyOf(entry.ref), entry.role])));
-  };
-
   const done = async () => {
     setBusy(true);
     setFailed(false);
     try {
-      const selectedRoles = Object.fromEntries(
-        selection.map((candidate) => [keyOf(candidate.ref), roleOf(candidate.ref)]),
-      );
-      await onDone?.([...selection], selectedRoles);
+      await onDone?.([...selection]);
       onClose();
     } catch {
       setFailed(true);
@@ -319,14 +280,7 @@ function LinkPickerSheet({
             ) : null}
             <ul className="flex flex-wrap gap-2">
               {selection.map((candidate) => (
-                <li
-                  key={keyOf(candidate.ref)}
-                  className={
-                    roleChoices && candidate.ref.kind === "person"
-                      ? "flex w-full flex-col gap-1.5"
-                      : undefined
-                  }
-                >
+                <li key={keyOf(candidate.ref)}>
                   <button
                     type="button"
                     onClick={() => toggle(candidate)}
@@ -337,25 +291,6 @@ function LinkPickerSheet({
                     <span className="truncate">{candidate.summary.title}</span>
                     <X className="size-4 shrink-0" strokeWidth={2} aria-hidden />
                   </button>
-                  {roleChoices && candidate.ref.kind === "person" ? (
-                    <div
-                      role="group"
-                      aria-label={t("links.role.group", { name: candidate.summary.title })}
-                      className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1"
-                    >
-                      {roleChoices.map((role) => (
-                        <FilterChip
-                          key={role}
-                          selected={roleOf(candidate.ref) === role}
-                          onClick={() => chooseRole(candidate.ref, role)}
-                          className="shrink-0"
-                          data-testid={`link-role-${role}`}
-                        >
-                          {t(`links.role.${role}` as MessageKey)}
-                        </FilterChip>
-                      ))}
-                    </div>
-                  ) : null}
                 </li>
               ))}
             </ul>

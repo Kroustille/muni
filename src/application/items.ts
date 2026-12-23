@@ -58,8 +58,6 @@ export type RecipeSourcePayload = {
   cookbookId: string | null;
   sourcePage: string | null;
   pendingCookbookTitle?: string | null;
-  cookbookAuthor?: string | null;
-  cookbookIsbn?: string | null;
 };
 
 export type CreateItemExtra = Partial<Omit<NewItemInput, "id" | "type" | "title" | "createdAt">> & {
@@ -117,7 +115,6 @@ export type ItemUseCases = {
   upsertMovieFromCatalog(input: UpsertMovieFromCatalogInput): Promise<Item>;
   upsertMusicArtistFromCatalog(input: UpsertMusicArtistFromCatalogInput): Promise<Item>;
   upsertMusicTrackFromCatalog(input: UpsertMusicTrackFromCatalogInput): Promise<Item>;
-  musicArtistSuggestions(prefix: string): Promise<string[]>;
   createRecipe(
     title: string,
     extra?: Omit<CreateItemExtra, "recipeSource">,
@@ -354,23 +351,8 @@ export function createItemUseCases({
     if (source.pendingCookbookTitle?.trim()) {
       const created = await cookbooks.upsertCookbook({
         title: source.pendingCookbookTitle.trim(),
-        author: source.cookbookAuthor ?? null,
-        isbn: source.cookbookIsbn ?? null,
       });
       cookbookId = created.id;
-    } else if (
-      cookbookId &&
-      (source.cookbookAuthor !== undefined || source.cookbookIsbn !== undefined)
-    ) {
-      const existing = await cookbooks.getCookbook(cookbookId);
-      if (existing !== undefined) {
-        await cookbooks.upsertCookbook({
-          id: cookbookId,
-          title: existing.title,
-          author: source.cookbookAuthor !== undefined ? source.cookbookAuthor : existing.author,
-          isbn: source.cookbookIsbn !== undefined ? source.cookbookIsbn : existing.isbn,
-        });
-      }
     }
 
     if (!cookbookId) sourcePage = null;
@@ -488,18 +470,6 @@ export function createItemUseCases({
     upsertMusicArtistFromCatalog: (input) => serialized(() => upsertMusicArtistFromCatalog(input)),
 
     upsertMusicTrackFromCatalog: (input) => serialized(() => upsertMusicTrackFromCatalog(input)),
-
-    musicArtistSuggestions: async (prefix) => {
-      const wanted = normalizeText(prefix);
-      const seen = new Map<string, string>();
-      for (const item of await repository.query({ type: "music_artist" })) {
-        if (item.deletedAt !== null) continue;
-        const title = item.title;
-        if (!normalizeText(title).startsWith(wanted)) continue;
-        if (!seen.has(title)) seen.set(title, title);
-      }
-      return [...seen.values()].sort((a, b) => a.localeCompare(b, "fr"));
-    },
 
     applyRemote: (rows) =>
       serialized(async () => {

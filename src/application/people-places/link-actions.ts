@@ -16,7 +16,7 @@ import type { Item, ItemPatch, ItemType } from "@/domain/item";
  * link is written on its owner.
  */
 
-/** A person or place in the picker, with the role it holds on an item (« Lien simple » default). */
+/** A person or place of an item, with the role it holds there (« Lien simple » default). */
 export type PickedEntity = {
   ref: { kind: ItemEntityLinkKind; id: string };
   role: LinkRole;
@@ -29,7 +29,7 @@ const holdsLoan = (type: ItemType): boolean => type === "book";
 const sameRef = (a: PickedEntity["ref"], b: PickedEntity["ref"]): boolean =>
   a.kind === b.kind && a.id === b.id;
 
-/** The item's people and places as the picker starts: role holders first, each once. */
+/** The item's people and places: role holders first, each once. */
 export function itemPeopleSelection(item: Item): PickedEntity[] {
   const selection: PickedEntity[] = [];
   const add = (entry: PickedEntity) => {
@@ -46,23 +46,7 @@ export function itemPeopleSelection(item: Item): PickedEntity[] {
 }
 
 /**
- * Gives \`role\` to \`personId\`; a role is held by one person at a time, so its previous holder
- * goes back to « Lien simple » (research R6: moved visibly in the sheet, no confirmation).
- */
-export function moveRole(
-  selection: readonly PickedEntity[],
-  personId: string,
-  role: LinkRole,
-): PickedEntity[] {
-  return selection.map((entry) => {
-    if (entry.ref.kind === "person" && entry.ref.id === personId) return { ...entry, role };
-    if (role !== "linked" && entry.role === role) return { ...entry, role: "linked" };
-    return entry;
-  });
-}
-
-/**
- * The item fields a picker selection asks for. Roles a type does not hold fall back to simple
+ * The item fields a selection asks for. Roles a type does not hold fall back to simple
  * links; a new borrower is lent the book today, the same borrower keeps the loan day. Fields
  * the item cannot hold are left out, and the item use cases write only what changed.
  */
@@ -111,8 +95,6 @@ function withoutEntity(item: Item, ref: PickedEntity["ref"]): PickedEntity[] {
 }
 
 export type PeopleLinkActions = {
-  /** « Terminé » on an item's picker: its people and places, with their roles. */
-  applyItemPeople(itemId: string, selection: readonly PickedEntity[]): Promise<Item>;
   /** « Terminé » on a person or place page: items gain it as a simple link, or lose it entirely. */
   applyEntityItems(
     entity: PickedEntity["ref"],
@@ -144,10 +126,6 @@ export function createPeopleLinkActions(deps: {
   }
 
   return {
-    async applyItemPeople(itemId, selection) {
-      return writeSelection(await requireItem(itemId), selection);
-    },
-
     async applyEntityItems(entity, before, after) {
       const { added, removed } = diffSelection(before, after);
       for (const id of added) {

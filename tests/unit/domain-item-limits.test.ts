@@ -4,7 +4,6 @@ import { safeExternalUrl } from "@/domain/external-url";
 import {
   ITEM_TEXT_MAX_LENGTH,
   ITEM_TITLE_MAX_LENGTH,
-  itemLengthIssue,
   itemToWire,
   itemWireSchema,
   newItem,
@@ -69,18 +68,6 @@ describe("item text caps", () => {
     const wire = itemToWire(newItem(base()));
     expect(itemWireSchema.safeParse({ ...wire, notes: long(50_001) }).success).toBe(false);
     expect(itemWireSchema.safeParse({ ...wire, title: long(501) }).success).toBe(false);
-  });
-
-  it("names the kind of overflow for the form message", () => {
-    expect(itemLengthIssue({ title: long(501) })).toBe("title");
-    expect(itemLengthIssue({ title: `  ${long(500)}  ` })).toBeNull();
-    expect(itemLengthIssue({ notes: long(50_001) })).toBe("text");
-    expect(itemLengthIssue({ steps: [long(30_000), long(30_000)] })).toBe("text");
-    expect(itemLengthIssue({ ingredients: [{ quantity: long(30_000), name: long(30_000) }] })).toBe(
-      "text",
-    );
-    expect(itemLengthIssue({ tags: [long(50_001)] })).toBe("text");
-    expect(itemLengthIssue({ title: "Tarte", notes: "Bonne", steps: ["Cuire"] })).toBeNull();
   });
 
   it("checks the merged item on update too", () => {

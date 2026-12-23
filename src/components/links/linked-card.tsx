@@ -75,7 +75,7 @@ export function LinkedCard({
   onLink?: () => void;
   sectionRef?: Ref<HTMLElement>;
   /** Lets go of an entry whose target is deleted; undefined: it stays. */
-  removeFor(entry: LinkedEntry): (() => void) | undefined;
+  removeFor?(entry: LinkedEntry): (() => void) | undefined;
   /** The picker. */
   children: ReactNode;
 }) {
@@ -104,7 +104,7 @@ export function LinkedCard({
                 key={`${entry.ref.kind}:${entry.ref.id}:${entry.role ?? "linked"}`}
                 className="border-t border-trait first:border-t-0"
               >
-                <LinkedRow entry={entry} onRemove={removeFor(entry)} />
+                <LinkedRow entry={entry} onRemove={removeFor?.(entry)} />
               </li>
             ))}
           </ul>

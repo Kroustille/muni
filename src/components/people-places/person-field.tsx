@@ -56,8 +56,6 @@ type ComboboxProps = {
   trailing?: ReactNode;
   placeholder?: string;
   autoFocus?: boolean;
-  /** Shown under the field (`role="alert"`). */
-  error?: string;
   /**
    * The proposals push the content down instead of floating over it, and scroll into view:
    * for a field near the bottom of a sheet (quick add « Avec qui ? »).
@@ -83,7 +81,6 @@ export function PersonCombobox({
   trailing,
   placeholder,
   autoFocus,
-  error,
   inlineList = false,
   testId,
 }: ComboboxProps) {
@@ -159,18 +156,11 @@ export function PersonCombobox({
           autoCapitalize="words"
           autoFocus={autoFocus}
           maxLength={PERSON_NAME_MAX}
-          aria-invalid={error ? true : undefined}
-          aria-describedby={error ? `${id}-error` : undefined}
           className="min-h-10 min-w-0 flex-1 bg-transparent px-1 text-base text-encre placeholder:text-sourdine focus:outline-none"
           data-testid={testId}
         />
         {trailing}
       </div>
-      {error ? (
-        <p id={`${id}-error`} role="alert" className="text-sm font-medium text-erreur">
-          {error}
-        </p>
-      ) : null}
       <ul
         ref={listRef}
         id={`${id}-list`}
@@ -219,9 +209,9 @@ export function PersonCombobox({
 }
 
 /**
- * « Conseillé par » / « Prêté à » (017 FR-006, research R17): one person, shown as a token in
- * the field (initials, name, « Retirer {nom} »). Typing replaces the pick with plain text, which
- * the form resolves on save (`resolvePersonValue`).
+ * « Conseillé par » in quick add (017 FR-006, research R17): one person, shown as a token in the
+ * field (initials, name, « Retirer {nom} »). Typing replaces the pick with plain text, resolved
+ * on save.
  */
 export function PersonField({
   label,
@@ -229,10 +219,7 @@ export function PersonField({
   onChange,
   onPick,
   testId,
-  placeholder,
   autoFocus,
-  error,
-  showLabel = true,
 }: {
   label: string;
   value: PersonFieldValue;
@@ -240,10 +227,7 @@ export function PersonField({
   /** A person was picked or created (quick add saves it at once). */
   onPick?: (value: PersonFieldValue) => void;
   testId: string;
-  placeholder?: string;
   autoFocus?: boolean;
-  error?: string;
-  showLabel?: boolean;
 }) {
   const nameOf = usePersonNames();
   const picked = value.personId !== null;
@@ -256,7 +240,6 @@ export function PersonField({
   return (
     <PersonCombobox
       label={label}
-      showLabel={showLabel}
       text={name}
       picked={picked}
       onTextChange={(typed) => onChange({ personId: null, name: typed })}
@@ -269,9 +252,7 @@ export function PersonField({
             () => onChange({ personId: null, name: typed }),
           );
       }}
-      placeholder={placeholder}
       autoFocus={autoFocus}
-      error={error}
       leading={
         picked ? (
           <span data-testid={`${testId}-token`} className="flex">

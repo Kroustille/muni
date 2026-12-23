@@ -7,7 +7,6 @@ import {
   ITEM_TITLE_MAX_LENGTH,
   itemTextSchema,
   TEXT_LIST_TOO_LONG,
-  textListLength,
   withinTextBudget,
 } from "./item-limits";
 import { isValidMusicBrainzId } from "./musicbrainz";
@@ -743,29 +742,6 @@ export type NewItemInput = {
 >;
 
 export type ItemPatch = Partial<Omit<Item, "id" | "type" | "createdAt">>;
-
-/**
- * Which cap a set of item fields exceeds, for a French form message before the write (the
- * schemas reject the same values): "title" over 500 characters, "text" for any free text or
- * list of texts over 50 000.
- */
-export function itemLengthIssue(fields: Partial<Item>): "title" | "text" | null {
-  if (typeof fields.title === "string" && fields.title.trim().length > ITEM_TITLE_MAX_LENGTH) {
-    return "title";
-  }
-  for (const [field, value] of Object.entries(fields)) {
-    if (field === "title") continue;
-    if (typeof value === "string" && value.length > ITEM_TEXT_MAX_LENGTH) return "text";
-    if (
-      Array.isArray(value) &&
-      value.every((entry) => typeof entry === "string" || field === "ingredients") &&
-      textListLength(value as Parameters<typeof textListLength>[0]) > ITEM_TEXT_MAX_LENGTH
-    ) {
-      return "text";
-    }
-  }
-  return null;
-}
 
 export function newItem(input: NewItemInput): Item {
   const candidate: Item = {
