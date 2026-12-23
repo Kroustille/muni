@@ -18,19 +18,17 @@ import { projectFieldError } from "./code-projects-format";
 export type ProjectSheetProps = {
   open: boolean;
   onClose: () => void;
-  /** Project to edit; omit to create one. */
-  project?: CodeProject;
   /** Called with the saved project, right before the sheet closes. */
   onSaved?: (project: CodeProject) => void;
 };
 
 /**
- * « Nouveau projet » / « Modifier le projet » (020 FR-001–FR-003): a name, and an optional link
- * that proposes the name when it is still empty. Saves to IndexedDB, offline included.
+ * « Nouveau projet » (020 FR-001–FR-003): a name, and an optional link that proposes the name when it
+ * is still empty. Saves to IndexedDB, offline included. A project is edited on its page (028).
  */
 export function ProjectSheet(props: ProjectSheetProps) {
   if (!props.open) return null;
-  return <ProjectSheetForm key={props.project?.id ?? "new"} {...props} />;
+  return <ProjectSheetForm {...props} />;
 }
 
 export const FIELD_LABEL = "text-[0.8125rem] font-semibold text-encre";
@@ -69,18 +67,17 @@ export function Field({
 
 type SheetError = CodeProjectErrorCode | "save_failed";
 
-function ProjectSheetForm({ onClose, project, onSaved }: ProjectSheetProps) {
+function ProjectSheetForm({ onClose, onSaved }: ProjectSheetProps) {
   const id = useId();
   const formId = `${id}-form`;
   const nameRef = useRef<HTMLInputElement>(null);
-  const [name, setName] = useState(project?.name ?? "");
-  const [url, setUrl] = useState(project?.url ?? "");
+  const [name, setName] = useState("");
+  const [url, setUrl] = useState("");
   /** The name the link proposed, replaced as long as the owner has not typed their own. */
   const [proposed, setProposed] = useState<string | null>(null);
   const [error, setError] = useState<SheetError | null>(null);
   const [saving, setSaving] = useState(false);
 
-  const editing = project !== undefined;
   const nameError = error === "name_required" || error === "name_too_long";
   const urlError = error === "url_invalid" || error === "url_too_long";
 
@@ -111,10 +108,7 @@ function ProjectSheetForm({ onClose, project, onSaved }: ProjectSheetProps) {
     try {
       const useCases = await getCodeProjectUseCases();
       const fields = { name, url: url.trim() === "" ? null : url };
-      const saved = editing
-        ? await useCases.updateProject(project.id, fields)
-        : await useCases.createProject(fields);
-      onSaved?.(saved);
+      onSaved?.(await useCases.createProject(fields));
       onClose();
     } catch (caught) {
       setError(caught instanceof CodeProjectError ? caught.code : "save_failed");
@@ -131,7 +125,7 @@ function ProjectSheetForm({ onClose, project, onSaved }: ProjectSheetProps) {
     <Sheet
       open
       onClose={onClose}
-      title={editing ? t("codeProjects.sheet.editTitle") : t("codeProjects.sheet.newTitle")}
+      title={t("codeProjects.sheet.newTitle")}
       testId="project-sheet"
       initialFocusRef={nameRef}
       footer={
@@ -146,7 +140,7 @@ function ProjectSheetForm({ onClose, project, onSaved }: ProjectSheetProps) {
               {t("action.cancel")}
             </Button>
             <Button type="submit" form={formId} disabled={saving} data-testid="project-submit">
-              {editing ? t("action.save") : t("codeProjects.sheet.create")}
+              {t("codeProjects.sheet.create")}
             </Button>
           </div>
         </div>

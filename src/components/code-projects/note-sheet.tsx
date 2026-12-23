@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, useState, type FormEvent, type ReactNode, type RefObject } from "react";
+import { useId, useRef, useState, type FormEvent, type RefObject } from "react";
 
 import { getCodeProgressUseCases } from "@/composition/client";
 import { Button } from "@/components/ui/Button";
@@ -17,11 +17,6 @@ export type NoteTarget = {
   projectId: string;
   day: string;
   note: string | null;
-  /**
-   * 024 FR-014: false for a day held only by realized ideas (no progress row yet). Saving a note
-   * there records the day first; a blank note writes nothing.
-   */
-  recorded?: boolean;
 };
 
 export type NoteFieldProps = {
@@ -59,32 +54,16 @@ export function NoteField({ id, value, onChange, invalid = false, fieldRef }: No
   );
 }
 
-/** Saves `note` on the day; a blank note clears it. */
-export async function saveDayNote(target: NoteTarget, note: string): Promise<void> {
-  const useCases = await getCodeProgressUseCases();
-  if (target.recorded === false) {
-    if (note.trim() === "") return;
-    // A day held only by ideas: the note records it, so it holds once its ideas leave (FR-014).
-    await useCases.recordProgress(target.projectId, target.day);
-  }
-  await useCases.setNote(target.projectId, target.day, note);
-}
-
 export type NoteSheetProps = {
   target: NoteTarget | null;
   /** « 9 déc. »: the day, for « Note du {date} ». */
   dateLabel: string;
   onClose: () => void;
-  /** Extra content under the field (the day sheet's « Retirer cette avancée »). */
-  extra?: ReactNode;
-  /** Title override (the day sheet uses the day's label). */
-  title?: string;
-  testId?: string;
 };
 
 /**
- * « Une note pour ce jour ? » / « Note du 9 déc. » (020 FR-010): a few words about what was
- * done; empty clears it. Saves on the device, offline included.
+ * « Une note pour ce jour ? » / « Note du 9 déc. » (020 FR-010), from Aujourd'hui: a few words about
+ * what was done; empty clears it. On the project's page, a note is edited where it is read (028). Saves on the device, offline included.
  */
 export function NoteSheet(props: NoteSheetProps) {
   if (props.target === null) return null;
@@ -97,14 +76,7 @@ export function NoteSheet(props: NoteSheetProps) {
   );
 }
 
-function NoteSheetForm({
-  target,
-  dateLabel,
-  onClose,
-  extra,
-  title,
-  testId = "project-note-sheet",
-}: NoteSheetProps & { target: NoteTarget }) {
+function NoteSheetForm({ target, dateLabel, onClose }: NoteSheetProps & { target: NoteTarget }) {
   const id = useId();
   const formId = `${id}-form`;
   const fieldRef = useRef<HTMLTextAreaElement>(null);
@@ -117,7 +89,8 @@ function NoteSheetForm({
     if (saving) return;
     setSaving(true);
     try {
-      await saveDayNote(target, note);
+      const useCases = await getCodeProgressUseCases();
+      await useCases.setNote(target.projectId, target.day, note);
       onClose();
     } catch (caught) {
       setError(
@@ -132,12 +105,11 @@ function NoteSheetForm({
       open
       onClose={onClose}
       title={
-        title ??
-        (target.note === null
+        target.note === null
           ? t("codeProjects.note.title")
-          : t("codeProjects.note.editTitle", { date: dateLabel }))
+          : t("codeProjects.note.editTitle", { date: dateLabel })
       }
-      testId={testId}
+      testId="project-note-sheet"
       initialFocusRef={fieldRef}
       footer={
         <div className="flex flex-col gap-2">
@@ -159,7 +131,6 @@ function NoteSheetForm({
     >
       <form id={formId} noValidate onSubmit={submit} className="flex flex-col gap-4 pt-1 pb-2">
         <NoteField id={`${id}-note`} value={note} onChange={setNote} fieldRef={fieldRef} />
-        {extra}
       </form>
     </Sheet>
   );

@@ -81,8 +81,6 @@ export function ProjectList() {
         return void tidy.unarchive(project);
       case "delete":
         return void tidy.remove(project);
-      case "edit":
-        return;
     }
   }
 

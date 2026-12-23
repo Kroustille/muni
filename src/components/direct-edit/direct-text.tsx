@@ -52,10 +52,20 @@ export type DirectTextProps = {
   inputMode?: "text" | "url" | "numeric";
   placeholder?: string;
   edit(value: string | null): FieldEdit;
-  messages: { changed: string; added?: string; removed?: string; blank?: string; tooLong: string };
+  messages: {
+    changed: string;
+    added?: string;
+    removed?: string;
+    blank?: string;
+    tooLong: string;
+    /** Deleted elsewhere, for an entry of a page rather than the page itself. */
+    gone?: string;
+  };
   readTestId?: string;
   /** Guillemets, left rule: drawn around the words, read or edited. */
   frame?(text: ReactNode): ReactNode;
+  /** On a long text: beside « OK » while it is open (« Retirer ce jour »). Using it isn't leaving. */
+  beside?: ReactNode;
 };
 
 type Notice = "too_long" | "failed" | "gone" | "restored";
@@ -81,6 +91,7 @@ export function DirectText({
   messages,
   readTestId = "edit-read",
   frame = (text) => text,
+  beside,
 }: DirectTextProps): ReactNode {
   const { owner, openField, open: openThis, shut } = useDirectEdit();
   const { resumed, applyEdit, tell } = useFieldTools();
@@ -374,11 +385,20 @@ export function DirectText({
 
       {open && lines === "many" ? (
         <div
-          className="flex justify-end"
+          className="flex flex-wrap items-center justify-end gap-x-2"
           // Beside « OK » is nearly « OK »: the keyboard must not go while the field stays open.
           onMouseDown={(event) => event.preventDefault()}
           onClick={() => leave("key")}
         >
+          {beside === undefined ? null : (
+            <div
+              className="mr-auto"
+              onClick={(event) => event.stopPropagation()}
+              onKeyDown={onKeyDown}
+            >
+              {beside}
+            </div>
+          )}
           <Button
             variant="quiet"
             size="sm"
@@ -397,5 +417,6 @@ export function DirectText({
 function noticeText(notice: Notice, messages: DirectTextProps["messages"]): string {
   if (notice === "too_long") return messages.tooLong;
   if (notice === "restored") return messages.blank ?? t("edit.titleBack");
-  return t(notice === "gone" ? "edit.gone" : "edit.failed");
+  if (notice === "gone") return messages.gone ?? t("edit.gone");
+  return t("edit.failed");
 }

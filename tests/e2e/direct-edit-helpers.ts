@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { expect, type Locator, type Page } from "@playwright/test";
 
 import type { Achievement } from "../../src/domain/achievement";
+import type { CodeProgress } from "../../src/domain/code-progress";
 import type { CodeProject } from "../../src/domain/code-project";
 import { ideaTitleFromText } from "../../src/domain/ideas/idea-text";
 import type { BookQuote } from "../../src/domain/book-quote";
@@ -14,6 +15,7 @@ import type { Place } from "../../src/domain/place";
 import { shoppingQuantityPatch } from "../../src/domain/shopping/item-quantity";
 import type { Souvenir } from "../../src/domain/souvenir";
 import { buildAchievement } from "../unit/memories-growth/fixtures";
+import { codeProgressIdFor, localDay } from "./code-projects-helpers";
 import { buildBookQuote, buildItem, buildSouvenir, parisDateKey, seedLocal } from "./today-helpers";
 
 /**
@@ -580,7 +582,11 @@ export async function seedBareShopping(page: Page, title = "Éponges"): Promise<
 }
 
 /** A code project, for the ideas that belong to one. */
-export async function seedProject(page: Page, name: string): Promise<CodeProject> {
+export async function seedProject(
+  page: Page,
+  name: string,
+  more: Partial<CodeProject> = {},
+): Promise<CodeProject> {
   const project: CodeProject = {
     id: randomUUID(),
     name,
@@ -590,9 +596,41 @@ export async function seedProject(page: Page, name: string): Promise<CodeProject
     createdAt: new Date().toISOString(),
     deletedAt: null,
     fieldsUpdatedAt: {},
+    ...more,
   };
   await seedLocal(page, { codeProjects: [project] });
   return project;
+}
+
+/** A day recorded on a project (`YYYY-MM-DD`). */
+export async function seedProjectDay(
+  page: Page,
+  project: CodeProject,
+  day: string,
+  note: string | null = null,
+): Promise<CodeProgress> {
+  const row: CodeProgress = {
+    id: codeProgressIdFor(project.id, day),
+    projectId: project.id,
+    progressOn: day,
+    note,
+    createdAt: `${day}T12:00:00.000Z`,
+    deletedAt: null,
+    fieldsUpdatedAt: {},
+  };
+  await seedLocal(page, { codeProgress: [row] });
+  return row;
+}
+
+/** A project with every field of FR-040: its link, and yesterday with a note. */
+export async function seedFullProject(
+  page: Page,
+  note = "Refonte du login.\nEt deux tests de plus.",
+): Promise<{ project: CodeProject; day: CodeProgress }> {
+  const project = await seedProject(page, "Carnet de recettes", {
+    url: "https://forge.example/someone/carnet",
+  });
+  return { project, day: await seedProjectDay(page, project, localDay(-1), note) };
 }
 
 /** An open idea noted today, in no project. Open `/items/{id}` with a page load to see it. */

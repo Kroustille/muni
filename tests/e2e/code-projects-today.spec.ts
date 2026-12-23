@@ -3,6 +3,8 @@ import { swipeRow } from "./list-row-helpers";
 import {
   PHONE,
   createProject,
+  dayRow,
+  localDay,
   projectRow,
   projectRows,
   projectSheet,
@@ -10,6 +12,7 @@ import {
   t,
   undoToast,
   watchThirdPartyRequests,
+  writeDayNote,
 } from "./code-projects-helpers";
 
 test.use(PHONE);
@@ -97,24 +100,25 @@ test.describe("Projets de code: « Avancé aujourd'hui » (020 US1)", () => {
     const todayButton = page.getByTestId("project-today");
     await expect(todayButton).toHaveAttribute("aria-pressed", "true");
     await todayButton.click();
-    const noteSheet = page.getByTestId("project-note-sheet");
-    await expect(noteSheet).toBeVisible();
+    // 028: it opens where it is read, in « Tes avancées ».
+    await expect(dayRow(page, localDay()).getByTestId("edit-input")).toBeInViewport();
     // The second tap added no day (SC-003).
     await expect(page.getByTestId("project-summary")).toHaveText(
       "1 jour d'avancée, dont 1 ce mois-ci",
     );
     await expect(page.getByTestId("project-day-row")).toHaveCount(1);
-    await noteSheet.getByTestId("project-note-input").fill("refonte du login");
-    await noteSheet.getByTestId("project-note-save").click();
-    await expect(noteSheet).toHaveCount(0);
-    await expect(page.getByTestId("project-today-note")).toHaveText("refonte du login");
+    await writeDayNote(page, localDay(), "refonte du login");
+    await expect(dayRow(page, localDay())).toContainText("refonte du login");
+    await expect(page.getByTestId("project-today-note")).toHaveCount(0);
     await expect(page.getByTestId("project-link")).toHaveCount(0);
 
     // The link opens in a new tab, and only when tapped.
     await page.getByTestId("detail-back").click();
     await projectRow(page, "Outil de budget").getByRole("link").click();
     const link = page.getByTestId("project-link");
-    await expect(link).toHaveText("forge.example/someone/outil-de-budget.git");
+    await expect(page.getByTestId("project-link-address")).toHaveText(
+      "forge.example/someone/outil-de-budget.git",
+    );
     await expect(link).toHaveAttribute("target", "_blank");
     await expect(link).toHaveAttribute("rel", "noopener noreferrer");
     await expect(link).toHaveAccessibleName(

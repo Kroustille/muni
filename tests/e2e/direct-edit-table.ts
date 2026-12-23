@@ -15,6 +15,7 @@ import {
   seedBareTrack,
   seedFullArtist,
   seedFullIdea,
+  seedFullProject,
   seedIdea,
   seedProject,
   seedCookbook,
@@ -87,6 +88,8 @@ export type OtherState = {
 export type PageRow = {
   page: string;
   stage: 1 | 2 | 3 | 4 | 5 | 6;
+  /** Built before the rest of its stage. */
+  built?: true;
   fields: readonly FieldRow[];
   /** The « + » line, in order; `|` marks where « Autres… » starts. */
   adds: readonly string[];
@@ -374,6 +377,29 @@ const goalWalk: Walk = {
   always: ["title", "period", "follow"],
 };
 
+/** The project and its days: a note is the day's. */
+const projectWalk: Walk = {
+  async full(page) {
+    const { id } = (await seedFullProject(page)).project;
+    return { path: `/projects/${id}`, id };
+  },
+  async bare(page) {
+    const { id } = await seedProject(page, "Muni");
+    return { path: `/projects/${id}`, id };
+  },
+  ready: "[data-field=name]",
+  async stored(page) {
+    const rows = [
+      ...(await readStore(page, "codeProjects", "rows")),
+      ...(await readStore(page, "codeProgress", "rows")),
+    ] as Record<string, unknown>[];
+    return Object.fromEntries(
+      rows.map(({ fieldsUpdatedAt: _stamps, ...values }) => [String(values.id), values]),
+    );
+  },
+  always: ["name"],
+};
+
 const ONE_STAR = t("rating.stars_one").replace("{count}", "1");
 
 export const TABLE: readonly PageRow[] = [
@@ -580,8 +606,15 @@ export const TABLE: readonly PageRow[] = [
   {
     page: "Projet de code",
     stage: 5,
-    fields: [line("name"), link("url"), text("day:{date}")],
+    built: true,
+    // `note`: of each day of « Tes avancées », which is its own thing.
+    fields: [
+      line("name", { type: "Carnet de cuisine" }),
+      link("url", { type: "https://forge.example/someone/cuisine" }),
+      text("note", { type: "Refonte du login, suite." }),
+    ],
     adds: ["url"],
+    walk: projectWalk,
   },
   {
     page: "Composition",
@@ -648,6 +681,7 @@ export const TABLE: readonly PageRow[] = [
   { page: "Objectif de lecture", stage: 6, fields: [number("target")], adds: [] },
 ];
 
-export const isBuilt = ({ stage }: PageRow): boolean => stage <= STAGE_BUILT;
+export const isBuilt = ({ stage, built }: PageRow): boolean =>
+  built === true || stage <= STAGE_BUILT;
 
 export const builtPages = TABLE.filter(isBuilt);

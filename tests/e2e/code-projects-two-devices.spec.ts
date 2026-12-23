@@ -2,10 +2,13 @@ import { expect, test } from "@playwright/test";
 import {
   PHONE,
   createProject,
+  dayRow,
+  localDay,
   openSecondDevice,
   projectRow,
   pullCodeProjects,
   signInReady,
+  writeDayNote,
 } from "./code-projects-helpers";
 
 test.use(PHONE);
@@ -43,9 +46,8 @@ test("two devices record the same project and day offline: one day everywhere (S
   await other.getByTestId("project-today").click();
   await expect(other.getByTestId("project-today")).toHaveAttribute("aria-pressed", "true");
   await other.getByTestId("project-today-note").click();
-  await other.getByTestId("project-note-input").fill("refonte du login");
-  await other.getByTestId("project-note-save").click();
-  await expect(other.getByTestId("project-today-note")).toHaveText("refonte du login");
+  await writeDayNote(other, localDay(), "refonte du login");
+  await expect(dayRow(other, localDay())).toContainText("refonte du login");
 
   await page.context().setOffline(false);
   await other.context().setOffline(false);
@@ -57,13 +59,13 @@ test("two devices record the same project and day offline: one day everywhere (S
   }).toPass({ timeout: SYNC_WITHIN_MS });
   await expect(async () => {
     await page.reload();
-    await expect(page.getByTestId("project-today-note")).toHaveText("refonte du login", {
+    await expect(dayRow(page, localDay())).toContainText("refonte du login", {
       timeout: 1_000,
     });
   }).toPass({ timeout: SYNC_WITHIN_MS });
   await other.reload();
   await expect(other.getByTestId("project-today")).toHaveAttribute("aria-pressed", "true");
-  await expect(other.getByTestId("project-today-note")).toHaveText("refonte du login");
+  await expect(dayRow(other, localDay())).toContainText("refonte du login");
   await expect(other.getByTestId("project-day-row")).toHaveCount(1);
   await expect(page.getByTestId("project-day-row")).toHaveCount(1);
   await other.context().close();

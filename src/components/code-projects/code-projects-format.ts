@@ -1,6 +1,10 @@
 import type { ProjectSummary } from "@/application/code-projects/derived";
 import { dayLabelKind, type ProgressSummary } from "@/application/code-projects/history";
-import type { CodeProjectErrorCode } from "@/domain/code-project";
+import {
+  CodeProjectError,
+  cleanCodeProjectUrl,
+  type CodeProjectErrorCode,
+} from "@/domain/code-project";
 import type { CodeProgressErrorCode } from "@/domain/code-progress";
 import { ideaDisplayTitle } from "@/domain/ideas/idea-text";
 import type { ProjectIdeaGlance } from "@/domain/ideas/project-ideas";
@@ -116,5 +120,15 @@ export function projectFieldError(
       return t("codeProjects.dayPicker.future");
     default:
       return t("codeProjects.error.saveFailed");
+  }
+}
+
+/** What is expected of a project's link, or null when this one is valid. */
+export function projectLinkIssue(url: string): string | null {
+  try {
+    cleanCodeProjectUrl(url);
+    return null;
+  } catch (error) {
+    return projectFieldError(error instanceof CodeProjectError ? error.code : "url_invalid");
   }
 }

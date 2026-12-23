@@ -1,6 +1,14 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
-import { PHONE, createProject, localDay, signInReady, t, undoToast } from "./code-projects-helpers";
+import {
+  PHONE,
+  createProject,
+  localDay,
+  signInReady,
+  t,
+  undoToast,
+  writeDayNote,
+} from "./code-projects-helpers";
 import { openField } from "./direct-edit-helpers";
 import {
   addIdeaOnPage,
@@ -159,14 +167,11 @@ test("a day recorded by hand, or holding a note, stays when its idea is reopened
     .click();
   const yesterday = historyDay(page, YESTERDAY);
   await expect(dayIdeas(yesterday)).toHaveText([TRI]);
-  // An idea-only day offers a note, and no « Retirer cette avancée ».
-  await yesterday.getByTestId("project-day-row").click();
-  const sheet = page.getByTestId("project-day-sheet");
-  await expect(sheet).toBeVisible();
-  await expect(sheet.getByTestId("project-day-remove")).toHaveCount(0);
-  await sheet.getByTestId("project-note-input").fill("tri branché sur l'index");
-  await sheet.getByTestId("project-note-save").click();
-  await expect(sheet).toHaveCount(0);
+  // An idea-only day offers a note, and no « Retirer ce jour ».
+  await yesterday.getByTestId("project-day-add-note").click();
+  await expect(yesterday.getByTestId("edit-input")).toBeFocused();
+  await expect(yesterday.getByTestId("project-day-remove")).toHaveCount(0);
+  await writeDayNote(page, YESTERDAY, "tri branché sur l'index");
   await expect(yesterday).toContainText("tri branché sur l'index");
   await realizedMenuAction(page, TRI, "reopen");
   await expect(yesterday).toHaveCount(1);
@@ -181,13 +186,10 @@ test("on a day held only by ideas, « Avancé aujourd'hui » opens the note, and
   const projectUrl = await projectWithIdeas(page);
   await realize(page, RECHERCHE);
   await expect(todayButton(page)).toHaveAttribute("aria-pressed", "true");
-  // FR-014: a second tap opens the note sheet; saving the note records the day.
+  // FR-014: a second tap opens the note of the day; saving it records the day.
   await todayButton(page).click();
-  const note = page.getByTestId("project-note-sheet");
-  await expect(note).toBeVisible();
-  await note.getByTestId("project-note-input").fill("recherche en local");
-  await note.getByTestId("project-note-save").click();
-  await expect(page.getByTestId("project-today-note")).toHaveText("recherche en local");
+  await writeDayNote(page, TODAY, "recherche en local");
+  await expect(historyDay(page, TODAY)).toContainText("recherche en local");
 
   // The read view realizes the first idea; « Annuler » puts it back first, not last (FR-017).
   await page.getByRole("link", { name: CSV, exact: true }).first().click();

@@ -1,11 +1,11 @@
 import { expect, test } from "@playwright/test";
+import { leaveField, typeInField } from "./direct-edit-helpers";
 import { swipeRow } from "./list-row-helpers";
 import {
   PHONE,
   createProject,
   projectRow,
   projectRows,
-  projectSheet,
   signInReady,
   t,
   undoToast,
@@ -24,18 +24,15 @@ test.describe("Projets de code: rename, archive, delete (020 US3)", () => {
     await page.getByTestId("project-yesterday").click();
     await expect(page.getByTestId("project-day-row")).toHaveCount(1);
 
-    // Modifier: name and link.
-    await page.getByTestId("project-menu").click();
-    await page.getByTestId("project-menu-edit").click();
-    const sheet = projectSheet(page);
-    await expect(sheet.getByRole("heading")).toHaveText(t("codeProjects.sheet.editTitle"));
-    await expect(sheet.getByTestId("project-name")).toHaveValue("Carnet");
-    await sheet.getByTestId("project-name").fill("Carnet de recettes");
-    await sheet.getByTestId("project-url").fill("https://forge.example/someone/recettes");
-    await sheet.getByTestId("project-submit").click();
-    await expect(sheet).toHaveCount(0);
+    // 028: the name and the link are touched where they are read.
+    await typeInField(page, "name", "Carnet de recettes");
+    await leaveField(page, "enter");
+    await typeInField(page, "url", "https://forge.example/someone/recettes");
+    await leaveField(page, "enter");
     await expect(page.getByRole("heading", { level: 1, name: "Carnet de recettes" })).toBeVisible();
-    await expect(page.getByTestId("project-link")).toHaveText("forge.example/someone/recettes");
+    await expect(page.getByTestId("project-link-address")).toHaveText(
+      "forge.example/someone/recettes",
+    );
 
     // Archiver: the page says so, the list moves it under « Archivés · 1 ».
     await page.getByTestId("project-menu").click();

@@ -49,6 +49,19 @@ export async function createProject(
   await expect(sheet).toHaveCount(0);
 }
 
+/** A day of « Tes avancées », on a project's page. */
+export const dayRow = (page: Page, day: string): Locator =>
+  page.locator(`[data-testid=project-day-row][data-day="${day}"]`);
+
+/** Types the note open on the page, in its day, then « OK » (028). */
+export async function writeDayNote(page: Page, day: string, note: string): Promise<void> {
+  const input = dayRow(page, day).getByTestId("edit-input");
+  await expect(input).toBeFocused();
+  await input.fill(note);
+  await dayRow(page, day).getByTestId("edit-ok").click();
+  await expect(input).toHaveCount(0);
+}
+
 /** Every request a page makes to another origin than the app's (SC-004). */
 export function watchThirdPartyRequests(page: Page, appOrigin: string): string[] {
   const seen: string[] = [];

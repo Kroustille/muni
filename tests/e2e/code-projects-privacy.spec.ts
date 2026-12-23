@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { leaveField, typeInField } from "./direct-edit-helpers";
 import { swipeRow } from "./list-row-helpers";
 import {
   PHONE,
@@ -11,6 +12,7 @@ import {
   undoToast,
   watchThirdPartyRequests,
 } from "./code-projects-helpers";
+import { closePicker } from "./people-places-helpers";
 
 test.use(PHONE);
 
@@ -35,14 +37,12 @@ test("every project flow stays on the app's origin, on both devices (020 SC-004)
   await expect(page.getByTestId("project-today")).toHaveAttribute("aria-pressed", "true");
   await page.getByTestId("project-yesterday").click();
   await expect(page.getByTestId("project-day-row")).toHaveCount(2);
-  await page.getByTestId("project-menu").click();
-  await page.getByTestId("project-menu-edit").click();
-  await page.getByTestId("project-name").fill("Carnet de code");
-  await page.getByTestId("project-submit").click();
+  await typeInField(page, "name", "Carnet de code");
+  await leaveField(page, "enter");
   await expect(page.getByRole("heading", { level: 1, name: "Carnet de code" })).toBeVisible();
   await page.getByTestId("project-link-picker").click();
   await page.getByTestId("link-picker").getByRole("searchbox").fill("carnet");
-  await page.getByTestId("link-picker-done").click();
+  await closePicker(page);
   await page.getByTestId("project-menu").click();
   await page.getByTestId("project-menu-archive").click();
   const archivedLabel = page.getByText(t("codeProjects.page.archived"), { exact: true });

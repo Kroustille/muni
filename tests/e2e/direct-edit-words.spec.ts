@@ -1,6 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { achievementToWire, type Achievement } from "../../src/domain/achievement";
+import { codeProgressToWire } from "../../src/domain/code-progress";
+import { codeProjectToWire } from "../../src/domain/code-project";
 import { goalToWire, type Goal } from "../../src/domain/goal";
 import { ideaTitleFromText } from "../../src/domain/ideas/idea-text";
 import { itemToWire, type Item } from "../../src/domain/item";
@@ -16,6 +18,7 @@ import {
   seedFullAchievement,
   seedFullBook,
   seedFullGoal,
+  seedFullProject,
   seedFullRecipe,
   seedFullSouvenir,
   seedFullTrack,
@@ -58,6 +61,8 @@ type Started = {
   id: string;
   path: string;
   before: string;
+  /** What is typed after it, when 300 characters are more than it can hold. */
+  added?: string;
   /** A page its links lead to. */
   person: { path: string; name: string };
   /** Another device writes it; this one receives it with its next sync. */
@@ -66,6 +71,8 @@ type Started = {
 type Kept = {
   name: string;
   list: string;
+  /** One entry of its page: gone, its own spec says how its words come back. */
+  entry?: true;
   start(page: Page, text?: string): Promise<Started>;
 };
 
@@ -322,7 +329,45 @@ const GOAL: Kept = {
   },
 };
 
-const KEPT = [SOUVENIR, BOOK, RECIPE, TRACK, IDEA, PERSON, GOAL, ACHIEVEMENT];
+/** The note of a day: 280 characters at most. */
+const PROJECT_DAY: Kept = {
+  name: "a project's day",
+  list: "/projects",
+  entry: true,
+  async start(page, text = "Refonte du login.\nEt deux tests de plus.") {
+    await signInReady(page);
+    const { project, day } = await seedFullProject(page, text);
+    return {
+      id: day.id,
+      path: `/projects/${project.id}`,
+      before: text,
+      added: `${WORDS.slice(0, 199)}!`,
+      // Its only link: the way back.
+      person: { path: "/projects", name: t("codeProjects.list.title") },
+      writeElsewhere: (change) =>
+        push(
+          page,
+          "/api/sync/code-projects/push",
+          (fields_updated_at) => ({
+            projects: [codeProjectToWire(project)],
+            progress: [
+              {
+                ...codeProgressToWire({
+                  ...day,
+                  ...("text" in change ? { note: change.text } : change),
+                }),
+                fields_updated_at,
+              },
+            ],
+          }),
+          "note",
+          change,
+        ),
+    };
+  },
+};
+
+const KEPT = [SOUVENIR, BOOK, RECIPE, TRACK, IDEA, PERSON, GOAL, ACHIEVEMENT, PROJECT_DAY];
 
 /** Where each page's text is: the store, then the field. */
 const TEXTS = [
@@ -331,6 +376,7 @@ const TEXTS = [
   ["persons", "note"],
   ["goals", "reflection"],
   ["achievements", "body"],
+  ["codeProgress", "note"],
 ] as const;
 
 type StoredText = { id: string; deletedAt: string | null } & Record<string, unknown>;
@@ -436,11 +482,11 @@ for (const kept of KEPT) {
       page,
     }) => {
       const thing = await kept.start(page);
-      const { id, before } = thing;
+      const { id, before, added } = thing;
 
       // Undone on the page reached.
       await open(page, thing, kept);
-      const typed = await typeWords(page, before);
+      const typed = await typeWords(page, before, added);
       await leave(page, thing, kept);
       await expect(toast(page).getByRole("button", { name: t("action.cancel") })).toBeVisible();
       await expectStored(page, id, typed);
@@ -450,7 +496,7 @@ for (const kept of KEPT) {
 
       // Kept: the page reopened reads them, and nothing is left aside.
       await open(page, thing, kept);
-      await typeWords(page, before);
+      await typeWords(page, before, added);
       await leave(page, thing, kept);
       await expectStored(page, id, typed);
       await openPage(page, thing);
@@ -466,14 +512,14 @@ test("offline, a link that loads the next page whole keeps the words and « Annu
   context,
 }) => {
   const thing = await SOUVENIR.start(page);
-  const { id, before, person } = thing;
+  const { id, before, added, person } = thing;
   // Both pages opened once as documents: the service worker has them.
   await page.goto(person.path);
   await expect(page.getByTestId("person-name-title")).toHaveText(person.name);
   await openPage(page, thing);
   await context.setOffline(true);
 
-  const typed = await typeWords(page, before);
+  const typed = await typeWords(page, before, added);
   await page.evaluate(() => Object.assign(window, { __samePage: true }));
   await page.locator(`main a[href="${person.path}"]`).first().tap();
   await expect(page.getByTestId("person-name-title")).toHaveText(person.name);
@@ -485,7 +531,7 @@ test("offline, a link that loads the next page whole keeps the words and « Annu
 
   // Typing until the very end of the page: nothing left the field first.
   await openPage(page, thing);
-  await typeWords(page, before);
+  await typeWords(page, before, added);
   await page.goto(person.path);
   await expect(toast(page).getByRole("button", { name: t("action.cancel") })).toBeVisible();
   await expectStored(page, id, typed);
@@ -503,9 +549,9 @@ for (const kept of KEPT) {
     page,
   }) => {
     const thing = await kept.start(page);
-    const { id, before } = thing;
+    const { id, before, added } = thing;
     await openPage(page, thing);
-    const typed = await typeWords(page, before);
+    const typed = await typeWords(page, before, added);
 
     await sendToBackground(page);
     await expectStored(page, id, typed);
@@ -525,9 +571,9 @@ for (const kept of KEPT) {
     page,
   }) => {
     const thing = await kept.start(page);
-    const { id, before } = thing;
+    const { id, before, added } = thing;
     await openPage(page, thing);
-    const typed = await typeWords(page, before);
+    const typed = await typeWords(page, before, added);
     await sendToBackground(page);
     const next = await killAndReopen(page);
     await expect(words(next)).toContainText(typed);
@@ -539,9 +585,9 @@ for (const kept of KEPT) {
     page,
   }) => {
     const thing = await kept.start(page);
-    const { id, before } = thing;
+    const { id, before, added } = thing;
     await openPage(page, thing);
-    const typed = await typeWords(page, before);
+    const typed = await typeWords(page, before, added);
     // The copy is at most one second old (FR-024).
     await expect.poll(() => copies(page), { timeout: 1_000 }).toEqual([typed]);
 
@@ -558,9 +604,9 @@ for (const kept of KEPT) {
     page,
   }) => {
     const thing = await kept.start(page);
-    const { id, before } = thing;
+    const { id, before, added } = thing;
     await openPage(page, thing);
-    const typed = await typeWords(page, before);
+    const typed = await typeWords(page, before, added);
     await thing.writeElsewhere({ text: OTHER });
     await expectStored(page, id, OTHER);
     await expect.poll(() => copies(page)).toEqual([typed]);
@@ -592,7 +638,7 @@ for (const kept of KEPT) {
     page,
   }) => {
     const thing = await kept.start(page);
-    const { id, before } = thing;
+    const { id, before, added } = thing;
     await openPage(page, thing);
 
     // Open and not touched yet: the field follows (FR-026).
@@ -601,7 +647,7 @@ for (const kept of KEPT) {
     await thing.writeElsewhere({ text: first });
     await expect(input(page)).toHaveValue(first);
 
-    const typed = await typeWords(page, first);
+    const typed = await typeWords(page, first, added);
     await thing.writeElsewhere({ text: OTHER });
     await expectStored(page, id, OTHER);
     await expect(input(page)).toHaveValue(typed);
@@ -620,9 +666,9 @@ for (const kept of KEPT) {
     page,
   }) => {
     const thing = await kept.start(page);
-    const { id, before } = thing;
+    const { id, before, added } = thing;
     await openPage(page, thing);
-    const typed = await typeWords(page, before);
+    const typed = await typeWords(page, before, added);
     await thing.writeElsewhere({ deletedAt: new Date().toISOString() });
     await expect.poll(() => isDeleted(page, id)).toBe(true);
     await expect(input(page)).toHaveValue(typed);
@@ -636,13 +682,14 @@ for (const kept of KEPT) {
     await expect(words(page)).toContainText(typed);
   });
 
+  if (kept.entry) continue;
   test(`${kept.name}, deleted on another device, then left by going back: the page restores both`, async ({
     page,
   }) => {
     const thing = await kept.start(page);
-    const { id, before } = thing;
+    const { id, before, added } = thing;
     await openFromList(page, thing, kept);
-    const typed = await typeWords(page, before);
+    const typed = await typeWords(page, before, added);
     await thing.writeElsewhere({ deletedAt: new Date().toISOString() });
     await expect.poll(() => isDeleted(page, id)).toBe(true);
     await goBackTo(page, kept);

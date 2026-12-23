@@ -1,5 +1,13 @@
 import { expect, test, type Page } from "@playwright/test";
-import { PHONE, createProject, signInReady, t, undoToast } from "./code-projects-helpers";
+import {
+  PHONE,
+  createProject,
+  dayRow,
+  signInReady,
+  t,
+  undoToast,
+  writeDayNote,
+} from "./code-projects-helpers";
 
 test.use(PHONE);
 
@@ -28,9 +36,9 @@ function shortDate(day: string): string {
 }
 
 const dayRows = (page: Page) => page.getByTestId("project-day-row");
-const dayRow = (page: Page, day: string) =>
-  page.locator(`[data-testid=project-day-row][data-day="${day}"]`);
-const daySheet = (page: Page) => page.getByTestId("project-day-sheet");
+const noteInput = (page: Page, day: string) => dayRow(page, day).getByTestId("edit-input");
+const removeDay = (page: Page, day: string) =>
+  dayRow(page, day).getByTestId("project-day-remove").click();
 
 test("past days, notes, removal with undo, and an offline reload (020 US2)", async ({
   page,
@@ -89,23 +97,19 @@ test("past days, notes, removal with undo, and an offline reload (020 US2)", asy
       : `2 jours d'avancée, dont ${thisMonth([yesterday, tenDaysAgo])} ce mois-ci`,
   );
 
-  await dayRow(page, tenDaysAgo).click();
-  await expect(daySheet(page)).toBeVisible();
-  await daySheet(page).getByTestId("project-note-input").fill("refonte du login");
-  await daySheet(page).getByTestId("project-note-save").click();
-  await expect(daySheet(page)).toHaveCount(0);
+  await dayRow(page, tenDaysAgo).getByTestId("project-day-add-note").click();
+  await writeDayNote(page, tenDaysAgo, "refonte du login");
   await expect(dayRow(page, tenDaysAgo)).toContainText("refonte du login");
 
-  // Picking a recorded day again opens it.
+  // Picking a recorded day again opens its note, in the history.
   await page.getByTestId("project-other-day").click();
   await expect(picker.getByTestId("project-day-input")).toHaveValue(yesterday);
   await picker.getByTestId("project-day-picker-confirm").click();
-  await expect(daySheet(page)).toBeVisible();
-  await expect(daySheet(page).getByRole("heading")).toHaveText("Hier");
+  await expect(picker).toHaveCount(0);
+  await expect(noteInput(page, yesterday)).toBeFocused();
 
   // Remove with undo, then remove for good.
-  await daySheet(page).getByTestId("project-day-remove").click();
-  await expect(daySheet(page)).toHaveCount(0);
+  await removeDay(page, yesterday);
   await expect(undoToast(page)).toContainText(t("codeProjects.toast.removed"));
   await expect(dayRows(page)).toHaveCount(1);
   await undoToast(page)
@@ -114,13 +118,13 @@ test("past days, notes, removal with undo, and an offline reload (020 US2)", asy
   await expect(dayRows(page)).toHaveCount(2);
   await expect(yesterdayButton).toHaveAttribute("aria-pressed", "true");
   await yesterdayButton.click();
-  await daySheet(page).getByTestId("project-day-remove").click();
+  await removeDay(page, yesterday);
   await expect(dayRows(page)).toHaveCount(1);
   await expect(yesterdayButton).toHaveAttribute("aria-pressed", "false");
 
   // A removed day recorded again brings its note back.
-  await dayRow(page, tenDaysAgo).click();
-  await daySheet(page).getByTestId("project-day-remove").click();
+  await dayRow(page, tenDaysAgo).getByTestId("edit-read").click();
+  await removeDay(page, tenDaysAgo);
   await expect(dayRows(page)).toHaveCount(0);
   await page.getByTestId("project-other-day").click();
   await picker.getByTestId("project-day-input").fill(tenDaysAgo);

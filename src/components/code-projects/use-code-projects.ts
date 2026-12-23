@@ -9,6 +9,7 @@ import {
   getCodeProjectUseCases,
   getItemUseCases,
   getProjectIdeaUseCases,
+  runAsUndo,
   subscribeSyncStatus,
 } from "@/composition/client";
 import { useUndoDelete } from "@/components/UndoToast";
@@ -122,9 +123,7 @@ export function useProjectTidy() {
       showUndo({
         message: t("codeProjects.toast.archived", { name: project.name }),
         actionLabel: t("action.cancel"),
-        onUndo: async () => {
-          await useCases.unarchiveProject(project.id);
-        },
+        onUndo: () => runAsUndo(async () => void (await useCases.unarchiveProject(project.id))),
       });
     },
     [showUndo],
@@ -141,9 +140,8 @@ export function useProjectTidy() {
       showUndo({
         message: t("codeProjects.toast.deleted", { name: project.name }),
         actionLabel: t("action.cancel"),
-        onUndo: async () => {
-          await useCases.restoreProjectWithIdeas(deletion);
-        },
+        // 028 FR-018: its realized ideas come back without a celebration.
+        onUndo: () => runAsUndo(() => useCases.restoreProjectWithIdeas(deletion)),
       });
     },
     [showUndo],
@@ -169,7 +167,7 @@ export function useRecordProgress() {
         showUndo({
           message: recordedToast(project.name, result.progress.progressOn, today),
           actionLabel: t("action.cancel"),
-          onUndo: () => useCases.undoRecord(result),
+          onUndo: () => runAsUndo(() => useCases.undoRecord(result)),
         });
       }
       return result;

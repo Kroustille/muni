@@ -1,19 +1,12 @@
 "use client";
 
-import {
-  Archive,
-  ArchiveRestore,
-  CircleCheck,
-  Pencil,
-  Trash2,
-  type LucideIcon,
-} from "lucide-react";
+import { Archive, ArchiveRestore, CircleCheck, Trash2, type LucideIcon } from "lucide-react";
 
 import { Sheet } from "@/components/ui/Sheet";
 import type { CodeProject } from "@/domain/code-project";
 import { t, type MessageKey } from "@/i18n";
 
-export type ProjectAction = "today" | "yesterday" | "edit" | "archive" | "unarchive" | "delete";
+export type ProjectAction = "today" | "yesterday" | "archive" | "unarchive" | "delete";
 
 export type ProjectActionsSheetProps = {
   project: CodeProject | null;
@@ -33,7 +26,6 @@ const ROW =
 const LABEL: Record<ProjectAction, MessageKey> = {
   today: "codeProjects.action.today",
   yesterday: "codeProjects.action.yesterday",
-  edit: "codeProjects.action.edit",
   archive: "codeProjects.action.archive",
   unarchive: "codeProjects.action.unarchive",
   delete: "codeProjects.action.delete",
@@ -42,7 +34,6 @@ const LABEL: Record<ProjectAction, MessageKey> = {
 const ICON: Record<ProjectAction, LucideIcon> = {
   today: CircleCheck,
   yesterday: CircleCheck,
-  edit: Pencil,
   archive: Archive,
   unarchive: ArchiveRestore,
   delete: Trash2,
@@ -51,7 +42,7 @@ const ICON: Record<ProjectAction, LucideIcon> = {
 /**
  * A project's choices without a gesture (WCAG 2.5.1): the row's long-press / « Actions » button
  * (« Avancé aujourd'hui », « Avancé hier », « Archiver », « Supprimer ») and the page's « ⋯ »
- * (« Modifier », « Archiver », « Supprimer »). « Supprimer » stays quiet: an undo toast follows.
+ * (« Archiver », « Supprimer »). « Supprimer » stays quiet: an undo toast follows.
  */
 export function ProjectActionsSheet({
   project,

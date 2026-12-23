@@ -42,8 +42,8 @@ test.describe("Projets de code: links and search (020 US6)", () => {
     await picker(page).getByTestId("link-picker-kind-book").click();
     await picker(page).getByRole("searchbox").fill("clean");
     await picker(page).getByTestId("link-picker-result").filter({ hasText: "Clean Code" }).click();
-    await picker(page).getByTestId("link-picker-done").click();
-    await expect(picker(page)).toHaveCount(0);
+    // 028: each pick is saved at once.
+    await closePicker(page);
     await expect(projectLinked(page).getByTestId("linked-row")).toHaveText([/Clean Code/]);
 
     // From the souvenir: its picker offers projects.
@@ -100,7 +100,7 @@ test.describe("Projets de code: links and search (020 US6)", () => {
         name: t("links.picker.remove").replace("{title}", t("links.missing")),
       })
       .click();
-    await picker(page).getByTestId("link-picker-done").click();
+    await closePicker(page);
     await expect(projectLinked(page).getByTestId("linked-row-missing")).toHaveCount(0);
     await expect(projectLinked(page).getByTestId("linked-row")).toHaveText([
       /Hackathon de printemps/,
