@@ -80,14 +80,17 @@ export function LinkedRowContent({
       </span>
       <span className="flex min-w-0 flex-col">
         <span
-          className={`truncate text-[0.9375rem] leading-snug font-semibold ${
+          className={`[overflow-wrap:anywhere] hyphens-auto text-[0.9375rem] leading-snug font-semibold ${
             summary && !summary.deleted ? "text-encre" : "text-sourdine"
           }`}
         >
           {title}
         </span>
         {summary && (date || summary.excerpt || typeLabel) ? (
-          <span className="truncate text-[0.8125rem] text-sourdine">
+          <span
+            // An excerpt is a glimpse, on one line; « Prêté depuis le 22 déc. » is read whole.
+            className={`text-[0.8125rem] text-sourdine ${detail === null ? "truncate" : ""}`}
+          >
             {typeLabel ?? date}
             {summary.excerpt ? (
               <>
