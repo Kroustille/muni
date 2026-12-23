@@ -26,6 +26,7 @@ import {
   sameBuildOnly,
   STORED_PAGE_IGNORED_PARAMS,
   storedPageUrl,
+  withoutEdit,
 } from "@/app/sw-runtime-caching";
 import { BUILD_HEADER } from "@/composition/build-id";
 import { COVER_CLIENT_CACHE_NAME } from "@/domain/cover-key";
@@ -347,6 +348,60 @@ describe("pages from the device, one build at a time (023 US3)", () => {
     const odd = "rsc-1";
     for (const name of Object.values(pageCacheNames(odd))) {
       expect(isOtherBuildPageCache(name, odd), name).toBe(false);
+    }
+  });
+});
+
+describe("the page of an item, with or without `?edit=1` (028)", () => {
+  const names = pageCacheNames(BUILD);
+  const pagesRule = (path: string) => firstMatch(rules(), path, navigate);
+
+  /** The address a document is stored and looked up under. */
+  async function keyOf(path: string, mode: "read" | "write") {
+    const { handler } = pagesRule(path)!;
+    let request = new Request(new URL(path, ORIGIN));
+    for (const plugin of (handler as NetworkFirst).plugins) {
+      const params = { request, mode, event: {} as ExtendableEvent, state: undefined };
+      const key = (await plugin.cacheKeyWillBeUsed?.(params)) ?? request;
+      request = typeof key === "string" ? new Request(key) : key;
+    }
+    return request.url;
+  }
+
+  it("stores and looks up a document without `edit`, and nothing else changes", async () => {
+    for (const mode of ["read", "write"] as const) {
+      expect(await keyOf("/items/x", mode)).toBe(`${ORIGIN}/items/x`);
+      expect(await keyOf("/items/x?edit=1", mode)).toBe(`${ORIGIN}/items/x`);
+      expect(await keyOf("/items/x?edit=1&from=e2e", mode)).toBe(`${ORIGIN}/items/x?from=e2e`);
+      for (const other of ["/items/x?from=e2e", "/people/p?period=week", "/items/x?edited=1"]) {
+        expect(await keyOf(other, mode), other).toBe(`${ORIGIN}${other}`);
+      }
+    }
+  });
+
+  it("gives back the request itself without `edit`, headers included", async () => {
+    const request = new Request(`${ORIGIN}/items/x?q=a%20b`);
+    const params = { request, mode: "read", event: {} as ExtendableEvent, state: undefined };
+    expect(await withoutEdit.cacheKeyWillBeUsed!(params)).toBe(request);
+  });
+
+  it("asks the network first all the same, for at most D2", () => {
+    for (const path of ["/items/x?edit=1", "/items/x?from=e2e"]) {
+      const rule = pagesRule(path);
+      expect(rule?.handler, path).toBeInstanceOf(NetworkFirst);
+      expect(rule?.handler, path).toMatchObject({ _networkTimeoutSeconds: 2 });
+      expect(cacheNameOf(rule), path).toBe(names.html);
+    }
+  });
+
+  it("leaves the other caches alone: prefetches, router payloads, covers", () => {
+    const [prefetched, routed, cover] = [
+      firstMatch(rules(), "/items/x?edit=1&_rsc=a", prefetch),
+      firstMatch(rules(), "/items/x?edit=1&_rsc=a", rscNavigation),
+      firstMatch(rules(), "/api/covers/book?edit=1"),
+    ];
+    for (const rule of [prefetched, routed, cover]) {
+      expect((rule?.handler as NetworkFirst).plugins).not.toContain(withoutEdit);
     }
   });
 });

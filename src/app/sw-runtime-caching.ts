@@ -186,6 +186,19 @@ export function storedPageUrl(url: URL): URL {
 }
 
 /**
+ * `/items/x?edit=1` is stored and looked up as `/items/x` (028): the page reads `edit` in the
+ * browser, so both are the same document. Any other query is still another page.
+ */
+export const withoutEdit: SerwistPlugin = {
+  cacheKeyWillBeUsed: async ({ request }) => {
+    const url = new URL(request.url);
+    if (!url.searchParams.has("edit")) return request;
+    url.searchParams.delete("edit");
+    return url.href;
+  },
+};
+
+/**
  * Network first, for at most `timeoutMs`; then the stored copy of this build, if any. With
  * nothing stored, `whenNothingStored: "wait"` keeps waiting for the network, while `"fail"`
  * fails at once: the router then opens the page with a full navigation, which the worker answers
@@ -317,7 +330,11 @@ function pageRules({ buildId, isStoredPage }: PageCachingOptions): RuntimeCachin
       handler: new NetworkFirst({
         cacheName: names.html,
         networkTimeoutSeconds: PAGE_NETWORK_TIMEOUT_MS / 1000,
-        plugins: [sameBuild, new ExpirationPlugin({ maxEntries: 64, purgeOnQuotaError: true })],
+        plugins: [
+          withoutEdit,
+          sameBuild,
+          new ExpirationPlugin({ maxEntries: 64, purgeOnQuotaError: true }),
+        ],
       }),
     },
   ];

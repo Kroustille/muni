@@ -188,6 +188,40 @@ test("offline, a cold launch and the four tabs open from the device", async ({ p
   }
 });
 
+test("offline, `?edit=1` opens the item's stored page, and the other way round (028)", async ({
+  page,
+  context,
+}) => {
+  await signInWithWorker(page);
+  const [read, edited, never] = await seedBooks(page, ["Veiller sur elle", "Dune", "Emma"]);
+  // One opened as it is, the other from an old bookmark.
+  for (const path of [`/items/${read.id}`, `/items/${edited.id}?edit=1`]) {
+    await page.goto(path);
+    const stored = path.replace("?edit=1", "");
+    await page.waitForFunction(async (url) => (await caches.match(url)) !== undefined, stored);
+  }
+
+  await context.setOffline(true);
+  try {
+    const launched = await context.newPage();
+    for (const { id, title } of [read, edited]) {
+      for (const path of [`/items/${id}?edit=1`, `/items/${id}`]) {
+        const response = await launched.goto(path);
+        expect(response?.status(), path).toBe(200);
+        expect(response?.fromServiceWorker(), path).toBe(true);
+        await expect(launched.getByText(title).first(), path).toBeVisible();
+      }
+    }
+    // Any other query is another page, never stored; so is an item never opened here.
+    for (const path of [`/items/${read.id}?from=e2e`, `/items/${never.id}?edit=1`]) {
+      await expect(launched.goto(path), path).rejects.toThrow();
+    }
+    await launched.close();
+  } finally {
+    await context.setOffline(false);
+  }
+});
+
 test("a link with a period opens from the device, never visited: page requests held, then offline (027)", async ({
   page,
   context,
