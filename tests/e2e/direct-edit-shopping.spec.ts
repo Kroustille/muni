@@ -68,6 +68,8 @@ test.describe("on a phone", () => {
     await typeInField(page, "title", "Pommes 3 kg");
     await leaveField(page, "enter");
     await expect(read(page, "title")).toHaveText("Pommes 3 kg");
+    // The typed words show before they are written.
+    await expect(toast(page)).toContainText(t("edit.saved.name"));
     expect(await stored(page, line.id)).toMatchObject({ title: "Pommes 3 kg" });
     expect(await quantity(page, line.id)).toEqual(BIO);
     await undoing(page, t("edit.saved.name"));
