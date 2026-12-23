@@ -38,7 +38,7 @@ function useRevealSelected(track: RefObject<HTMLElement | null>, selector: strin
 }
 
 function itemClasses(active: boolean): string {
-  return `flex min-h-11 flex-1 items-center justify-center rounded-[0.6rem] px-3 text-center text-sm font-semibold whitespace-nowrap transition-colors duration-150 ${
+  return `flex min-h-11 min-w-11 flex-1 items-center justify-center rounded-[0.6rem] px-3 text-center text-sm font-semibold whitespace-nowrap transition-colors duration-150 ${
     active ? "bg-encre text-carte" : "text-sourdine hover:text-encre"
   }`;
 }
