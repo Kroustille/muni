@@ -48,6 +48,10 @@ export type ExerciseCardProps = {
   personalRecord: boolean;
   /** The séance's note for this exercise (FR-029). */
   templateNote?: string;
+  /** 028: « Note du jour », edited where it is read; the plain note without it. */
+  dayNote?: ReactNode;
+  /** Where « ⋯ » is while editing. */
+  corner?: ReactNode;
   editable: boolean;
   /** Phase 8: « Prêt à progresser : 62,5 kg ? ». */
   suggestion?: ReactNode;
@@ -74,6 +78,8 @@ export function ExerciseCard({
   last,
   personalRecord,
   templateNote,
+  dayNote,
+  corner,
   editable,
   suggestion,
   onSetChange,
@@ -105,120 +111,133 @@ export function ExerciseCard({
       data-testid={`fitness-exercise-block-${exercise.exerciseId}`}
       data-index={testSuffix}
     >
-      <div className="flex items-start gap-2">
-        <div className="min-w-0 flex-1">
-          <h2 className="flex flex-wrap items-center gap-x-2 gap-y-1 text-base">
-            <Link
-              href={`/fitness/exercises/${encodeURIComponent(exercise.exerciseId)}/progression`}
-              className="inline-flex min-h-11 items-center text-encre hover:underline"
-            >
-              {name}
-            </Link>
-            {personalRecord ? (
-              <span
-                className="rounded-full bg-plume-pale px-2 py-0.5 font-sans text-xs font-semibold text-plume"
-                data-testid="fitness-pr-badge"
+      <div className="@container">
+        <div className="flex items-start gap-2 @max-[16rem]:flex-wrap @max-[16rem]:justify-end">
+          <div className="min-w-0 flex-1 @max-[16rem]:basis-full">
+            <h2 className="flex flex-wrap items-center gap-x-2 gap-y-1 text-base">
+              <Link
+                href={`/fitness/exercises/${encodeURIComponent(exercise.exerciseId)}/progression`}
+                className="inline-flex min-h-11 items-center text-encre hover:underline"
               >
-                {t("fitness.workout.prBadge")}
-              </span>
+                {name}
+              </Link>
+              {personalRecord ? (
+                <span
+                  className="rounded-full bg-plume-pale px-2 py-0.5 font-sans text-xs font-semibold text-plume"
+                  data-testid="fitness-pr-badge"
+                >
+                  {t("fitness.workout.prBadge")}
+                </span>
+              ) : null}
+            </h2>
+            {targetText !== "" ? (
+              <p className="mt-0.5 text-sm text-sourdine" data-testid="fitness-exercise-target">
+                {t("fitness.workout.targetChip", { summary: targetText })}
+              </p>
             ) : null}
-          </h2>
-          {targetText !== "" ? (
-            <p className="mt-0.5 text-sm text-sourdine" data-testid="fitness-exercise-target">
-              {t("fitness.workout.targetChip", { summary: targetText })}
-            </p>
-          ) : null}
-          {target.restSeconds !== undefined && target.restSeconds > 0 ? (
-            <p className="text-sm text-sourdine" data-testid="fitness-exercise-rest">
-              {t("fitness.rest.info", {
-                duration: formatDuration(target.restSeconds),
-              })}
-            </p>
-          ) : null}
-          {suggestion}
-          {templateNote ? (
-            <p className="mt-1 font-voice text-sm text-encre">{templateNote}</p>
-          ) : null}
-          {exercise.note ? (
-            <p className="mt-1 font-voice text-sm text-encre" data-testid="fitness-exercise-note">
-              {exercise.note}
-            </p>
-          ) : null}
-        </div>
-        {editable ? (
-          <IconButton
-            label={t("fitness.workout.exerciseMenu")}
-            icon={<Ellipsis className="size-5" strokeWidth={1.75} />}
-            data-testid="fitness-exercise-menu"
-            onClick={onMenu}
-          />
-        ) : null}
-      </div>
-
-      {exercise.sets.length > 0 ? (
-        <div
-          aria-hidden
-          className="mt-2 grid gap-1.5 px-1 text-center text-xs font-semibold text-sourdine"
-          style={{ gridTemplateColumns: setGridColumns(layout.fields.length, layout.numbered) }}
-        >
-          {layout.numbered ? <span>{t("fitness.workout.col.set")}</span> : null}
-          <span className="truncate">{t("fitness.workout.col.previous")}</span>
-          {layout.fields.map((field) => (
-            <span key={field} className="truncate">
-              {columnTitle(field, layout)}
-            </span>
-          ))}
-          <span>{t("fitness.workout.col.done")}</span>
-        </div>
-      ) : (
-        <p className="mt-2 text-sm text-sourdine">{t("fitness.workout.noSets")}</p>
-      )}
-
-      <div className="mt-1 flex flex-col gap-1">
-        {exercise.sets.map((set, setIndex) => {
-          const placeholder = placeholders[setIndex] ?? {};
-          const workIndex = workIndexes[setIndex] ?? -1;
-          const lastSet = workIndex < 0 ? undefined : last?.sets[workIndex];
-          return (
-            <SetRowView
-              key={setIndex}
-              set={set}
-              number={workIndex + 1}
-              layout={layout}
-              expanded={expanded}
-              placeholder={placeholder}
-              previous={previousText(lastSet, layout)}
-              stepKg={stepKg}
-              editable={editable}
-              onChange={(next, field) => onSetChange(setIndex, next, field, placeholder)}
-              onCommit={onCommit}
-              onToggleDone={() => onToggleDone(setIndex, placeholder)}
-              onMenu={() => onSetMenu(setIndex)}
-              onSwipeDelete={() => onDeleteSet(setIndex)}
+            {target.restSeconds !== undefined && target.restSeconds > 0 ? (
+              <p className="text-sm text-sourdine" data-testid="fitness-exercise-rest">
+                {t("fitness.rest.info", {
+                  duration: formatDuration(target.restSeconds),
+                })}
+              </p>
+            ) : null}
+            {suggestion}
+            {templateNote ? (
+              <p className="mt-1 font-voice text-sm wrap-anywhere text-encre">{templateNote}</p>
+            ) : null}
+            {dayNote ??
+              (exercise.note ? (
+                <p
+                  className="mt-1 font-voice text-sm wrap-anywhere whitespace-pre-wrap text-encre"
+                  data-testid="fitness-exercise-note"
+                >
+                  {exercise.note}
+                </p>
+              ) : null)}
+          </div>
+          {editable ? (
+            <IconButton
+              label={t("fitness.workout.exerciseMenu")}
+              icon={<Ellipsis className="size-5" strokeWidth={1.75} />}
+              data-testid="fitness-exercise-menu"
+              onClick={onMenu}
             />
-          );
-        })}
-      </div>
+          ) : (
+            corner
+          )}
+        </div>
 
-      <div className="mt-1 flex items-center justify-between gap-2">
-        {editable ? (
-          <Button variant="quiet" size="sm" data-testid="fitness-add-set" onClick={onAddSet}>
-            {t("fitness.workout.addSetShort")}
-          </Button>
-        ) : (
-          <span />
-        )}
-        {layout.folded.length > 0 && exercise.sets.length > 0 ? (
-          <Button
-            variant="quiet"
-            size="sm"
-            aria-expanded={expanded}
-            data-testid="fitness-exercise-more"
-            onClick={() => setExpanded((current) => !current)}
+        {exercise.sets.length > 0 ? (
+          <div
+            aria-hidden
+            className="mt-2 grid gap-1.5 px-1 text-center text-xs font-semibold text-sourdine @max-[16rem]:hidden"
+            style={{ gridTemplateColumns: setGridColumns(layout.fields.length, layout.numbered) }}
           >
-            {expanded ? t("fitness.workout.less") : t("fitness.workout.more")}
-          </Button>
-        ) : null}
+            {layout.numbered ? <span>{t("fitness.workout.col.set")}</span> : null}
+            <span className="truncate @max-[18rem]:hidden">
+              {t("fitness.workout.col.previous")}
+            </span>
+            <span className="hidden @max-[18rem]:block">
+              {t("fitness.workout.col.previousShort")}
+            </span>
+            {layout.fields.map((field) => (
+              <span key={field} className="truncate">
+                {columnTitle(field, layout)}
+              </span>
+            ))}
+            <span>{t("fitness.workout.col.done")}</span>
+          </div>
+        ) : (
+          <p className="mt-2 text-sm text-sourdine">{t("fitness.workout.noSets")}</p>
+        )}
+
+        <div className="mt-1 flex flex-col gap-1">
+          {exercise.sets.map((set, setIndex) => {
+            const placeholder = placeholders[setIndex] ?? {};
+            const workIndex = workIndexes[setIndex] ?? -1;
+            const lastSet = workIndex < 0 ? undefined : last?.sets[workIndex];
+            return (
+              <SetRowView
+                key={setIndex}
+                set={set}
+                number={workIndex + 1}
+                layout={layout}
+                expanded={expanded}
+                placeholder={placeholder}
+                previous={previousText(lastSet, layout)}
+                stepKg={stepKg}
+                editable={editable}
+                onChange={(next, field) => onSetChange(setIndex, next, field, placeholder)}
+                onCommit={onCommit}
+                onToggleDone={() => onToggleDone(setIndex, placeholder)}
+                onMenu={() => onSetMenu(setIndex)}
+                onSwipeDelete={() => onDeleteSet(setIndex)}
+              />
+            );
+          })}
+        </div>
+
+        <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
+          {editable ? (
+            <Button variant="quiet" size="sm" data-testid="fitness-add-set" onClick={onAddSet}>
+              {t("fitness.workout.addSetShort")}
+            </Button>
+          ) : (
+            <span />
+          )}
+          {layout.folded.length > 0 && exercise.sets.length > 0 ? (
+            <Button
+              variant="quiet"
+              size="sm"
+              aria-expanded={expanded}
+              data-testid="fitness-exercise-more"
+              onClick={() => setExpanded((current) => !current)}
+            >
+              {expanded ? t("fitness.workout.less") : t("fitness.workout.more")}
+            </Button>
+          ) : null}
+        </div>
       </div>
     </section>
   );

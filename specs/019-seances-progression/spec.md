@@ -232,6 +232,7 @@ From a séance page, the owner taps **Planifier** and picks « Demain ». The ho
 - **FR-004**: The owner MUST be able to delete a workout log from the history (swipe left or « ⋯ ») and from the workout page (« ⋯ › Supprimer »), whatever its status, with undo. An in-progress workout offers **Supprimer la séance** instead of « Abandonner ». Logs that are already `abandoned` show « Abandonnée » in the history. Deleting from the history with undo landed before 019 (A4, quick fix). 019 adds the workout page, the in-progress case, the swipe and the row menu.
 - **FR-005**: In a workout, the owner MUST be able to delete a set (with undo), remove an exercise (with undo), and move an exercise up or down. Set numbers MUST follow the remaining order.
 - **FR-006**: A finished workout MUST open read-only, with a **Modifier** action that allows editing sets, exercises, title and calendar date. The change MUST update records, curves, the week strip and the recap.
+  *Amended by 028, 2026-12-23: **Modifier** then **OK** holds the sets, the exercises and the date only. The title is changed where it is read, and so is the note of the day of each exercise (FR-029); neither opens while **Modifier** is on. **OK** writes the sets and the date together, on the workout as it is then: a title, a note, or an exercise changed on another device meanwhile stays. When it can't be written, the page stays as it is and says so.*
 - **FR-007**: Every delete MUST work offline and sync as a soft delete (`deleted_at` stamped by HLC). Restore MUST stamp `deleted_at` again.
 
 **Séance targets and library (US2)**
@@ -257,7 +258,9 @@ From a séance page, the owner taps **Planifier** and picks « Demain ». The ho
 - **FR-026**: Workout writes MUST go through one serialized queue per workout. The editor's local state is the source of truth while it is open, and a write that resolves late MUST NOT overwrite newer typing.
 - **FR-027**: **+ Série** MUST add a set whose placeholders are the previous set's values. A set MUST be markable as **Échauffement** and excluded from targets, records, suggestions and volume.
 - **FR-028**: The workout header MUST show a back link to Sport, the title, the elapsed time (« 32 min ») and a « ⋯ » menu (Renommer, Supprimer la séance). The primary action at the bottom is **Terminer la séance**.
+  *Amended by 028, 2026-12-23: « Renommer » is gone from « ⋯ »: a tap on the title changes it, in a workout being done as in a finished one. During a workout only the words themselves open it, not the space beside them. **Terminer la séance** waits until every set is on the device.*
 - **FR-029**: An exercise's note from the séance MUST appear under its name. A note for the day (up to 500 characters) MUST be addable per logged exercise.
+  *Amended by 028, 2026-12-23: once the workout is finished, the note of the day is changed in the exercise's card, where it is read. Without one, a note button is in the corner of the card. During a workout it keeps its sheet (« ⋯ », **Note du jour**).*
 
 **Progression suggestions (US4)**
 

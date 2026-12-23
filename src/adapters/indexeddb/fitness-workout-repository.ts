@@ -5,7 +5,7 @@ import type {
 } from "@/application/ports/fitness-workout-repository";
 import type { RemoteRowStore } from "@/application/ports/remote-row-store";
 import type { MuniDb } from "./db";
-import { resolveRemoteRow } from "./remote-row";
+import { localRowUpdate, resolveRemoteRow } from "./remote-row";
 
 export function createIndexedDbFitnessWorkoutRepository(
   db: MuniDb,
@@ -39,6 +39,8 @@ export function createIndexedDbFitnessWorkoutRepository(
       notify();
       return log;
     },
+
+    update: localRowUpdate<FitnessWorkoutLog>(db, "fitnessWorkoutLogs", notify),
 
     subscribe(listener: () => void): Unsubscribe {
       listeners.add(listener);

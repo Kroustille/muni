@@ -105,17 +105,23 @@ function placeholderText(field: SetField, placeholder: SetPlaceholder): string |
   }
 }
 
-/** The set grid: # · Précédent · fields · ✓ (shared with the column header row). */
+/**
+ * The set grid: # · Précédent · fields · ✓ (shared with the column header row). It fits a card at
+ * 320 px. Narrower than 16 rem, on a phone with large text, the row wraps and each value has its
+ * own title (`NARROW_TITLE`), so that nothing is cut (028).
+ */
 export function setGridColumns(fieldCount: number, numbered: boolean): string {
   return [
     numbered ? "2.25rem" : "",
-    "minmax(3.25rem,1fr)",
-    ...Array.from({ length: fieldCount }, () => "minmax(3.5rem,4.75rem)"),
+    "minmax(2.5rem,1fr)",
+    ...Array.from({ length: fieldCount }, () => "minmax(3.25rem,4.75rem)"),
     "2.75rem",
   ]
     .filter(Boolean)
     .join(" ");
 }
+
+const NARROW_TITLE = "hidden shrink-0 text-xs font-semibold text-sourdine @max-[16rem]:inline";
 
 type Gesture = { pointerId: number; x: number; y: number; startedAt: number; intent: SwipeIntent };
 
@@ -350,7 +356,7 @@ export function SetRowView({
         }}
       >
         <div
-          className="grid items-center gap-1.5"
+          className="grid items-center gap-1.5 @max-[16rem]:flex @max-[16rem]:flex-wrap"
           style={{ gridTemplateColumns: setGridColumns(shownFields.length, layout.numbered) }}
         >
           {layout.numbered ? (
@@ -358,23 +364,38 @@ export function SetRowView({
               <button
                 type="button"
                 aria-label={t("fitness.workout.setMenu", { n })}
-                className="-mx-1 flex min-h-11 items-center justify-center rounded-control text-sm font-bold text-sourdine hover:bg-brume"
+                className="-mx-1 flex min-h-11 min-w-9 items-center justify-center rounded-control text-sm font-bold text-sourdine hover:bg-brume"
                 data-testid="fitness-set-menu"
                 onClick={onMenu}
               >
                 {label}
               </button>
             ) : (
-              <span className="text-center text-sm font-bold text-sourdine">{label}</span>
+              <span className="min-w-9 text-center text-sm font-bold text-sourdine">{label}</span>
             )
           ) : null}
-          <span
-            className="truncate text-center text-sm text-sourdine tabular-nums"
-            data-testid="fitness-set-previous"
-          >
-            {previous}
-          </span>
-          {shownFields.map((field) => input(field))}
+          <div className="contents @max-[16rem]:order-1 @max-[16rem]:flex @max-[16rem]:basis-full @max-[16rem]:flex-wrap @max-[16rem]:gap-x-2 @max-[16rem]:px-1">
+            <span aria-hidden className={NARROW_TITLE}>
+              {t("fitness.workout.col.previous")}
+            </span>
+            <span
+              className="truncate text-center text-sm text-sourdine tabular-nums @max-[18rem]:whitespace-normal"
+              data-testid="fitness-set-previous"
+            >
+              {previous}
+            </span>
+          </div>
+          {shownFields.map((field) => (
+            <div
+              key={field}
+              className="contents @max-[16rem]:order-1 @max-[16rem]:flex @max-[16rem]:basis-full @max-[16rem]:flex-wrap @max-[16rem]:items-center @max-[16rem]:gap-x-2 @max-[16rem]:px-1"
+            >
+              <span aria-hidden className={NARROW_TITLE}>
+                {columnTitle(field, layout)}
+              </span>
+              {input(field, "@max-[16rem]:w-16 @max-[16rem]:flex-auto")}
+            </div>
+          ))}
           <button
             type="button"
             aria-pressed={done}
@@ -385,7 +406,7 @@ export function SetRowView({
               setTyped({});
               onToggleDone();
             }}
-            className={`flex size-11 items-center justify-center rounded-control border transition-colors duration-150 disabled:opacity-100 ${
+            className={`flex size-11 items-center justify-center rounded-control border transition-colors @max-[16rem]:ml-auto duration-150 disabled:opacity-100 ${
               done ? "border-plume bg-plume text-carte" : "border-trait bg-carte text-sourdine"
             }`}
           >
@@ -393,7 +414,7 @@ export function SetRowView({
           </button>
         </div>
         {stepping && shownFields.includes("charge") ? (
-          <div className="mt-1 flex items-center justify-end gap-1">
+          <div className="mt-1 flex flex-wrap items-center justify-end gap-1">
             <IconButton
               label={t("fitness.workout.chargeDown", { step: formatKg(stepKg) })}
               icon={<Minus className="size-5" strokeWidth={2} />}
@@ -416,9 +437,14 @@ export function SetRowView({
         {foldedFields.length > 0 ? (
           <div className="mt-1 flex flex-wrap items-center justify-end gap-2">
             {foldedFields.map((field) => (
-              <label key={field} className="flex items-center gap-1.5 text-sm text-sourdine">
+              <label
+                key={field}
+                className="flex max-w-full flex-wrap items-center gap-1.5 text-sm text-sourdine"
+              >
                 {columnTitle(field, layout)}
-                <span className={field === "distanceNote" ? "w-40" : "w-20"}>{input(field)}</span>
+                <span className={`max-w-full ${field === "distanceNote" ? "w-40" : "w-20"}`}>
+                  {input(field)}
+                </span>
               </label>
             ))}
           </div>

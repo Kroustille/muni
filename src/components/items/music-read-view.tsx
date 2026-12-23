@@ -104,7 +104,7 @@ function MusicPage({ item, headingLevel, onDelete }: MusicReadViewProps) {
         )}
       />
 
-      <LinkedSection target={{ kind: "item", id }} itemType={type} direct />
+      <LinkedSection target={{ kind: "item", id }} itemType={type} />
 
       <div>
         <button

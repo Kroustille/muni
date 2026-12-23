@@ -33,8 +33,7 @@ function memory<T extends { id: string; deletedAt: string | null }>(rows: T[] = 
       store.set(row.id, row);
       return row;
     },
-    update: async (id: string, change: (current: T) => T | null) =>
-      updateStoredRow(store, id, change),
+    update: async (id: string, change: (row: T) => T | null) => updateStoredRow(store, id, change),
   };
 }
 

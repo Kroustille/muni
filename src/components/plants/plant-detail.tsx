@@ -160,7 +160,7 @@ function LivePlant({
       <PlantSeasonalHints plant={plant} />
 
       {/* 015 T1526: souvenirs linked to this plant, « Relier à… » and « Créer un souvenir ». */}
-      <LinkedSection target={of} direct />
+      <LinkedSection target={of} />
 
       <div>
         {/* 016 FR-003 / FR-036: delete is quiet text, never red. */}

@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 
 import { createLinkSearch } from "@/application/links/link-search";
 import {
-  applySouvenirSelection,
   diffSelection,
   souvenirLinkActionsFrom,
   toSouvenirLink,
@@ -113,23 +112,6 @@ describe("souvenir link actions helpers", () => {
   it("diffs a picker selection", () => {
     expect(diffSelection(["a", "b"], ["b", "c"])).toEqual({ added: ["c"], removed: ["a"] });
     expect(diffSelection([], [])).toEqual({ added: [], removed: [] });
-  });
-
-  it("links added souvenirs and unlinks removed ones for the target", async () => {
-    const calls: string[] = [];
-    const actions = {
-      linkSouvenir: async (souvenirId: string, link: SouvenirLink) => {
-        calls.push(`+${souvenirId}:${link.kind}:${link.id}`);
-      },
-      unlinkSouvenir: async (souvenirId: string, link: SouvenirLink) => {
-        calls.push(`-${souvenirId}:${link.kind}:${link.id}`);
-      },
-    };
-    await applySouvenirSelection(actions, { kind: "item", id: "book" }, ["s1", "s2"], ["s2", "s3"]);
-    expect(calls).toEqual(["+s3:item:book", "-s1:item:book"]);
-    await expect(
-      applySouvenirSelection(actions, { kind: "souvenir", id: "x" }, [], ["s1"]),
-    ).rejects.toThrow(/cannot link/);
   });
 
   it("adapts the 015 souvenir use cases to the write port", async () => {

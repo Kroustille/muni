@@ -12,6 +12,7 @@ import {
   type TextRules,
 } from "@/application/direct-edit/text-rules";
 import type { CompositionSession } from "@/domain/music-practice/composition-session";
+import { dayNoteField, exerciseNames } from "@/domain/fitness/exercise-identity";
 import type { OwnerKind } from "@/application/direct-edit/types";
 import { createIdeaUseCases } from "@/application/ideas/idea-use-cases";
 import { createItemUseCases } from "@/application/items";
@@ -26,6 +27,7 @@ import { newMovieQuote } from "@/domain/movie-quote";
 import type { MusicComposition } from "@/domain/music-composition";
 
 import { InMemoryItemRepository } from "../../helpers/in-memory-item-repository";
+import { workoutLog } from "../fitness/fixtures";
 import { memorySyncedStore } from "../../helpers/memory-synced-store";
 import { memoryCodeProjectStores } from "../code-projects/fixtures";
 import { buildSession } from "../music-practice/fixtures";
@@ -117,6 +119,15 @@ describe("the limits of the fields", () => {
       const { sessionTemplates } = editWorld();
       const { id } = await sessionTemplates.createTemplate({ title: "Dos" });
       return (await sessionTemplates.editTemplate(id, () => ({ [field]: value }))).after;
+    },
+    async workout(field, value) {
+      const { workouts, workoutStore } = editWorld();
+      const row = workoutLog();
+      workoutStore.rows.set(row.id, row);
+      const stored =
+        field === "dayNote" ? dayNoteField(exerciseNames(row.loggedExercises)[0]!) : field;
+      const { after } = await workouts.editWorkout(row.id, () => ({ [stored]: value }));
+      return { [field]: after[stored as keyof typeof after] };
     },
     async item(field, value) {
       const useCases = createItemUseCases({

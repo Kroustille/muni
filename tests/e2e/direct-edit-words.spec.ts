@@ -3,6 +3,7 @@ import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import { achievementToWire, type Achievement } from "../../src/domain/achievement";
 import { codeProgressToWire } from "../../src/domain/code-progress";
 import { codeProjectToWire } from "../../src/domain/code-project";
+import { fitnessWorkoutLogToWire, type LoggedExercise } from "../../src/domain/fitness/workout-log";
 import { goalToWire, type Goal } from "../../src/domain/goal";
 import { ideaTitleFromText } from "../../src/domain/ideas/idea-text";
 import { itemToWire, type Item } from "../../src/domain/item";
@@ -28,6 +29,7 @@ import {
   seedFullRecipe,
   seedFullSouvenir,
   seedFullTrack,
+  seedFullWorkout,
   seedIdea,
   seedPerson,
   sendToBackground,
@@ -69,7 +71,9 @@ const OTHER = "Écrit sur l'ordinateur pendant ce temps.";
 /** The long text of the page: a souvenir's story, a book's impressions, an idea, a person's word, a réflexion. */
 const LONG_FIELDS = ["body", "notes", "text", "note", "reflection"];
 const words = (page: Page) =>
-  page.locator(LONG_FIELDS.map((field) => `[data-field=${field}]`).join(", "));
+  page.locator(
+    [...LONG_FIELDS.map((field) => `[data-field=${field}]`), '[data-field^="dayNote:"]'].join(", "),
+  );
 const title = (page: Page) => page.locator("[data-field=title]");
 /** The page has read the device: an idea has no title of its own, a person has a name. */
 const shown = (page: Page) =>
@@ -503,6 +507,44 @@ const PLANT: Kept = {
   },
 };
 
+/** « Note du jour » of the one exercise of a finished workout. */
+const WORKOUT: Kept = {
+  name: "a workout",
+  list: "/fitness/history",
+  async start(page, text) {
+    await signInReady(page);
+    const workout = await seedFullWorkout(page);
+    const [exercise] = workout.loggedExercises;
+    const noted = (note: string) => [{ ...exercise!, note }];
+    if (text)
+      await seedLocal(page, { fitnessWorkoutLogs: [{ ...workout, loggedExercises: noted(text) }] });
+    return {
+      id: workout.id,
+      path: `/fitness/workout/${workout.id}`,
+      before: text ?? exercise!.note ?? "",
+      person: { path: "/fitness", name: t("fitness.workout.back") },
+      writeElsewhere: (change) =>
+        push(
+          page,
+          "/api/sync/fitness/push",
+          (fields_updated_at) => ({
+            workoutLogs: [
+              {
+                ...fitnessWorkoutLogToWire({
+                  ...workout,
+                  ...("text" in change ? { loggedExercises: noted(change.text) } : change),
+                }),
+                fields_updated_at,
+              },
+            ],
+          }),
+          "logged_exercises",
+          change,
+        ),
+    };
+  },
+};
+
 const KEPT = [
   SOUVENIR,
   BOOK,
@@ -516,6 +558,7 @@ const KEPT = [
   COMPOSITION,
   EXERCISE,
   PLANT,
+  WORKOUT,
 ];
 
 /** Where each page's text is: the store, then the field. */
@@ -529,6 +572,7 @@ const TEXTS = [
   ["musicPracticeCompositions", "notes"],
   ["musicPracticeExercises", "notes"],
   ["plants", "notes"],
+  ["fitnessWorkoutLogs", "loggedExercises"],
 ] as const;
 
 type StoredText = { id: string; deletedAt: string | null } & Record<string, unknown>;
@@ -544,6 +588,7 @@ const row = async (page: Page, id: string): Promise<StoredText | undefined> => {
 const stored = async (page: Page, id: string): Promise<string | null | undefined> => {
   const found = await row(page, id);
   const field = TEXTS.map(([, name]) => name).find((name) => found !== undefined && name in found);
+  if (field === "loggedExercises") return (found![field] as LoggedExercise[])[0]?.note ?? null;
   return field === undefined ? undefined : (found![field] as string | null);
 };
 const isDeleted = async (page: Page, id: string) => (await row(page, id))?.deletedAt !== null;

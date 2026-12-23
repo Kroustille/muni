@@ -288,7 +288,7 @@ describe("the card", () => {
     [...html.matchAll(/data-testid="linked-row(?:-missing)?"/gu)].length;
 
   it("leaves the roles to their own line, and its picker never offers who holds one", () => {
-    const html = render({ direct: true });
+    const html = render();
     expect(html).not.toContain("T&#x27;a conseillé");
     expect(html).not.toContain("Prêté depuis le");
     expect(html).not.toContain("camille");
@@ -301,7 +301,7 @@ describe("the card", () => {
 
   it("keeps the plain link of someone who also has a role, without the role's words", () => {
     page.groups = [people(camille, entry("person", "camille", { role: "linked" }))];
-    const html = render({ direct: true });
+    const html = render();
     expect(rows(html)).toBe(1);
     expect(html).toContain("camille");
     expect(html).not.toContain("T&#x27;a conseillé");
@@ -309,24 +309,24 @@ describe("the card", () => {
 
   it("with roles alone, is the card of a bare book", () => {
     page.groups = [people(camille, alex)];
-    const html = render({ direct: true });
+    const html = render();
     page.groups = [];
     const withoutIds = (markup: string) => markup.replace(/_R_\w*_/gu, "");
-    expect(withoutIds(html)).toBe(withoutIds(render({ direct: true })));
+    expect(withoutIds(html)).toBe(withoutIds(render()));
     expect(html).toContain("Relier à…");
     expect(html).toContain("Créer un souvenir");
   });
 
   it("lets go of someone deleted; their role is taken away on its own line", () => {
     page.groups = [people(deleted(camille), deleted(lea), deleted(alex))];
-    const html = render({ direct: true });
+    const html = render();
     expect(removable(html)).toEqual(["lea · supprimé"]);
     expect(rows(html)).toBe(1);
   });
 
   it("keeps the role of someone this device doesn't know: its own line can't name them", () => {
     page.groups = [people({ ...camille, summary: null }, alex)];
-    const html = render({ direct: true });
+    const html = render();
     expect(rows(html)).toBe(1);
     expect(html).toContain("Élément supprimé");
   });
@@ -340,7 +340,6 @@ describe("the card", () => {
     const html = render({
       target: { kind: "code_project", id: "p1" },
       itemType: undefined,
-      direct: true,
     });
     expect(rows(html)).toBe(3);
     expect(picker().live).toBeDefined();
@@ -349,7 +348,7 @@ describe("the card", () => {
     expect(names(picker().initialSelection)).toEqual(["diner", "b1", "gone"]);
   });
 
-  it("without `direct`, a workout and a plant link souvenirs only", () => {
+  it("a workout and a plant link souvenirs only", () => {
     page.groups = [{ kind: "souvenir", entries: [entry("souvenir", "diner")] }];
     for (const kind of ["fitness_workout", "plant"] as const) {
       render({ target: { kind, id: "x" }, itemType: undefined });

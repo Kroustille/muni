@@ -54,23 +54,6 @@ export function diffSelection(
 }
 
 /**
- * Applies a LinkPicker selection of souvenirs for `target` (an item, workout or plant): links the
- * newly chosen souvenirs and unlinks the ones the user removed.
- */
-export async function applySouvenirSelection(
-  actions: Pick<SouvenirLinkActions, "linkSouvenir" | "unlinkSouvenir">,
-  target: EntityRef,
-  before: readonly string[],
-  after: readonly string[],
-): Promise<void> {
-  const link = toSouvenirLink(target);
-  if (link === null) throw new Error(`souvenirs cannot link to ${target.kind}`);
-  const { added, removed } = diffSelection(before, after);
-  for (const id of added) await actions.linkSouvenir(id, link);
-  for (const id of removed) await actions.unlinkSouvenir(id, link);
-}
-
-/**
  * What a live picker changed, to apply to a souvenir's links as they are now (028): a link that
  * came meanwhile stays, one that left doesn't come back.
  */

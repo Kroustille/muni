@@ -7,21 +7,24 @@ import {
   Ellipsis,
   Flame,
   NotebookPen,
-  Pencil,
   Plus,
   Target,
   Trash2,
   X,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { DetailBackLink } from "@/components/DetailBackLink";
+import { DirectEditScope, useDirectEdit } from "@/components/direct-edit/direct-edit-scope";
+import { EditHint } from "@/components/direct-edit/edit-hint";
+import { GoneRestore } from "@/components/direct-edit/gone-restore";
+import { getOpenField } from "@/components/direct-edit/open-field";
+import { useLastLive } from "@/components/direct-edit/use-last-live";
 import { LinkedSection } from "@/components/links/linked-section";
 import { useUndoDelete } from "@/components/UndoToast";
 import { Button } from "@/components/ui/Button";
 import { IconButton } from "@/components/ui/IconButton";
 import { Sheet } from "@/components/ui/Sheet";
-import { TextField } from "@/components/ui/TextField";
 import {
   getFitnessProgressionUseCases,
   getFitnessSessionTemplateUseCases,
@@ -29,10 +32,11 @@ import {
 } from "@/composition/client";
 import type { RowSuggestion } from "@/application/fitness/progression";
 import { rememberExerciseId } from "@/application/fitness/recent-exercises";
+import { createWorkoutDraft } from "@/application/fitness/workout-draft";
 import { createSerialWriter } from "@/application/fitness/serial-writer";
-import { isValidTemplateTitle } from "@/application/fitness/session-template";
 import { localCalendarDate } from "@/application/fitness/today";
 import { loadTypeOf, measureOf, type ExerciseCatalogEntry } from "@/domain/fitness/catalog";
+import { dayNoteField, dayNoteName, exerciseNames } from "@/domain/fitness/exercise-identity";
 import { targetOfRow, type ExerciseTarget } from "@/domain/fitness/exercise-target";
 import { lastPerformance } from "@/domain/fitness/last-performance";
 import type { ProgressionSuggestion } from "@/domain/fitness/progression-rules";
@@ -50,6 +54,8 @@ import {
   setSetWarmup,
   toggleSetDone,
   typeInSet,
+  type RemovedExercise,
+  type RemovedSet,
 } from "@/domain/fitness/workout-edits";
 import {
   workSets,
@@ -78,6 +84,8 @@ import {
 } from "./suggestion-card";
 import { TargetSheet } from "./target-sheet";
 import { useExerciseCatalogMap } from "./use-exercise-catalog";
+import { useWorkout } from "./use-workout";
+import { AddDayNote, DayNote, WorkoutTitle, type DayNoteProps } from "./workout-texts";
 
 const TYPING_DEBOUNCE_MS = 300;
 
@@ -110,91 +118,113 @@ function recordLines(
   });
 }
 
+type History = { logs: FitnessWorkoutLog[]; templates: FitnessSessionTemplate[] };
+
 /**
- * The workout page (019 ui-routes § Workout, FR-005, FR-006, FR-020 to FR-029). The sets on
- * screen are the truth while it is open: each change shows at once and is written through one
- * serialized queue for this workout (typing after a 300 ms pause, ✓ and the rest at once), so a
- * write that resolves late never overwrites newer typing.
+ * The workout page (019 ui-routes § Workout, FR-005, FR-006, FR-020 to FR-029). Its title, and the
+ * day's notes once it is finished, are edited where they are read (028).
  */
 export function WorkoutScreen({ workoutId }: { workoutId: string }) {
-  const [loaded, setLoaded] = useState<
-    | {
-        workout: FitnessWorkoutLog | null;
-        logs: FitnessWorkoutLog[];
-        templates: FitnessSessionTemplate[];
-      }
-    | undefined
-  >();
+  return (
+    <DirectEditScope key={workoutId} owner={{ kind: "workout", id: workoutId }}>
+      <WorkoutPage id={workoutId} />
+    </DirectEditScope>
+  );
+}
 
-  const load = useCallback(async () => {
-    const [workouts, templates] = await Promise.all([
-      getFitnessWorkoutUseCases(),
-      getFitnessSessionTemplateUseCases(),
-    ]);
-    const [workout, logs, all] = await Promise.all([
-      workouts.getWorkout(workoutId),
-      workouts.listWorkouts(),
-      templates.listTemplates(),
-    ]);
-    setLoaded({
-      workout: workout === undefined || workout.deletedAt !== null ? null : workout,
-      logs,
-      templates: all.filter((template) => template.deletedAt === null),
-    });
-  }, [workoutId]);
+function WorkoutPage({ id }: { id: string }) {
+  const { workout, refresh } = useWorkout(id);
+  const { shown, removedHere, setRemovedHere } = useLastLive(workout);
+  /** Its sets are being logged or corrected: it stays, even deleted on another device. */
+  const [held, setHeld] = useState(false);
+  const lastLive = useRef(shown);
+  if (shown !== null) lastLive.current = shown;
+  const [history, setHistory] = useState<History>();
 
   useEffect(() => {
-    void load();
-  }, [load]);
+    let left = false;
+    void Promise.all([
+      getFitnessWorkoutUseCases().then((useCases) => useCases.listWorkouts()),
+      getFitnessSessionTemplateUseCases().then((useCases) => useCases.listTemplates()),
+    ]).then(([logs, templates]) => {
+      if (left) return;
+      setHistory({ logs, templates: templates.filter((row) => row.deletedAt === null) });
+    });
+    return () => {
+      left = true;
+    };
+  }, [id]);
 
-  if (loaded === undefined) return null;
-  if (loaded.workout === null) {
-    return (
-      <div className="mx-auto max-w-lg p-4" data-testid="fitness-workout-editor">
-        <DetailBackLink href="/fitness" label={t("fitness.workout.back")} />
-        <p className="mt-4 text-sourdine">{t("fitness.sessions.notFound")}</p>
-      </div>
-    );
-  }
+  if (workout === undefined || history === undefined || removedHere) return null;
+  const live = shown ?? (held ? lastLive.current : null);
+  if (live === null) return <GoneWorkout id={id} exists={workout !== null} />;
   return (
     <WorkoutBody
-      key={loaded.workout.id}
-      initial={loaded.workout}
-      logs={loaded.logs}
-      templates={loaded.templates}
+      workout={live}
+      refresh={refresh}
+      logs={history.logs}
+      templates={history.templates}
+      onHeld={setHeld}
+      onRemoved={setRemovedHere}
     />
   );
 }
 
-function WorkoutBody({
-  initial,
-  logs,
-  templates,
-}: {
-  initial: FitnessWorkoutLog;
+/** Deleted, or never there. */
+function GoneWorkout({ id, exists }: { id: string; exists: boolean }) {
+  return (
+    <main className="mx-auto max-w-lg p-4" data-testid="fitness-workout-editor">
+      <DetailBackLink href="/fitness" label={t("fitness.workout.back")} />
+      <div className="flex flex-col items-center gap-4 py-12 text-center">
+        <p role="status" className="text-sourdine" data-testid="fitness-workout-gone">
+          {t(exists ? "edit.gone" : "fitness.sessions.notFound")}
+        </p>
+        {exists ? <GoneRestore owner={{ kind: "workout", id }} /> : null}
+      </div>
+    </main>
+  );
+}
+
+type WorkoutBodyProps = {
+  /** As stored now: a title or a note edited, « Annuler », a sync. */
+  workout: FitnessWorkoutLog;
+  refresh(): Promise<FitnessWorkoutLog | null>;
   logs: FitnessWorkoutLog[];
   templates: FitnessSessionTemplate[];
-}) {
-  const id = initial.id;
+  onHeld(held: boolean): void;
+  onRemoved(removed: boolean): void;
+};
+
+/**
+ * Three ways of being on the page. `read`: what the device stores. `live` and `edit`: the sets on
+ * screen are the truth, in a draft. The live ones are written at each change through one queue
+ * (typing after a 300 ms pause, ✓ and the rest at once), so a write that resolves late never
+ * overwrites newer typing; those being corrected are written by « OK ».
+ */
+function WorkoutBody({ workout, refresh, logs, templates, onHeld, onRemoved }: WorkoutBodyProps) {
+  const { id } = workout;
   const router = useRouter();
   const catalog = useExerciseCatalogMap();
   const { showUndo } = useUndoDelete();
-  const [stored, setStored] = useState(initial);
-  const [exercises, setExercises] = useState(initial.loggedExercises);
-  const latest = useRef(initial.loggedExercises);
-  const [mode, setMode] = useState<Mode>(initial.status === "in_progress" ? "live" : "read");
-  const [editStart, setEditStart] = useState<LoggedExercise[] | null>(null);
-  const [details, setDetails] = useState({
-    title: initial.title,
-    calendarDate: initial.calendarDate,
-  });
-  const [saveFailed, setSaveFailed] = useState(false);
+  const { openField } = useDirectEdit();
+  const [mode, setMode] = useState<Mode>(workout.status === "in_progress" ? "live" : "read");
+  const modeNow = useRef(mode);
+  const enter = (next: Mode) => {
+    modeNow.current = next;
+    setMode(next);
+  };
+  const [draft] = useState(() =>
+    createWorkoutDraft(mode === "live" ? workout.loggedExercises : null),
+  );
+  const [drafted, setDrafted] = useState(draft.exercises);
+  const [day, setDay] = useState({ from: workout.calendarDate, to: workout.calendarDate });
+  /** Something could not be written. « Réessayer » writes the sets again, unless told otherwise. */
+  const [failed, setFailed] = useState<{ again?: () => void } | null>(null);
   const [finished, setFinished] = useState<FitnessWorkoutLog | null>(null);
   const [template, setTemplate] = useState<FitnessSessionTemplate | undefined>(() =>
-    templates.find((row) => row.id === initial.sessionTemplateId),
+    templates.find((row) => row.id === workout.sessionTemplateId),
   );
   const [menuOpen, setMenuOpen] = useState(false);
-  const [renameOpen, setRenameOpen] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [setMenu, setSetMenu] = useState<{ exercise: number; set: number } | null>(null);
   const [exerciseMenu, setExerciseMenu] = useState<number | null>(null);
@@ -211,8 +241,27 @@ function WorkoutBody({
       }),
     [],
   );
-  const minutes = useMinutesSince(stored.startedAt, mode === "live");
-  const templateId = stored.sessionTemplateId;
+  const minutes = useMinutesSince(workout.startedAt, mode === "live");
+  const templateId = workout.sessionTemplateId;
+
+  // A note whose exercise is removed on another device stays on screen until it is left.
+  const stored = useRef(workout.loggedExercises);
+  const typedName = openField === null ? null : dayNoteName(openField);
+  if (typedName === null || exerciseNames(workout.loggedExercises).includes(typedName)) {
+    stored.current = workout.loggedExercises;
+  }
+  const exercises = drafted ?? stored.current;
+  const names = exerciseNames(exercises);
+
+  const holding = mode !== "read" || finished !== null;
+  useLayoutEffect(() => onHeld(holding), [holding, onHeld]);
+
+  // The notes aren't edited during « Modifier »: « Annuler » of one, or a sync, still shows.
+  useEffect(() => {
+    if (mode !== "edit") return;
+    draft.followNotes(workout.loggedExercises);
+    setDrafted(draft.exercises);
+  }, [draft, mode, workout.loggedExercises]);
 
   const loadSuggestions = useCallback(async () => {
     if (templateId === null) return;
@@ -220,47 +269,69 @@ function WorkoutBody({
     setSuggestions(await uc.suggestionsForTemplate(templateId));
   }, [templateId]);
 
+  const startedLive = useRef(mode === "live");
   useEffect(() => {
-    if (initial.status === "in_progress") void loadSuggestions();
-  }, [initial.status, loadSuggestions]);
+    if (startedLive.current) void loadSuggestions();
+  }, [loadSuggestions]);
 
-  /** Every write of this workout goes through the same queue, in order. */
+  /** Every write of this page goes through the same queue, in order. False: not written. */
   const enqueue = useCallback(
-    async <T,>(write: () => Promise<T>, field?: string): Promise<T | undefined> => {
+    async <T,>(
+      write: () => Promise<T>,
+      options: { field?: string; again?: () => void } = {},
+    ): Promise<{ value: T } | false> => {
+      const { field, again } = options;
       const result = await writer.enqueue(id, write, { field });
-      if (result.status === "failed") setSaveFailed(true);
-      if (result.status === "written") {
-        setSaveFailed(false);
-        return result.value;
-      }
-      return undefined;
+      if (result.status === "failed") setFailed({ again });
+      if (result.status !== "written") return false;
+      // Another write that succeeds doesn't make up for sets that failed.
+      if (modeNow.current !== "live" || !draft.unsaved) setFailed(null);
+      return { value: result.value };
     },
-    [id, writer],
+    [draft, id, writer],
   );
 
   const writeExercises = useCallback(() => {
     clearTimeout(timer.current);
     timer.current = undefined;
-    return enqueue(async () => {
-      const uc = await getFitnessWorkoutUseCases();
-      return uc.updateLoggedExercises(id, latest.current);
-    }, "loggedExercises");
-  }, [enqueue, id]);
+    return enqueue(
+      async () => {
+        const uc = await getFitnessWorkoutUseCases();
+        return draft.save((exercises, from) => uc.updateLoggedExercises(id, exercises, { from }));
+      },
+      { field: "loggedExercises" },
+    );
+  }, [draft, enqueue, id]);
 
-  // Leaving the page writes what is still waiting for its pause.
+  // Leaving the page writes what is still waiting for its pause, or could not be written.
   useEffect(
     () => () => {
-      if (timer.current !== undefined) void writeExercises();
+      if (modeNow.current === "live" && draft.unsaved) void writeExercises();
     },
-    [writeExercises],
+    [draft, writeExercises],
   );
 
+  /** The live sets, all on the device; false when they could not be written. */
+  const writeAll = async (): Promise<boolean> => {
+    if (draft.unsaved) await writeExercises();
+    await writer.flush(id);
+    return !draft.unsaved;
+  };
+
   const apply = (edit: Edit, options: { typing?: boolean } = {}) => {
-    const next = edit(latest.current);
-    if (next === latest.current) return;
-    latest.current = next;
-    setExercises(next);
-    if (mode !== "live") return;
+    if (modeNow.current === "read") {
+      // « Annuler », pressed once « OK » or « Terminer » has closed the draft.
+      const undo = () =>
+        void enqueue(
+          async () => (await getFitnessWorkoutUseCases()).editLoggedExercises(id, edit),
+          { again: undo },
+        );
+      undo();
+      return;
+    }
+    if (!draft.edit(edit)) return;
+    setDrafted(draft.exercises);
+    if (modeNow.current !== "live") return;
     clearTimeout(timer.current);
     if (options.typing === true) {
       timer.current = setTimeout(() => void writeExercises(), TYPING_DEBOUNCE_MS);
@@ -280,19 +351,19 @@ function WorkoutBody({
           logs,
           exerciseId: exercise.exerciseId,
           templateExerciseKey: exercise.templateExerciseKey,
-          sessionTemplateId: stored.sessionTemplateId,
+          sessionTemplateId: workout.sessionTemplateId,
           excludeWorkoutId: id,
         }),
       ),
-    [exercises, logs, stored.sessionTemplateId, id],
+    [exercises, logs, workout.sessionTemplateId, id],
   );
   const beaten = useMemo(
     () =>
-      recordsBeaten({ ...stored, loggedExercises: exercises }, logs, (exerciseId) => {
+      recordsBeaten({ ...workout, loggedExercises: exercises }, logs, (exerciseId) => {
         const entry = catalog.get(exerciseId);
         return { loadType: loadTypeOf(entry), measure: measureOf(entry) };
       }),
-    [stored, exercises, logs, catalog],
+    [workout, exercises, logs, catalog],
   );
   const templateRowOf = (exercise: LoggedExercise): TemplateExercise | undefined =>
     exercise.templateExerciseKey == null
@@ -300,7 +371,9 @@ function WorkoutBody({
       : template?.templateExercises.find((row) => row.key === exercise.templateExerciseKey);
 
   const deleteSet = (at: { exercise: number; set: number }) => {
-    let removed: ReturnType<typeof removeSet>["removed"] = null;
+    const removal = draft.removal();
+    const name = names[at.exercise];
+    let removed = null as RemovedSet | null;
     apply((current) => {
       const result = removeSet(current, at);
       removed = result.removed;
@@ -311,12 +384,22 @@ function WorkoutBody({
     showUndo({
       message: t("fitness.workout.setDeleted"),
       actionLabel: t("action.undo"),
-      onUndo: () => apply((current) => restoreSet(current, restored)),
+      onUndo: () => {
+        if (!removal.stands()) return;
+        apply((current) => {
+          // By name: its exercise may have been moved since.
+          const exerciseIndex = exerciseNames(current).indexOf(name ?? "");
+          return exerciseIndex === -1
+            ? current
+            : restoreSet(current, { ...restored, exerciseIndex });
+        });
+      },
     });
   };
 
   const removeExerciseAt = (index: number) => {
-    let removed: ReturnType<typeof removeExercise>["removed"] = null;
+    const removal = draft.removal();
+    let removed = null as RemovedExercise | null;
     apply((current) => {
       const result = removeExercise(current, index);
       removed = result.removed;
@@ -327,16 +410,21 @@ function WorkoutBody({
     showUndo({
       message: t("fitness.workout.exerciseRemoved"),
       actionLabel: t("action.undo"),
-      onUndo: () => apply((current) => restoreExercise(current, restored)),
+      onUndo: () => {
+        if (removal.stands()) apply((current) => restoreExercise(current, restored));
+      },
     });
   };
 
   const deleteWorkout = async () => {
+    await getOpenField()?.leave();
     commitNow();
-    await enqueue(async () => {
-      const uc = await getFitnessWorkoutUseCases();
-      await uc.deleteWorkout(id);
-    });
+    const deleted = await enqueue(
+      async () => (await getFitnessWorkoutUseCases()).deleteWorkout(id),
+      { again: () => void deleteWorkout() },
+    );
+    if (deleted === false) return;
+    onRemoved(true);
     router.push("/fitness");
     showUndo({
       message: t("fitness.workout.deleted"),
@@ -349,104 +437,107 @@ function WorkoutBody({
     });
   };
 
-  const saveDetails = async (patch: { title?: string; calendarDate?: string }) => {
-    const saved = await enqueue(async () => {
-      const uc = await getFitnessWorkoutUseCases();
-      return uc.updateWorkoutDetails(id, patch);
-    }, "details");
-    if (saved !== undefined) {
-      setStored((current) => ({
-        ...current,
-        title: saved.title,
-        calendarDate: saved.calendarDate,
-      }));
-    }
-  };
-
   const saveAsSession = async () => {
-    commitNow();
-    const created = await enqueue(async () => {
-      const uc = await getFitnessWorkoutUseCases();
-      return uc.saveWorkoutAsTemplate(id);
-    });
-    if (created === undefined) return;
+    // The séance takes the title as typed.
+    await getOpenField()?.leave();
+    const created = await enqueue(
+      async () => (await getFitnessWorkoutUseCases()).saveWorkoutAsTemplate(id),
+      { again: () => void saveAsSession() },
+    );
+    if (created === false) return;
     showUndo({
       message: t("fitness.history.savedAsSession"),
       actionLabel: t("action.cancel"),
       onUndo: async () => {
         const uc = await getFitnessSessionTemplateUseCases();
-        await uc.deleteTemplate(created.id);
+        await uc.deleteTemplate(created.value.id);
       },
     });
   };
 
   const complete = async () => {
-    commitNow();
-    const done = await enqueue(async () => {
-      const uc = await getFitnessWorkoutUseCases();
-      return uc.completeWorkout(id);
-    });
-    if (done === undefined) return;
-    setStored(done);
-    setMode("read");
-    await loadSuggestions();
-    setFinished(done);
+    await getOpenField()?.leave();
+    // Never finished without its last sets: the line above says they could not be written.
+    if (!(await writeAll())) return;
+    const done = await enqueue(
+      async () => (await getFitnessWorkoutUseCases()).completeWorkout(id),
+      { again: () => void complete() },
+    );
+    if (done === false) return;
+    await Promise.all([refresh(), loadSuggestions().catch(() => undefined)]);
+    draft.close();
+    enter("read");
+    setDrafted(null);
+    setFinished(done.value);
     window.scrollTo({ top: 0 });
   };
 
   const saveRecovery = (recovery: RecoveryCheckIn | null) =>
-    void enqueue(async () => {
-      const uc = await getFitnessWorkoutUseCases();
-      return uc.updateRecovery(id, recovery);
-    }, "recovery");
+    void enqueue(async () => (await getFitnessWorkoutUseCases()).updateRecovery(id, recovery), {
+      field: "recovery",
+      again: () => saveRecovery(recovery),
+    });
 
-  const startEdit = () => {
-    setEditStart(latest.current);
-    setDetails({ title: stored.title, calendarDate: stored.calendarDate });
-    setMode("edit");
+  const startEdit = async () => {
+    // One way of editing at a time: the open note is saved first, and stays open if it can't be.
+    const left = await getOpenField()?.leave();
+    if (left?.kind === "kept") return;
+    const row = await refresh();
+    if (row === null || row.deletedAt !== null || modeNow.current !== "read") return;
+    draft.open(row.loggedExercises);
+    setDrafted(draft.exercises);
+    setDay({ from: row.calendarDate, to: row.calendarDate });
+    enter("edit");
   };
 
-  const cancelEdit = () => {
-    if (editStart !== null) {
-      latest.current = editStart;
-      setExercises(editStart);
-    }
-    setEditStart(null);
-    setMode("read");
+  const endEdit = (options?: { givenUp: boolean }) => {
+    draft.close(options);
+    enter("read");
+    setDrafted(null);
+    setFailed(null);
   };
 
   const finishEdit = async () => {
-    await writeExercises();
-    const patch: { title?: string; calendarDate?: string } = {};
-    if (details.title.trim() !== stored.title) patch.title = details.title.trim();
-    if (details.calendarDate !== stored.calendarDate) patch.calendarDate = details.calendarDate;
-    if (Object.keys(patch).length > 0) await saveDetails(patch);
-    setEditStart(null);
-    setMode("read");
+    const calendarDate = day.to === day.from ? undefined : day.to;
+    const saved = await enqueue(async () => {
+      const uc = await getFitnessWorkoutUseCases();
+      return draft.save((exercises, from) =>
+        uc.correctWorkout(id, { exercises, from, calendarDate }),
+      );
+    });
+    // What was corrected stays on screen until it is on the device.
+    if (saved === false) return;
+    await refresh();
+    endEdit();
   };
 
   /** The séance row's target and note, as on the séance page; the target is also today's snapshot. */
   const saveTarget = async (index: number, target: ExerciseTarget, note: string) => {
-    const exercise = latest.current[index];
+    const exercise = exercises[index];
     const row = exercise === undefined ? undefined : templateRowOf(exercise);
     if (template === undefined || row === undefined) return;
-    const rowIndex = template.templateExercises.indexOf(row);
+    const ref = row.key ?? template.templateExercises.indexOf(row);
     const uc = await getFitnessSessionTemplateUseCases();
-    const result = await uc.setExerciseTarget(template.id, rowIndex, target);
+    const result = await uc.setExerciseTarget(template.id, ref, target);
     if (!result.ok) return;
     setTemplate(result.template);
     apply((current) => setExerciseSnapshot(current, index, target));
     if (note !== (row.notes ?? "").trim()) {
-      setTemplate(await uc.setExerciseNotes(template.id, rowIndex, note));
+      setTemplate(await uc.setExerciseNotes(template.id, ref, note));
     }
   };
 
   const snapshotFor = (suggestion: ProgressionSuggestion) =>
-    latest.current.findIndex(
+    (draft.exercises ?? exercises).findIndex(
       (exercise) =>
         exercise.templateExerciseKey === suggestion.templateExerciseKey &&
         exercise.exerciseId === suggestion.to.exerciseId,
     );
+  const tryAgain = () => {
+    if (failed?.again !== undefined) failed.again();
+    else void (mode === "edit" ? finishEdit() : writeExercises());
+  };
+
   const suggestionActions = useSuggestionActions({
     onChange: () => void loadSuggestions(),
     onApplied:
@@ -474,11 +565,11 @@ function WorkoutBody({
     )?.suggestion;
 
   const editable = mode !== "read";
-  const summary = workoutSummary({ ...stored, loggedExercises: exercises });
+  const summary = workoutSummary({ ...workout, loggedExercises: exercises });
 
   if (finished !== null) {
     return (
-      <div className="mx-auto max-w-lg p-4">
+      <main className="mx-auto max-w-lg p-4">
         <FinishSummary
           workout={finished}
           durationMinutes={workoutDurationMinutes(finished)}
@@ -527,7 +618,7 @@ function WorkoutBody({
           }
           onRecovery={saveRecovery}
         />
-      </div>
+      </main>
     );
   }
 
@@ -535,26 +626,20 @@ function WorkoutBody({
     mode === "live"
       ? t("fitness.workout.elapsed", { minutes })
       : summary.durationMinutes === null
-        ? formatCalendarDateFr(stored.calendarDate, localCalendarDate())
+        ? formatCalendarDateFr(workout.calendarDate, localCalendarDate())
         : t("fitness.workout.finishedMeta", {
-            date: formatCalendarDateFr(stored.calendarDate, localCalendarDate()),
+            date: formatCalendarDateFr(workout.calendarDate, localCalendarDate()),
             duration: t("fitness.unit.minutes", { value: summary.durationMinutes }),
           });
 
   const menuActions: SheetAction[] = [
-    {
-      label: t("fitness.workout.rename"),
-      icon: <Pencil className="size-5" strokeWidth={1.75} />,
-      testId: "fitness-workout-action-rename",
-      onSelect: () => setRenameOpen(true),
-    },
     ...(mode === "read"
       ? [
           {
             label: t("fitness.workout.edit"),
             icon: <NotebookPen className="size-5" strokeWidth={1.75} />,
             testId: "fitness-workout-action-edit",
-            onSelect: startEdit,
+            onSelect: () => void startEdit(),
           },
           {
             label: t("fitness.workout.saveAsSession"),
@@ -645,15 +730,22 @@ function WorkoutBody({
           },
         ];
 
+  const noteProps = (exercise: LoggedExercise, name: string): DayNoteProps => ({
+    workoutId: id,
+    field: dayNoteField(name),
+    exercise: exerciseName(catalog, exercise.exerciseId, exercise.nameFrSnapshot),
+    note: exercise.note,
+  });
+
   const targetExercise = targetFor === null ? undefined : exercises[targetFor];
   const targetRow = targetExercise === undefined ? undefined : templateRowOf(targetExercise);
 
   return (
-    <div
+    <main
       className="mx-auto max-w-lg p-4"
       data-testid="fitness-workout-editor"
       data-mode={mode}
-      data-status={stored.status}
+      data-status={workout.status}
     >
       <div className="flex items-center justify-between gap-2">
         <DetailBackLink href="/fitness" label={t("fitness.workout.back")} />
@@ -667,28 +759,44 @@ function WorkoutBody({
         ) : null}
       </div>
 
-      {mode === "edit" ? (
-        <WorkoutDetailsForm details={details} onChange={setDetails} />
-      ) : (
-        <header className="mt-1">
-          <h1 data-testid="fitness-workout-title">{stored.title}</h1>
+      <header className="mt-1">
+        {mode === "edit" ? (
+          <h1
+            className="text-2xl leading-[1.1] tracking-[-0.01em] wrap-anywhere"
+            data-testid="fitness-workout-title"
+          >
+            {workout.title}
+          </h1>
+        ) : (
+          <WorkoutTitle workout={workout} live={mode === "live"} />
+        )}
+        {mode === "edit" ? (
+          <WorkoutDay day={day.to} onChange={(to) => setDay({ ...day, to })} />
+        ) : (
           <p
             className="mt-1 text-sm text-sourdine"
             data-testid={mode === "live" ? "fitness-workout-elapsed" : "fitness-workout-finished"}
           >
             {meta}
           </p>
-        </header>
-      )}
+        )}
+      </header>
 
-      {saveFailed ? (
+      {/* Not between two sets: it would move them. */}
+      {mode === "read" ? (
+        <div className="mt-2">
+          <EditHint />
+        </div>
+      ) : null}
+
+      {failed !== null ? (
         <p
           role="status"
           className="mt-3 flex items-center justify-between gap-2 rounded-control bg-aube-pale px-3 py-2 text-sm text-encre"
           data-testid="fitness-workout-save-failed"
         >
           {t("fitness.workout.saveFailed")}
-          <Button variant="quiet" size="sm" onClick={() => void writeExercises()}>
+          <Button variant="quiet" size="sm" onClick={tryAgain}>
             {t("fitness.action.retry")}
           </Button>
         </p>
@@ -697,7 +805,7 @@ function WorkoutBody({
       <div className="mt-4 flex flex-col gap-3">
         {exercises.map((exercise, index) => (
           <ExerciseCard
-            key={`${exercise.templateExerciseKey ?? exercise.exerciseId}-${index}`}
+            key={names[index]}
             exercise={exercise}
             testSuffix={String(index)}
             entry={catalog.get(exercise.exerciseId)}
@@ -705,6 +813,12 @@ function WorkoutBody({
             last={lasts[index] ?? null}
             personalRecord={beaten.has(exercise.exerciseId)}
             templateNote={templateRowOf(exercise)?.notes}
+            dayNote={
+              mode === "read" ? <DayNote {...noteProps(exercise, names[index]!)} /> : undefined
+            }
+            corner={
+              mode === "read" ? <AddDayNote {...noteProps(exercise, names[index]!)} /> : undefined
+            }
             editable={editable}
             suggestion={(() => {
               const found = mode === "live" ? inlineSuggestion(exercise) : undefined;
@@ -743,11 +857,11 @@ function WorkoutBody({
       {editable ? (
         <Button
           variant="quiet"
-          className="mt-2 -ml-2"
+          className="mt-2 -ml-2 max-w-full text-left whitespace-normal"
           data-testid="fitness-workout-add-exercise"
           onClick={() => setPickerOpen(true)}
         >
-          <Plus className="size-5" strokeWidth={1.75} aria-hidden />
+          <Plus className="size-5 shrink-0" strokeWidth={1.75} aria-hidden />
           {t("fitness.workout.addExercise")}
         </Button>
       ) : null}
@@ -767,7 +881,7 @@ function WorkoutBody({
             variant="secondary"
             fullWidth
             data-testid="fitness-workout-edit"
-            onClick={startEdit}
+            onClick={() => void startEdit()}
           >
             {t("fitness.workout.edit")}
           </Button>
@@ -776,7 +890,6 @@ function WorkoutBody({
             <Button
               fullWidth
               size="lg"
-              disabled={!isValidTemplateTitle(details.title)}
               data-testid="fitness-workout-edit-done"
               onClick={() => void finishEdit()}
             >
@@ -786,7 +899,7 @@ function WorkoutBody({
               variant="quiet"
               fullWidth
               data-testid="fitness-workout-edit-cancel"
-              onClick={cancelEdit}
+              onClick={() => endEdit({ givenUp: true })}
             >
               {t("fitness.workout.editCancel")}
             </Button>
@@ -797,13 +910,13 @@ function WorkoutBody({
       {/* 015 T1526: souvenirs linked to this workout, « Relier à… » and « Créer un souvenir ». */}
       {mode === "read" ? (
         <div className="mt-6">
-          <LinkedSection target={{ kind: "fitness_workout", id: stored.id }} />
+          <LinkedSection target={{ kind: "fitness_workout", id }} />
         </div>
       ) : null}
 
       <ActionsSheet
         open={menuOpen}
-        title={stored.title}
+        title={workout.title}
         onClose={() => setMenuOpen(false)}
         testId="fitness-workout-actions"
         actions={menuActions}
@@ -825,12 +938,6 @@ function WorkoutBody({
         onClose={() => setExerciseMenu(null)}
         testId="fitness-exercise-actions"
         actions={exerciseActions}
-      />
-      <RenameSheet
-        open={renameOpen}
-        title={stored.title}
-        onClose={() => setRenameOpen(false)}
-        onSave={(title) => void saveDetails({ title })}
       />
       <DayNoteSheet
         open={noteFor !== null}
@@ -883,116 +990,29 @@ function WorkoutBody({
           ]);
         }}
       />
-    </div>
+    </main>
   );
 }
 
-function WorkoutDetailsForm({
-  details,
-  onChange,
-}: {
-  details: { title: string; calendarDate: string };
-  onChange: (details: { title: string; calendarDate: string }) => void;
-}) {
+function WorkoutDay({ day, onChange }: { day: string; onChange(day: string): void }) {
   const id = useId();
   return (
-    <div className="mt-2 flex flex-col gap-3">
-      <TextField
-        label={t("fitness.workout.renameLabel")}
-        value={details.title}
-        maxLength={200}
-        className="text-base"
-        data-testid="fitness-workout-edit-title"
-        error={isValidTemplateTitle(details.title) ? undefined : t("fitness.sessions.titleBlank")}
-        onChange={(event) => onChange({ ...details, title: event.target.value })}
-      />
-      <div className="flex flex-col gap-1">
-        <label htmlFor={`${id}-date`} className="text-sm text-sourdine">
-          {t("fitness.workout.dateLabel")}
-        </label>
-        <input
-          id={`${id}-date`}
-          type="date"
-          value={details.calendarDate}
-          max={localCalendarDate()}
-          data-testid="fitness-workout-edit-date"
-          onChange={(event) => {
-            if (event.target.value !== "")
-              onChange({ ...details, calendarDate: event.target.value });
-          }}
-          className="min-h-11 rounded-control border border-trait bg-carte px-3 text-base text-encre"
-        />
-      </div>
-    </div>
-  );
-}
-
-function RenameSheet({
-  open,
-  title,
-  onClose,
-  onSave,
-}: {
-  open: boolean;
-  title: string;
-  onClose: () => void;
-  onSave: (title: string) => void;
-}) {
-  if (!open) return null;
-  return <RenameSheetBody title={title} onClose={onClose} onSave={onSave} />;
-}
-
-function RenameSheetBody({
-  title,
-  onClose,
-  onSave,
-}: {
-  title: string;
-  onClose: () => void;
-  onSave: (title: string) => void;
-}) {
-  const [value, setValue] = useState(title);
-  const valid = isValidTemplateTitle(value);
-  const save = () => {
-    if (!valid) return;
-    if (value.trim() !== title) onSave(value.trim());
-    onClose();
-  };
-  return (
-    <Sheet
-      open
-      onClose={onClose}
-      title={t("fitness.workout.rename")}
-      testId="fitness-workout-rename-sheet"
-      footer={
-        <Button
-          fullWidth
-          disabled={!valid}
-          data-testid="fitness-workout-rename-done"
-          onClick={save}
-        >
-          {t("fitness.workout.editDone")}
-        </Button>
-      }
-    >
-      <form
-        className="pb-2"
-        onSubmit={(event) => {
-          event.preventDefault();
-          save();
+    <div className="mt-2 flex flex-col gap-1">
+      <label htmlFor={`${id}-date`} className="text-sm text-sourdine">
+        {t("fitness.workout.dateLabel")}
+      </label>
+      <input
+        id={`${id}-date`}
+        type="date"
+        value={day}
+        max={localCalendarDate()}
+        data-testid="fitness-workout-edit-date"
+        onChange={(event) => {
+          if (event.target.value !== "") onChange(event.target.value);
         }}
-      >
-        <TextField
-          label={t("fitness.workout.renameLabel")}
-          value={value}
-          maxLength={200}
-          className="text-base"
-          data-testid="fitness-workout-rename-title"
-          error={valid ? undefined : t("fitness.sessions.titleBlank")}
-          onChange={(event) => setValue(event.target.value)}
-        />
-      </form>
-    </Sheet>
+        className="min-h-11 w-full min-w-0 overflow-hidden rounded-control border border-trait bg-carte px-3 text-base text-encre"
+      />
+    </div>
   );
 }
 

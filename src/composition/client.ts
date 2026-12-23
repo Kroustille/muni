@@ -825,6 +825,7 @@ function buildClientContext(): Promise<ClientContext> {
         cultures: cultureUseCases,
         readingGoals: readingSettingsUseCases,
         sessionTemplates: fitnessSessionTemplateUseCases,
+        workouts: fitnessWorkoutUseCases,
         peoplePlaces: peoplePlaces.peoplePlacesUseCases,
         stores: memoriesGrowthSync.memoriesGrowthStores,
         withoutCelebrations: runAsUndo,

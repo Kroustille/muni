@@ -10,6 +10,7 @@ import type { CompositionPatch } from "@/application/music-practice/composition"
 import type { EditedSession, SessionPatch } from "@/application/music-practice/composition-session";
 import type { SessionTemplatePatch } from "@/application/fitness/session-template";
 import type { PracticeExercisePatch } from "@/application/music-practice/exercise";
+import type { WorkoutTexts, WorkoutTextsPatch } from "@/application/fitness/workout-texts";
 import type { NamedEntityPatch } from "@/application/people-places/people-places-use-cases";
 import type { CulturePatch } from "@/application/plants-garden/culture-use-cases";
 import type { PlantPatch } from "@/application/plants-garden/plant-use-cases";
@@ -60,7 +61,8 @@ export type OwnerKind =
   | "plant"
   | "culture"
   | "reading_goal"
-  | "session_template";
+  | "session_template"
+  | "workout";
 export type OwnerRef = { kind: OwnerKind; id: string };
 export type FieldRef = { owner: OwnerRef; field: string };
 
@@ -145,6 +147,11 @@ export type FieldEdit =
   | {
       owner: { kind: "session_template"; id: string };
       change: (current: FitnessSessionTemplate) => SessionTemplatePatch;
+    }
+  /** A séance done, or being done: its title and « Note du jour » of each exercise. */
+  | {
+      owner: { kind: "workout"; id: string };
+      change: (current: WorkoutTexts) => WorkoutTextsPatch;
     };
 
 export type UndoStep =

@@ -30,6 +30,13 @@ export class InMemoryFitnessWorkoutRepository implements FitnessWorkoutRepositor
     return log;
   }
 
+  async update(id: string, change: (log: FitnessWorkoutLog) => FitnessWorkoutLog | null) {
+    const before = await this.get(id);
+    if (before === undefined) return undefined;
+    const after = change(before);
+    return { before, after: after === null ? before : await this.upsert(after) };
+  }
+
   subscribe(): () => void {
     return () => {};
   }

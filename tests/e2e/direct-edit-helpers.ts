@@ -8,6 +8,7 @@ import { ideaTitleFromText } from "../../src/domain/ideas/idea-text";
 import type { BookQuote } from "../../src/domain/book-quote";
 import { newCookbook, type Cookbook } from "../../src/domain/cookbook";
 import type { FitnessSessionTemplate } from "../../src/domain/fitness/session-template";
+import type { FitnessWorkoutLog, LoggedExercise } from "../../src/domain/fitness/workout-log";
 import { periodForPreset, type Goal } from "../../src/domain/goal";
 import type { DjSet } from "../../src/domain/dj-set";
 import type { Item, NewItemInput } from "../../src/domain/item";
@@ -1040,5 +1041,52 @@ export const seedFullSession = (
       },
       { exerciseId: "pompes", key: randomUUID(), defaultSetCount: 3, targetReps: 15 },
     ],
+    ...more,
+  });
+
+/** An exercise of a workout: two sets of squats, without a note. */
+export const loggedSquat = (more: Partial<LoggedExercise> = {}): LoggedExercise => ({
+  exerciseId: "squat-barre",
+  nameFrSnapshot: "Squat à la barre",
+  sets: [
+    { reps: 5, chargeKg: 80, done: true },
+    { reps: 5, chargeKg: 80, done: true },
+  ],
+  ...more,
+});
+
+/** A finished workout with a title and its sets. Open `/fitness/workout/{id}`. */
+export async function seedBareWorkout(
+  page: Page,
+  more: Partial<FitnessWorkoutLog> = {},
+): Promise<FitnessWorkoutLog> {
+  const day = parisDateKey(-1);
+  const workout: FitnessWorkoutLog = {
+    id: randomUUID(),
+    status: "completed",
+    calendarDate: day,
+    sessionTemplateId: null,
+    scheduledSessionId: null,
+    title: "Jambes",
+    startedAt: `${day}T17:00:00.000Z`,
+    completedAt: `${day}T17:45:00.000Z`,
+    catalogVersion: 1,
+    loggedExercises: [loggedSquat()],
+    recovery: null,
+    deletedAt: null,
+    fieldsUpdatedAt: {},
+    ...more,
+  };
+  await seedLocal(page, { fitnessWorkoutLogs: [workout] });
+  return workout;
+}
+
+/** The same with a note of the day. */
+export const seedFullWorkout = (
+  page: Page,
+  more: Partial<FitnessWorkoutLog> = {},
+): Promise<FitnessWorkoutLog> =>
+  seedBareWorkout(page, {
+    loggedExercises: [loggedSquat({ note: "Dos droit.\nDescendre plus lentement." })],
     ...more,
   });

@@ -39,8 +39,8 @@ const box = (page: Page, field: string) =>
 /** What the page offers, with the names of the table. */
 async function namesOf(page: Page): ReturnType<typeof fieldNames> {
   const { fields, adds } = await fieldNames(page);
-  const family = (name: string) => name.replace(/^(quote|lineTrack):.+$/u, `$1:${FAMILY}`);
-  return { fields: fields.map(family), adds };
+  const family = (name: string) => name.replace(/^(quote|lineTrack|dayNote):.+$/u, `$1:${FAMILY}`);
+  return { fields: fields.map(family), adds: adds.map(family) };
 }
 
 async function openPage(page: Page, walk: Walk, path: string): Promise<void> {
@@ -74,14 +74,22 @@ async function change(page: Page, opened: Locator, how: Change): Promise<void> {
   await expect(page.getByRole("dialog")).toHaveCount(0);
 }
 
+/** The field's own name: of a family, the first one shown, or offered by its « + ». */
+async function nameOf(page: Page, field: string): Promise<string> {
+  if (!field.endsWith(FAMILY)) return field;
+  const start = field.slice(0, -FAMILY.length);
+  const first = box(page, field)
+    .or(page.locator(`[data-add^="${start}"]`))
+    .first();
+  return first.evaluate((el: HTMLElement) => (el.dataset.field ?? el.dataset.add)!);
+}
+
 /** Changes the field with its own gesture, then undoes it: the device holds what it held. */
 async function walkField(page: Page, walk: Walk, id: string, row: FieldRow): Promise<void> {
   const how = row.change;
   if (how === undefined) throw new Error(`« ${row.field} » is built: give it its \`change\``);
   const before = await walk.stored(page, id);
-  const name = row.field.endsWith(FAMILY)
-    ? (await box(page, row.field).first().getAttribute("data-field"))!
-    : row.field;
+  const name = await nameOf(page, row.field);
   await change(page, await openField(page, name), how);
   if (row.back !== undefined) {
     await expect.poll(() => walk.stored(page, id)).not.toEqual(before);
@@ -112,8 +120,8 @@ async function walkNumber(page: Page, walk: Walk, id: string, row: FieldRow): Pr
 }
 
 /** One way to edit: the page itself. */
-async function expectNoForm(page: Page): Promise<void> {
-  for (const name of [t("action.edit"), t("action.save")]) {
+async function expectNoForm(page: Page, { keepsEdit }: PageRow): Promise<void> {
+  for (const name of keepsEdit ? [t("action.save")] : [t("action.edit"), t("action.save")]) {
     await expect(page.getByRole("button", { name, exact: true })).toHaveCount(0);
     await expect(page.getByRole("link", { name, exact: true })).toHaveCount(0);
   }
@@ -146,7 +154,7 @@ for (const row of builtPages) {
         await expect(box(page, field), field).toHaveAttribute("data-pattern", pattern);
       }
       await expect(page.getByTestId("edit-add-line")).toHaveCount(0);
-      await expectNoForm(page);
+      await expectNoForm(page, row);
 
       for (const field of row.fields) {
         await test.step(field.field, () => walkField(page, walk, id, field));
@@ -170,7 +178,7 @@ for (const row of builtPages) {
         await page.getByTestId("edit-add-more").tap();
         await expect.poll(() => namesOf(page)).toEqual({ fields: walk.always, adds });
       }
-      await expectNoForm(page);
+      await expectNoForm(page, row);
 
       for (const add of adds) {
         const field = row.fields.find((one) => one.field === add)!;

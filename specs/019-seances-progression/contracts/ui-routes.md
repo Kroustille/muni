@@ -76,6 +76,8 @@ The sheet saves on close. Inline errors appear under the field: « La fourchette
 3. **Ajouter un exercice** (quiet).
 4. Bottom: **Terminer la séance**, the primary action (`fitness-workout-complete`). A finished workout in read-only mode shows no primary action, only **Modifier**. In edit mode it shows **OK** (primary) and **Annuler**.
 
+_Amended by 028, 2026-12-23._ The title is a field of the page (`data-field="title"`), live or finished: « Renommer », its sheet (`fitness-workout-rename-*`) and the title of **Modifier** (`fitness-workout-edit-title`) are gone. A finished workout edits « Note du jour » in each card (`data-field="dayNote:…"`, named by the séance row's key, else by the catalog id, with a rank); without a note, `edit-add` (`data-add="dayNote:…"`) is in the card's corner, where « ⋯ » is while editing. During a workout the note keeps its sheet. **Modifier** holds the sets, the exercises and the date, and neither the title nor a note opens meanwhile. The page follows the device; deleted elsewhere, it shows `fitness-workout-gone` with « Restaurer », except while sets are being logged or corrected. « Liés » saves each pick at once.
+
 ### Finish summary (`/fitness/workout/[id]` after Terminer, `fitness-finish-summary`)
 
 - « Séance terminée » (Gabarito), « 45 min · 16 séries ».

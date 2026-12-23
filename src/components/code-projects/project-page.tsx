@@ -377,7 +377,6 @@ function LiveProject({
         target={{ kind: "code_project", id: project.id }}
         testId="project-linked"
         pickerTestId="project-link-picker"
-        direct
       />
 
       <ProjectActionsSheet

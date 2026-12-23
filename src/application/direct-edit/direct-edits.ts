@@ -14,6 +14,8 @@ import type { BookQuoteUseCases } from "../books/book-quotes";
 import type { CodeProgressUseCases } from "../code-projects/progress-use-cases";
 import type { CodeProjectUseCases } from "../code-projects/project-use-cases";
 import type { CookbookUseCases } from "../cookbooks/cookbook-use-cases";
+import type { FitnessWorkoutUseCases } from "../fitness/workout";
+import { workoutTexts, type WorkoutTextsPatch } from "../fitness/workout-texts";
 import type { IdeaUseCases } from "../ideas/idea-use-cases";
 import type { ReadingSettingsUseCases } from "../books/reading-settings";
 import type { ItemUseCases } from "../items";
@@ -134,6 +136,10 @@ export type DirectEditsDeps = {
   sessionTemplates: Pick<
     FitnessSessionTemplateUseCases,
     "getTemplate" | "editTemplate" | "deleteTemplate" | "restoreTemplate"
+  >;
+  workouts: Pick<
+    FitnessWorkoutUseCases,
+    "getWorkout" | "editWorkout" | "deleteWorkout" | "restoreWorkout"
   >;
   removeIfUnused(entity: "person" | "place", id: string): Promise<void>;
   /** Runs « Annuler »: it restores, it never celebrates (D8). */
@@ -271,6 +277,7 @@ export function createDirectEdits(deps: DirectEditsDeps): DirectEdits {
     plants,
     cultures,
     sessionTemplates,
+    workouts,
   } = deps;
   const owners: Record<OwnerKind, OwnerEdits> = {
     souvenir: {
@@ -416,6 +423,16 @@ export function createDirectEdits(deps: DirectEditsDeps): DirectEdits {
       edit: (id, change) => sessionTemplates.editTemplate(id, change),
       remove: (id) => sessionTemplates.deleteTemplate(id),
       restore: (id) => sessionTemplates.restoreTemplate(id),
+    },
+    workout: {
+      async get(id) {
+        const workout = await workouts.getWorkout(id);
+        return workout && workoutTexts(workout);
+      },
+      edit: (id, change) =>
+        workouts.editWorkout(id, (current) => change(current) as WorkoutTextsPatch),
+      remove: (id) => workouts.deleteWorkout(id),
+      restore: (id) => workouts.restoreWorkout(id),
     },
   };
 

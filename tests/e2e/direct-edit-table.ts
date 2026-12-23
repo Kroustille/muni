@@ -20,6 +20,7 @@ import {
   seedBareShopping,
   seedBareSouvenir,
   seedBareTrack,
+  seedBareWorkout,
   seedFullArtist,
   seedFullIdea,
   seedFullProject,
@@ -41,6 +42,7 @@ import {
   seedFullShopping,
   seedFullSouvenir,
   seedFullTrack,
+  seedFullWorkout,
   seedPerson,
   seedPlace,
   seedReadingGoal,
@@ -58,7 +60,7 @@ import { parisDateKey } from "./today-helpers";
  * When a stage builds its pages: raise `STAGE_BUILT`, give each its `walk`, and a `change` to each of
  * its fields. Names of the pages not built yet are the likely ones: the stage sets them.
  */
-export const STAGE_BUILT: number = 5;
+export const STAGE_BUILT: number = 6;
 export const LAST_STAGE = 6;
 
 /** How the walk changes a field once it is open. */
@@ -76,7 +78,7 @@ export type Change =
   /** A gesture of its own, on what the opening gave. */
   | { by: (opened: Locator, page: Page) => Promise<void> };
 
-/** `quote:{id}`, `lineTrack:{id}`: a family of fields; the walk takes the first. */
+/** `quote:{id}`, `lineTrack:{id}`, `dayNote:{id}`: a family of fields; the walk takes the first. */
 export type FieldRow = {
   field: string;
   pattern: FieldPattern;
@@ -109,10 +111,10 @@ export type PageRow = {
   fields: readonly FieldRow[];
   /** The « + » line, in order; `|` marks where « Autres… » starts. */
   adds: readonly string[];
-  /** Before the rest of its stage. */
-  built?: true;
   walk?: Walk;
   other?: OtherState;
+  /** « Modifier » then « OK », for its sets, exercises and date (decision 7). */
+  keepsEdit?: true;
 };
 
 const line = (field: string, change?: Change): FieldRow => ({ field, pattern: "line", change });
@@ -578,6 +580,18 @@ const exerciseNote = (note: string): Change => ({
   },
 });
 
+/** Finished, or live: a title and nothing else to touch directly. */
+const workoutWalk = (more: Parameters<typeof seedBareWorkout>[1], done: boolean): Walk => {
+  const at = ({ id }: { id: string }) => ({ path: `/fitness/workout/${id}`, id });
+  return {
+    full: async (page) => at(await (done ? seedFullWorkout : seedBareWorkout)(page, more)),
+    bare: async (page) => at(await seedBareWorkout(page, more)),
+    ready: "[data-field=title]",
+    stored: storedIn("fitnessWorkoutLogs"),
+    always: ["title"],
+  };
+};
+
 const ONE_STAR = t("rating.stars_one").replace("{count}", "1");
 
 export const TABLE: readonly PageRow[] = [
@@ -889,7 +903,6 @@ export const TABLE: readonly PageRow[] = [
     ],
     adds: ["notes"],
     walk: plantWalk,
-    built: true,
   },
   {
     page: "Potager",
@@ -902,7 +915,6 @@ export const TABLE: readonly PageRow[] = [
     ],
     adds: ["variety", "locationNote", "notes"],
     walk: cultureWalk,
-    built: true,
   },
   {
     page: "Séance (modèle)",
@@ -913,27 +925,37 @@ export const TABLE: readonly PageRow[] = [
       rows("exercises", exerciseNote("Lentement."), exerciseNote("Coudes rentrés.")),
     ],
     adds: [],
-    built: true,
     walk: sessionWalk,
   },
   {
     page: "Entraînement terminé",
     stage: 6,
-    fields: [line("title"), text("dayNote:{exercise}")],
-    adds: [],
+    keepsEdit: true,
+    fields: [
+      line("title", { type: "Jambes, lourd" }),
+      text("dayNote:{id}", { type: "Dos droit.\n\nTalons au sol." }),
+    ],
+    // One per exercise, in the corner of its card.
+    adds: ["dayNote:{id}"],
+    walk: workoutWalk({}, true),
   },
-  { page: "Entraînement en cours", stage: 6, fields: [line("title")], adds: [] },
+  {
+    page: "Entraînement en cours",
+    stage: 6,
+    // « Note du jour » keeps its sheet there (019).
+    fields: [line("title", { type: "Jambes, lourd" })],
+    adds: [],
+    walk: workoutWalk({ status: "in_progress", completedAt: null }, false),
+  },
   {
     page: "Objectif de lecture",
     stage: 6,
-    built: true,
     fields: [number("target", { type: "20" })],
     adds: ["target"],
     walk: readingGoalWalk,
   },
 ];
 
-export const isBuilt = ({ stage, built }: PageRow): boolean =>
-  built === true || stage <= STAGE_BUILT;
+export const isBuilt = ({ stage }: PageRow): boolean => stage <= STAGE_BUILT;
 
 export const builtPages = TABLE.filter(isBuilt);

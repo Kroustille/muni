@@ -90,7 +90,8 @@ export const FITNESS_MUTATION_METHODS = [
   "removeExercise",
   "restoreExercise",
   "moveExercise",
-  "updateWorkoutDetails",
+  "correctWorkout",
+  "editWorkout",
   "redoWorkout",
   "saveWorkoutAsTemplate",
   // 019 séance and planning edits.

@@ -7,6 +7,7 @@ import type { ExerciseCatalogEntry } from "@/domain/fitness/catalog";
 import type { FitnessScheduledSession } from "@/domain/fitness/scheduled-session";
 import type { FitnessSessionTemplate } from "@/domain/fitness/session-template";
 import type { FitnessSkipRecord, FitnessWorkoutLog } from "@/domain/fitness/workout-log";
+import { updateStoredRow } from "../../helpers/memory-synced-store";
 import {
   catalogEntries,
   doneSet,
@@ -33,6 +34,7 @@ function memory<T extends { id: string; deletedAt: string | null }>(rows: T[] = 
       store.set(row.id, row);
       return row;
     },
+    update: async (id: string, change: (row: T) => T | null) => updateStoredRow(store, id, change),
     subscribe: () => () => undefined,
     outbox: async () => [],
     clearOutbox: async () => undefined,
@@ -250,32 +252,6 @@ describe("delete and restore a workout, whatever its status (FR-004)", () => {
     await expect(uc.startFreeWorkout()).rejects.toThrow(/WORKOUT_IN_PROGRESS/);
     await uc.deleteWorkout(first.id);
     await expect(uc.startFreeWorkout()).resolves.toMatchObject({ status: "in_progress" });
-  });
-});
-
-describe("edit a finished workout (FR-006)", () => {
-  it("changes the title and the calendar date, each stamped", async () => {
-    const log = workoutLog({ calendarDate: "2026-12-08" });
-    const { uc } = setup({ logs: [log] });
-
-    const edited = await uc.updateWorkoutDetails(log.id, {
-      title: "  Haut du corps (lourd) ",
-      calendarDate: "2026-12-07",
-    });
-
-    expect(edited).toMatchObject({ title: "Haut du corps (lourd)", calendarDate: "2026-12-07" });
-    expect(compareHlc(edited.fieldsUpdatedAt.title!, log.fieldsUpdatedAt.title!)).toBeGreaterThan(
-      0,
-    );
-    expect(edited.fieldsUpdatedAt.calendarDate).toBeDefined();
-  });
-
-  it("refuses a blank title or a malformed date and writes nothing", async () => {
-    const log = workoutLog();
-    const { uc, workouts } = setup({ logs: [log] });
-    await expect(uc.updateWorkoutDetails(log.id, { title: "  " })).rejects.toThrow();
-    await expect(uc.updateWorkoutDetails(log.id, { calendarDate: "8 déc." })).rejects.toThrow();
-    expect(workouts.store.get(log.id)).toEqual(log);
   });
 });
 

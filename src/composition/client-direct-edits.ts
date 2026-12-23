@@ -40,6 +40,7 @@ export function wireClientDirectEdits(deps: {
   goals: Omit<DirectEditsDeps["goals"], "getGoal">;
   djSets: DirectEditsDeps["djSets"];
   learningPieces: DirectEditsDeps["learningPieces"];
+  workouts: DirectEditsDeps["workouts"];
   peoplePlaces: PeoplePlacesUseCases;
   stores: Pick<MemoriesGrowthLocalStores, "souvenirs" | "achievements" | "goals">;
   /** Runs « Annuler »: it celebrates nothing, and takes back a goal it had reached. */
@@ -72,6 +73,7 @@ export function wireClientDirectEdits(deps: {
     cultures: deps.cultures,
     readingGoals: deps.readingGoals,
     sessionTemplates: deps.sessionTemplates,
+    workouts: deps.workouts,
     removeIfUnused: createRemoveIfUnused({
       people: deps.peoplePlaces.people,
       places: deps.peoplePlaces.places,

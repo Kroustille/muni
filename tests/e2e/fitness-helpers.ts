@@ -313,7 +313,8 @@ export async function expectTouchFriendly(page: Page, scope: string): Promise<vo
       for (const control of controls) {
         const style = getComputedStyle(control);
         const own = control.getBoundingClientRect();
-        if (own.width === 0 || own.height === 0 || style.visibility === "hidden") continue;
+        // 1 × 1: a field's button for the keyboard (028), beside the words a finger touches.
+        if (own.width <= 1 || own.height <= 1 || style.visibility === "hidden") continue;
         if (control.closest(".sr-only") !== null) continue;
         // « Modifier le titre » (028 FR-030) waits for the keyboard: a finger touches the words.
         if (control.matches(".direct-edit-open:not(:focus-visible)")) continue;

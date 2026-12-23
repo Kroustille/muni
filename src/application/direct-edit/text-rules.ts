@@ -1,6 +1,7 @@
 import { CODE_PROGRESS_NOTE_MAX } from "@/domain/code-progress";
 import { CODE_PROJECT_NAME_MAX } from "@/domain/code-project";
 import { DJ_SET_TITLE_MAX } from "@/domain/dj-set";
+import { TARGET_LIMITS } from "@/domain/fitness/exercise-target";
 import { SESSION_TEMPLATE_TITLE_MAX } from "@/domain/fitness/session-template";
 import { ITEM_TEXT_MAX_LENGTH, ITEM_TITLE_MAX_LENGTH } from "@/domain/item-limits";
 import { LEARNING_PIECE_TITLE_MAX } from "@/domain/learning-piece";
@@ -22,6 +23,7 @@ import {
   SESSION_OBJECTIVE_MAX,
 } from "@/domain/music-practice/composition-session";
 
+import { WORKOUT_TITLE_MAX } from "../fitness/workout-texts";
 import type { OwnerKind } from "./types";
 
 export type TextRules = { required: boolean; max: number; lines: "one" | "many" };
@@ -115,11 +117,18 @@ export const TEXT_RULES: Readonly<Record<OwnerKind, Readonly<Record<string, Text
   session_template: {
     title: { required: true, max: SESSION_TEMPLATE_TITLE_MAX, lines: "one" },
   },
+  workout: {
+    title: { required: true, max: WORKOUT_TITLE_MAX, lines: "one" },
+    // « dayNote:… », one per exercise.
+    dayNote: { required: false, max: TARGET_LIMITS.noteMax, lines: "many" },
+  },
 };
 
 export function textRulesOf(kind: OwnerKind, field: string): TextRules | undefined {
   const rules = TEXT_RULES[kind];
-  return Object.hasOwn(rules, field) ? rules[field] : undefined;
+  // A workout has one note per exercise, all with the same rule.
+  const name = kind === "workout" ? field.split(":", 1)[0]! : field;
+  return Object.hasOwn(rules, name) ? rules[name] : undefined;
 }
 
 export type TextVerdict =

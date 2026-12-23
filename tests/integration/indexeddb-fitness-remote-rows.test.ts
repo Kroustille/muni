@@ -134,4 +134,35 @@ describe("IndexedDB fitness stores: server rows", () => {
     expect(await settings.outbox()).toEqual([]);
     db.close();
   });
+
+  it("change a workout in one transaction: two writes at once both stay, queued, each told", async () => {
+    const db = await openMuniDb(freshName());
+    const workouts = createIndexedDbFitnessWorkoutRepository(db);
+    await workouts.upsert(inProgress, { enqueue: false });
+    let told = 0;
+    workouts.subscribe(() => (told += 1));
+
+    await Promise.all([
+      workouts.update(ID, (row) => ({ ...row, title: "Jambes" })),
+      workouts.update(ID, (row) => ({ ...row, status: "completed" })),
+    ]);
+    expect(await workouts.get(ID)).toMatchObject({ title: "Jambes", status: "completed" });
+    expect(await workouts.outbox()).toEqual([ID]);
+    expect(told).toBe(2);
+
+    await workouts.clearOutbox([ID]);
+    const same = await workouts.update(ID, () => null);
+    expect(same!.after).toBe(same!.before);
+    await expect(
+      workouts.update(ID, () => {
+        throw new Error("refused");
+      }),
+    ).rejects.toThrow("refused");
+    expect(await workouts.update("00000000-0000-4000-8000-00000000ffff", (row) => row)).toBe(
+      undefined,
+    );
+    expect(await workouts.outbox()).toEqual([]);
+    expect(told).toBe(2);
+    db.close();
+  });
 });

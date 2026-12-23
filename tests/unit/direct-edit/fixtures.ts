@@ -5,6 +5,7 @@ import { createDirectEdits } from "@/application/direct-edit/direct-edits";
 import { createRemoveIfUnused } from "@/application/direct-edit/remove-if-unused";
 import { createCodeProgressUseCases } from "@/application/code-projects/progress-use-cases";
 import { createCodeProjectUseCases } from "@/application/code-projects/project-use-cases";
+import { createFitnessWorkoutUseCases } from "@/application/fitness/workout";
 import { createIdeaUseCases } from "@/application/ideas/idea-use-cases";
 import { createItemUseCases } from "@/application/items";
 import { createAchievementUseCases } from "@/application/memories-growth/achievement-use-cases";
@@ -23,6 +24,7 @@ import { createPlantUseCases } from "@/application/plants-garden/plant-use-cases
 import type { Achievement } from "@/domain/achievement";
 import type { DjSet } from "@/domain/dj-set";
 import type { FitnessSessionTemplate } from "@/domain/fitness/session-template";
+import type { FitnessWorkoutLog } from "@/domain/fitness/workout-log";
 import type { Goal, GoalCheckin } from "@/domain/goal";
 import type { LearningPiece } from "@/domain/learning-piece";
 import type { MusicComposition } from "@/domain/music-composition";
@@ -168,6 +170,20 @@ export function editWorld() {
     repository: memoryAnnualGoals(),
     now,
   });
+  const workoutStore = memorySyncedStore<FitnessWorkoutLog>();
+  const noStore = { get: async () => undefined, list: async () => [] } as never;
+  const workouts = createFitnessWorkoutUseCases({
+    workouts: { ...workoutStore, getInProgress: async () => undefined },
+    templates: noStore,
+    scheduled: noStore,
+    skips: noStore,
+    settings: noStore,
+    catalog: noStore,
+    meta,
+    idGenerator,
+    now,
+    titles: { freeWorkout: "Séance libre", untitled: "Séance" },
+  });
   /** Whether « without celebrations » is running, seen at each item write. */
   const quiet = { now: false, atItemWrites: [] as boolean[] };
   const edits = createDirectEdits({
@@ -198,6 +214,7 @@ export function editWorld() {
     cultures,
     readingGoals,
     sessionTemplates,
+    workouts,
     removeIfUnused: createRemoveIfUnused({
       people,
       places,
@@ -249,6 +266,8 @@ export function editWorld() {
     pieceStore,
     sessions,
     sessionStore,
+    workouts,
+    workoutStore,
     quiet,
   };
 }

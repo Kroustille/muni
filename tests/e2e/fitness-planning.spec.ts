@@ -173,7 +173,7 @@ test("a séance planned today starts from « Prévu », or from Aujourd'hui, the
   await expect(tile).toContainText(t("fitness.todayTile.plannedToday"));
   await tile.getByRole("button", { name: t("fitness.action.start") }).click();
   await expect(page.getByTestId("fitness-workout-editor")).toHaveAttribute("data-mode", "live");
-  await expect(page.getByTestId("fitness-workout-title")).toHaveText("Haut du corps");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Haut du corps");
   const workoutUrl = page.url();
 
   // Back on Aujourd'hui, the same séance is « en cours » with Reprendre.
@@ -193,5 +193,5 @@ test("a séance planned today starts from « Prévu », or from Aujourd'hui, the
   await expect(plannedRows(page)).toHaveCount(0);
   await expect(cell(page, today)).toHaveAttribute("data-state", "done");
   await page.getByTestId("fitness-today-planned").getByTestId("fitness-start-session").click();
-  await expect(page.getByTestId("fitness-workout-title")).toHaveText("Jambes");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Jambes");
 });

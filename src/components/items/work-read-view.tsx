@@ -191,7 +191,7 @@ function WorkPage({
           onChanged={() => void onReload()}
         />
       ) : null}
-      <LinkedSection target={{ kind: "item", id }} itemType={type} direct />
+      <LinkedSection target={{ kind: "item", id }} itemType={type} />
       {item.synopsis ? <Synopsis text={item.synopsis} /> : null}
       <Informations rows={catalogRows(item)} imdbId={type === "movie" ? item.imdbId : null} />
 

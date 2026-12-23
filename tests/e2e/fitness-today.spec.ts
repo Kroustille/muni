@@ -25,7 +25,7 @@ test.describe("fitness today", () => {
     await page.goto("/fitness");
     await page.getByTestId(`fitness-start-session-${id}`).click();
     await expect(page.getByTestId("fitness-workout-editor")).toHaveAttribute("data-mode", "live");
-    await expect(page.getByTestId("fitness-workout-title")).toHaveText("Picker séance");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Picker séance");
   });
 
   test("deletes an in-progress workout, then the home starts a new one", async ({ page }) => {

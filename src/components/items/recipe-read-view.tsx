@@ -136,7 +136,7 @@ function RecipePage({ item, headingLevel, onReload, onDelete }: DirectPageProps)
       </SettingsSection>
       <AddLine fields={adds} />
 
-      <LinkedSection target={{ kind: "item", id }} itemType={item.type} direct />
+      <LinkedSection target={{ kind: "item", id }} itemType={item.type} />
 
       <div>
         <button

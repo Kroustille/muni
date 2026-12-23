@@ -33,6 +33,7 @@ const OWNER_KINDS: Readonly<Record<OwnerKind, true>> = {
   culture: true,
   reading_goal: true,
   session_template: true,
+  workout: true,
 };
 
 /** A stored copy may come from a newer build, which edits more things. */

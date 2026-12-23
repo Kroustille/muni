@@ -11,7 +11,10 @@ import type {
   FitnessSettingsRepository,
   FitnessExerciseCatalogStore,
 } from "@/application/ports/fitness-settings-repository";
-import type { FitnessWorkoutRepository } from "@/application/ports/fitness-workout-repository";
+import type {
+  FitnessWorkoutRepository,
+  Unsubscribe,
+} from "@/application/ports/fitness-workout-repository";
 import type { IdGenerator } from "@/application/ports/id-generator";
 import type { MetaStore } from "@/application/ports/item-repository";
 import {
@@ -21,6 +24,7 @@ import {
   type FitnessWorkoutLog,
   type LoggedExercise,
 } from "@/domain/fitness/workout-log";
+import { mergeExercises } from "@/domain/fitness/exercise-identity";
 import { sanitizeLoggedExercises } from "@/domain/fitness/field-input";
 import { loadTypeOf, measureOf } from "@/domain/fitness/catalog";
 import {
@@ -36,6 +40,14 @@ import type { RemovedExercise, RemovedSet, SetPosition } from "@/domain/fitness/
 import { workSets } from "@/domain/fitness/workout-log";
 import { createFitnessHlc } from "./hlc";
 import { localCalendarDate } from "./today";
+import {
+  textFields,
+  WORKOUT_TITLE_MAX,
+  workoutTexts,
+  type WorkoutTexts,
+  type WorkoutTextsPatch,
+} from "./workout-texts";
+import { sameValue } from "@/domain/same-value";
 
 export type FitnessWorkoutUseCasesDeps = {
   workouts: FitnessWorkoutRepository;
@@ -69,7 +81,15 @@ export type FitnessWorkoutUseCases = {
   ): Promise<import("@/domain/fitness/workout-log").FitnessSkipRecord>;
   /** Undo of « Passer »: the « passé » record is soft-deleted with a later stamp, so it syncs. */
   unskipScheduledSession(skipId: string): Promise<void>;
-  updateLoggedExercises(id: string, loggedExercises: LoggedExercise[]): Promise<FitnessWorkoutLog>;
+  /**
+   * The exercises as a page holds them. `from`: what it had read, or last wrote; what another
+   * device changed since then stays (028 T2896). Without it, they replace the row's.
+   */
+  updateLoggedExercises(
+    id: string,
+    loggedExercises: LoggedExercise[],
+    options?: { from?: LoggedExercise[] },
+  ): Promise<FitnessWorkoutLog>;
   updateRecovery(id: string, recovery: FitnessWorkoutLog["recovery"]): Promise<FitnessWorkoutLog>;
   deleteWorkout(id: string): Promise<void>;
   /** Undo of `deleteWorkout`: the row comes back with a later stamp, so it syncs too. */
@@ -90,18 +110,31 @@ export type FitnessWorkoutUseCases = {
   removeExercise(id: string, exerciseIndex: number): Promise<RemovedExercise | undefined>;
   restoreExercise(id: string, removed: RemovedExercise): Promise<FitnessWorkoutLog>;
   moveExercise(id: string, exerciseIndex: number, direction: -1 | 1): Promise<FitnessWorkoutLog>;
-  /** « Renommer », and « Modifier » on a finished workout (FR-006): title and day, stamped. */
-  updateWorkoutDetails(
+  /** « OK » of « Modifier » on a finished workout (FR-006): the exercises and the day, together. */
+  correctWorkout(id: string, correction: WorkoutCorrection): Promise<FitnessWorkoutLog>;
+  /**
+   * The title and the day's notes, edited where they are read (028), on the workout as it is now.
+   * `change` may run twice: a pure function. When nothing changed, `after` is `before`.
+   */
+  editWorkout(
     id: string,
-    patch: { title?: string; calendarDate?: string },
-  ): Promise<FitnessWorkoutLog>;
+    change: (current: WorkoutTexts) => WorkoutTextsPatch,
+  ): Promise<{ before: WorkoutTexts; after: WorkoutTexts }>;
+  subscribeWorkouts(listener: () => void): Unsubscribe;
   /** « Refaire » (FR-065): a new workout with the same exercises and targets, nothing performed. */
   redoWorkout(sourceId: string): Promise<FitnessWorkoutLog>;
   /** « Enregistrer comme séance » (FR-065): targets taken from the work sets. */
   saveWorkoutAsTemplate(sourceId: string): Promise<FitnessSessionTemplate>;
 };
 
-const TITLE_MAX = 200;
+export type WorkoutCorrection = {
+  exercises: LoggedExercise[];
+  /** What « Modifier » started from. */
+  from: LoggedExercise[];
+  calendarDate?: string;
+};
+
+const TITLE_MAX = WORKOUT_TITLE_MAX;
 const CALENDAR_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 function isCalendarDate(value: string): boolean {
@@ -173,22 +206,76 @@ export function createFitnessWorkoutUseCases(
     queue = run.catch(() => undefined);
     return run;
   };
+  type WorkoutFields = Partial<Omit<FitnessWorkoutLog, "id" | "fieldsUpdatedAt">>;
+
+  /** The row with the fields that changed, each with the stamp; null when none did. */
+  function withFields(
+    current: FitnessWorkoutLog,
+    fields: WorkoutFields,
+    stamp: string,
+  ): FitnessWorkoutLog | null {
+    const changed = Object.entries(fields).filter(
+      ([field, value]) => !sameValue(value, current[field as keyof WorkoutFields]),
+    );
+    if (changed.length === 0) return null;
+    const next = {
+      ...current,
+      ...Object.fromEntries(changed),
+      fieldsUpdatedAt: {
+        ...current.fieldsUpdatedAt,
+        ...Object.fromEntries(changed.map(([field]) => [field, stamp])),
+      },
+    };
+    // Deleting asks nothing of the rest of the row, whatever wrote it.
+    return "deletedAt" in fields
+      ? next
+      : (fitnessWorkoutLogSchema.parse(next) as FitnessWorkoutLog);
+  }
+
+  /**
+   * Every write on a stored workout (028 T2896). The first read draws no stamp when nothing
+   * changes; then the store's transaction applies `fieldsOf` again to the row as it is then, so
+   * what a sync, another tab or another field wrote meanwhile stays.
+   */
+  async function write(
+    id: string,
+    fieldsOf: (current: FitnessWorkoutLog) => WorkoutFields,
+  ): Promise<{ before: FitnessWorkoutLog; after: FitnessWorkoutLog } | undefined> {
+    const seen = await deps.workouts.get(id);
+    if (seen === undefined) return undefined;
+    if (withFields(seen, fieldsOf(seen), "") === null) return { before: seen, after: seen };
+    const stamp = await hlc.nextFieldStamp();
+    return deps.workouts.update(id, (current) => withFields(current, fieldsOf(current), stamp));
+  }
+
+  async function writeKnown(
+    id: string,
+    fieldsOf: (current: FitnessWorkoutLog) => WorkoutFields,
+  ): Promise<{ before: FitnessWorkoutLog; after: FitnessWorkoutLog }> {
+    const written = await write(id, fieldsOf);
+    if (written === undefined) throw new Error("workout not found");
+    return written;
+  }
+
   async function editExercises(
     id: string,
     edit: (exercises: LoggedExercise[]) => LoggedExercise[],
   ): Promise<FitnessWorkoutLog> {
-    const current = await deps.workouts.get(id);
-    if (current === undefined) throw new Error("workout not found");
-    const loggedExercises = edit(current.loggedExercises);
-    if (loggedExercises === current.loggedExercises) return current;
-    const stamp = await hlc.nextFieldStamp();
-    const next = {
-      ...current,
+    const { after } = await writeKnown(id, (current) => {
+      const loggedExercises = edit(current.loggedExercises);
+      if (loggedExercises === current.loggedExercises) return {};
       // An invalid value is dropped on its own: the rest of the workout is still saved (A1).
-      loggedExercises: sanitizeLoggedExercises(loggedExercises),
-      fieldsUpdatedAt: { ...current.fieldsUpdatedAt, loggedExercises: stamp },
-    };
-    return deps.workouts.upsert(fitnessWorkoutLogSchema.parse(next) as FitnessWorkoutLog);
+      return { loggedExercises: sanitizeLoggedExercises(loggedExercises) };
+    });
+    return after;
+  }
+
+  /** « Terminer », or « Abandonner »: only a workout in progress ends, and once. */
+  async function end(id: string, status: "completed" | "abandoned") {
+    const completedAt = new Date(deps.now()).toISOString();
+    return writeKnown(id, (current) =>
+      current.status === "in_progress" ? { status, completedAt } : {},
+    );
   }
 
   const assertSingleInProgress = async (): Promise<void> => {
@@ -252,19 +339,8 @@ export function createFitnessWorkoutUseCases(
     },
 
     async completeWorkout(id) {
-      const current = await deps.workouts.get(id);
-      if (current === undefined) throw new Error("workout not found");
-      if (current.status !== "in_progress") return current;
-      const stamp = await hlc.nextFieldStamp();
-      const next = {
-        ...current,
-        status: "completed" as const,
-        completedAt: new Date(deps.now()).toISOString(),
-        fieldsUpdatedAt: { ...current.fieldsUpdatedAt, status: stamp, completedAt: stamp },
-      };
-      const saved = await deps.workouts.upsert(
-        fitnessWorkoutLogSchema.parse(next) as FitnessWorkoutLog,
-      );
+      const { before, after: saved } = await end(id, "completed");
+      if (saved === before) return saved;
 
       if (saved.scheduledSessionId !== null) {
         const scheduled = await deps.scheduled.get(saved.scheduledSessionId);
@@ -300,19 +376,7 @@ export function createFitnessWorkoutUseCases(
       return saved;
     },
 
-    async abandonWorkout(id) {
-      const current = await deps.workouts.get(id);
-      if (current === undefined) throw new Error("workout not found");
-      if (current.status !== "in_progress") return current;
-      const stamp = await hlc.nextFieldStamp();
-      const next = {
-        ...current,
-        status: "abandoned" as const,
-        completedAt: new Date(deps.now()).toISOString(),
-        fieldsUpdatedAt: { ...current.fieldsUpdatedAt, status: stamp, completedAt: stamp },
-      };
-      return deps.workouts.upsert(fitnessWorkoutLogSchema.parse(next) as FitnessWorkoutLog);
-    },
+    abandonWorkout: async (id) => (await end(id, "abandoned")).after,
 
     async skipScheduledSession(scheduledSessionId, note) {
       const scheduled = await deps.scheduled.get(scheduledSessionId);
@@ -354,52 +418,17 @@ export function createFitnessWorkoutUseCases(
       });
     },
 
-    async updateLoggedExercises(id, loggedExercises) {
-      const current = await deps.workouts.get(id);
-      if (current === undefined) throw new Error("workout not found");
-      const stamp = await hlc.nextFieldStamp();
-      const next = {
-        ...current,
-        // An invalid value is dropped on its own: the rest of the workout is still saved.
-        loggedExercises: sanitizeLoggedExercises(loggedExercises),
-        fieldsUpdatedAt: { ...current.fieldsUpdatedAt, loggedExercises: stamp },
-      };
-      return deps.workouts.upsert(fitnessWorkoutLogSchema.parse(next) as FitnessWorkoutLog);
-    },
+    updateLoggedExercises: (id, mine, { from } = {}) =>
+      editExercises(id, (row) => (from === undefined ? mine : mergeExercises({ from, mine, row }))),
 
-    async updateRecovery(id, recovery) {
-      const current = await deps.workouts.get(id);
-      if (current === undefined) throw new Error("workout not found");
-      const stamp = await hlc.nextFieldStamp();
-      const next = {
-        ...current,
-        recovery,
-        fieldsUpdatedAt: { ...current.fieldsUpdatedAt, recovery: stamp },
-      };
-      return deps.workouts.upsert(fitnessWorkoutLogSchema.parse(next) as FitnessWorkoutLog);
-    },
+    updateRecovery: async (id, recovery) => (await writeKnown(id, () => ({ recovery }))).after,
 
     async deleteWorkout(id) {
-      const current = await deps.workouts.get(id);
-      if (current === undefined) return;
-      const stamp = await hlc.nextFieldStamp();
-      await deps.workouts.upsert({
-        ...current,
-        deletedAt: new Date(deps.now()).toISOString(),
-        fieldsUpdatedAt: { ...current.fieldsUpdatedAt, deletedAt: stamp },
-      });
+      const deletedAt = new Date(deps.now()).toISOString();
+      await write(id, (current) => (current.deletedAt === null ? { deletedAt } : {}));
     },
 
-    async restoreWorkout(id) {
-      const current = await deps.workouts.get(id);
-      if (current === undefined) return undefined;
-      const stamp = await hlc.nextFieldStamp();
-      return deps.workouts.upsert({
-        ...current,
-        deletedAt: null,
-        fieldsUpdatedAt: { ...current.fieldsUpdatedAt, deletedAt: stamp },
-      });
-    },
+    restoreWorkout: async (id) => (await write(id, () => ({ deletedAt: null })))?.after,
 
     async applyRemoteWorkouts(rows) {
       for (const row of rows) {
@@ -450,31 +479,27 @@ export function createFitnessWorkoutUseCases(
     moveExercise: (id, exerciseIndex, direction) =>
       editExercises(id, (exercises) => edits.moveExercise(exercises, exerciseIndex, direction)),
 
-    async updateWorkoutDetails(id, patch) {
-      const current = await deps.workouts.get(id);
-      if (current === undefined) throw new Error("workout not found");
-      const title = patch.title?.trim();
-      if (title !== undefined && (title.length === 0 || title.length > TITLE_MAX)) {
-        throw new Error("INVALID_TITLE");
-      }
-      if (patch.calendarDate !== undefined && !isCalendarDate(patch.calendarDate)) {
+    async correctWorkout(id, { exercises, from, calendarDate }) {
+      if (calendarDate !== undefined && !isCalendarDate(calendarDate)) {
         throw new Error("INVALID_DATE");
       }
-      const stamp = await hlc.nextFieldStamp();
-      const next: FitnessWorkoutLog = {
-        ...current,
-        fieldsUpdatedAt: { ...current.fieldsUpdatedAt },
-      };
-      if (title !== undefined && title !== current.title) {
-        next.title = title;
-        next.fieldsUpdatedAt.title = stamp;
-      }
-      if (patch.calendarDate !== undefined && patch.calendarDate !== current.calendarDate) {
-        next.calendarDate = patch.calendarDate;
-        next.fieldsUpdatedAt.calendarDate = stamp;
-      }
-      return deps.workouts.upsert(fitnessWorkoutLogSchema.parse(next) as FitnessWorkoutLog);
+      const { after } = await writeKnown(id, ({ loggedExercises: row }) => ({
+        loggedExercises: sanitizeLoggedExercises(mergeExercises({ from, mine: exercises, row })),
+        ...(calendarDate === undefined ? {} : { calendarDate }),
+      }));
+      return after;
     },
+
+    async editWorkout(id, change) {
+      const { before, after } = await writeKnown(id, (current) => {
+        if (current.deletedAt !== null) throw new Error("workout deleted");
+        return textFields(current, change(workoutTexts(current)));
+      });
+      const was = workoutTexts(before);
+      return { before: was, after: after === before ? was : workoutTexts(after) };
+    },
+
+    subscribeWorkouts: (listener) => deps.workouts.subscribe(listener),
 
     async redoWorkout(sourceId) {
       await assertSingleInProgress();
@@ -582,7 +607,8 @@ export const WORKOUT_WRITES = [
   "removeExercise",
   "restoreExercise",
   "moveExercise",
-  "updateWorkoutDetails",
+  "correctWorkout",
+  "editWorkout",
   "redoWorkout",
   "saveWorkoutAsTemplate",
 ] as const satisfies readonly (keyof FitnessWorkoutUseCases)[];

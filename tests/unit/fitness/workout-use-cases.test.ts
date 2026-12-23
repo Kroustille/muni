@@ -6,6 +6,8 @@ import type { FitnessSessionTemplate } from "@/domain/fitness/session-template";
 import type { FitnessScheduledSession } from "@/domain/fitness/scheduled-session";
 import type { FitnessWorkoutLog } from "@/domain/fitness/workout-log";
 
+import { updateStoredRow } from "../../helpers/memory-synced-store";
+
 function memoryWorkoutRepo() {
   const store = new Map<string, FitnessWorkoutLog>();
   return {
@@ -19,6 +21,8 @@ function memoryWorkoutRepo() {
       store.set(row.id, row);
       return row;
     },
+    update: async (id: string, change: (row: FitnessWorkoutLog) => FitnessWorkoutLog | null) =>
+      updateStoredRow(store, id, change),
     subscribe: () => () => undefined,
     outbox: () => Promise.resolve([]),
     clearOutbox: () => Promise.resolve(),

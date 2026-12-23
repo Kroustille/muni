@@ -204,6 +204,36 @@ describe("direct edits in the app", () => {
     expect(told).toHaveBeenCalledTimes(2);
   });
 
+  it("keep a workout's sets while its title changes, queue it, and celebrate nothing undone", async () => {
+    const client = await import("@/composition/client");
+    const [edits, workouts] = await Promise.all([
+      client.getDirectEdits(),
+      client.getFitnessWorkoutUseCases(),
+    ]);
+    const { id } = await workouts.startFreeWorkout();
+    const squat = { exerciseId: "squat-barre", nameFrSnapshot: "Squat", sets: [{ reps: 5 }] };
+    const told = vi.fn();
+    workouts.subscribeWorkouts(told);
+    const [applied] = await Promise.all([
+      edits.apply({ owner: { kind: "workout", id }, change: () => ({ title: "Jambes" }) }),
+      workouts.updateLoggedExercises(id, [squat]),
+    ]);
+    expect(await workouts.getWorkout(id)).toMatchObject({
+      title: "Jambes",
+      loggedExercises: [squat],
+    });
+    await edits.undo(applied!.undo);
+    expect(await workouts.getWorkout(id)).toMatchObject({
+      title: "Séance libre",
+      loggedExercises: [squat],
+    });
+    expect(told).toHaveBeenCalledTimes(3);
+    const db = await (await import("idb")).openDB(client.MUNI_DB_NAME);
+    expect(await db.getAllKeys("fitnessWorkoutOutbox")).toEqual([id]);
+    db.close();
+    expect(client.getCelebrationQueue().current()).toBeNull();
+  });
+
   it("end the hint of the first pages, for good", async () => {
     const client = await import("@/composition/client");
     const [edits, items] = await Promise.all([client.getDirectEdits(), client.getItemUseCases()]);
