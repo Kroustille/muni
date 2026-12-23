@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import {
   followEdit,
@@ -14,6 +14,7 @@ import {
   type GoalErrorCode,
 } from "@/application/memories-growth/goal-use-cases";
 import { useDirectEdit } from "@/components/direct-edit/direct-edit-scope";
+import { leaveOnReturn, useSavedOnLeaving } from "@/components/direct-edit/sheet-typing";
 import { useSheetFocus } from "@/components/direct-edit/use-sheet-focus";
 import { FilterChip } from "@/components/ui/Chip";
 import { Sheet } from "@/components/ui/Sheet";
@@ -110,25 +111,6 @@ function useGroup(pick: OpenSheetProps["pick"]) {
   };
 }
 
-/** The app in the background, or the page left: what was typed is saved as when it is left. */
-function useSavedOnLeaving(save: () => void): void {
-  const latest = useRef(save);
-  latest.current = save;
-  useEffect(() => {
-    const leave = () => latest.current();
-    const onHidden = () => {
-      if (document.hidden) leave();
-    };
-    document.addEventListener("visibilitychange", onHidden);
-    window.addEventListener("pagehide", leave);
-    return () => {
-      document.removeEventListener("visibilitychange", onHidden);
-      window.removeEventListener("pagehide", leave);
-      leave();
-    };
-  }, []);
-}
-
 /** Where the goal stands with what is saved, or why the old choice still applies. */
 function SheetStatus({
   detail,
@@ -154,13 +136,6 @@ function SheetStatus({
       ) : null}
     </>
   );
-}
-
-/** Return saves and puts the phone's keyboard away. */
-function leaveOnReturn(event: KeyboardEvent<HTMLInputElement>) {
-  if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
-  event.preventDefault();
-  event.currentTarget.blur();
 }
 
 type Dates = Pick<Goal, "startDate" | "endDate">;

@@ -21,6 +21,10 @@ import type { GoalUseCases } from "../memories-growth/goal-use-cases";
 import type { SouvenirUseCases } from "../memories-growth/souvenir-use-cases";
 import type { DjSetUseCases } from "../music-practice/dj-set";
 import type { LearningPieceUseCases } from "../music-practice/learning-piece";
+import type {
+  CompositionSessionUseCases,
+  EditedSession,
+} from "../music-practice/composition-session";
 import type { MovieQuoteUseCases } from "../movies/movie-quotes";
 import type { MusicCompositionUseCases } from "../music-practice/composition";
 import type { NamedEntityUseCases } from "../people-places/people-places-use-cases";
@@ -28,6 +32,7 @@ import { derivedFinishDayPatch } from "../shared/finish-day";
 import { compositionUndoValues } from "./composition-edits";
 import { wholeGoalGroups } from "./goal-edits";
 import { rowAsRead } from "./row-as-read";
+import { wholeSessionGroups } from "./session-edits";
 import { storedText } from "./text-rules";
 import {
   EditTargetGoneError,
@@ -105,6 +110,10 @@ export type DirectEditsDeps = {
   compositions: Pick<
     MusicCompositionUseCases,
     "getComposition" | "editComposition" | "deleteComposition" | "restoreComposition"
+  >;
+  sessions: Pick<
+    CompositionSessionUseCases,
+    "readSession" | "editSession" | "deleteSession" | "restoreSession"
   >;
   removeIfUnused(entity: "person" | "place", id: string): Promise<void>;
   /** Runs « Annuler »: it restores, it never celebrates (D8). */
@@ -215,6 +224,7 @@ export function createDirectEdits(deps: DirectEditsDeps): DirectEdits {
     djSets,
     learningPieces,
     compositions,
+    sessions,
   } = deps;
   const owners: Record<OwnerKind, OwnerEdits> = {
     souvenir: {
@@ -330,6 +340,12 @@ export function createDirectEdits(deps: DirectEditsDeps): DirectEdits {
       remove: (id) => compositions.deleteComposition(id),
       restore: (id) => compositions.restoreComposition(id),
     },
+    composition_session: {
+      get: (id) => sessions.readSession(id),
+      edit: (id, change, undoing) => sessions.editSession(id, change, { restoring: undoing }),
+      remove: (id) => sessions.deleteSession(id),
+      restore: (id) => sessions.restoreSession(id),
+    },
   };
 
   async function isGone(owner: OwnerRef): Promise<boolean> {
@@ -387,7 +403,9 @@ export function createDirectEdits(deps: DirectEditsDeps): DirectEdits {
             ? wholeGoalGroups(before as Goal, values)
             : owner.kind === "composition"
               ? compositionUndoValues(before as MusicComposition, values)
-              : {};
+              : owner.kind === "composition_session"
+                ? wholeSessionGroups(before as EditedSession, values)
+                : {};
       return {
         before: values,
         undo: [{ kind: "fields", owner, values: { ...values, ...derived } }],

@@ -259,8 +259,8 @@ describe("8–11. sessions on two devices", () => {
       objective: "Basse",
     });
     await syncAll(a, b);
-    await sessionsOf(a).updateSession(logged.id, { note: "La basse tient" });
-    await sessionsOf(b).updateSession(logged.id, { objectiveReached: true });
+    await sessionsOf(a).editSession(logged.id, () => ({ note: "La basse tient" }));
+    await sessionsOf(b).editSession(logged.id, () => ({ objectiveReached: true }));
     await syncAll(a, b);
     for (const device of [a, b]) {
       expect(await sessionsOf(device).getSession(logged.id)).toMatchObject({

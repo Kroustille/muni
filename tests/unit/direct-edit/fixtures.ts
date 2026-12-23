@@ -12,6 +12,7 @@ import { createSouvenirUseCases } from "@/application/memories-growth/souvenir-u
 import { createDjSetUseCases } from "@/application/music-practice/dj-set";
 import { createLearningPieceUseCases } from "@/application/music-practice/learning-piece";
 import { createMusicCompositionUseCases } from "@/application/music-practice/composition";
+import { createCompositionSessionUseCases } from "@/application/music-practice/composition-session";
 import { createMovieQuoteUseCases } from "@/application/movies/movie-quotes";
 import { createPeoplePlacesUseCases } from "@/application/people-places/people-places-use-cases";
 import type { Achievement } from "@/domain/achievement";
@@ -19,6 +20,7 @@ import type { DjSet } from "@/domain/dj-set";
 import type { Goal, GoalCheckin } from "@/domain/goal";
 import type { LearningPiece } from "@/domain/learning-piece";
 import type { MusicComposition } from "@/domain/music-composition";
+import type { CompositionSession } from "@/domain/music-practice/composition-session";
 import type { Person } from "@/domain/person";
 import type { Place } from "@/domain/place";
 import type { Souvenir } from "@/domain/souvenir";
@@ -108,8 +110,16 @@ export function editWorld() {
     now,
   });
   const compositionStore = memorySyncedStore<MusicComposition>();
+  const sessionStore = memorySyncedStore<CompositionSession>();
   const compositions = createMusicCompositionUseCases({
     compositions: compositionStore,
+    meta,
+    idGenerator,
+    now,
+  });
+  const sessions = createCompositionSessionUseCases({
+    sessions: sessionStore,
+    compositions,
     meta,
     idGenerator,
     now,
@@ -136,6 +146,7 @@ export function editWorld() {
     goals: { ...goals, getGoal: (id) => goalStore.get(id) },
     djSets,
     learningPieces,
+    sessions,
     bookQuotes: { ...bookQuotes, getQuote: (id) => bookQuoteRepository.get(id) },
     movieQuotes: { ...movieQuotes, getQuote: (id) => movieQuoteRepository.get(id) },
     removeIfUnused: createRemoveIfUnused({
@@ -182,6 +193,8 @@ export function editWorld() {
     djSetStore,
     learningPieces,
     pieceStore,
+    sessions,
+    sessionStore,
     quiet,
   };
 }

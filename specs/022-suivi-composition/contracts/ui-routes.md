@@ -128,6 +128,8 @@ All are `Sheet` (focus trap, labelled by their heading, close on « Fermer » an
 
 *Amended by [028](../../028-edition-directe/spec.md), 2026-12-23: « Date de sortie » and « Date de fin » have « Aujourd'hui », « Hier » and « Autre jour… », and no « Enregistrer »; « Pistes liées » (`composition-tracks-sheet`) saves each tap.*
 
+*Amended by 028, 2026-12-23: « Modifier la séance » is named « Séance » (`musicPractice.session.editTitle`) and has no « Enregistrer »: each field is saved when it changes, one toast « Séance modifiée » on closing. The objective and the note are read, then typed in place (`data-field="objective"`, `data-field="note"`), and « + Objectif » and « + Note » stand for the empty ones. `session-timing-status` says why « Début » and « Durée » aren't saved, and what the session keeps. « Supprimer » as before (`session-edit-delete`).*
+
 Toasts (all `role="status"`, with « Annuler » where listed): « Séance lancée » (Annuler: deletes the session and restores the next objective) · « Séance enregistrée : {durée} » · « Séance supprimée » (Annuler) · « Étape : {étape} » (Annuler) · « Point ajouté » / « Point supprimé » (Annuler) · « {titre} : en pause » / « : reprise » / « : terminée » / « : archivée » (Annuler) · « Épinglée sur Aujourd'hui » / « Retirée d'Aujourd'hui » (Annuler) · « Bonne pause. Le morceau t'attendra. ».
 
 ---

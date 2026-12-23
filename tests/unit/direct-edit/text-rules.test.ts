@@ -11,6 +11,7 @@ import {
   textRulesOf,
   type TextRules,
 } from "@/application/direct-edit/text-rules";
+import type { CompositionSession } from "@/domain/music-practice/composition-session";
 import type { OwnerKind } from "@/application/direct-edit/types";
 import { createIdeaUseCases } from "@/application/ideas/idea-use-cases";
 import { createItemUseCases } from "@/application/items";
@@ -26,6 +27,7 @@ import type { MusicComposition } from "@/domain/music-composition";
 import { InMemoryItemRepository } from "../../helpers/in-memory-item-repository";
 import { memorySyncedStore } from "../../helpers/memory-synced-store";
 import { memoryCodeProjectStores } from "../code-projects/fixtures";
+import { buildSession } from "../music-practice/fixtures";
 import { editWorld } from "./fixtures";
 
 const title: TextRules = { required: true, max: 10, lines: "one" };
@@ -170,6 +172,12 @@ describe("the limits of the fields", () => {
       const { learningPieces } = editWorld();
       const { id } = await learningPieces.createPiece({ title: "Blackbird" });
       return (await learningPieces.editPiece(id, () => ({ [field]: value }))).after;
+    },
+    async composition_session(field, value) {
+      const { sessionStore, sessions } = editWorld();
+      const session = buildSession("manual") as CompositionSession;
+      sessionStore.rows.set(session.id, session);
+      return (await sessions.editSession(session.id, () => ({ [field]: value }))).after;
     },
   };
 

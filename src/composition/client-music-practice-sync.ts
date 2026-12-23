@@ -84,7 +84,7 @@ const MUTATION_METHODS = [
   "undoStart",
   "endSession",
   "logSession",
-  "updateSession",
+  "editSession",
   "recordApproach",
   "deleteSession",
   "restoreSession",

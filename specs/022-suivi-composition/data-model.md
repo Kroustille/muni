@@ -224,6 +224,8 @@ export const COMPOSITION_APPROACHES = [
 | `deleteSession(id)` / `restoreSession(id)` | `deletedAt` | with « Annuler » |
 | `convertOldNote(compositionId, oldNoteId)` | new session with the deterministic id, `date`, `note`; then `sessionNotes` without the entry | before an edit or a delete of an old note |
 
+*Amended by 028, 2026-12-23: `updateSession` is now `editSession(id, change, { restoring? })`. `change` gets the session as it is now, in the transaction that queues it, and an old note is converted there, once something really changes. A timing that can't be saved is refused with a `SessionTimingError`. `readSession(id)` reads a stored session or an old note, with the days of its composition; `deleteSession(id)` takes an old note too.*
+
 ### Old session notes (read, never migrated)
 
 ```ts

@@ -812,6 +812,7 @@ function buildClientContext(): Promise<ClientContext> {
         },
         projectDays: codeProjects.codeProgressUseCases,
         compositions: screenCompositions,
+        sessions: compositionSessionUseCases,
         bookQuotes: bookQuoteUseCases,
         movieQuotes: movieQuoteUseCases,
         cookbooks: cookbookSync.cookbookUseCases,

@@ -7,6 +7,7 @@ import type { DjSetPatch } from "@/application/music-practice/dj-set";
 import type { LearningPiecePatch } from "@/application/music-practice/learning-piece";
 import type { MovieQuotePatch } from "@/application/movies/movie-quotes";
 import type { CompositionPatch } from "@/application/music-practice/composition";
+import type { EditedSession, SessionPatch } from "@/application/music-practice/composition-session";
 import type { NamedEntityPatch } from "@/application/people-places/people-places-use-cases";
 import type { Achievement } from "@/domain/achievement";
 import type { BookQuote } from "@/domain/book-quote";
@@ -43,7 +44,8 @@ export type OwnerKind =
   | "achievement"
   | "dj_set"
   | "learning_piece"
-  | "composition";
+  | "composition"
+  | "composition_session";
 export type OwnerRef = { kind: OwnerKind; id: string };
 export type FieldRef = { owner: OwnerRef; field: string };
 
@@ -103,6 +105,11 @@ export type FieldEdit =
   | {
       owner: { kind: "composition"; id: string };
       change: (current: MusicComposition) => CompositionPatch;
+    }
+  /** A session of a composition, or an old note read as one (022 FR-041). */
+  | {
+      owner: { kind: "composition_session"; id: string };
+      change: (current: EditedSession) => SessionPatch;
     };
 
 export type UndoStep =

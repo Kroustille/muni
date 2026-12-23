@@ -9,6 +9,11 @@ import { PERSON_NAME_MAX } from "@/domain/person";
 import { PLACE_NAME_MAX } from "@/domain/place";
 import { PRECISION_MAX_LENGTH } from "@/domain/shopping/quantity";
 
+import {
+  SESSION_NOTE_MAX,
+  SESSION_OBJECTIVE_MAX,
+} from "@/domain/music-practice/composition-session";
+
 import type { OwnerKind } from "./types";
 
 export type TextRules = { required: boolean; max: number; lines: "one" | "many" };
@@ -78,6 +83,10 @@ export const TEXT_RULES: Readonly<Record<OwnerKind, Readonly<Record<string, Text
     notes: { required: false, max: COMPOSITION_LIMITS.notes, lines: "many" },
     genreStyle: { required: false, max: COMPOSITION_LIMITS.genreStyle, lines: "one" },
     mood: { required: false, max: COMPOSITION_LIMITS.mood, lines: "one" },
+  },
+  composition_session: {
+    objective: { required: false, max: SESSION_OBJECTIVE_MAX, lines: "one" },
+    note: { required: false, max: SESSION_NOTE_MAX, lines: "many" },
   },
 };
 

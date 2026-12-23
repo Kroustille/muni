@@ -274,6 +274,7 @@ class Device {
       djSets: unused,
       learningPieces: unused,
       compositions: unused,
+      sessions: unused,
       souvenirs,
       removeIfUnused: async () => undefined,
       withoutCelebrations: (task) => task(),

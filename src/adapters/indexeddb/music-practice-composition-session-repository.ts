@@ -3,7 +3,7 @@ import type { Unsubscribe } from "@/application/ports/music-practice-composition
 import type { RemoteRowStore } from "@/application/ports/remote-row-store";
 import type { CompositionSession } from "@/domain/music-practice/composition-session";
 import type { MuniDb } from "./db";
-import { resolveRemoteRow } from "./remote-row";
+import { localRowUpdate, resolveRemoteRow } from "./remote-row";
 
 /** Composition sessions (022): rows and their outbox, read per composition by index. */
 export function createIndexedDbMusicPracticeCompositionSessionRepository(
@@ -36,6 +36,8 @@ export function createIndexedDbMusicPracticeCompositionSessionRepository(
       notify();
       return session;
     },
+
+    update: localRowUpdate<CompositionSession>(db, "musicPracticeCompositionSessions", notify),
 
     subscribe(listener: () => void): Unsubscribe {
       listeners.add(listener);

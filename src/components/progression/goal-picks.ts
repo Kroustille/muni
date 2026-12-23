@@ -1,6 +1,6 @@
 import type { GoalFieldEdit } from "@/application/direct-edit/goal-edits";
 import type { FieldEdit, UndoPlan } from "@/application/direct-edit/types";
-import { mergeUndo } from "@/application/direct-edit/undo-plan";
+import { createSheetUndo } from "@/components/direct-edit/sheet-undo";
 import type { Goal } from "@/domain/goal";
 
 export type GoalPicks = {
@@ -10,19 +10,7 @@ export type GoalPicks = {
   closed(): Promise<void>;
 };
 
-/** True when the goal already holds every value the plan would put back. */
-const restores = (undo: UndoPlan, goal: Goal): boolean =>
-  undo.every(
-    (step) =>
-      step.kind === "fields" &&
-      Object.entries(step.values).every(([field, value]) => goal[field as keyof Goal] === value),
-  );
-
-/**
- * What one opening of « Période » or « Comment suivre » changes (028 FR-015): each complete choice
- * is saved at once, and undone with the others. Kept out of React: the sheet closes before it
- * renders again.
- */
+/** What one opening of « Période » or « Comment suivre » changes (028 FR-015). */
 export function createGoalPicks(deps: {
   apply(edit: FieldEdit): Promise<UndoPlan | null>;
   show(undo: UndoPlan, message: string): void;
@@ -30,31 +18,16 @@ export function createGoalPicks(deps: {
   stored(): Promise<Goal | undefined>;
   message: string;
 }): GoalPicks {
-  let undo: UndoPlan = [];
+  const undo = createSheetUndo(deps);
   /** One write at a time, and the toast after the last one. */
   let writes: Promise<unknown> = Promise.resolve();
-
-  const write = async (edit: GoalFieldEdit) => {
-    const applied = await deps.apply(edit);
-    if (applied !== null) undo = mergeUndo(undo, applied);
-  };
-
   return {
-    pick(edit) {
-      const done = writes.then(() => write(edit));
-      writes = done.catch(() => undefined);
-      return done;
+    async pick(edit) {
+      const applying = writes.then(() => deps.apply(edit));
+      writes = applying.catch(() => undefined);
+      undo.add(applying);
+      await applying;
     },
-    async closed() {
-      // A page left with a number typed gives it after its sheet has said it closed.
-      await Promise.resolve();
-      await writes;
-      const all = undo;
-      undo = [];
-      if (all.length === 0) return;
-      const goal = await deps.stored().catch(() => undefined);
-      if (goal !== undefined && restores(all, goal)) return;
-      deps.show(all, deps.message);
-    },
+    closed: undo.closed,
   };
 }

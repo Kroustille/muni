@@ -12,6 +12,11 @@ export interface MusicPracticeCompositionSessionRepository {
   /** The stored sessions of one composition, deleted ones included (the `compositionId` index). */
   listByComposition(compositionId: string): Promise<CompositionSession[]>;
   upsert(session: CompositionSession, options?: { enqueue?: boolean }): Promise<CompositionSession>;
+  /** Reads and writes in one transaction, the outbox included: as `SyncedLocalStore.update`. */
+  update(
+    id: string,
+    change: (current: CompositionSession) => CompositionSession | null,
+  ): Promise<{ before: CompositionSession; after: CompositionSession } | undefined>;
   subscribe(listener: () => void): Unsubscribe;
   outbox(): Promise<string[]>;
   clearOutbox(ids: string[]): Promise<void>;

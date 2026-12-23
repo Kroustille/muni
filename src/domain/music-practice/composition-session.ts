@@ -167,6 +167,43 @@ export function validateCompositionSession(
   return null;
 }
 
+/** Why « Début » (or « Jour ») and « Durée » can't be written as they are (028 FR-016). */
+export type SessionTimingIssue =
+  | "day_missing"
+  | "day_future"
+  | "start_missing"
+  | "start_future"
+  | "start_after_end"
+  | "duration_missing"
+  | "duration_range";
+
+/**
+ * What an edit makes of a session's day, start and duration; `timer`: it was started by a timer.
+ * A running session has no duration to check.
+ */
+export function sessionTimingIssue(
+  session: Pick<CompositionSession, "date" | "startedAt" | "endedAt" | "durationMinutes">,
+  { timer, nowMs, today }: { timer: boolean; nowMs: number; today: string },
+): SessionTimingIssue | null {
+  const { date, startedAt, endedAt, durationMinutes } = session;
+  if (timer) {
+    if (startedAt === null) return "start_missing";
+    if (Date.parse(startedAt) > nowMs) return "start_future";
+    if (endedAt === null) return null;
+    if (Date.parse(startedAt) > Date.parse(endedAt)) return "start_after_end";
+    if (durationMinutes === null) return "duration_missing";
+  } else {
+    if (!calendarDate.safeParse(date).success) return "day_missing";
+    if (date > today) return "day_future";
+  }
+  if (durationMinutes === null) return null;
+  const whole =
+    Number.isInteger(durationMinutes) &&
+    durationMinutes >= SESSION_DURATION_MIN &&
+    durationMinutes <= SESSION_DURATION_MAX;
+  return whole ? null : "duration_range";
+}
+
 /** A stored session, or an old note read as one (`legacy`). */
 export type CompositionSessionView = CompositionSession & { legacy?: boolean };
 

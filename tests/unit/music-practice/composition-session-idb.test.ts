@@ -91,6 +91,23 @@ describe("IndexedDB stores of version 13 (022)", () => {
     db.close();
   });
 
+  it("changes a session as it is now, and queues it in the same transaction (028)", async () => {
+    const db = await openMuniDb(freshName());
+    const repo = createIndexedDbMusicPracticeCompositionSessionRepository(db);
+    const ended = buildSession("ended") as CompositionSession;
+    await repo.upsert(ended, { enqueue: false });
+    let notified = 0;
+    repo.subscribe(() => (notified += 1));
+    expect(await repo.update(ended.id, () => null)).toEqual({ before: ended, after: ended });
+    expect([notified, await repo.outbox()]).toEqual([0, []]);
+    const written = await repo.update(ended.id, (current) => ({ ...current, note: "autre" }));
+    expect(written).toEqual({ before: ended, after: { ...ended, note: "autre" } });
+    expect((await repo.get(ended.id))?.note).toBe("autre");
+    expect([notified, await repo.outbox()]).toEqual([1, [ended.id]]);
+    expect(await repo.update("inconnue", (current) => current)).toBeUndefined();
+    db.close();
+  });
+
   it("resolves a remote session against its own outbox (OUTBOX_OF pair)", async () => {
     const db = await openMuniDb(freshName());
     const repo = createIndexedDbMusicPracticeCompositionSessionRepository(db);

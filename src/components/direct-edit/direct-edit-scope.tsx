@@ -86,11 +86,17 @@ type Opening = { field: string; resumed?: string };
 export function DirectEditScope({
   owner,
   onSaved,
+  onApplying,
   children,
 }: {
   owner: OwnerRef;
   /** Reads the page back. Awaited, so that a field closes on its new value. */
   onSaved?(): void | Promise<void>;
+  /**
+   * The scope of a sheet (FR-015): each write is given here, and none shows its toast. The sheet
+   * shows one for all of them, once closed.
+   */
+  onApplying?(applying: Promise<UndoPlan | null>): void;
   children: ReactNode;
 }): ReactNode {
   const backend = useDirectEditBackend();
@@ -99,8 +105,8 @@ export function DirectEditScope({
   const [failed, setFailed] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   // Read by the callbacks, which outlive a render (a save ends after the page is gone).
-  const latest = useRef({ backend, toast, onSaved, opening });
-  latest.current = { backend, toast, onSaved, opening };
+  const latest = useRef({ backend, toast, onSaved, onApplying, opening });
+  latest.current = { backend, toast, onSaved, onApplying, opening };
 
   useEffect(() => {
     if (!failed) return;
@@ -126,11 +132,14 @@ export function DirectEditScope({
     };
 
     const show = (undo: UndoPlan, message: string, note?: string) => {
+      if (latest.current.onApplying !== undefined) return;
       latest.current.toast.showChange({ message, undo, note });
     };
 
     const applyEdit = async (edit: FieldEdit): Promise<AppliedEdit | null> => {
-      const applied = await (await latest.current.backend.edits()).apply(edit);
+      const applying = latest.current.backend.edits().then((edits) => edits.apply(edit));
+      latest.current.onApplying?.(applying.then((written) => written?.undo ?? null));
+      const applied = await applying;
       // Written: a page that can't be read back doesn't make it fail.
       if (applied !== null)
         await Promise.resolve(latest.current.onSaved?.()).catch(() => undefined);

@@ -85,6 +85,12 @@ async function press(page: Page, target: Locator): Promise<void> {
 async function opened(page: Page, box: Locator): Promise<Locator> {
   const sheet = page.getByRole("dialog");
   const open = box.and(page.locator("[data-open]"));
+  // A text inside a sheet (a composition's session): it opens with the tap, in the sheet itself.
+  const inSheet = sheet.last().locator("[data-open]").and(box).getByTestId("edit-input");
+  if ((await inSheet.count()) > 0) {
+    await expect(inSheet).toBeFocused();
+    return inSheet;
+  }
   await expect(sheet.or(open).first()).toBeVisible();
   if ((await sheet.count()) > 0) return sheet.last();
   const pattern = (await open.first().getAttribute("data-pattern")) ?? "";

@@ -27,6 +27,7 @@ const OWNER_KINDS: Readonly<Record<OwnerKind, true>> = {
   dj_set: true,
   learning_piece: true,
   composition: true,
+  composition_session: true,
 };
 
 /** A stored copy may come from a newer build, which edits more things. */

@@ -3,7 +3,6 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
 
-import type { SessionPatch } from "@/application/music-practice/composition-session";
 import { getCompositionSessionUseCases } from "@/composition/client";
 import { useUndoDelete } from "@/components/UndoToast";
 import { Button } from "@/components/ui/Button";
@@ -26,11 +25,12 @@ import { t, tPlural } from "@/i18n";
 import { formatCalendarDateFr, formatDurationFr } from "@/i18n/format";
 import { approachName, approachObjective, compositionHref, stageLabel } from "./composition-format";
 import { runningHeading, useElapsedNow } from "./composition-running";
+import { SessionEditSheet } from "./session-edit-sheet";
 import { StuckSheet } from "./stuck-sheet";
 import {
   BusySheet,
   EndSessionSheet,
-  SessionFormSheet,
+  LogSessionSheet,
   StartSessionSheet,
   type EndSessionValues,
   type SessionFormValues,
@@ -356,18 +356,16 @@ export function useCompositionSessions(input: CompositionSessionsInput): Composi
     if (thenStart) setSheet({ kind: "start" });
   }
 
-  async function remove(session: CompositionSessionView) {
+  /** From « Fin de séance »; the sheet of the history deletes by itself. */
+  async function remove(session: CompositionSession) {
     setSheet(null);
     const uc = await getCompositionSessionUseCases();
-    const target = session.legacy
-      ? await uc.convertOldNote(session.compositionId, session.id)
-      : session;
-    await uc.deleteSession(target.id);
+    await uc.deleteSession(session.id);
     showUndo({
       message: t("musicPractice.session.deleted"),
       actionLabel: t("action.cancel"),
       onUndo: async () => {
-        await uc.restoreSession(target.id);
+        await uc.restoreSession(session.id);
       },
     });
   }
@@ -390,34 +388,6 @@ export function useCompositionSessions(input: CompositionSessionsInput): Composi
             duration: formatDurationFr(values.durationMinutes),
           }),
     );
-  }
-
-  async function edit(session: CompositionSessionView, values: SessionFormValues) {
-    setSheet(null);
-    const uc = await getCompositionSessionUseCases();
-    const target = session.legacy
-      ? await uc.convertOldNote(session.compositionId, session.id)
-      : session;
-    const running = isRunningSession(target);
-    // Compared with the session as the sheet showed it: a field changed meanwhile on another
-    // device is kept unless the owner changed it here.
-    const patch: SessionPatch = {};
-    if (values.date !== session.date) patch.date = values.date;
-    if (values.startedAt !== null && values.startedAt !== session.startedAt) {
-      patch.startedAt = values.startedAt;
-    }
-    if (!running && values.durationMinutes !== session.durationMinutes) {
-      patch.durationMinutes = values.durationMinutes;
-    }
-    const objective = changedText(values.objective, session.objective);
-    if (objective !== undefined) patch.objective = objective;
-    if (values.objectiveReached !== session.objectiveReached) {
-      patch.objectiveReached = values.objectiveReached;
-    }
-    if (values.stage !== session.stage) patch.stage = values.stage;
-    const note = changedText(values.note, session.note);
-    if (note !== undefined) patch.note = note;
-    await uc.updateSession(target.id, patch);
   }
 
   const endSession = sheet?.kind === "end" ? byId(sheet.sessionId) : null;
@@ -531,27 +501,14 @@ export function useCompositionSessions(input: CompositionSessionsInput): Composi
         }}
         onClose={() => setSheet(null)}
       />
-      <SessionFormSheet
+      <LogSessionSheet
         open={sheet?.kind === "log"}
-        session={null}
         today={today}
         initialStage={stage}
         onSave={(values) => void log(values)}
         onClose={() => setSheet(null)}
       />
-      <SessionFormSheet
-        open={editSession !== null}
-        session={editSession}
-        today={today}
-        initialStage={stage}
-        onSave={(values) => {
-          if (editSession !== null) void edit(editSession, values);
-        }}
-        onDelete={() => {
-          if (editSession !== null) void remove(editSession);
-        }}
-        onClose={() => setSheet(null)}
-      />
+      <SessionEditSheet session={editSession} today={today} onClose={() => setSheet(null)} />
       <BusySheet
         running={busySession}
         title={busyTitle}

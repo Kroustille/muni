@@ -27,6 +27,13 @@ const DAY = parisDay(-3);
 
 const running = (page: Page) => page.getByTestId("composition-running-heading");
 
+/** 028: each field of a session is saved when it changes, so closing is all there is to do. */
+const closeSheet = (page: Page) =>
+  page
+    .getByRole("dialog")
+    .getByRole("button", { name: t("action.close") })
+    .click();
+
 async function newComposition(page: Page, title: string): Promise<void> {
   await quickAddComposition(page, title);
   await openComposition(page, title);
@@ -141,7 +148,7 @@ test("a past session, then edit and delete with « Annuler »", async ({ page })
   await sessionRows(page).first().click();
   const editSheet = page.getByTestId("session-edit-sheet");
   await editSheet.getByTestId("session-duration-minutes").fill("20");
-  await editSheet.getByTestId("session-edit-submit").click();
+  await closeSheet(page);
   await expect(sessionRows(page).first()).toContainText("1 h 20 · Mixage");
 
   // Delete, then « Annuler ».
@@ -217,8 +224,9 @@ test("notes written before 022 show once each and become sessions on edit", asyn
 
   await sessionRows(page).filter({ hasText: "nappe trouvée" }).click();
   const editSheet = page.getByTestId("session-edit-sheet");
-  await editSheet.getByTestId("session-note").fill("nappe trouvée, à filtrer");
-  await editSheet.getByTestId("session-edit-submit").click();
+  await typeInField(page, "note", "nappe trouvée, à filtrer");
+  await closeSheet(page);
+  await expect(editSheet).toHaveCount(0);
   await expect(sessionRows(page)).toHaveCount(3);
   await expect(sessionRows(page).filter({ hasText: "à filtrer" })).toHaveCount(1);
 

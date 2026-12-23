@@ -9,6 +9,7 @@ import {
   sessionRows,
   signInToCompositions,
 } from "./composition-helpers";
+import { leaveField, typeInField } from "./direct-edit-helpers";
 
 /** 022 US2 FR-044, SC-004: one session started on a device and ended on another. */
 
@@ -40,8 +41,11 @@ test("started on A, ended on B: one identical session; A's note and B's answer b
     // A writes a note offline while B ends the session with « Oui ».
     await pageA.context().setOffline(true);
     await sessionRows(pageA).first().click();
-    await pageA.getByTestId("session-note").fill("la nappe s'en va");
-    await pageA.getByTestId("session-edit-submit").click();
+    await typeInField(pageA, "note", "la nappe s'en va");
+    await leaveField(pageA, "ok");
+    await expect(pageA.getByTestId("edit-input")).toHaveCount(0);
+    await pageA.keyboard.press("Escape");
+    await expect(pageA.getByTestId("session-edit-sheet")).toHaveCount(0);
     await expect(sessionRows(pageA).first()).toContainText("la nappe s'en va");
 
     await pageB.getByTestId("composition-session-end").click();

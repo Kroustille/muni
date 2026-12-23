@@ -74,6 +74,15 @@ type Typing = { session: TextSession; initial: string; wasEmpty: boolean };
 /** Room kept between the cursor's line and the keyboard. */
 const CARET_MARGIN_PX = 24;
 
+/** What scrolls around a field in a sheet; null on a page. */
+function sheetBody(field: HTMLElement | null): HTMLElement | null {
+  if (field === null || field.closest("dialog") === null) return null;
+  let box = field.parentElement;
+  while (box !== null && !["auto", "scroll"].includes(getComputedStyle(box).overflowY))
+    box = box.parentElement;
+  return box;
+}
+
 /**
  * A text read as plain text, and edited in the same place once touched (028 FR-006 to FR-010).
  * Nothing shows while it is empty and closed: its « + » button opens it.
@@ -208,7 +217,8 @@ export function DirectText({
   // The keyboard is up: one scroll at most, and only when it covers the cursor's line.
   useLayoutEffect(() => {
     const viewport = window.visualViewport;
-    if (!open || !viewport) return;
+    // A sheet scrolls by itself, below.
+    if (!open || !viewport || sheetBody(inputRef.current) !== null) return;
     const onResize = () => {
       const input = inputRef.current;
       const read = readRef.current;
@@ -224,6 +234,28 @@ export function DirectText({
     viewport.addEventListener("resize", onResize);
     return () => viewport.removeEventListener("resize", onResize);
   }, [open]);
+
+  // In a sheet, the box that scrolls shrinks with the keyboard, and the words grow past its foot:
+  // the cursor's line stays in it.
+  const showLine = useRef(() => {});
+  showLine.current = () => {
+    const input = inputRef.current;
+    const read = readRef.current;
+    const body = sheetBody(input);
+    if (body === null || input === null || read === null || document.activeElement !== input)
+      return;
+    const line = lineAt(read, input.selectionEnd);
+    if (line !== null)
+      body.scrollTop += coveredBy(line, body.getBoundingClientRect(), CARET_MARGIN_PX);
+  };
+  useLayoutEffect(() => {
+    const body = open ? sheetBody(inputRef.current) : null;
+    if (body === null || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => showLine.current());
+    observer.observe(body);
+    return () => observer.disconnect();
+  }, [open]);
+  useLayoutEffect(() => showLine.current(), [draft]);
 
   const stored = ahead !== null && ahead.from === value ? ahead.to : value;
   const text = session === null ? (stored ?? "") : (draft ?? session.text);

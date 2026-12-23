@@ -28,6 +28,7 @@ export function wireClientDirectEdits(deps: {
   projects: DirectEditsDeps["projects"];
   projectDays: DirectEditsDeps["projectDays"];
   compositions: DirectEditsDeps["compositions"];
+  sessions: DirectEditsDeps["sessions"];
   bookQuotes: BookQuoteUseCases;
   movieQuotes: MovieQuoteUseCases;
   cookbooks: CookbookUseCases;
@@ -52,6 +53,7 @@ export function wireClientDirectEdits(deps: {
     projects: deps.projects,
     projectDays: deps.projectDays,
     compositions: deps.compositions,
+    sessions: deps.sessions,
     cookbooks: deps.cookbooks,
     people: deps.peoplePlaces.people,
     places: deps.peoplePlaces.places,

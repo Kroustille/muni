@@ -184,7 +184,7 @@ describe("endSession (FR-025, FR-029, FR-030)", () => {
   });
 });
 
-describe("logSession, updateSession, recordApproach (FR-028, FR-031, FR-055, FR-056)", () => {
+describe("logSession, editSession, recordApproach (FR-028, FR-031, FR-055, FR-056)", () => {
   it("logs a past session without a timer, never in the future", async () => {
     const { compositions, uc } = setup();
     const row = buildComposition("stage_mixing", { lastWorkedAt: null });
@@ -204,7 +204,10 @@ describe("logSession, updateSession, recordApproach (FR-028, FR-031, FR-055, FR-
     await compositions.upsert(buildComposition("stage_arrangement"));
     const ended = buildSession("ended") as CompositionSession;
     await sessions.upsert(ended);
-    const updated = await uc.updateSession(ended.id, { durationMinutes: 90, note: "autre" });
+    const { after: updated } = await uc.editSession(ended.id, () => ({
+      durationMinutes: 90,
+      note: "autre",
+    }));
     expect(updated.durationMinutes).toBe(90);
     expect(updated.endedAt).toBe(ended.endedAt);
     expect(updated.fieldsUpdatedAt.endedAt).toBe(updated.fieldsUpdatedAt.durationMinutes);

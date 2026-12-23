@@ -1,8 +1,13 @@
 "use client";
 
-import { useId, useState, type FormEvent, type ReactNode } from "react";
+import { useId, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 
-import { compositionDayKey } from "@/domain/music-practice/composition-day";
+import {
+  joinDuration,
+  splitDuration,
+  type DurationParts,
+} from "@/application/direct-edit/session-edits";
+
 import type { CompositionApproach } from "@/domain/music-practice/composition-approaches";
 import {
   SESSION_DURATION_MAX,
@@ -10,7 +15,6 @@ import {
   SESSION_NOTE_MAX,
   SESSION_OBJECTIVE_MAX,
   type CompositionSession,
-  type CompositionSessionView,
 } from "@/domain/music-practice/composition-session";
 import { WORKING_STAGES, type CompositionStage } from "@/domain/music-practice/composition-stage";
 import { Button } from "@/components/ui/Button";
@@ -25,27 +29,9 @@ import { fieldClasses } from "@/components/ui/field-styles";
 /** The four chips of « Combien de temps as-tu travaillé ? » (FR-026). */
 const DURATION_CHIPS = [30, 60, 90, 120] as const;
 
-const FIELD_LABEL = "text-sm text-sourdine";
+export const FIELD_LABEL = "text-sm text-sourdine";
 const AREA =
   "min-h-24 w-full rounded-lg border border-trait bg-brume px-3 py-2 font-voice text-[17px] leading-[1.45] text-encre placeholder:font-sans placeholder:text-base placeholder:text-sourdine";
-
-type DurationParts = { hours: string; minutes: string };
-
-function splitDuration(minutes: number | null): DurationParts {
-  if (minutes === null) return { hours: "", minutes: "" };
-  return { hours: String(Math.floor(minutes / 60)), minutes: String(minutes % 60) };
-}
-
-/** Total minutes, or null when both fields are empty; NaN when either is not a whole number. */
-export function joinDuration(parts: DurationParts): number | null {
-  const hours = parts.hours.trim();
-  const minutes = parts.minutes.trim();
-  if (hours === "" && minutes === "") return null;
-  const h = hours === "" ? 0 : Number(hours);
-  const m = minutes === "" ? 0 : Number(minutes);
-  if (!Number.isInteger(h) || !Number.isInteger(m) || h < 0 || m < 0) return Number.NaN;
-  return h * 60 + m;
-}
 
 /** The duration's error, if any; `required` when it may not stay empty. */
 function durationError(total: number | null, required: boolean): string | undefined {
@@ -56,22 +42,27 @@ function durationError(total: number | null, required: boolean): string | undefi
   return undefined;
 }
 
-function DurationField({
+export function DurationField({
   value,
   onChange,
   error,
   ask = false,
+  onKeyDown,
 }: {
   value: DurationParts;
   onChange: (value: DurationParts) => void;
   error?: string;
+  onKeyDown?: (event: KeyboardEvent<HTMLInputElement>) => void;
   /** Left running (FR-026): the question and its four chips. */
   ask?: boolean;
 }) {
   const id = useId();
   const total = joinDuration(value);
   return (
-    <fieldset className="flex flex-col gap-2" aria-describedby={error ? `${id}-error` : undefined}>
+    <fieldset
+      className="flex min-w-0 flex-col gap-2"
+      aria-describedby={error ? `${id}-error` : undefined}
+    >
       <legend className={`${FIELD_LABEL} mb-1`}>{t("musicPractice.session.duration")}</legend>
       {ask ? (
         <>
@@ -91,25 +82,27 @@ function DurationField({
         </>
       ) : null}
       <div className="flex items-end gap-3">
-        <label className="flex w-24 flex-col gap-1">
+        <label className="flex min-w-0 max-w-24 flex-1 flex-col gap-1">
           <span className={FIELD_LABEL}>{t("musicPractice.session.hours")}</span>
           <input
             inputMode="numeric"
             pattern="[0-9]*"
             value={value.hours}
             onChange={(event) => onChange({ ...value, hours: event.target.value })}
+            onKeyDown={onKeyDown}
             aria-invalid={error ? true : undefined}
             className={fieldClasses({ invalid: Boolean(error) })}
             data-testid="session-duration-hours"
           />
         </label>
-        <label className="flex w-24 flex-col gap-1">
+        <label className="flex min-w-0 max-w-24 flex-1 flex-col gap-1">
           <span className={FIELD_LABEL}>{t("musicPractice.session.minutes")}</span>
           <input
             inputMode="numeric"
             pattern="[0-9]*"
             value={value.minutes}
             onChange={(event) => onChange({ ...value, minutes: event.target.value })}
+            onKeyDown={onKeyDown}
             aria-invalid={error ? true : undefined}
             className={fieldClasses({ invalid: Boolean(error) })}
             data-testid="session-duration-minutes"
@@ -127,7 +120,7 @@ function DurationField({
 
 function ChipGroup({ legend, children }: { legend: string; children: ReactNode }) {
   return (
-    <fieldset className="flex flex-col gap-2">
+    <fieldset className="flex min-w-0 flex-col gap-2">
       <legend className={`${FIELD_LABEL} mb-1`}>{legend}</legend>
       <div className="flex flex-wrap gap-2">{children}</div>
     </fieldset>
@@ -135,7 +128,7 @@ function ChipGroup({ legend, children }: { legend: string; children: ReactNode }
 }
 
 /** « Étape travaillée »: the six working stages; a second tap clears the choice. */
-function StageChips({
+export function StageChips({
   value,
   onChange,
 }: {
@@ -159,7 +152,7 @@ function StageChips({
 }
 
 /** « Objectif atteint ? » Oui / Pas encore; optional, a second tap clears it. */
-function ReachedChips({
+export function ReachedChips({
   value,
   onChange,
 }: {
@@ -243,7 +236,7 @@ function ObjectiveField({
   );
 }
 
-function ApproachLine({ approach }: { approach: CompositionApproach | null }) {
+export function ApproachLine({ approach }: { approach: CompositionApproach | null }) {
   if (approach === null) return null;
   return (
     <p className="text-sm text-sourdine" data-testid="session-approach">
@@ -473,12 +466,10 @@ function EndSessionForm({
   );
 }
 
-// ——— Séance passée / Modifier la séance ———
+// ——— Séance passée ———
 
 export type SessionFormValues = {
   date: string;
-  /** Timer sessions only (« Début »), as an ISO instant. */
-  startedAt: string | null;
   durationMinutes: number | null;
   objective: string;
   objectiveReached: boolean | null;
@@ -486,105 +477,51 @@ export type SessionFormValues = {
   note: string;
 };
 
-/** `datetime-local` value of an instant on this device's clock. */
-function toLocalInput(iso: string): string {
-  const date = new Date(iso);
-  const pad = (value: number) => String(value).padStart(2, "0");
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
-}
-
-/**
- * « Séance passée » (FR-028) when `session` is null, « Modifier la séance » (FR-041) otherwise:
- * a timer session shows « Début », a running one no duration.
- */
-export function SessionFormSheet({
+/** « Séance passée » (FR-028). An existing session is edited in `session-edit-sheet.tsx`. */
+export function LogSessionSheet({
   open,
-  session,
-  today,
-  initialStage,
-  onSave,
-  onDelete,
-  onClose,
+  ...props
 }: {
   open: boolean;
-  session: CompositionSessionView | null;
   today: string;
   initialStage: CompositionStage | null;
   onSave: (values: SessionFormValues) => void;
-  onDelete?: () => void;
   onClose: () => void;
 }) {
-  if (!open) return null;
-  return (
-    <SessionForm
-      key={session?.id ?? "new"}
-      session={session}
-      today={today}
-      initialStage={initialStage}
-      onSave={onSave}
-      onDelete={onDelete}
-      onClose={onClose}
-    />
-  );
+  return open ? <LogSessionForm {...props} /> : null;
 }
 
-function SessionForm({
-  session,
+function LogSessionForm({
   today,
   initialStage,
   onSave,
-  onDelete,
   onClose,
-}: {
-  session: CompositionSessionView | null;
-  today: string;
-  initialStage: CompositionStage | null;
-  onSave: (values: SessionFormValues) => void;
-  onDelete?: () => void;
-  onClose: () => void;
-}) {
-  const editing = session !== null;
-  const timer = session?.startedAt != null;
-  const running = timer && session?.endedAt === null;
-  const [date, setDate] = useState(session?.date ?? today);
-  const [start, setStart] = useState(timer ? toLocalInput(session!.startedAt!) : "");
-  const [duration, setDuration] = useState(splitDuration(session?.durationMinutes ?? null));
-  const [objective, setObjective] = useState(session?.objective ?? "");
-  const [reached, setReached] = useState<boolean | null>(session?.objectiveReached ?? null);
+}: Omit<Parameters<typeof LogSessionSheet>[0], "open">) {
+  const [date, setDate] = useState(today);
+  const [duration, setDuration] = useState(splitDuration(null));
+  const [objective, setObjective] = useState("");
+  const [reached, setReached] = useState<boolean | null>(null);
   const [stage, setStage] = useState<CompositionStage | null>(
-    session === null ? (initialStage === "released" ? null : initialStage) : session.stage,
+    initialStage === "released" ? null : initialStage,
   );
-  const [note, setNote] = useState(session?.note ?? "");
+  const [note, setNote] = useState("");
   const [dateError, setDateError] = useState<string | undefined>();
   const [durationProblem, setDurationProblem] = useState<string | undefined>();
-  const testId = editing ? "session-edit" : "session-log";
-  const formId = `${testId}-form`;
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    let startedAt: string | null = null;
-    let day = date;
-    if (timer) {
-      const instant = new Date(start);
-      if (start === "" || Number.isNaN(instant.getTime()) || instant.getTime() > Date.now()) {
-        setDateError(t("musicPractice.validation.dateFuture"));
-        return;
-      }
-      startedAt = instant.toISOString();
-      day = compositionDayKey(instant.getTime());
-    } else if (day === "" || day > today) {
+    if (date === "" || date > today) {
       setDateError(t("musicPractice.validation.dateFuture"));
       return;
     }
-    const total = running ? null : joinDuration(duration);
-    const problem = running ? undefined : durationError(total, timer);
+    const total = joinDuration(duration);
+    const problem = durationError(total, false);
     if (problem !== undefined) {
       setDurationProblem(problem);
       return;
     }
     onSave({
-      date: day,
-      startedAt,
+      date,
       durationMinutes: total,
       objective,
       objectiveReached: objective.trim() === "" ? null : reached,
@@ -597,62 +534,38 @@ function SessionForm({
     <Sheet
       open
       onClose={onClose}
-      title={t(editing ? "musicPractice.session.editTitle" : "musicPractice.session.logTitle")}
-      testId={`${testId}-sheet`}
+      title={t("musicPractice.session.logTitle")}
+      testId="session-log-sheet"
       footer={
-        <div className="flex flex-col gap-2">
-          <Button fullWidth type="submit" form={formId} data-testid={`${testId}-submit`}>
-            {t("action.save")}
-          </Button>
-          {onDelete ? (
-            <Button fullWidth variant="quiet" onClick={onDelete} data-testid={`${testId}-delete`}>
-              {t("action.delete")}
-            </Button>
-          ) : null}
-        </div>
+        <Button fullWidth type="submit" form="session-log-form" data-testid="session-log-submit">
+          {t("action.save")}
+        </Button>
       }
     >
-      <form id={formId} noValidate onSubmit={submit} className={FORM}>
-        {timer ? (
-          <TextField
-            type="datetime-local"
-            label={t("musicPractice.session.startedAt")}
-            value={start}
-            onChange={(event) => {
-              setStart(event.target.value);
-              setDateError(undefined);
-            }}
-            error={dateError}
-            data-testid="session-started-at"
-          />
-        ) : (
-          <TextField
-            type="date"
-            label={t("musicPractice.session.day")}
-            value={date}
-            max={today}
-            onChange={(event) => {
-              setDate(event.target.value);
-              setDateError(undefined);
-            }}
-            error={dateError}
-            data-testid="session-day"
-          />
-        )}
-        {running ? null : (
-          <DurationField
-            value={duration}
-            onChange={(value) => {
-              setDuration(value);
-              setDurationProblem(undefined);
-            }}
-            error={durationProblem}
-          />
-        )}
+      <form id="session-log-form" noValidate onSubmit={submit} className={FORM}>
+        <TextField
+          type="date"
+          label={t("musicPractice.session.day")}
+          value={date}
+          max={today}
+          onChange={(event) => {
+            setDate(event.target.value);
+            setDateError(undefined);
+          }}
+          error={dateError}
+          data-testid="session-day"
+        />
+        <DurationField
+          value={duration}
+          onChange={(value) => {
+            setDuration(value);
+            setDurationProblem(undefined);
+          }}
+          error={durationProblem}
+        />
         <ObjectiveField value={objective} onChange={setObjective} />
         {objective.trim() !== "" ? <ReachedChips value={reached} onChange={setReached} /> : null}
         <StageChips value={stage} onChange={setStage} />
-        <ApproachLine approach={session?.approach ?? null} />
         <NoteArea
           value={note}
           onChange={setNote}
