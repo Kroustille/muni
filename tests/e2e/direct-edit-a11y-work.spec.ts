@@ -202,12 +202,12 @@ test.describe("on a phone", () => {
       const { book, quote } = await seedFullBook(page, LONG_WORDS);
       await openWork(page, book);
       await setScreen(page, width, percent);
+      // « Nouvelle réalisation »: the first finished book. It shows for 4 s.
+      await expect(celebration(page)).toBeVisible();
+      await expectWhole(page, "réalisation");
       await expect(field(page, "loan")).toContainText("Alex");
       await expect(field(page, `quote:${quote.id}`)).toBeVisible();
       await check("full");
-      // « Nouvelle réalisation »: the first finished book.
-      await expect(celebration(page)).toBeVisible();
-      await expectWhole(page, "réalisation");
 
       await page.getByTestId("finish-date-other").tap();
       await check("another finish day");
