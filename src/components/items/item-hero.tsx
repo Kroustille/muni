@@ -145,6 +145,8 @@ export function HeroStars({
   return (
     <div
       data-testid="detail-stars"
+      data-field="stars"
+      data-pattern="choice"
       className="col-start-2 mt-1.5 -ml-2.5 @max-[20rem]:col-span-full"
     >
       <Stars value={value} onChange={onChange} />

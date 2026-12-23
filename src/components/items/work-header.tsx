@@ -58,17 +58,15 @@ export function WorkHeader({
       cover={<HeroCover type={item.type} title={title} src={itemCoverSrc(item)} />}
       stars={
         ratingApplies(item) ? (
-          <div className="contents" data-field="stars" data-pattern="choice">
-            <HeroStars
-              value={rating}
-              onChange={(next) =>
-                void save(
-                  itemEdit(id, () => ({ rating: next })),
-                  starsMessage(rating, next),
-                )
-              }
-            />
-          </div>
+          <HeroStars
+            value={rating}
+            onChange={(next) =>
+              void save(
+                itemEdit(id, () => ({ rating: next })),
+                starsMessage(rating, next),
+              )
+            }
+          />
         ) : null
       }
     >
