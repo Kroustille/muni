@@ -1,12 +1,19 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import type { Souvenir } from "../../src/domain/souvenir";
-import {
-  expectNoSeriousA11yViolations,
-  expectTargetsAtLeast44,
-  expectVisibleFocus,
-} from "./a11y-helpers";
+import { expectNoSeriousA11yViolations, expectVisibleFocus } from "./a11y-helpers";
 import { PHONE, signInReady, t } from "./code-projects-helpers";
+import {
+  add,
+  button,
+  changeButton,
+  expectApart,
+  expectFocusOn,
+  expectTargets,
+  expectWhole,
+  setScreen,
+  tabTo,
+} from "./direct-edit-a11y-checks";
 import {
   leaveField,
   openField,
@@ -29,41 +36,6 @@ const field = (page: Page, name: string) => page.locator(`[data-field="${name}"]
 async function open(page: Page, id: string): Promise<void> {
   await page.goto(`/souvenirs/${id}`);
   await expect(field(page, "title")).toBeVisible();
-}
-
-/** A text being edited is touched on its whole ground: a line of words is lower than 44 px. */
-const GROUND = ".direct-edit-ground";
-
-async function expectTargets(page: Page): Promise<void> {
-  await expectTargetsAtLeast44(page, { exclude: ["[data-testid=edit-input]"] });
-  for (const input of await page.getByTestId("edit-input").all()) {
-    const box = await page.locator(GROUND).filter({ has: input }).boundingBox();
-    expect(box!.height, "the ground of the open text").toBeGreaterThanOrEqual(43.5);
-  }
-}
-
-/** What a finger can touch never overlaps its neighbour (FR-033). */
-async function expectApart(page: Page, where: string): Promise<void> {
-  const overlaps = await page.evaluate((ground) => {
-    const TOUCHED = `main [data-testid=edit-read], main ${ground}, main button, main a[href]`;
-    const shown = [...document.querySelectorAll<HTMLElement>(TOUCHED)]
-      .filter((element) => element.checkVisibility({ visibilityProperty: true }))
-      .map((element) => ({ element, box: element.getBoundingClientRect() }))
-      .filter(({ box }) => box.width > 1 && box.height > 1);
-    const name = (element: HTMLElement) =>
-      `${element.dataset.testid ?? element.tagName} « ${element.textContent?.trim().slice(0, 30)} »`;
-    const out: string[] = [];
-    for (const [index, a] of shown.entries()) {
-      for (const b of shown.slice(index + 1)) {
-        if (a.element.contains(b.element) || b.element.contains(a.element)) continue;
-        const width = Math.min(a.box.right, b.box.right) - Math.max(a.box.left, b.box.left);
-        const height = Math.min(a.box.bottom, b.box.bottom) - Math.max(a.box.top, b.box.top);
-        if (width > 1 && height > 1) out.push(`${name(a.element)} / ${name(b.element)}`);
-      }
-    }
-    return out;
-  }, GROUND);
-  expect(overlaps, `${where}: targets on top of each other`).toEqual([]);
 }
 
 test.describe("on a phone", () => {
@@ -133,46 +105,6 @@ test.describe("on a phone", () => {
     { width: 320, percent: 200 },
   ] as const;
 
-  /** Root font size, as a phone's large text sets it. Lost at each page load. */
-  async function setScreen(page: Page, width: number, percent: number): Promise<void> {
-    await page.setViewportSize({ width, height: width === 320 ? 640 : 844 });
-    await page.evaluate((size) => {
-      document.documentElement.style.setProperty("font-size", `${size}%`, "important");
-    }, percent);
-  }
-
-  /** No sideways scroll, nothing outside the screen, no words cut by their box. */
-  async function expectWhole(page: Page, where: string): Promise<void> {
-    const found = await page.evaluate(async () => {
-      // A sheet still sliding in goes past its own dialog.
-      await Promise.allSettled(document.getAnimations().map(({ finished }) => finished));
-      const root = document.documentElement;
-      const out: string[] = [];
-      if (root.scrollWidth > root.clientWidth + 1) out.push(`page ${root.scrollWidth} px wide`);
-      const regions = "main, [role=dialog], dialog[open], [data-testid=undo-toast]";
-      for (const region of document.querySelectorAll(regions)) {
-        for (const element of [region, ...region.querySelectorAll<HTMLElement>("*")]) {
-          if (!element.checkVisibility({ visibilityProperty: true })) continue;
-          // A row that scrolls by itself (the picker's filters) shows its end on a swipe.
-          if (element.closest(".overflow-x-auto") !== null) continue;
-          const box = element.getBoundingClientRect();
-          if (box.width <= 1 || box.height <= 1) continue;
-          const style = getComputedStyle(element);
-          const name = `${element.tagName.toLowerCase()} « ${element.textContent?.trim().slice(0, 30)} »`;
-          if (box.left < -0.5 || box.right > root.clientWidth + 0.5) out.push(`${name} off screen`);
-          if (element.closest("svg") !== null) continue;
-          const clips = (overflow: string) => overflow === "hidden" || overflow === "clip";
-          if (clips(style.overflowX) && element.scrollWidth > element.clientWidth + 1)
-            out.push(`${name} cut on its side`);
-          if (clips(style.overflowY) && element.scrollHeight > element.clientHeight + 1)
-            out.push(`${name} cut at its foot`);
-        }
-      }
-      return out;
-    });
-    expect(found, where).toEqual([]);
-  }
-
   for (const { width, percent } of SCREENS) {
     test(`nothing cut nor scrolling sideways at ${width} px and ${percent} % text`, async ({
       page,
@@ -227,29 +159,6 @@ test.describe("on a phone", () => {
 test.describe("with the keyboard alone", () => {
   test.use({ viewport: { width: 1280, height: 800 } });
 
-  /** Presses Tab until the focus is on `selector`. */
-  async function tabTo(page: Page, selector: string): Promise<void> {
-    for (let step = 0; step < 120; step += 1) {
-      await page.keyboard.press("Tab");
-      if (await page.evaluate((to) => document.activeElement?.matches(to) ?? false, selector))
-        return;
-    }
-    throw new Error(`Tab never reaches ${selector}`);
-  }
-  /** On a miss, says where the focus is. */
-  const expectFocusOn = (page: Page, selector: string) =>
-    expect
-      .poll(() =>
-        page.evaluate((to) => {
-          const active = document.activeElement;
-          return active?.matches(to) === true ? to : (active?.outerHTML.slice(0, 200) ?? "nowhere");
-        }, selector),
-      )
-      .toBe(selector);
-
-  const button = (name: string) => `[data-field="${name}"] [data-testid=edit-open]`;
-  const changeButton = (name: string) => `[data-field="${name}"] [data-testid=edit-change]`;
-  const add = (name: string) => `[data-add="${name}"]`;
   const UNDO = "[data-testid=undo-toast-action]";
 
   const values = async (page: Page, id: string) => {
