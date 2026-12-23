@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { Heart, X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 
 import { TEXT_RULES } from "@/application/direct-edit/text-rules";
 import { EditTargetGoneError } from "@/application/direct-edit/types";
@@ -14,15 +14,15 @@ import { DirectEditScope, useDirectEdit } from "@/components/direct-edit/direct-
 import { DirectText } from "@/components/direct-edit/direct-text";
 import { EditHint } from "@/components/direct-edit/edit-hint";
 import { FieldRead } from "@/components/direct-edit/field-read";
+import { GoneRestore, useWordsLeft } from "@/components/direct-edit/gone-restore";
 import { UnfinishedOffer } from "@/components/direct-edit/unfinished-offer";
 import { DetailBackLink } from "@/components/DetailBackLink";
 import { domainTint } from "@/components/list-type-visual";
-import { Button } from "@/components/ui/Button";
 import { buttonClasses } from "@/components/ui/button-styles";
 import { Card } from "@/components/ui/Card";
 import { IconButton } from "@/components/ui/IconButton";
 import { useUndoDelete } from "@/components/UndoToast";
-import { getDirectEdits, getUnfinishedTexts } from "@/composition/client";
+import { getDirectEdits } from "@/composition/client";
 import type { Souvenir } from "@/domain/souvenir";
 import { t } from "@/i18n";
 
@@ -381,18 +381,8 @@ function GoneSouvenir({
   removedElsewhere: boolean;
 }) {
   const { toastVisible } = useUndoDelete();
-  const wordsLeft = useWordsLeft(id);
-  const [failed, setFailed] = useState(false);
-  const restorable = exists && (removedElsewhere || wordsLeft);
-
-  const restore = async () => {
-    setFailed(false);
-    try {
-      await (await getDirectEdits()).undo([{ kind: "restore", owner: { kind: "souvenir", id } }]);
-    } catch {
-      setFailed(true);
-    }
-  };
+  const wordsLeft = useWordsLeft({ kind: "souvenir", id });
+  const restorable = exists && (removedElsewhere || wordsLeft === true);
 
   return (
     <main className={MAIN}>
@@ -403,42 +393,11 @@ function GoneSouvenir({
             ? t("memories.detail.deleted")
             : t(restorable ? "edit.gone" : "memories.detail.notFound")}
         </p>
-        {restorable ? (
-          <Button
-            variant="secondary"
-            onClick={() => void restore()}
-            data-testid="edit-gone-restore"
-          >
-            {t("edit.gone.restore")}
-          </Button>
-        ) : null}
-        {failed ? (
-          <p role="alert" className="text-sm font-medium text-erreur">
-            {t("edit.failed")}
-          </p>
-        ) : null}
+        {restorable ? <GoneRestore owner={{ kind: "souvenir", id }} /> : null}
         <Link href={LIST_HREF} className={buttonClasses({ variant: "secondary" })}>
           {t("memories.detail.backToList")}
         </Link>
       </div>
     </main>
   );
-}
-
-/** Words typed in this souvenir are still on the device. */
-function useWordsLeft(id: string): boolean {
-  const [left, setLeft] = useState(false);
-  useEffect(() => {
-    let gone = false;
-    void getUnfinishedTexts()
-      .leftovers()
-      .then((copies) => {
-        if (!gone)
-          setLeft(copies.some(({ owner }) => owner.kind === "souvenir" && owner.id === id));
-      });
-    return () => {
-      gone = true;
-    };
-  }, [id]);
-  return left;
 }
