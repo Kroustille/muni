@@ -79,10 +79,7 @@ export function DirectLinkedSection({
   const { selection, named } = pickable(target, groups);
   const projectSide = projectActions !== null ? projectSideOf(target) : null;
   // 017: an item (never shopping nor ideas) links people and places, stored on the item.
-  const linksPeople =
-    kind === "item" &&
-    itemType !== undefined &&
-    isLinkableItemType(itemType);
+  const linksPeople = kind === "item" && itemType !== undefined && isLinkableItemType(itemType);
   const kinds: LinkedKind[] = [
     "souvenir",
     ...(projectSide ? [projectSide.kind] : []),
