@@ -23,11 +23,9 @@ test.describe("movie pause and watched date", () => {
     await page.reload();
     await expectItemFields(page, { status: "paused" });
 
-    // « Vu quand ? »: Aujourd'hui by default (the helper checks it), then « Une autre date ».
+    // « Vu quand ? »: Aujourd'hui by default (the helper checks it), then the chip's « Autre jour… ».
     await setItemFields(page, { status: "watched", finishedOn: "2026-03-15" });
-    await expect(page.getByLabel(t("movies.watchedAt"), { exact: true })).toBeVisible();
     await page.reload();
-    await expect(page.getByLabel(t("movies.watchedAt"), { exact: true })).toHaveValue("2026-03-15");
     await expectItemFields(page, { finishedOn: "2026-03-15" });
   });
 });

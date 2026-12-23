@@ -192,7 +192,7 @@ export type ItemFieldValues = {
   status?: BookStatus | MovieStatus;
   /** The page reached. */
   page?: number;
-  /** « Une autre date »: YYYY-MM-DD, on a finished work. */
+  /** « Autre jour… » behind the chip of the header: YYYY-MM-DD, on a finished work. */
   finishedOn?: string;
   notes?: string;
   /** Added to the tags already there. */
@@ -232,9 +232,11 @@ export async function setItemFields(page: Page, values: ItemFieldValues): Promis
       // « Terminé quand ? » / « Vu quand ? » of a work just finished: Aujourd'hui by default.
       await expect(page.getByTestId("finish-date-today")).toHaveAttribute("aria-pressed", "true");
     }
-    await page.getByTestId("finish-date-other").click();
-    await page.getByTestId("finish-date-day").fill(finishedOn);
-    await page.getByTestId("finish-date-day").press("Enter");
+    const days = await openField(page, "finishedOn");
+    await days.getByTestId("date-sheet-other").click();
+    await days.getByTestId("date-sheet-input").fill(finishedOn);
+    await days.getByTestId("date-sheet-input").press("Enter");
+    await expect(page.getByTestId("date-sheet")).toHaveCount(0);
     await expectItemFields(page, { finishedOn });
   }
   if (reached !== undefined) {
@@ -355,7 +357,6 @@ export async function expectItemFields(page: Page, values: ItemFieldValues): Pro
     await expect(statusTab(page, status)).toHaveAttribute("aria-selected", "true");
   }
   if (finishedOn !== undefined) {
-    await expect(page.getByTestId("finish-date-day")).toHaveValue(finishedOn);
     await expect(chip).toContainText(formatCalendarDateFr(finishedOn, parisDateKey()));
   }
   if (reached !== undefined) {

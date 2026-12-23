@@ -96,6 +96,23 @@ test("a sheet, and « Je l'ai », leave the focus on what the page shows now", a
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(edition).toBeFocused();
 
+  // The finish day, on its chip: closed, chosen, then typed.
+  const days = page.getByTestId("date-sheet");
+  for (const answer of [null, "yesterday", "unknown"]) {
+    await pressEnter(page, button(page, "finishedOn"));
+    if (answer === null) await page.keyboard.press("Escape");
+    else await pressEnter(page, days.getByTestId(`date-sheet-${answer}`));
+    await expect(days).toHaveCount(0);
+    await expect(button(page, "finishedOn")).toBeFocused();
+  }
+  await pressEnter(page, button(page, "finishedOn"));
+  await pressEnter(page, days.getByTestId("date-sheet-other"));
+  await days.getByTestId("date-sheet-input").fill("2019-03-12");
+  await page.keyboard.press("Enter");
+  await expect(days).toHaveCount(0);
+  await expect(page.getByTestId("detail-status-chip")).toContainText("12 mars 2019");
+  await expect(button(page, "finishedOn")).toBeFocused();
+
   // Emptied: the « + » that came instead.
   await pressEnter(page, button(page, "recommendedBy"));
   await pressEnter(page, sheet(page).getByTestId("person-sheet-remove"));

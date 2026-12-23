@@ -38,6 +38,8 @@ const celebration = (page: Page) => page.getByTestId("celebration-toast");
 const field = (page: Page, name: string) =>
   page.locator(`[data-field="${name}"][data-pattern]`).filter({ visible: true });
 const more = (page: Page) => page.getByTestId("edit-add-more");
+const status = (page: Page, name: "reading" | "read") =>
+  page.getByTestId("detail-status").getByRole("tab", { name: t(`status.${name}`), exact: true });
 const close = (page: Page) =>
   page
     .getByRole("dialog")
@@ -114,8 +116,15 @@ test.describe("on a phone", () => {
     await expect(field(page, `quote:${quote.id}`)).toBeVisible();
     await expect(field(page, "loan")).toContainText("Alex");
     await check("full");
-    await page.getByTestId("finish-date-other").tap();
+    const days = await openField(page, "finishedOn");
+    await check("finish day sheet");
+    await days.getByTestId("date-sheet-other").tap();
     await check("another finish day");
+    await close(page).tap();
+    await status(page, "reading").tap();
+    await status(page, "read").tap();
+    await page.getByTestId("finish-date-other").tap();
+    await check("just « Lu », another day asked");
 
     await openField(page, "author");
     await check("author open");
@@ -206,8 +215,15 @@ test.describe("on a phone", () => {
       await expect(field(page, `quote:${quote.id}`)).toBeVisible();
       await check("full");
 
+      const days = await openField(page, "finishedOn");
+      await expectWhole(page, "finish day sheet");
+      await days.getByTestId("date-sheet-other").tap();
+      await expectWhole(page, "another finish day");
+      await close(page).tap();
+      await status(page, "reading").tap();
+      await status(page, "read").tap();
       await page.getByTestId("finish-date-other").tap();
-      await check("another finish day");
+      await check("just « Lu », another day asked");
       await openField(page, "title");
       await check("title open");
       await openField(page, "author");
@@ -398,11 +414,13 @@ test.describe("with the keyboard alone", () => {
     await change("stars", star(true), () => page.keyboard.press("ArrowRight"), star(true));
     await change("status", "[data-field=status] [role=tab]", async () => {
       await page.keyboard.press("ArrowLeft");
-      await expect(page.getByTestId("finish-date")).toHaveCount(0);
+      await expect(field(page, "finishedOn")).toHaveCount(0);
     });
-    await change("finish day", "[data-testid=finish-date-today]", () =>
-      page.keyboard.press("Space"),
-    );
+    await change("finish day", button("finishedOn"), async () => {
+      await page.keyboard.press("Enter");
+      await tabTo(page, inSheet("date-sheet-unknown"));
+      await page.keyboard.press("Space");
+    });
     await change(
       "« Je l'ai »",
       "[data-testid=detail-got-it]",

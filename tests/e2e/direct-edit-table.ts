@@ -93,7 +93,7 @@ export const KNOWN = {
   book: "Vol de nuit",
 } as const;
 
-/** A status, a star, a chip of « Terminé quand ? »: always on screen, one tap by its name. */
+/** A status, a star, « Je ne sais plus » in the sheet of a finish day: one tap by its name. */
 const press = (role: "tab" | "radio" | "button", name: string): Change => ({
   by: (opened) => opened.getByRole(role, { name, exact: true }).tap(),
 });
@@ -219,10 +219,10 @@ export const TABLE: readonly PageRow[] = [
       line("title", { type: "L'Anomalie, relu" }),
       line("author", { type: "H. Le Tellier" }),
       person("recommendedBy", name(KNOWN.otherPerson)),
+      // The chip of the header; its question shows on the page only right after « Lu ».
+      date("finishedOn", { day: "yesterday" }),
       choice("stars", press("radio", ONE_STAR)),
       choice("status", press("tab", t("status.reading"))),
-      // Its three answers stay on the page: a choice, not the sheet of a date.
-      choice("finishedOn", press("button", t("finishDate.unknown"))),
       toggle("notOwned", { tap: true }),
       text("notes", { type: "Relu d'une traite." }),
       tags("tags", { type: "train" }),
@@ -262,9 +262,9 @@ export const TABLE: readonly PageRow[] = [
     fields: [
       line("title", { type: "Dix pour cent, revu" }),
       person("recommendedBy", name(KNOWN.otherPerson)),
+      date("finishedOn", press("button", t("finishDate.unknown"))),
       choice("stars", press("radio", ONE_STAR)),
       choice("status", press("tab", t("status.paused"))),
-      choice("finishedOn", press("button", t("finishDate.unknown"))),
       text("notes", { type: "Revue d'une traite." }),
       tags("tags", { type: "canapé" }),
       pair("saga", { type: "Les agents" }),
