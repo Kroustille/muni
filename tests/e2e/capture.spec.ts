@@ -48,9 +48,7 @@ test("adds one item of each type by title and shows it in its list", async ({ pa
   }
 });
 
-test("title-only quick add leaves optional text fields empty on the fiche", async ({
-  page,
-}) => {
+test("title-only quick add leaves optional text fields empty on the fiche", async ({ page }) => {
   await signIn(page);
   await addItemAndComplete(page, "book", "1984");
   await expectItemFields(page, { author: "", recommendedBy: "", notes: "" });

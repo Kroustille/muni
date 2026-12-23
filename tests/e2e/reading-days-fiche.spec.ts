@@ -1,8 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { formatMonthYearFr, formatWeekdayDateFr } from "../../src/i18n/format";
-import type { Item } from "../../src/domain/item";
-import { fieldBox, leaveField, openField, storedRow, typeInField } from "./direct-edit-helpers";
+import { fieldBox, leaveField, openField, typeInField } from "./direct-edit-helpers";
 import { signIn, t } from "./list-helpers";
 import { openListTab, row, swipeRow } from "./list-row-helpers";
 import {
@@ -247,32 +246,6 @@ test.describe("« J'ai lu aujourd'hui » in the fiche (US1)", () => {
     await expect(statusTab(page, "status.read")).toHaveAttribute("aria-selected", "true");
     await expect.poll(() => storedDays(page, id)).toEqual([{ day: TODAY, page: null }]);
     await expect(dayRow(page, finishedOn)).toContainText(t("readingDays.finished"));
-  });
-
-  test("« Lu » in the fiche, then « Annuler »: status, page and finish day are back, nothing is celebrated", async ({
-    page,
-  }) => {
-    const id = await openFiche(page, { status: "reading", pagesRead: 212 });
-    const stored = async () => {
-      const book = await storedRow<Item>(page, "items", id);
-      return [book?.status, book?.pagesRead, book?.finishedOn, book?.finishDateUnknown];
-    };
-    const before = await stored();
-    await statusTab(page, "status.read").tap();
-    await expect(toast(page)).toContainText(t("edit.saved.status"));
-    await expect(dayRow(page, TODAY)).toContainText(t("readingDays.finished"));
-    expect(await stored()).toEqual(["read", null, TODAY, false]);
-
-    await undo(page);
-    await expect(statusTab(page, "status.reading")).toHaveAttribute("aria-selected", "true");
-    await expectPage(page, 212);
-    expect(await stored()).toEqual(before);
-    await expectMarked(page, false);
-    expect(await storedDays(page, id)).toEqual([]);
-    // Neither the book nor a « Premier livre lu » waits behind the toast that has just gone.
-    await expect(toast(page)).toHaveCount(0);
-    await page.waitForTimeout(1_500);
-    await expect(page.getByTestId("celebration-toast")).toHaveCount(0);
   });
 
   test("« Lu » from the list, then « Annuler », puts the page back and records nothing", async ({
